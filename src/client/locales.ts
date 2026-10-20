@@ -84,7 +84,7 @@ export const zh = {
   'sidebar.schedule': '定时任务',
   'sidebar.assistant': 'IM助理',
   'sidebar.imSettings': 'IM助理',
-  'balance.label': '当前账号deepseek官方账户余额：',
+  'balance.label': '当前DeepSeek账号余额为：',
   'balance.amount': '{amount}元',
   'balance.loading': '读取中…',
   'balance.unavailable': '暂不可用',

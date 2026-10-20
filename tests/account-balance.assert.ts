@@ -113,7 +113,7 @@ assert.deepEqual(
 assert.ok(BALANCE_REFRESH_MS >= 10_000, '余额刷新不得过于频繁')
 
 // 文案：中文必须完全符合用户要求的措辞。
-assert.equal(zh['balance.label'], '当前账号deepseek官方账户余额：')
+assert.equal(zh['balance.label'], '当前DeepSeek账号余额为：')
 assert.equal(zh['balance.amount'], '{amount}元')
 assert.match(en['balance.amount'], /\{amount\}/, '中英文占位符必须一致')
 
@@ -122,6 +122,12 @@ const sidebar = readFileSync(new URL('../src/client/CodexSidebar.tsx', import.me
 assert.match(sidebar, /!visualCompact && <AccountBalanceCard/, '窄轨不渲染余额卡片，避免挤坏图标列')
 assert.match(sidebar, /\.dcu-balance\{[^}]*backdrop-filter:blur\(/, '余额卡片必须有玻璃模糊效果')
 assert.match(sidebar, /\.dcu-balance\{[^}]*border:1px solid/, '余额卡片必须有外边框')
+// 金额独占一行、字号明显大于标签、并水平居中。
+assert.match(sidebar, /\.dcu-balance\{[^}]*flex-direction:column[^}]*align-items:center/, '标签与金额必须纵向排列并居中')
+assert.match(sidebar, /\.dcu-balance\{[^}]*text-align:center/, '卡片内容必须居中')
+assert.match(sidebar, /\.dcu-balance-amount\{[^}]*font-size:18px/, '金额字号必须明显大于标签的 12px')
+assert.match(sidebar, /\.dcu-balance-amount\{[^}]*text-align:center/, '金额必须居中展示')
+assert.match(sidebar, /\.dcu-balance-amount\{[^}]*display:block[^}]*width:100%/, '金额必须独占整行')
 assert.match(sidebar, /\.dcu-balance-amount\[data-tone=green\]\{color:#12a150\}/, '绿色档')
 assert.match(sidebar, /\.dcu-balance-amount\[data-tone=yellow\]\{color:#c08a00\}/, '黄色档')
 assert.match(sidebar, /\.dcu-balance-amount\[data-tone=red\]\{color:#d93a3a\}/, '红色档')
