@@ -13,14 +13,26 @@ type DependencyStatus = { id: ManagedDependencyId; packageName: string; installe
 const SELF_PACKAGE = 'shzgczyjsxy-tool'
 /** 本项目仓库（长期维护的主仓库）。 */
 const SELF_REPOSITORY = 'https://github.com/zdreamcn/dsh-shzgc-tool'
+/**
+ * 需要显式登记的仓库主页。
+ * 未加 scope 的包名（如 dsh-workbuddy-connect、dshmarket）无法从包名推导 GitHub 路径，
+ * 必须单独列在这里，否则会拼出 github.com/MichengAI/undefined 这类死链。
+ */
+const EXPLICIT_HOMEPAGES: Record<string, string> = {
+  market: 'https://dshmarket.com',
+  workbuddy: 'https://github.com/corrinehu/dsh-workbuddy-connect',
+}
 const PROJECT_HOMEPAGES: Record<string, string> = Object.fromEntries(MANAGED_DEPENDENCIES.map(({ id, packageName }) => [
   id,
-  id === 'market'
-    ? 'https://dshmarket.com'
-    // 自身条目指向本项目仓库；其余配套插件仍指向各自的上游仓库。
-    : packageName === SELF_PACKAGE
+  EXPLICIT_HOMEPAGES[id]
+    // 自身条目指向本项目仓库。
+    ?? (packageName === SELF_PACKAGE
       ? SELF_REPOSITORY
-      : `https://github.com/MichengAI/${packageName.split('/')[1]}`,
+      // @michengai 系列仍指向各自的上游仓库。
+      : packageName.startsWith('@michengai/')
+        ? `https://github.com/MichengAI/${packageName.split('/')[1]}`
+        // 其余未登记的第三方包退回 npm 包页，保证链接始终有效。
+        : `https://www.npmjs.com/package/${packageName}`),
 ]))
 
 const openExternal = (url: string): void => {

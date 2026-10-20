@@ -24,12 +24,19 @@ const manager = readFileSync(new URL('../src/dependency-manager.ts', import.meta
 // 否则「全部更新」仍会把它们装回 profile。
 assert.deepEqual(
   MANAGED_DEPENDENCIES.map(dependency => dependency.id),
-  ['ui', 'experts', 'skills', 'im', 'pet', 'market'],
-  '关于页只保留小石工、专家、技能、IM、宠物、应用市场六项快捷安装入口',
+  ['ui', 'experts', 'skills', 'im', 'workbuddy', 'pet', 'market'],
+  '关于页只保留小石工、专家、技能、IM、WorkBuddy、宠物、应用市场七项快捷安装入口',
 )
 for (const removed of ['archive', 'schedule', 'btw', 'simplify', 'pua', 'review']) {
   assert.equal(managedDependency(removed), undefined, `${removed} 不得再作为关于页的快捷安装入口`)
 }
+assert.equal(managedDependency('workbuddy')?.packageName, 'dsh-workbuddy-connect', 'WorkBuddy 入口必须映射到正式包名')
+// 未加 scope 的包名无法从包名推导 GitHub 路径，必须显式登记主页，否则会拼出 /MichengAI/undefined 死链。
+assert.match(about, /workbuddy: 'https:\/\/github\.com\/corrinehu\/dsh-workbuddy-connect'/, 'WorkBuddy 主页必须显式指向其 GitHub 仓库')
+assert.match(about, /packageName\.startsWith\('@michengai\/'\)/, '只有 @michengai 包才按包名推导上游仓库')
+assert.match(about, /npmjs\.com\/package\/\$\{packageName\}/, '未登记仓库的第三方包必须退回 npm 页，避免死链')
+assert.equal(zh['about.dependency.workbuddy'], 'WorkBuddy 接入')
+assert.equal(en['about.dependency.workbuddy'], 'WorkBuddy bridge')
 assert.equal(managedDependency('pet')?.packageName, '@michengai/dsh-codex-pet')
 assert.equal(zh['about.dependency.pet'], 'Codex 宠物')
 assert.equal(en['about.dependency.pet'], 'Codex Pet')
@@ -70,7 +77,14 @@ assert.match(manager, /PLUGIN_INSTALL_TIMEOUT_MS/, '安装子进程必须有超�
 assert.match(manager, /terminatePluginChild/, '安装超时或插件停用必须终止子进程')
 assert.match(manager, /disposeDependencyInstaller/, '插件生命周期必须能清理遗留安装进程')
 assert.match(host, /disposeDependencyInstaller\(\)/, 'Host effect 清理必须终止遗留安装进程')
-assert.doesNotMatch(manager, /minimumReleaseAgeExclude/, '关于页不得维护 pnpm 发布时间保护白名单')
+// 安装用 --config.minimumReleaseAge=0 绕过了 24 小时冷静期，就必须同步登记豁免；
+// 否则锁文件里留下「太新」的版本、豁免清单却没有条目，之后任何 pnpm 操作
+// （包括宿主插件管理页卸载其它插件）都会因全量体检失败而整体报错。
+assert.match(manager, /applyReleaseAgeExemptions/, '关于页必须能把已安装版本登记进发布时间保护豁免清单')
+assert.match(manager, /ensureReleaseAgeExemptions\(runtime, targets/, '安装流程必须调用豁免登记')
+assert.match(manager, /minimumReleaseAgeExclude/, '豁免登记必须写入 pnpm 的 minimumReleaseAgeExclude 段')
+assert.match(manager, /`  - '\$\{entry\}'`/, '豁免条目必须加引号，避免 @ 开头的包名被 YAML 误解析')
+assert.match(manager, /new Set\(entries/, '豁免条目必须去重，避免清单无限增长')
 assert.match(manager, /applyRequiredBuildPolicies/, '单插件安装必须先写入 pnpm 构建脚本策略')
 assert.match(manager, /protobufjs: false/, '单插件安装必须显式拒绝 protobufjs 的非必要 postinstall')
 assert.match(manager, /koffi: false/, '单插件安装必须显式拒绝 koffi 的非必要 postinstall')

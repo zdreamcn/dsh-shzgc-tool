@@ -23,6 +23,8 @@ export const MANAGED_DEPENDENCIES = [
   { id: 'experts', packageName: '@michengai/dsh-agency-agents' },
   { id: 'skills', packageName: '@michengai/dsh-skills-manager' },
   { id: 'im', packageName: '@michengai/dsh-im-connect' },
+  // 第三方插件：WorkBuddy 桌面 App 的模型接入能力，包名无 scope，主页需单独登记。
+  { id: 'workbuddy', packageName: 'dsh-workbuddy-connect' },
   { id: 'pet', packageName: '@michengai/dsh-codex-pet' },
   { id: 'market', packageName: 'dshmarket' },
 ] as const

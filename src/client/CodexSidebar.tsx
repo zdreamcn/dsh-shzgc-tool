@@ -4,10 +4,11 @@ import {
   Input, SegmentedTabs, type SegmentedTab,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import {
-  IconChevronRightOutlineMedium, IconEnhanceOutlineMedium, IconFolderCloseMedium,
+  IconChevronRightOutlineMedium, IconFolderCloseMedium,
   IconLinkOutlineMedium, IconNewChatOutlineMedium, IconPanelLeftOutlineMedium, IconPersonalizationOutlineMedium, IconSearchOutlineMedium, IconSkillOutlineMedium, IconSlidersTwoOutlineMedium,
-  IconUserOutlineMedium, IconUsersOutlineMedium, type HostIcon,
+  IconUserOutlineMedium, type HostIcon,
 } from './host-icons.ts'
+import { GraduationCap, User } from 'lucide-react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -63,9 +64,22 @@ type SidebarGroupSpec = {
   items: 'empty' | 'general'
 }
 
+/**
+ * 教师工作分组图标：单个用户（lucide User）。
+ * 宿主图标库没有教务类图标，这里复用已打包的 lucide；描边对齐宿主的 1.6，避免粗细突兀。
+ */
+function TeacherWorkIcon({ size = 16, className }: { size?: number; className?: string }) {
+  return <User size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+
+/** 学生工作分组图标：学士帽（lucide GraduationCap），与教师单人图标形成明确区分。 */
+function StudentWorkIcon({ size = 16, className }: { size?: number; className?: string }) {
+  return <GraduationCap size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+
 const SIDEBAR_GROUPS: readonly SidebarGroupSpec[] = [
-  { id: 'teacher', label: 'sidebar.teacherWork', Icon: IconEnhanceOutlineMedium, items: 'empty' },
-  { id: 'students', label: 'sidebar.studentWork', Icon: IconUsersOutlineMedium, items: 'empty' },
+  { id: 'teacher', label: 'sidebar.teacherWork', Icon: TeacherWorkIcon, items: 'empty' },
+  { id: 'students', label: 'sidebar.studentWork', Icon: StudentWorkIcon, items: 'empty' },
   { id: 'general', label: 'sidebar.general', Icon: IconSlidersTwoOutlineMedium, items: 'general' },
 ]
 const SIDEBAR_GROUP_IDS = SIDEBAR_GROUPS.map(group => group.id)

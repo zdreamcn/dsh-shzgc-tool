@@ -404,6 +404,59 @@ async function ensureRequiredBuildPolicies(runtime: DependencyRuntime): Promise<
   if (next !== source) await writeFile(path, next, 'utf8')
 }
 
+/**
+ * 把「包名@版本」追加进 pnpm 的发布时间保护豁免清单（minimumReleaseAgeExclude）。
+ *
+ * 为什么需要：关于页安装时用 `--config.minimumReleaseAge=0` 绕过 24 小时冷静期，
+ * 但只对那一次生效。锁文件里留下了新版本、豁免清单却没有对应条目之后，
+ * 任何正常执行的 pnpm 操作（包括宿主插件管理页的卸载）都会做全量体检而整体失败。
+ * 这里在安装前同步写入豁免，和宿主自己的行为保持一致。
+ *
+ * 只做最小侵入的行级编辑：保留文件其余内容与换行风格，跳过已存在的条目。
+ */
+export function applyReleaseAgeExemptions(source: string, entries: readonly string[]): string {
+  const unique = [...new Set(entries.map(entry => entry.trim()).filter(entry => entry !== ''))]
+  if (unique.length === 0) return source
+  const eol = source.includes('\r\n') ? '\r\n' : '\n'
+  const lines = source.split(/\r?\n/)
+  const items = (list: readonly string[]): string[] => list.map(entry => `  - '${entry}'`)
+  const header = lines.indexOf('minimumReleaseAgeExclude:')
+  if (header === -1) {
+    const body = source.replace(/[\r\n]+$/, '')
+    return `${body === '' ? '' : `${body}${eol}`}minimumReleaseAgeExclude:${eol}${items(unique).join(eol)}${eol}`
+  }
+  // 段落范围：标题之后连续缩进（或空行）的行，遇到下一个顶格键即结束。
+  let lastItem = header
+  for (let index = header + 1; index < lines.length; index += 1) {
+    const line = lines[index] ?? ''
+    if (line.trim() === '' || !/^\s/.test(line)) break
+    lastItem = index
+  }
+  const existing = new Set<string>()
+  for (let index = header + 1; index <= lastItem; index += 1) {
+    const value = /^\s*-\s*(.*)$/.exec(lines[index] ?? '')?.[1]
+    if (value !== undefined) existing.add(value.replace(/^['"]|['"]$/g, '').trim())
+  }
+  const additions = unique.filter(entry => !existing.has(entry))
+  if (additions.length === 0) return source
+  lines.splice(lastItem + 1, 0, ...items(additions))
+  return lines.join(eol)
+}
+
+/** 安装前把即将写入的第三方包登记为豁免，避免留下违反策略的锁文件。 */
+async function ensureReleaseAgeExemptions(runtime: DependencyRuntime, entries: readonly string[]): Promise<void> {
+  const path = resolve(profileDirectory(runtime), 'pnpm-workspace.yaml')
+  let source: string
+  try {
+    source = await readFile(path, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    source = ''
+  }
+  const next = applyReleaseAgeExemptions(source, entries)
+  if (next !== source) await writeFile(path, next, 'utf8')
+}
+
 type Semver = {
   core: readonly [number, number, number]
   prerelease: readonly string[]
@@ -1032,6 +1085,11 @@ async function installDependenciesLocked(
   try {
     const remove = [...new Set(targets.flatMap(target => pluginsToRemoveBeforeInstall(declared, target.packageName)))]
     await ensureRequiredBuildPolicies(runtime)
+    // 安装会绕过 24 小时冷静期，必须同步登记豁免，否则锁文件会违反宿主策略，
+    // 导致之后任何 pnpm 操作（含卸载其它插件）整体失败。
+    await ensureReleaseAgeExemptions(runtime, targets
+      .filter(target => !isOfficialRuntimePackage(target.packageName))
+      .map(target => `${target.packageName}@${target.version}`))
     for (const target of targets) {
       if (!isOfficialRuntimePackage(target.packageName)) await removeUnmountedPackagePath(target.packageName, runtime)
       await recordPendingUpdate(target.packageName, target.version, runtime)

@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { PassThrough } from 'node:stream'
 import { pathToFileURL } from 'node:url'
-import { applyRequiredBuildPolicies, beginInstallProgress, canRequestParentReload, declareProfileBundle, dependencyStatuses, desktopPackageManagerFromArgv, directPackagesForInstall, endInstallProgress, ensurePnpmEntry, installProgressSnapshot, isManagedPackageDeclared, isManagedPackageInstalled, isOfficialDesktopHostEntry, isOfficialRuntimePackage, isRestartableInstallError, monitorPluginChild, newerVersion, noteInstallOutput, PLUGIN_MOUNT_TIMEOUT_MS, pluginCommandError, pluginExecArgv, pluginSpawnEnv, pluginToolSearchDirs, pluginUnchangedError, requestDesktopHotUpdate, pluginsToRemoveBeforeInstall, resolveCliBesideDesktopHost, resolveCliFromInstallAnchor, resolveDependencyRuntime, resolveDshPluginTarget, resolveDshCliEntry, resolveDshRuntimeRoot, runDshPlugin, supportsOfficialTurnNavigator, updatableDependencyIds, withPnpmEntry } from '../src/dependency-manager.ts'
+import { applyReleaseAgeExemptions, applyRequiredBuildPolicies, beginInstallProgress, canRequestParentReload, declareProfileBundle, dependencyStatuses, desktopPackageManagerFromArgv, directPackagesForInstall, endInstallProgress, ensurePnpmEntry, installProgressSnapshot, isManagedPackageDeclared, isManagedPackageInstalled, isOfficialDesktopHostEntry, isOfficialRuntimePackage, isRestartableInstallError, monitorPluginChild, newerVersion, noteInstallOutput, PLUGIN_MOUNT_TIMEOUT_MS, pluginCommandError, pluginExecArgv, pluginSpawnEnv, pluginToolSearchDirs, pluginUnchangedError, requestDesktopHotUpdate, pluginsToRemoveBeforeInstall, resolveCliBesideDesktopHost, resolveCliFromInstallAnchor, resolveDependencyRuntime, resolveDshPluginTarget, resolveDshCliEntry, resolveDshRuntimeRoot, runDshPlugin, supportsOfficialTurnNavigator, updatableDependencyIds, withPnpmEntry } from '../src/dependency-manager.ts'
 import { publicDependencyError } from '../src/index.ts'
 
 const sourceRoot = resolve('fixtures', 'deepseek-harness')
@@ -200,6 +200,50 @@ assert.equal(
   'allowBuilds:\n  protobufjs: false\n  koffi: false\n',
   'pnpm 占位值与重复项必须规范化成确定策略',
 )
+
+// 发布时间保护豁免：绕过 24 小时冷静期安装后必须同步登记，否则锁文件会违反宿主策略，
+// 导致之后任何 pnpm 操作（包括卸载无关插件）整体失败。
+assert.equal(
+  applyReleaseAgeExemptions('packages:\n  - .\n', ['dsh-workbuddy-connect@0.7.9']),
+  "packages:\n  - .\nminimumReleaseAgeExclude:\n  - 'dsh-workbuddy-connect@0.7.9'\n",
+  '没有豁免段时必须新建并写入带引号的条目',
+)
+assert.equal(
+  applyReleaseAgeExemptions("minimumReleaseAgeExclude:\n  - '@michengai/dsh-im-connect@1.0.9'\nallowBuilds:\n  koffi: false\n", [
+    '@michengai/dsh-im-connect@1.0.10',
+    'dsh-workbuddy-connect@0.7.9',
+  ]),
+  "minimumReleaseAgeExclude:\n  - '@michengai/dsh-im-connect@1.0.9'\n  - '@michengai/dsh-im-connect@1.0.10'\n  - 'dsh-workbuddy-connect@0.7.9'\nallowBuilds:\n  koffi: false\n",
+  '必须追加到豁免段末尾，并保留后面的其它配置段',
+)
+{
+  const existing = "minimumReleaseAgeExclude:\n  - '@michengai/dsh-im-connect@1.0.10'\n"
+  assert.equal(
+    applyReleaseAgeExemptions(existing, ['@michengai/dsh-im-connect@1.0.10']),
+    existing,
+    '已存在的同版本条目不得重复写入',
+  )
+  assert.equal(
+    applyReleaseAgeExemptions(existing, ['@michengai/dsh-im-connect@1.0.10', '@michengai/dsh-im-connect@1.0.10']),
+    existing,
+    '同一次传入的重复条目也必须去重',
+  )
+  assert.equal(applyReleaseAgeExemptions(existing, []), existing, '空清单不得改动文件')
+  const crlf = "packages:\r\n  - .\r\n"
+  assert.match(
+    applyReleaseAgeExemptions(crlf, ['dsh-test@1.0.0']),
+    /\r\n/,
+    '必须沿用文件原有换行风格',
+  )
+  assert.doesNotMatch(
+    applyReleaseAgeExemptions(crlf, ['dsh-test@1.0.0']),
+    /(?<!\r)\n/,
+    'CRLF 文件不得混入裸 LF',
+  )
+  // 幂等：重复调用不应持续增长。
+  const once = applyReleaseAgeExemptions('packages:\n  - .\n', ['a@1.0.0'])
+  assert.equal(applyReleaseAgeExemptions(once, ['a@1.0.0']), once, '豁免写入必须幂等')
+}
 
 
 assert.equal(
