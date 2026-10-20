@@ -8,7 +8,7 @@
 - The compact icon rail keeps the same order and still reaches every entry after the sidebar is expanded.
 - Rename the last group heading in the settings navigation from "Records and app" to "Technical support"; the archived sessions and about entries under it are unchanged.
 - Remove the archived sessions, scheduled tasks, BTW, Simplify, PUA, and code review quick-install entries from the About page; only the UI, experts, skills, IM, pet, and marketplace entries remain, and Update all no longer reinstalls the six removed plugins.
-- Add an account balance card above the avatar in the sidebar footer showing "DeepSeek official account balance: xx.xx", sourced from the host `accountController.getBalance` CNY wallet and refreshed every 30 seconds. The amount is colored by tier: green at ≥10, yellow at ≥3, red below 3, gray when negative; the card has a bordered, frosted-glass background with a solid fallback. It shows "Unavailable" when signed out or when the service is missing.
+- Add an account balance card above the avatar in the sidebar footer showing "DeepSeek official account balance: xx.xx", sourced from the host `remote.account.getBalance` and refreshed every 30 seconds. The displayed amount is the **recharged balance plus bonus credit** (same currency); if the bonus data is unavailable or malformed it falls back to the recharged balance alone. The amount is colored by tier: green at ≥10, yellow at ≥3, red below 3, gray when negative; the card has a bordered, frosted-glass background with a solid fallback. It shows "Unavailable" when signed out or when the recharged balance itself cannot be read.
 
 ## 1.1.43 (2026-10-19)
 

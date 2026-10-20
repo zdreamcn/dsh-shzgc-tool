@@ -18,7 +18,7 @@ import { zh, en } from '../src/client/locales.ts'
 // 包装解包：ok=false 与业务 null 都收敛为不可用。
 await (async () => {
   const ready = await fetchBalance({ getBalance: async () => ({ ok: true, value: { status: 'ready', value: [{ currency: 'CNY', balance: '7.5' }], bonusWallets: [] } }) })
-  assert.deepEqual(ready, { kind: 'ready', amount: 7.5, currency: 'CNY' }, '正常返回必须解析出金额')
+  assert.deepEqual(ready, { kind: 'ready', amount: 7.5, currency: 'CNY', bonusIncluded: true }, '正常返回必须解析出金额')
   const notOk = await fetchBalance({ getBalance: async () => ({ ok: false, error: 'x' }) })
   assert.deepEqual(notOk, { kind: 'unavailable' }, 'remote 失败必须显示不可用')
   const missing = await fetchBalance(undefined)
@@ -62,7 +62,51 @@ assert.deepEqual(toBalanceState({ status: 'failed' }), { kind: 'unavailable' })
 assert.deepEqual(toBalanceState({ status: 'ready', value: [], bonusWallets: [] }), { kind: 'unavailable' }, '空钱包列表显示不可用')
 assert.deepEqual(
   toBalanceState({ status: 'ready', value: [{ currency: 'CNY', balance: '15.5' }], bonusWallets: [] }),
-  { kind: 'ready', amount: 15.5, currency: 'CNY' },
+  { kind: 'ready', amount: 15.5, currency: 'CNY', bonusIncluded: true },
+  '没有赠送时金额等于充值余额',
+)
+
+// 展示金额 = 充值余额 + 赠送金额（同货币相加）。
+assert.deepEqual(
+  toBalanceState({
+    status: 'ready',
+    value: [{ currency: 'CNY', balance: '10' }],
+    bonusWallets: [{ currency: 'CNY', balance: '5.5' }, { currency: 'CNY', balance: '2' }],
+  }),
+  { kind: 'ready', amount: 17.5, currency: 'CNY', bonusIncluded: true },
+  '多个赠送钱包必须全部累加',
+)
+// 只累加与充值钱包同货币的赠送，避免把美元赠送算进人民币。
+assert.deepEqual(
+  toBalanceState({
+    status: 'ready',
+    value: [{ currency: 'CNY', balance: '10' }],
+    bonusWallets: [{ currency: 'CNY', balance: '1' }, { currency: 'USD', balance: '99' }],
+  }),
+  { kind: 'ready', amount: 11, currency: 'CNY', bonusIncluded: true },
+  '跨货币赠送不得混加',
+)
+
+// 赠送接口出问题时退回只显示充值余额，而不是整张卡片不可用。
+for (const [label, bonusWallets] of [
+  ['赠送列表缺失', undefined],
+  ['赠送列表为 null', null],
+  ['赠送条目结构损坏', [{ currency: 'CNY' }]],
+  ['赠送金额无法解析', [{ currency: 'CNY', balance: 'abc' }]],
+  ['赠送列表非数组', 'oops'],
+] as const) {
+  assert.deepEqual(
+    toBalanceState({ status: 'ready', value: [{ currency: 'CNY', balance: '8' }], bonusWallets: bonusWallets as never }),
+    { kind: 'ready', amount: 8, currency: 'CNY', bonusIncluded: false },
+    `${label} 时必须只显示充值余额`,
+  )
+}
+
+// 充值余额本身坏了才显示不可用。
+assert.deepEqual(
+  toBalanceState({ status: 'ready', value: [{ currency: 'CNY', balance: 'abc' }], bonusWallets: [{ currency: 'CNY', balance: '5' }] }),
+  { kind: 'unavailable' },
+  '充值余额不可解析时不得只显示赠送金额',
 )
 
 // 刷新间隔必须是正数且不过于频繁。
