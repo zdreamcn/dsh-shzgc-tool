@@ -1,22 +1,15 @@
-name: 发布 Suite Installer
+name: 发布 Suite Installer（开发阶段已停用）
 
+# 当前处于开发阶段：本仓库仅用于代码托管。
+# 该工作流原本会向 npm 发布 @michengai/dsh-codex-suite-installer 并推送版本提交与 tag，
+# 该 scope 属于上游作者，本仓库也无发布意图，因此整体停用，仅保留手动入口且强制拦截。
+# 将来恢复发布时，还原 workflow_call 触发与后续步骤，并确认包名 scope 属于自己。
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: 可选，Installer 版本号；留空时自动递增 patch。
-        required: false
-        type: string
   workflow_call:
-    inputs:
-      version:
-        description: 可选，Installer 版本号；留空时自动递增 patch。
-        required: false
-        type: string
+  workflow_dispatch:
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: release-suite-installer
@@ -24,76 +17,11 @@ concurrency:
 
 jobs:
   release:
-    name: 解析成员并发布
+    name: 发布（开发阶段拦截）
     runs-on: ubuntu-latest
     steps:
-      - name: 检出 main
-        uses: actions/checkout@v6
-        with:
-          ref: main
-          fetch-depth: 0
-
-      - name: 配置 pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: 配置 Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: 安装依赖
-        run: pnpm install --frozen-lockfile
-
-      - name: 解析最新成员版本
-        env:
-          VERSION: ${{ inputs.version }}
+      - name: 拦截：发布流程在开发阶段停用
         run: |
-          args=(--release-notes "$RUNNER_TEMP/release-notes.md")
-          if [[ -n "$VERSION" ]]; then
-            args=(--version "$VERSION" "${args[@]}")
-          fi
-          node scripts/prepare-suite-installer-release.mjs "${args[@]}"
-
-      - name: 更新锁定文件
-        run: pnpm install --lockfile-only
-
-      - name: 安装 Chromium 测试运行时
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: 运行完整测试
-        run: pnpm test
-
-      - name: 校验改动
-        run: git diff --check
-
-      - name: 提交精确版本清单
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add packages/dsh-codex-suite-installer/package.json packages/dsh-codex-suite/package.json pnpm-lock.yaml pnpm-workspace.yaml
-          if git diff --cached --quiet; then
-            echo "No installer manifest changes to commit."
-          else
-            version=$(node -p "require('./packages/dsh-codex-suite-installer/package.json').version")
-            git commit -m "chore: release suite installer $version"
-            git push origin HEAD:main
-          fi
-
-      - name: 发布到 npm
-        working-directory: packages/dsh-codex-suite-installer
-        run: npm publish
-
-      - name: 创建版本标签
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(node -p "require('./packages/dsh-codex-suite-installer/package.json').version")
-          tag="suite-installer-v$version"
-          if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            git tag -a "$tag" -m "$tag"
-            git push origin "$tag"
-          fi
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release delete "$tag" --yes
-          fi
+          echo "::error::当前仓库处于开发阶段，Suite Installer 发布流程已停用。"
+          echo "如确需发布，请先确认包名 scope 归属，并恢复 .github/workflows/release-suite-installer.yml 的完整步骤。"
+          exit 1

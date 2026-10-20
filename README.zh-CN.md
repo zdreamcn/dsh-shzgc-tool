@@ -21,6 +21,13 @@
 >
 > `shzgczyjsxy-tool` 是社区/院校定制版本，与 DeepSeek AI 官方无隶属关系。
 
+> **开发阶段说明**
+>
+> 本仓库当前处于**开发阶段**，仅用于代码托管与版本备份，**不向 npm 发布任何包**。
+> `package.json` 已标记 `private: true`，`.github/workflows/publish.yml` 与
+> `release-suite-installer.yml` 均已停用（不再由打 tag 自动触发，手动触发也会强制拦截退出）。
+> 需要正式发布时，先确认包名 scope 归属于自己，再恢复这两个工作流的触发与步骤。
+
 ## 这是什么
 
 `shzgczyjsxy-tool`（插件市场中文名「小石工」）是**石河子工程职业技术学院**定制的 DSH Web（DeepSeek Harness Web）界面插件。它在完整复刻 Codex UI 全部功能的基础上，把侧边栏与会话首页的品牌标识替换为学院校徽，并把首页欢迎语改为学院风格文案。

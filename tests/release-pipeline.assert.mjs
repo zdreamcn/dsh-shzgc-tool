@@ -8,11 +8,20 @@ import { parseDocument } from 'workflow-yaml'
 
 {
   const installer = readFileSync('.github/workflows/release-suite-installer.yml', 'utf8')
+  const publish = readFileSync('.github/workflows/publish.yml', 'utf8')
   const uiRelease = readFileSync('.github/workflows/release.yml', 'utf8')
+  // 开发阶段：两个发布工作流都必须停用，且不得留下任何可自动触发的发布路径。
+  for (const [name, source] of [['publish.yml', publish], ['release-suite-installer.yml', installer]]) {
+    assert.ok(!/^\s*push:/m.test(source), `${name} 不得再由 push 触发，避免打 tag 时误发布`)
+    assert.ok(!/^\s*tags:/m.test(source), `${name} 不得声明 tags 触发`)
+    assert.ok(source.includes('开发阶段'), `${name} 必须写明当前为开发阶段、发布已停用`)
+    assert.ok(source.includes('exit 1'), `${name} 被手动触发时也必须拦截退出`)
+    assert.ok(!source.includes('npm publish'), `${name} 不得保留可执行的 npm publish 步骤`)
+  }
   assert.ok(!/gh release (create|edit)\b/.test(installer), 'Installer 只打 tag，不创建 GitHub Release')
   assert.ok(!installer.includes('CHANGELOG'), 'Installer 发布不得改写 UI 更新日志')
   assert.ok(!installer.includes('extract-release-notes'), 'Installer 不再从更新日志提取组合包说明')
-  assert.ok(installer.includes('git tag -a'), 'Installer 发布后仍须创建 suite-installer-v* 标签')
+  assert.ok(!installer.includes('git tag -a'), '停用期间不得自动创建发布标签')
   assert.ok(uiRelease.includes('gh release create') && uiRelease.includes('gh release edit'), 'UI 标签仍须同步 GitHub Release 说明')
 }
 

@@ -21,6 +21,13 @@
 >
 > `shzgczyjsxy-tool` is a college/community customization and is not affiliated with DeepSeek AI.
 
+> **Development stage**
+>
+> This repository is currently in development and is used only for source hosting and backups; **nothing is published to npm**.
+> `package.json` is marked `private: true`, and both `publish.yml` and `release-suite-installer.yml` are disabled
+> (no tag-triggered release, and manual runs exit immediately). Before a real release, make sure the package scope
+> belongs to you, then restore the triggers and steps of those workflows.
+
 ## What this is
 
 `shzgczyjsxy-tool` — market display name 「小石工」 in Chinese — is a DSH Web (DeepSeek Harness Web) interface plugin customized for **Shihezi Engineering Vocational and Technical College**. It reproduces the complete Codex UI feature set and additionally replaces the sidebar and new-conversation branding with the college emblem, along with a college-flavored welcome headline.
