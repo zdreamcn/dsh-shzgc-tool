@@ -4,6 +4,14 @@
   "description": "小石工 — 石河子工程职业技术学院定制 DSH Web 界面插件：侧边栏与会话首页使用学院标识，并内置 Codex 风格侧栏、工作区会话树、全局搜索和轮次导航",
   "license": "Apache-2.0",
   "icon": "./icon.png",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zdreamcn/dsh-shzgc-tool.git"
+  },
+  "homepage": "https://github.com/zdreamcn/dsh-shzgc-tool#readme",
+  "bugs": {
+    "url": "https://github.com/zdreamcn/dsh-shzgc-tool/issues"
+  },
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"

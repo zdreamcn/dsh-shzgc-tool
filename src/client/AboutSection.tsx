@@ -9,15 +9,17 @@ import { NS } from './locales.ts'
 import { installErrorText } from './user-error.ts'
 
 type DependencyStatus = { id: ManagedDependencyId; packageName: string; installed: boolean; version?: string; latestVersion?: string; updateAvailable: boolean; totalDownloads?: number }
-/** 本插件自身的包名；它在依赖表里指向自己，没有独立的上游仓库页。 */
+/** 本插件自身的包名；它在依赖表里指向自己，链接指向本项目仓库而不是上游。 */
 const SELF_PACKAGE = 'shzgczyjsxy-tool'
+/** 本项目仓库（长期维护的主仓库）。 */
+const SELF_REPOSITORY = 'https://github.com/zdreamcn/dsh-shzgc-tool'
 const PROJECT_HOMEPAGES: Record<string, string> = Object.fromEntries(MANAGED_DEPENDENCIES.map(({ id, packageName }) => [
   id,
   id === 'market'
     ? 'https://dshmarket.com'
-    // 自身条目没有可指向的仓库页（上游 project 属于另一个包），退回本仓库根。
+    // 自身条目指向本项目仓库；其余配套插件仍指向各自的上游仓库。
     : packageName === SELF_PACKAGE
-      ? 'https://github.com/MichengAI/dsh-codex-ui'
+      ? SELF_REPOSITORY
       : `https://github.com/MichengAI/${packageName.split('/')[1]}`,
 ]))
 
@@ -236,7 +238,7 @@ export function AboutSection({ t }: { t: TranslateNS<typeof NS> }) {
               size="sm"
               icon={<GithubMark16 />}
               aria-label={t('about.viewProject')}
-              onClick={() => { openExternal('https://github.com/MichengAI/dsh-codex-ui') }}
+              onClick={() => { openExternal(SELF_REPOSITORY) }}
             >
               {t('about.viewProject')}
             </PrimitiveButton>
@@ -245,7 +247,7 @@ export function AboutSection({ t }: { t: TranslateNS<typeof NS> }) {
               size="sm"
               icon={<IconListPenOutlineMedium size={14} />}
               aria-label={t('about.feedback')}
-              onClick={() => { openExternal('https://github.com/MichengAI/dsh-codex-ui/issues') }}
+              onClick={() => { openExternal(`${SELF_REPOSITORY}/issues`) }}
             >
               {t('about.feedback')}
             </PrimitiveButton>

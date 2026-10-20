@@ -157,6 +157,6 @@ pnpm test        # typecheck + vitest + 构建 + 断言脚本
 本项目沿用上游的 **Apache License 2.0**，完整文本见 [LICENSE](LICENSE)。
 
 - 上游项目：[MichengAI/dsh-codex-ui](https://github.com/MichengAI/dsh-codex-ui)（Apache-2.0）
-- 本项目：`shzgczyjsxy-tool`（小石工），石河子工程职业技术学院定制版
+- 本项目：[zdreamcn/dsh-shzgc-tool](https://github.com/zdreamcn/dsh-shzgc-tool) — `shzgczyjsxy-tool`（小石工），石河子工程职业技术学院定制版
 
 依据 Apache-2.0 第 4 条，分发本插件时应保留原项目的版权与许可证声明；本项目未修改 `LICENSE` 文件内容。

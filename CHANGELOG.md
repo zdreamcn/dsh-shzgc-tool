@@ -28,7 +28,7 @@
 
 [简体中文](CHANGELOG.zh-CN.md)
 
-This changelog records recent releases of DSH Codex UI. Earlier changes remain available in the [Git history](https://github.com/MichengAI/dsh-codex-ui/commits/main).
+This changelog records recent releases of DSH Codex UI. Earlier changes remain available in the [Git history](https://github.com/zdreamcn/dsh-shzgc-tool/commits/main).
 
 ## 1.1.41 - 2026-10-17
 

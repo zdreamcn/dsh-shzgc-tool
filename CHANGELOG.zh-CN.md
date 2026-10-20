@@ -28,7 +28,7 @@
 
 [English](CHANGELOG.md)
 
-本日志记录 DSH Codex UI 的最近发布；更早的变更可查看 [Git 提交历史](https://github.com/MichengAI/dsh-codex-ui/commits/main)。
+本日志记录 DSH Codex UI 的最近发布；更早的变更可查看 [Git 提交历史](https://github.com/zdreamcn/dsh-shzgc-tool/commits/main)。
 
 ## 1.1.41 - 2026-10-17
 

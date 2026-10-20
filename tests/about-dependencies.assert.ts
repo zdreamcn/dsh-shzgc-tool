@@ -97,8 +97,12 @@ assert.match(manager, /registry\.npmjs\.org/, '依赖状态必须从 npm registr
 assert.match(manager, /DSH_RUNTIME_DIR/, '官方运行时版本必须读桌面运行目录')
 assert.match(manager, /updateAvailable/, '依赖状态必须标记可更新的已安装插件')
 assert.match(about, /data-installed=false\]\{color:var\(--dsw-alias-state-error-primary\)/, '未安装状态必须使用红色')
-assert.match(about, /https:\/\/github\.com\/MichengAI\/dsh-codex-ui['"]/, '关于页标题右侧必须提供 GitHub 项目入口')
-assert.match(about, /https:\/\/github\.com\/MichengAI\/dsh-codex-ui\/issues['"]/, '关于页标题右侧必须提供 GitHub 意见反馈入口')
+// 本项目长期在 zdreamcn/dsh-shzgc-tool 维护：自身条目、项目入口、意见反馈都必须指向它。
+assert.match(about, /const SELF_REPOSITORY = 'https:\/\/github\.com\/zdreamcn\/dsh-shzgc-tool'/, '关于页必须把自身仓库收敛为单一常量')
+assert.match(about, /openExternal\(SELF_REPOSITORY\)/, '关于页标题右侧必须提供本项目 GitHub 项目入口')
+assert.match(about, /openExternal\(`\$\{SELF_REPOSITORY\}\/issues`\)/, '关于页标题右侧必须提供本项目意见反馈入口')
+// 上游 Codex UI 署名必须保留，符合 Apache-2.0 第 4 条。
+assert.match(about, /https:\/\/github\.com\/MichengAI\/\$\{packageName\.split\('\/'\)\[1\]\}/, '配套插件仍需指向各自上游仓库，不得被一并改成本项目')
 assert.match(about, /GithubMark16/, 'GitHub 项目入口必须使用 GitHub 品牌图标')
 assert.match(about, /IconListPenOutlineMedium/, '意见反馈入口必须使用列表编辑图标')
 assert.match(about, /target="_blank" rel="noreferrer"/, 'GitHub 外链必须安全地在新窗口打开')

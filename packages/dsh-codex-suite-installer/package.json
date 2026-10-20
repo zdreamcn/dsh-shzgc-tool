@@ -6,7 +6,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MichengAI/dsh-codex-ui.git"
+    "url": "git+https://github.com/zdreamcn/dsh-shzgc-tool.git"
   },
   "engines": {
     "node": ">=22.19.0"

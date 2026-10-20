@@ -157,6 +157,6 @@ Rebuild with `pnpm build` after changing source; never copy `lib` by hand. New f
 This project keeps the upstream **Apache License 2.0**; the full text is in [LICENSE](LICENSE).
 
 - Upstream: [MichengAI/dsh-codex-ui](https://github.com/MichengAI/dsh-codex-ui) (Apache-2.0)
-- This project: `shzgczyjsxy-tool` (小石工), customized for Shihezi Engineering Vocational and Technical College
+- This project: [zdreamcn/dsh-shzgc-tool](https://github.com/zdreamcn/dsh-shzgc-tool) — `shzgczyjsxy-tool` (小石工), customized for Shihezi Engineering Vocational and Technical College
 
 Under Apache-2.0 section 4, redistributions of this plugin must keep the upstream copyright and license notices. The `LICENSE` file itself was not modified.
