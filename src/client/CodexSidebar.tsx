@@ -18,6 +18,7 @@ import { filterSidebarSearchItems, type SidebarSearchItem } from './sidebar-sear
 import { EMPTY_COMPANION_TABS, type CompanionTabAvailability } from './companion-slots.ts'
 import { ChannelBrowser } from './ChannelBrowser.tsx'
 import { AccountBalanceCard } from './AccountBalanceCard.tsx'
+import { AccountActionsRow } from './AccountActionsRow.tsx'
 import type { AccountRemote } from './account-balance.ts'
 import { ScheduleBrowser } from './ScheduleBrowser.tsx'
 import { isSidebarDragHandle, sidebarWidthDuringDrag, shouldCollapseOnSidebarDrag } from './sidebar-drag.ts'
@@ -158,6 +159,16 @@ body[data-we-sidebar-glass] .dcu-expanded-shell,body[data-we-sidebar-glass] .dcu
 .dcu-settings-seat [data-slot="settings.trigger"]>svg{color:var(--dcu-sidebar-icon)}
 /* 宿主列负责缩放，宽态内容保持展开宽度，避免中文竖排与工作区逐帧重排。 */
 .dcu-expanded-shell,.dcu-root:not(.dcu-compact)>.dcu-foot{width:var(--dcu-sidebar-expanded-width,240px);flex-shrink:0}
+/* 未登录时隐藏宿主原生的「更多」按钮：它的三个菜单项已由 .dcu-account-actions 直出成一排。
+   只隐藏按钮本身，菜单仍可被转发点击唤起，登录/反馈流程不受影响。 */
+.dcu-settings-seat [aria-haspopup="menu"][data-signed-out="true"]{display:none}
+/* 未登录的一排动作按钮：登录、设置、意见反馈。 */
+.dcu-account-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:0 10px 8px}
+.dcu-account-action{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:0;height:30px;padding:0 2px;border:1px solid var(--dcu-sidebar-border);border-radius:8px;background:transparent;color:var(--dcu-sidebar-navigation);font:inherit;font-size:12px;line-height:18px;font-weight:400;cursor:pointer;white-space:nowrap;transition:background 140ms ease-out,color 140ms ease-out,border-color 140ms ease-out}
+.dcu-account-action:hover{background:var(--dcu-sidebar-hover);color:var(--dcu-sidebar-primary)}
+.dcu-account-action:focus-visible{outline:2px solid var(--dcu-sidebar-primary);outline-offset:1px}
+.dcu-account-action svg{flex:none;width:15px;height:15px;color:var(--dcu-sidebar-icon)}
+.dcu-account-action span{min-width:0;white-space:nowrap}
 /* 余额卡片：头像上方、玻璃透明外框。标签一行，金额独占一行、加大字号并居中。 */
 .dcu-balance{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 10px 8px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--dcu-sidebar-primary) 14%,transparent);border-radius:10px;background:color-mix(in srgb,var(--dcu-sidebar-background) 42%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(31,39,36,.05);font-size:12px;line-height:18px;letter-spacing:.01em;text-align:center}
 body[data-ds-dark-theme] .dcu-balance{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 1px 2px rgba(0,0,0,.28)}
@@ -585,7 +596,7 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     </div>
     </div>
     <div className="dcu-compact-shell"><button type="button" className="dcu-icon" aria-label={t('sidebar.expand')} onClick={toggleSidebar}><IconPanelLeftOutlineMedium size={16} /></button><span className="dcu-compact-brand" aria-hidden="true"><img src={BRAND_LOGO_URL} alt="" draggable={false} decoding="async" /></span><nav className="dcu-compact-nav" aria-label={t('sidebar.mainMenu')}><button type="button" className="dcu-icon" aria-label={t('sidebar.newTask')} onClick={() => { beginSession() }}><IconNewChatOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.search')} onClick={openSearch}><IconSearchOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.experts')} onClick={() => { selectExternalSection(t('sidebar.experts')) }}><IconUserOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.skills')} onClick={() => { selectExternalSection(t('sidebar.skills')) }}><IconSkillOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.plugins')} onClick={() => { openPlugins() }}><IconPersonalizationOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.connectors')} onClick={() => { selectSection(t('sidebar.connectors')) }}><IconLinkOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.schedule')} onClick={() => { selectExternalSection(t('sidebar.schedule')) }}><ScheduleIcon /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.assistant')} onClick={openImSettings}><ImAssistantIcon /></button>{extensionPanels.map(panel => <button key={panel.id} type="button" className="dcu-icon" aria-label={panel.label} title={panel.label} onClick={() => { selectPanel?.(panel.id) }}>{renderSlot('sidebar.panellist', { size: 16, active: activePanelId === panel.id }, { only: panel.id })}</button>)}</nav></div>
-    <footer className="dcu-foot">{!visualCompact && <AccountBalanceCard account={accountRemote} t={t} />}<div className="dcu-footer-actions">{footerActions === undefined ? renderSlot('sidebar.footer.action', { wide: !visualCompact }) : visibleFooterActions.map(action => <Fragment key={action.id}>{renderSlot('sidebar.footer.action', { wide: !visualCompact }, { only: action.id })}</Fragment>)}</div><div ref={settingsSeat} className="dcu-settings-seat">{renderSlot('sidebar.settings', { wide: !visualCompact })}</div></footer>
+    <footer className="dcu-foot">{!visualCompact && <AccountBalanceCard account={accountRemote} t={t} />}<div className="dcu-footer-actions">{footerActions === undefined ? renderSlot('sidebar.footer.action', { wide: !visualCompact }) : visibleFooterActions.map(action => <Fragment key={action.id}>{renderSlot('sidebar.footer.action', { wide: !visualCompact }, { only: action.id })}</Fragment>)}</div>{!visualCompact && <AccountActionsRow t={t} />}<div ref={settingsSeat} className="dcu-settings-seat">{renderSlot('sidebar.settings', { wide: !visualCompact })}</div></footer>
     {/* 逐条 only:id 各生成一个 data-slot 锚点；插件可能给锚点写 width:100%，footer-actions 必须保持竖排。 */}
     <SidebarSearch ref={search} imSettingsAvailable={showChannels} openPlugins={openPlugins} settingsSeat={settingsSeat} openSession={openSession} startSession={beginSession} t={t} useSessions={useSessions} useWorkspaces={useWorkspaces} />
     {workspaceShortcuts && <WorkspaceShortcutBridge source={workspaceShortcuts} openSearch={openSearch} startSession={id => { beginSession(id as WorkspaceId) }} renderDirectoryFlow={owner => renderSlot('sidebar.codex.directoryFlow', owner)} t={t} />}
