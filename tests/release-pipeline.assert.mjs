@@ -25,6 +25,17 @@ import { parseDocument } from 'workflow-yaml'
   assert.ok(uiRelease.includes('gh release create') && uiRelease.includes('gh release edit'), 'UI 标签仍须同步 GitHub Release 说明')
 }
 
+// 开发阶段：私有仓库 Actions 计费异常，CI 不得再由推送或 PR 自动触发，
+// 否则每次提交都会失败并发一封邮件。
+{
+  const ci = readFileSync('.github/workflows/ci.yml', 'utf8')
+  const workflow = parseDocument(ci, { uniqueKeys: true }).toJS()
+  assert.ok(!('push' in workflow.on), '开发阶段 CI 不得由 push 自动触发')
+  assert.ok(!('pull_request' in workflow.on), '开发阶段 CI 不得由 PR 自动触发')
+  assert.ok('workflow_dispatch' in workflow.on, 'CI 仍须保留手动触发入口')
+  assert.ok(ci.includes('开发阶段'), 'CI 必须写明自动触发已停用及恢复办法')
+}
+
 for (const name of ['ci.yml', 'publish.yml', 'release.yml', 'release-suite-installer.yml']) {
   const doc = parseDocument(readFileSync(`.github/workflows/${name}`, 'utf8'), { uniqueKeys: true })
   assert.deepEqual(doc.errors, [], `${name} 必须是有效 YAML`)

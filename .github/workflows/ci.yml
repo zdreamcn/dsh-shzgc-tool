@@ -1,9 +1,19 @@
 name: 测试
 
+# 本仓库为私有仓库，GitHub Actions 在私有仓库按分钟计费；当前账号计费状态异常，
+# 任务会在启动前被拦截（The job was not started because recent account payments
+# have failed or your spending limit needs to be increased），导致每次推送都失败并发送邮件。
+# 因此开发阶段停用自动触发，只有手动点「Run workflow」才会运行。
+#
+# 将来恢复自动校验有两条路：
+#   1) 把仓库改为公开 —— 公开仓库 Actions 免费不限量，恢复下面被注释的 push 触发即可；
+#   2) 修好 Settings → Billing & plans 里的付款方式与 spending limit。
 on:
-  push:
-    branches: [main]
-  pull_request:
+  # 开发阶段停用自动触发：私有仓库 Actions 计费异常导致任务被拦截，每次推送都失败并发邮件。
+  # 恢复办法见文件顶部说明。
+  # push:
+  #   branches: [main]
+  # pull_request:
   workflow_dispatch:
     inputs:
       full:
