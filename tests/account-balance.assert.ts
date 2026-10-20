@@ -1,7 +1,31 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { balanceTone, formatBalance, parseBalanceAmount, pickWallet, toBalanceState, BALANCE_THRESHOLDS, BALANCE_REFRESH_MS } from '../src/client/account-balance.ts'
+import { balanceTone, formatBalance, parseBalanceAmount, pickWallet, toBalanceState, fetchBalance, BALANCE_THRESHOLDS, BALANCE_REFRESH_MS } from '../src/client/account-balance.ts'
 import { zh, en } from '../src/client/locales.ts'
+
+// 调用路径必须是宿主 ctx.remote.account，而不是 connection.api。
+// 官方账号插件声明 inject: ['remote', 'remote.account'] 后直接用 ctx.remote.account.getBalance(client)。
+{
+  const source = readFileSync(new URL('../src/client/account-balance.ts', import.meta.url), 'utf8')
+  assert.match(source, /account\.getBalance\(clientMetadata\(\)\)/, '余额必须走 remote.account.getBalance')
+  assert.match(source, /result\.ok/, 'remote 返回 { ok, value }，必须先解包')
+  assert.doesNotMatch(source, /connection\.api/, '不得再用不存在的 connection.api.accountController 路径')
+  const clientIndex = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  assert.match(clientIndex, /'remote\.account'/, '插件必须声明 inject remote.account，否则 ctx.remote 不可用')
+  assert.match(clientIndex, /probeService\(ctx, 'remote'\)/, '必须从 remote 服务上取 account，而不是未声明的 ctx.remote 直接访问')
+}
+
+// 包装解包：ok=false 与业务 null 都收敛为不可用。
+await (async () => {
+  const ready = await fetchBalance({ getBalance: async () => ({ ok: true, value: { status: 'ready', value: [{ currency: 'CNY', balance: '7.5' }], bonusWallets: [] } }) })
+  assert.deepEqual(ready, { kind: 'ready', amount: 7.5, currency: 'CNY' }, '正常返回必须解析出金额')
+  const notOk = await fetchBalance({ getBalance: async () => ({ ok: false, error: 'x' }) })
+  assert.deepEqual(notOk, { kind: 'unavailable' }, 'remote 失败必须显示不可用')
+  const missing = await fetchBalance(undefined)
+  assert.equal(missing, undefined, '宿主没有该服务时返回 undefined，调用方应停止轮询')
+  const threw = await fetchBalance({ getBalance: async () => { throw new Error('boom') } })
+  assert.deepEqual(threw, { kind: 'unavailable' }, '抛错也必须收敛，不得冒泡')
+})()
 
 // 分档：>=10 绿，>=3 黄，>=0 红，负数灰。
 assert.equal(BALANCE_THRESHOLDS.green, 10)

@@ -1,8 +1,10 @@
 /**
  * 侧栏底部余额卡片的数据源。
  *
- * 余额来自宿主账号服务的 `accountController.getBalance`（平台充值钱包），
- * 通过客户端的 `connection.api` 调用；插件不直接访问平台网络。
+ * 余额来自宿主账号服务的 `remote.account.getBalance`（平台充值钱包），
+ * 与官方「账号」设置页走同一条路径：在插件上下文里通过 `ctx.remote.account`
+ * 调用。返回值是 `{ ok, value }` 包装，需先解包。
+ *
  * 该服务可能在未登录、未授权或旧宿主上缺失，因此所有失败都收敛为「不可用」，
  * 只让卡片显示占位文案，不影响侧栏其余部分。
  */
@@ -21,18 +23,18 @@ export type BalanceState =
 /** 宿主返回的钱包条目。 */
 export type WalletEntry = { currency: string; balance: string }
 
-/** getBalance 的结果联合：null 表示账号授权缺失或已变更。 */
+/** getBalance 的业务结果：null 表示账号授权缺失或已变更。 */
 export type BalanceResult =
   | null
   | { status: 'failed' }
   | { status: 'ready'; value: readonly WalletEntry[]; bonusWallets: readonly WalletEntry[] }
 
-type AccountApi = {
-  api?: {
-    accountController?: {
-      getBalance?: (client: AccountClientMetadata) => Promise<BalanceResult>
-    }
-  }
+/** remote 调用的包装：失败时 ok 为 false，不抛异常。 */
+export type RemoteResult = { ok: true; value: BalanceResult } | { ok: false; error?: unknown }
+
+/** 账号服务：宿主 `ctx.remote.account`。 */
+export type AccountRemote = {
+  getBalance?: (client: AccountClientMetadata) => Promise<RemoteResult>
 }
 
 type AccountClientMetadata = {
@@ -92,14 +94,15 @@ function clientMetadata(): AccountClientMetadata {
 
 /**
  * 读取一次余额。
- * @returns 成功时返回卡片状态；宿主未提供该服务时返回 undefined，调用方据此停止轮询。
+ * @param account 宿主 `ctx.remote.account`；未提供时返回 undefined，调用方据此停止轮询。
+ * @returns 成功时返回卡片状态；宿主没有该服务时返回 undefined。
  */
-export async function fetchBalance(connection: unknown): Promise<BalanceState | undefined> {
-  const api = (connection as AccountApi | undefined)?.api?.accountController
-  if (typeof api?.getBalance !== 'function') return undefined
+export async function fetchBalance(account: AccountRemote | undefined): Promise<BalanceState | undefined> {
+  if (typeof account?.getBalance !== 'function') return undefined
   try {
-    const result = await api.getBalance(clientMetadata())
-    return toBalanceState(result)
+    const result = await account.getBalance(clientMetadata())
+    if (!result.ok) return { kind: 'unavailable' }
+    return toBalanceState(result.value)
   } catch {
     return { kind: 'unavailable' }
   }

@@ -31,6 +31,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { CodexSidebar } from './CodexSidebar.tsx'
 import { AboutSection } from './AboutSection.tsx'
+import type { AccountRemote } from './account-balance.ts'
 import { CodexWorkspaceBrowser } from './CodexWorkspaceBrowser.tsx'
 import { ConnectorsSection } from './ConnectorsSection.tsx'
 import { en, NS, zh } from './locales.ts'
@@ -103,7 +104,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 }
 
-export const inject = ['slots', 'sessions', 'workspaces', 'layout', 'locale', 'connection', 'inputTriggers', 'conversation']
+export const inject = ['slots', 'sessions', 'workspaces', 'layout', 'locale', 'connection', 'inputTriggers', 'conversation', 'remote.account']
 
 type ArchiveRegistry = {
   deleteSession: (sessionId: SessionId) => Promise<
@@ -153,6 +154,8 @@ export function apply(ctx: ClientContext): void {
   // Host 与客户端共用 Cordis 的服务名；此处读取的是客户端 RPC 外观，而非 HostConnectionService。
   const connectionService: unknown = ctx.get('connection')
   const connection = connectionService as HostOpenPathConnection
+  // 账号 RPC 与官方账号设置页同源：inject 'remote.account' 后从 remote 服务上取 account。
+  const accountRemote = (probeService(ctx, 'remote') as { account?: AccountRemote } | undefined)?.account
   const openPath = (path: string): Promise<void> => openPathInHost(connection, path)
   ctx.effect(() => observeSlimSidebar(), 'michengai-codex-ui: slim sidebar')
   ctx.effect(() => observeSettingsNavIcons(), 'michengai-codex-ui: settings nav icons')
@@ -243,8 +246,8 @@ export function apply(ctx: ClientContext): void {
             companionSlots,
             globalPanels,
             footerActions,
-            // 余额卡片通过它调用宿主 accountController.getBalance。
-            balanceConnection: connectionService,
+            // 余额卡片与官方「账号」设置页共用 ctx.remote.account。
+            accountRemote: accountRemote,
             selectPanel: (id: string | null) => { selectGlobalPanel(ctx.layout, id) },
           }),
         }, aliasedSidebar as typeof CodexSidebar)
