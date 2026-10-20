@@ -1,0 +1,93 @@
+name: 发布 npm 包
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      full: true
+
+  publish:
+    needs: check
+    name: 测试并发布
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v6
+
+      - name: 配置 pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: 配置 Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 安装 Chromium 测试运行时
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: 运行完整测试
+        run: pnpm test
+
+      - name: 校验版本标签
+        run: |
+          node <<'NODE'
+          const version = require('./package.json').version
+          const expected = `v${version}`
+          if (process.env.GITHUB_REF_NAME !== expected) {
+            throw new Error(`版本标签 ${process.env.GITHUB_REF_NAME} 必须与 package.json 的 ${expected} 一致`)
+          }
+          NODE
+
+      - name: 发布前校验双语发行说明
+        run: node scripts/extract-release-notes.mjs "$GITHUB_REF_NAME" "$RUNNER_TEMP/release-notes.md"
+
+      - name: 发布到 npm
+        run: npm publish
+
+  release-suite-installer:
+    name: 启动 Suite Installer 发布
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: 启动受信任的 Installer 发布工作流
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 1.1.29 只发布插件，不启动整合包安装器。
+          if [[ "$GITHUB_REF_NAME" == "v1.1.29" ]]; then
+            echo "plugin-only release; skip suite installer"
+            exit 0
+          fi
+          # 1.0 里程碑同步安装器版本；后续常规发布仍使用其独立 patch 递增。
+          if [[ "$GITHUB_REF_NAME" == "v1.0.0" ]]; then
+            gh workflow run release-suite-installer.yml --repo "$GITHUB_REPOSITORY" --ref main -f version=1.0.0
+          else
+            gh workflow run release-suite-installer.yml --repo "$GITHUB_REPOSITORY" --ref main
+          fi
+
+  release-notes:
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml

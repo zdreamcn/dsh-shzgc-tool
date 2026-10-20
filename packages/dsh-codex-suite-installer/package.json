@@ -1,0 +1,42 @@
+{
+  "name": "@michengai/dsh-codex-suite-installer",
+  "version": "1.0.57",
+  "description": "轻量 DSH Codex Suite 安装器：将十一个成员装为同一 profile 的直接插件",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MichengAI/dsh-codex-ui.git"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "files": [
+    "bin.mjs",
+    "installer.mjs",
+    "README.md",
+    "README.zh-CN.md"
+  ],
+  "bin": {
+    "dsh-codex-suite-installer": "bin.mjs"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "dshCodexSuite": {
+    "members": {
+      "@michengai/dsh-archive-manager": "1.1.5",
+      "@michengai/dsh-codex-ui": "1.1.42",
+      "@michengai/dsh-skills-manager": "1.2.8",
+      "@michengai/dsh-agency-agents": "1.2.6",
+      "@michengai/dsh-im-connect": "1.0.8",
+      "@michengai/dsh-automation": "1.0.4",
+      "@michengai/dsh-btw": "1.0.0",
+      "@michengai/dsh-simplify": "1.0.1",
+      "@michengai/dsh-pua": "1.0.1",
+      "@michengai/dsh-code-review": "1.0.1",
+      "@michengai/dsh-codex-pet": "1.0.1"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# 小石工（shzgczyjsxy-tool）：保留官方侧栏与设置壳，仅覆盖客户端渲染，停用后自动回退。
+# 标题提供方的回退单独管理。
+# 注意：name 必须与本包 package.json 的 name 完全一致，否则 Loader 无法解析模块。
+- insert:
+    - id: shzgczyjsxy-tool-session-title
+      name: 'shzgczyjsxy-tool/session-title'
+    - id: shzgczyjsxy-tool
+      name: 'shzgczyjsxy-tool'
