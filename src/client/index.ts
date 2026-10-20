@@ -243,6 +243,8 @@ export function apply(ctx: ClientContext): void {
             companionSlots,
             globalPanels,
             footerActions,
+            // 余额卡片通过它调用宿主 accountController.getBalance。
+            balanceConnection: connectionService,
             selectPanel: (id: string | null) => { selectGlobalPanel(ctx.layout, id) },
           }),
         }, aliasedSidebar as typeof CodexSidebar)
