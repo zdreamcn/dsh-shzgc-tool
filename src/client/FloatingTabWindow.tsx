@@ -15,6 +15,10 @@ body[data-ds-dark-theme] .dcu-ftw{background:rgba(36,40,39,.9);border-color:rgba
 .dcu-ftw-close{appearance:none;display:grid;place-items:center;width:26px;height:26px;flex:none;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dcu-sidebar-secondary,#676b6c);cursor:pointer}
 .dcu-ftw-close:hover{background:color-mix(in srgb,var(--dcu-sidebar-primary,#393d3e) 8%,transparent);color:var(--dcu-sidebar-primary,#393d3e)}
 .dcu-ftw-close:focus-visible{outline:2px solid #0f6fe0;outline-offset:1px}
+/* 「缩回工作台」与「关闭」视觉一致，但语义不同：前者恢复选项卡，后者销毁内容。 */
+.dcu-ftw-min{appearance:none;display:grid;place-items:center;width:26px;height:26px;flex:none;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dcu-sidebar-secondary,#676b6c);cursor:pointer}
+.dcu-ftw-min:hover{background:color-mix(in srgb,var(--dcu-sidebar-primary,#393d3e) 8%,transparent);color:var(--dcu-sidebar-primary,#393d3e)}
+.dcu-ftw-min:focus-visible{outline:2px solid #0f6fe0;outline-offset:1px}
 /*
  * 内容区。
  *
@@ -69,10 +73,13 @@ const RESIZE_EDGES: readonly ResizeEdge[] = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw
  * 用 createPortal 挂到 body：工作台与侧栏祖先都有 overflow:hidden，放里面会被裁剪。
  * 拖动沿用仓库既有的 pointer capture + 边界钳制约定。
  */
-export function FloatingTabWindow({ t, title, onClose, children }: {
+export function FloatingTabWindow({ t, title, onClose, onMinimize, children }: {
   t: TranslateNS<typeof NS>
   title: string
+  /** 关闭：浮层内容销毁，不再回到工作台。 */
   onClose: () => void
+  /** 缩回工作台：内容恢复成一个选项卡。 */
+  onMinimize: () => void
   children: ReactNode
 }) {
   const [position, setPosition] = useState<Point | undefined>(undefined)
@@ -217,6 +224,11 @@ export function FloatingTabWindow({ t, title, onClose, children }: {
       <div className="dcu-ftw-bar" tabIndex={0} onPointerDown={onPointerDown} onKeyDown={onKeyDown}
         aria-roledescription={t('workspace.dragHandle')}>
         <span className="dcu-ftw-title">{title}</span>
+        <button type="button" className="dcu-ftw-min" aria-label={t('workspace.minimizeFloating')}
+          title={t('workspace.minimizeFloating')} onClick={onMinimize}>
+          {/* 一条横线：通用的「最小化」符号 */}
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 8h8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+        </button>
         <button type="button" className="dcu-ftw-close" aria-label={t('workspace.closeFloating')} onClick={onClose}>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
         </button>

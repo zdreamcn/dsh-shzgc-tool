@@ -1,6 +1,6 @@
 ﻿import {
   WORKSPACE_STORAGE_KEY, activateTab, closeAllTabs, closeTab, emptyWorkspaceState, openTab,
-  parseWorkspaceState, serializeWorkspaceState,
+  parseWorkspaceState, restoreTab, serializeWorkspaceState,
   type WorkspaceState, type WorkspaceTab,
 } from './workspace-tabs.ts'
 import { browserStorage } from './tree-expansion.ts'
@@ -16,6 +16,8 @@ export type WorkspaceStore = {
   getSnapshot: () => WorkspaceState
   subscribe: (listener: () => void) => () => void
   open: (tab: WorkspaceTab) => void
+  /** 把选项卡放回指定下标并激活（浮层缩回工作台时用）。 */
+  restore: (tab: WorkspaceTab, index: number) => void
   activate: (id: string) => void
   close: (id: string) => void
   closeAll: () => void
@@ -54,6 +56,7 @@ export function createWorkspaceStore(): WorkspaceStore {
     getSnapshot: () => state,
     subscribe: listener => { listeners.add(listener); return () => { listeners.delete(listener) } },
     open: tab => { commit(openTab(state, tab)) },
+    restore: (tab, index) => { commit(restoreTab(state, tab, index)) },
     activate: id => { commit(activateTab(state, id)) },
     close: id => { commit(closeTab(state, id)) },
     closeAll: () => { commit(closeAllTabs(state)) },

@@ -1,4 +1,4 @@
-import { createElement, useSyncExternalStore, type ReactNode } from 'react'
+﻿import { createElement, useSyncExternalStore, type ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type { WorkspaceTab } from './workspace-tabs.ts'
 import { WorkspaceContainer } from './WorkspaceContainer.tsx'
@@ -9,6 +9,7 @@ import { workspaceStore } from './workspace-store.ts'
 import { DelegatedOfficialSlot, type PluginConfigLocale, type PluginConfigSlots } from './PluginConfigSection.tsx'
 import { settingsPageStyles } from './settings-page-styles.ts'
 import { NS } from './locales.ts'
+import { WORKSPACE_PANEL_ID } from './workspace-panels.ts'
 
 /** 渲染宿主设置分区与插件面板所需的插槽能力。 */
 export type SettingsSectionHost = {
@@ -190,6 +191,7 @@ export function WorkspacePanel({ t, settingsHost }: { t: TranslateNS<typeof NS>;
       store={workspaceStore}
       padded={activeKind !== 'settings'}
       onEmpty={() => { settingsHost?.selectPanel?.(null) }}
+      onRestore={() => { settingsHost?.selectPanel?.(WORKSPACE_PANEL_ID) }}
       renderTab={tab => renderTabContent(tab, t, settingsHost)}
     />
   </>

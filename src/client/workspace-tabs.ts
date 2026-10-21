@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 工作台状态：所有菜单分组的子项共用同一个选项卡列表。
  *
  * 设计要点：
@@ -56,6 +56,18 @@ export function openTab(state: WorkspaceState, tab: WorkspaceTab): WorkspaceStat
     return { tabs: unchanged ? state.tabs : state.tabs.map(item => (item.id === tab.id ? tab : item)), activeId: tab.id }
   }
   return { tabs: [...state.tabs, tab], activeId: tab.id }
+}
+
+/**
+ * 把选项卡放回指定下标位置并激活。
+ *
+ * 用于「浮层缩回工作台」：让选项卡回到它拖出去时的位置，
+ * 而不是像 openTab 那样一律追加到末尾。
+ */
+export function restoreTab(state: WorkspaceState, tab: WorkspaceTab, index: number): WorkspaceState {
+  const rest = state.tabs.filter(item => item.id !== tab.id)
+  const at = Math.max(0, Math.min(Math.trunc(index), rest.length))
+  return { tabs: [...rest.slice(0, at), tab, ...rest.slice(at)], activeId: tab.id }
 }
 
 /** 切换到已存在的选项卡；不存在则忽略。 */

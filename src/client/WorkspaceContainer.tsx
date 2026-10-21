@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+﻿import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import type { WorkspaceState, WorkspaceTab } from './workspace-tabs.ts'
@@ -39,6 +39,8 @@ export type WorkspaceContainerProps = {
   padded?: boolean
   /** 最后一个选项卡被关闭时回调，用于自动退回对话区，避免停在空工作台。 */
   onEmpty?: () => void
+  /** 浮层缩回工作台时回调，用于确保主区域正显示工作台。 */
+  onRestore?: () => void
 }
 
 /**
@@ -49,19 +51,24 @@ export type WorkspaceContainerProps = {
  * 选项卡可被鼠标拖出：按住拖动超过阈值即脱离选项卡条，
  * 变成一个页面内可拖动的浮层，原选项卡同时消失（浮层关闭即销毁）。
  */
-export function WorkspaceContainer({ t, store, renderTab, padded = true, onEmpty }: WorkspaceContainerProps) {
+export function WorkspaceContainer({ t, store, renderTab, padded = true, onEmpty, onRestore }: WorkspaceContainerProps) {
   const state: WorkspaceState = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   /** 已拖出为浮层的选项卡。 */
   const [detached, setDetached] = useState<readonly WorkspaceTab[]>([])
+  /** 每个拖出的选项卡原先在选项卡条里的下标，缩回时按原位置放回。 */
+  const detachedIndex = useRef(new Map<string, number>())
   const [draggingId, setDraggingId] = useState<string | null>(null)
 
   /*
    * 选项卡被关到空时自动退回对话区。
    * 否则主区域会停在工作台、只显示一句空态，看起来像「卡在空白页」。
+   *
+   * 但「全部选项卡都被拖成浮层」不算空：此时工作台仍是浮层内容的家，
+   * 触发回会话会让「缩回工作台」无处可回，因此排除这种情况。
    */
   useEffect(() => {
-    if (state.tabs.length === 0) onEmpty?.()
-  }, [state.tabs.length, onEmpty])
+    if (state.tabs.length === 0 && detached.length === 0) onEmpty?.()
+  }, [state.tabs.length, detached.length, onEmpty])
 
   const startDrag = useCallback((tab: WorkspaceTab, event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return
@@ -73,7 +80,9 @@ export function WorkspaceContainer({ t, store, renderTab, padded = true, onEmpty
       if (Math.abs(moveEvent.clientX - startX) < DETACH_THRESHOLD && Math.abs(moveEvent.clientY - startY) < DETACH_THRESHOLD) return
       moved = true
       setDraggingId(tab.id)
-      // 拖出：内容搬到浮层，原选项卡移除。
+      // 拖出：内容搬到浮层，原选项卡移除；记下原下标，缩回时按原位置放回。
+      const index = store.getSnapshot().tabs.findIndex(item => item.id === tab.id)
+      detachedIndex.current.set(tab.id, index < 0 ? Number.MAX_SAFE_INTEGER : index)
       setDetached(list => (list.some(item => item.id === tab.id) ? list : [...list, tab]))
       store.close(tab.id)
     }
@@ -123,6 +132,15 @@ export function WorkspaceContainer({ t, store, renderTab, padded = true, onEmpty
       t={t}
       title={t(tab.labelKey as keyof typeof import('./locales.ts').zh)}
       onClose={() => { setDetached(list => list.filter(item => item.id !== tab.id)) }}
+      /* 缩回工作台：把选项卡按原位置插回并激活，浮层同时销毁。 */
+      onMinimize={() => {
+        setDetached(list => list.filter(item => item.id !== tab.id))
+        const index = detachedIndex.current.get(tab.id) ?? Number.MAX_SAFE_INTEGER
+        detachedIndex.current.delete(tab.id)
+        store.restore(tab, index)
+        // 若之前因拖空而退回了对话区，这里顺带切回工作台。
+        onRestore?.()
+      }}
     >
       {renderTab(tab)}
     </FloatingTabWindow>)}

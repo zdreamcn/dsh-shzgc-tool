@@ -15,7 +15,7 @@ test("浮层内容区：嵌套留白已解除，横向溢出可滚动而非被�
   const root = createRoot(host)
   try {
     await act(async () => {
-      root.render(createElement(FloatingTabWindow, { t, title: "IM助理", onClose: () => {},
+      root.render(createElement(FloatingTabWindow, { t, title: "IM助理", onClose: () => {}, onMinimize: () => {},
         children: createElement("div", { className: "dcu-settings-inner" }, "内容") }))
     })
     const css = [...document.querySelectorAll("style")].map(n => n.textContent).join("")

@@ -15,7 +15,7 @@ test("浮层有八向调整把手，且默认尺寸容纳两列卡片", async ()
   const root = createRoot(host)
   try {
     await act(async () => {
-      root.render(createElement(FloatingTabWindow, { t, title: "专家", onClose: () => {},
+      root.render(createElement(FloatingTabWindow, { t, title: "专家", onClose: () => {}, onMinimize: () => {},
         children: createElement("div", { "data-content": "" }, "内容") }))
     })
     const win = document.querySelector<HTMLElement>("[data-dcu-floating-tab]")!
@@ -51,7 +51,7 @@ test("窄视口下浮层缩到视口内，不产生滚动条", async () => {
   const root = createRoot(host)
   try {
     await act(async () => {
-      root.render(createElement(FloatingTabWindow, { t, title: "课表", onClose: () => {}, children: createElement("div", null, "x") }))
+      root.render(createElement(FloatingTabWindow, { t, title: "课表", onClose: () => {}, onMinimize: () => {}, children: createElement("div", null, "x") }))
     })
     const win = document.querySelector<HTMLElement>("[data-dcu-floating-tab]")!
     const style = win.getAttribute("style") ?? ""
