@@ -51,6 +51,82 @@ export function fitToViewport(position: Point, size: Size, viewport: Viewport): 
   return clampPosition(position, size, viewport)
 }
 
+/** 浮层与视口边缘之间需要留出的总空余（左右各一份）。 */
+export const FLOATING_GUTTER = 24
+
+/**
+ * 让浮层尺寸自适应视口。
+ *
+ * 关键：不能给宽度/高度设「最小可读值」再取 max —— 视口比最小值还小时，
+ * 窗口就会比视口更宽，浏览器立刻出现横向/纵向滚动条。
+ * 这里严格保证 size ≤ 视口 - 留白，宁可窄一点也不撑出滚动条。
+ */
+export function fitSize(preferred: Size, viewport: Viewport, gutter = FLOATING_GUTTER): Size {
+  // 视口异常（如 0 或非有限值）时退回一个保守尺寸，避免算出 0 宽高。
+  const width = Number.isFinite(viewport.width) && viewport.width > 0 ? viewport.width : preferred.width + gutter
+  const height = Number.isFinite(viewport.height) && viewport.height > 0 ? viewport.height : preferred.height + gutter
+  return {
+    width: Math.max(1, Math.min(preferred.width, width - gutter)),
+    height: Math.max(1, Math.min(preferred.height, height - gutter)),
+  }
+}
+
+/** 读取当前视口；非浏览器环境或 innerWidth 为 0 时依次兜底。 */
+export function readViewport(): Viewport {
+  if (typeof window === 'undefined') return { width: 0, height: 0 }
+  const doc = typeof document === 'undefined' ? undefined : document.documentElement
+  return {
+    width: window.innerWidth || doc?.clientWidth || 0,
+    height: window.innerHeight || doc?.clientHeight || 0,
+  }
+}
+
+/** 可调整大小的方向。 */
+export type ResizeEdge = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se'
+
+/**
+ * 按拖动方向调整尺寸。
+ *
+ * 向北/西拉伸时要同时移动左上角，否则窗口会「反向生长」。
+ * 结果同时受三种约束：最小尺寸、视口边界、以及不能越过对边。
+ */
+export function resizeByEdge(
+  origin: { position: Point; size: Size },
+  edge: ResizeEdge,
+  delta: Point,
+  viewport: Viewport,
+  min: Size = { width: 240, height: 160 },
+  margin = WINDOW_MARGIN,
+): { position: Point; size: Size } {
+  let { x, y } = origin.position
+  let { width, height } = origin.size
+
+  if (edge.includes('e')) width = origin.size.width + delta.x
+  if (edge.includes('s')) height = origin.size.height + delta.y
+  if (edge.includes('w')) {
+    width = origin.size.width - delta.x
+    x = origin.position.x + delta.x
+  }
+  if (edge.includes('n')) {
+    height = origin.size.height - delta.y
+    y = origin.position.y + delta.y
+  }
+
+  // 缩到最小尺寸时，向左/上拉伸不能继续移动原点，否则会「边缩边跑」。
+  if (edge.includes('w')) x = Math.min(x, origin.position.x + origin.size.width - min.width)
+  if (edge.includes('n')) y = Math.min(y, origin.position.y + origin.size.height - min.height)
+
+  // 不超过视口可用范围。
+  width = Math.min(Math.max(min.width, width), Math.max(min.width, viewport.width - margin * 2))
+  height = Math.min(Math.max(min.height, height), Math.max(min.height, viewport.height - margin * 2))
+
+  // 原点不能跑到视口外。
+  x = Math.max(margin, Math.min(x, Math.max(margin, viewport.width - width - margin)))
+  y = Math.max(margin, Math.min(y, Math.max(margin, viewport.height - height - margin)))
+
+  return { position: { x, y }, size: { width, height } }
+}
+
 /** 序列化读回的位置，只接受合法数值，损坏数据一律忽略。 */
 export function parseStoredPosition(raw: string | null): Point | undefined {
   if (raw === null || raw.trim() === '') return undefined

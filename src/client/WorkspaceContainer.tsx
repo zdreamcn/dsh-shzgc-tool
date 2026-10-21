@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import type { WorkspaceState, WorkspaceTab } from './workspace-tabs.ts'
@@ -7,7 +7,7 @@ import { FloatingTabWindow } from './FloatingTabWindow.tsx'
 
 const STYLE = `
 .dcu-ws{display:flex;flex-direction:column;flex:1;height:100%;min-height:0;box-sizing:border-box;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#23292b);font:14px/20px var(--dsw-font-family,system-ui)}
-.dcu-ws-tabs{display:flex;align-items:stretch;gap:2px;flex:none;overflow-x:auto;scrollbar-width:thin;padding:6px 12px 0;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.08))}
+.dcu-ws-tabs{display:flex;align-items:stretch;gap:2px;flex:none;min-width:0;overflow-x:auto;overflow-y:hidden;box-sizing:border-box;scrollbar-width:thin;padding:6px 12px 0;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.08))}
 .dcu-ws-tab{display:inline-flex;align-items:center;gap:6px;flex:none;max-width:220px;height:34px;padding:0 8px 0 12px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--dsw-alias-label-secondary,#5b6263);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;user-select:none}
 .dcu-ws-tab:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#23292b) 5%,transparent)}
 .dcu-ws-tab[aria-selected=true]{background:var(--dsw-alias-bg-base,#fff);border-color:var(--dsw-alias-border-l2,rgba(0,0,0,.1));color:var(--dsw-alias-label-primary,#23292b);font-weight:500;position:relative;top:1px}
@@ -16,7 +16,13 @@ const STYLE = `
 .dcu-ws-tab-label{overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .dcu-ws-tab-close{display:grid;place-items:center;width:18px;height:18px;flex:none;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer;opacity:.55}
 .dcu-ws-tab-close:hover{opacity:1;background:color-mix(in srgb,var(--dsw-alias-label-primary,#23292b) 10%,transparent)}
-.dcu-ws-body{flex:1;min-height:0;overflow:auto;padding:16px 20px 24px}
+/*
+ * 内容区：box-sizing 必须显式声明。
+ * 宽度是 100%（继承 flex 列宽），若按 content-box 再加左右 20px 内边距，
+ * 实际宽度就会超出容器 40px，窄窗口下直接冒出横向滚动条。
+ * overflow-x 保持 auto 只是兜底，正常情况下不应出现。
+ */
+.dcu-ws-body{flex:1;min-width:0;min-height:0;overflow:auto;box-sizing:border-box;padding:16px 20px 24px}
 .dcu-ws-body[data-pad=false]{padding:0}
 .dcu-ws-empty{display:grid;place-items:center;align-content:center;gap:6px;height:100%;min-height:240px;color:var(--dsw-alias-label-tertiary,#9aa0a1);font-size:13px;text-align:center}
 `
