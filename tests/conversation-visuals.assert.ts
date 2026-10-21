@@ -69,7 +69,9 @@ assert.match(sidebar, /only: action\.id/, '底部动作必须按 id 单独 rende
 assert.match(sidebar, /footer-actions 必须保持竖排/, '逐条 data-slot 锚点可能被插件设为 100% 宽，底部动作区不得改成横向 flex')
 assert.doesNotMatch(sidebar, /lc-ov-entry/, '不得再靠 dsh-context 的按钮 class 藏入口')
 assert.doesNotMatch(sidebar, /\[data-slot\]:has\(/, '不得按 slot 祖先隐藏洞察入口，否则会把同槽的用量统计一起藏掉')
-assert.match(sidebar, /dcu-compact-nav[\s\S]*sidebar.newTask[\s\S]*sidebar.search[\s\S]*sidebar.experts[\s\S]*sidebar.skills[\s\S]*sidebar.plugins[\s\S]*sidebar.connectors[\s\S]*sidebar.schedule[\s\S]*sidebar.assistant/, '窄轨必须保留主导航图标')
+// 窄轨只保留新建任务、搜索与插件面板（自动化任务独立成顶层，其余在通用功能里）。
+// 专家/技能/连接器/IM助理已收进「通用功能」分组；「定时任务」随已卸载插件一并删除。
+assert.match(sidebar, /dcu-compact-nav[\s\S]*sidebar\.newTask[\s\S]*sidebar\.search[\s\S]*automationPanels/, '窄轨必须保留主导航图标与自动化任务入口')
 assert.match(sidebar, /dcu-compact .dcu-settings-seat>\[data-dcu-settings-trigger\]\{display:grid;place-items:center;width:36px;min-height:36px;padding:0!important;font-size:0!important/, '窄轨设置入口只能保留图标')
 assert.doesNotMatch(sidebar, /dcu-settings-seat>button\{[^}]*font-size:0/, '桌面账号头像按钮不能套用设置入口的文字隐藏规则')
 assert.match(sidebar, /<div className="dcu-compact-shell"><button type="button" className="dcu-icon" aria-label=\{t\('sidebar\.expand'\)\} onClick=\{toggleSidebar\}><IconPanelLeftOutlineMedium size=\{16\} \/>/, '折叠态展开按钮必须位于窄轨顶部')

@@ -1,4 +1,4 @@
-import { deepLinkAction, openConversation, openConversationWithDraft, selectGlobalPanel } from './session-navigation.ts'
+﻿import { deepLinkAction, openConversation, openConversationWithDraft, selectGlobalPanel } from './session-navigation.ts'
 import { createNavigationHistory } from './navigation-history.ts'
 import { createWorkspaceShortcutSource } from './workspace-shortcuts.ts'
 import { registerWorkspaceDirectoryFlow, WORKSPACE_DIRECTORY_FLOW } from './workspace-directory-flow.ts'
@@ -32,6 +32,10 @@ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { CodexSidebar } from './CodexSidebar.tsx'
 import { AboutSection } from './AboutSection.tsx'
 import type { AccountRemote } from './account-balance.ts'
+import { registerWorkspacePanels, slotLocaleBinder } from './workspace-panels.ts'
+import { createPanelResolver, createWorkspacePanel } from './WorkspacePanel.tsx'
+import { createWorkspaceModeSwitch } from './WorkspaceModeSwitch.tsx'
+import { registerWorkspaceModeSwitch } from './workspace-mode-slot.ts'
 import { CodexWorkspaceBrowser } from './CodexWorkspaceBrowser.tsx'
 import { ConnectorsSection } from './ConnectorsSection.tsx'
 import { en, NS, zh } from './locales.ts'
@@ -151,6 +155,21 @@ export function apply(ctx: ClientContext): void {
   registerInputHistory(ctx)
   registerSettingsPage(ctx)
   registerPluginConfigSection(ctx)
+  // 业务工作台：注册成主区域面板，由侧栏子菜单通过 layout.selectPanel 切换。
+  // 设置分区借用 settings.section 插槽渲染；插件面板（如自动化任务）借用宿主注入的 renderSlot。
+  ctx.effect(() => registerWorkspacePanels(ctx, props => createWorkspacePanel(
+    ctx.locale.bind(NS),
+    {
+      slots: ctx.slots,
+      bindLocale: slotLocaleBinder(ns => ctx.locale.bind(ns)),
+      resolvePanel: createPanelResolver(ctx.slots),
+      // 复用既有的 layout 适配函数，不自行绕过官方类型。
+      selectPanel: id => { selectGlobalPanel(ctx.layout, id) },
+    },
+  )), 'michengai-codex-ui: workspace panels')
+  // 切换器注册到会话顶栏第一格；点击通过 layout.selectPanel 切换主区域。
+  // layout 本身是 store，直接交给组件订阅当前面板 id，无需外部传参。
+  ctx.effect(() => registerWorkspaceModeSwitch(ctx, () => createWorkspaceModeSwitch(ctx.locale.bind(NS), ctx.layout)), 'michengai-codex-ui: workspace mode switch')
   // Host 与客户端共用 Cordis 的服务名；此处读取的是客户端 RPC 外观，而非 HostConnectionService。
   const connectionService: unknown = ctx.get('connection')
   const connection = connectionService as HostOpenPathConnection

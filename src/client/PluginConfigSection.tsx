@@ -1,4 +1,4 @@
-import { Component, createElement, useSyncExternalStore, type ReactNode } from 'react'
+﻿import { Component, createElement, useSyncExternalStore, type ReactNode } from 'react'
 
 export type OfficialPluginPage = (props: Record<string, unknown>) => ReactNode
 export type PluginConfigTranslate = (key: string, params?: Record<string, unknown>) => string
@@ -39,7 +39,7 @@ export type PluginConfigSlots = {
 }
 
 type RenderSlot = (name: string, owner?: Record<string, unknown>, opts?: OfficialSlotOpts) => ReactNode
-type OfficialSlotOpts = { entryKey?: string; only?: string; fallback?: ReactNode }
+export type OfficialSlotOpts = { entryKey?: string; only?: string; fallback?: ReactNode }
 type SnapshotSource = { getSnapshot: () => unknown; subscribe: (listener: () => void) => () => void }
 
 class SlotEntryBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
@@ -88,7 +88,7 @@ function bindInjectFace(inject: unknown): Record<string, unknown> {
   }
 }
 
-function DelegatedOfficialSlot({ slots, name, owner, opts, bindLocale }: {
+export function DelegatedOfficialSlot({ slots, name, owner, opts, bindLocale }: {
   slots: PluginConfigSlots
   name: string
   owner: Record<string, unknown>

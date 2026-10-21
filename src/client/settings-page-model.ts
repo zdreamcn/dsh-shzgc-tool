@@ -3,12 +3,22 @@ export type SettingsRow = { id: string; label: string; order: number }
 export type SettingsGroup = 'personal' | 'integrations' | 'records'
 
 /**
- * 按产品要求不出现在设置导航里的分区 id（仅隐藏 UI 入口，不注销宿主能力）。
- * - agent-presets：「Agent预设」
- * - plugins：「内置插件」
- * 两者仍由宿主注册、仍可被程序化跳转，只是不再列进左侧菜单。
+ * 不出现在设置导航里的分区 id（仅隐藏 UI 入口，不注销宿主能力）。
+ *
+ * - agent-presets：「Agent预设」、plugins：「内置插件」——按产品要求不展示；
+ * - agency-agents / skills-manager / connectors / im-assistant：
+ *   这些页面的入口已搬到工作台，设置里不再出现，保证页面上只有一份实例。
+ *
+ * 这些分区仍由宿主注册，仍可被程序化跳转，只是不再列进左侧菜单。
  */
-export const HIDDEN_SETTINGS_SECTION_IDS: readonly string[] = ['agent-presets', 'plugins']
+export const HIDDEN_SETTINGS_SECTION_IDS: readonly string[] = [
+  'agent-presets',
+  'plugins',
+  'agency-agents',
+  'skills-manager',
+  'connectors',
+  'im-assistant',
+]
 
 /** 已知分区的显示顺序由 UI 插件固定。各插件自带 order 只用于同组未知项之间。 */
 const SETTINGS_NAV: Record<SettingsGroup, readonly string[]> = {

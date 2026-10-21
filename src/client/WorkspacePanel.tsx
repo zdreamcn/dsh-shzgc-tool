@@ -1,0 +1,201 @@
+import { createElement, useSyncExternalStore, type ReactNode } from 'react'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { WorkspaceTab } from './workspace-tabs.ts'
+import { WorkspaceContainer } from './WorkspaceContainer.tsx'
+import { TimetableGrid } from './TimetableGrid.tsx'
+import { countCourses, currentTimetable } from './timetable-data.ts'
+import { currentWeek } from './timetable-header.ts'
+import { workspaceStore } from './workspace-store.ts'
+import { DelegatedOfficialSlot, type PluginConfigLocale, type PluginConfigSlots } from './PluginConfigSection.tsx'
+import { settingsPageStyles } from './settings-page-styles.ts'
+import { NS } from './locales.ts'
+
+/** 渲染宿主设置分区与插件面板所需的插槽能力。 */
+export type SettingsSectionHost = {
+  slots: PluginConfigSlots
+  bindLocale?: PluginConfigLocale
+  /** 从 main 插槽取出某个面板的组件与绑定好的 props。 */
+  resolvePanel?: (panelId: string) => { component: unknown; props: Record<string, unknown> } | undefined
+  /** 切回对话区；选项卡全部关闭时用。 */
+  selectPanel?: (id: string | null) => void
+}
+
+/**
+ * 插件面板无法在工作台内渲染时的兜底。
+ *
+ * 宿主的 renderSlot 受「只允许渲染自己条目声明的子槽」约束，
+ * 跨条目借用 main 可能被拒。此时明确告知并提供回到原生界面的按钮，
+ * 而不是留一片空白让人猜。
+ */
+function EmbedFallbackNotice({ t, panelId }: { t: TranslateNS<typeof NS>; panelId: string }) {
+  return <div className="dcu-ws-embed-fallback" data-dcu-embed-fallback={panelId}
+    style={{ display: 'grid', placeItems: 'center', alignContent: 'center', gap: 10, height: '100%', minHeight: 240, padding: 32, textAlign: 'center', color: 'var(--dsw-alias-label-secondary,#5b6263)', fontSize: 13 }}>
+    <span>{t('workspace.embedUnavailable')}</span>
+  </div>
+}
+
+/**
+ * 取出 main 插槽里某个面板条目的组件与它需要的 props。
+ *
+ * 面板组件的 props 不是白给的：它自己在 register 时声明了 inject / store / hooks，
+ * 宿主平时会把这些绑定好后注入。这里手工做同样的绑定，
+ * 否则组件拿到空 props，渲染出来就是空白（这正是之前的表现）。
+ *
+ * 绑定策略与仓库既有实现（plugin-config.ts 嵌入官方插件页）保持一致。
+ */
+export function createPanelResolver(slots: unknown): (panelId: string) => { component: unknown; props: Record<string, unknown> } | undefined {
+  type Entry = {
+    component?: unknown
+    options: { key?: string; id?: string }
+    inject?: unknown
+    store?: unknown
+    locale?: string
+  }
+  const ledger = slots as { entriesOfSlot?: (name: string) => readonly Entry[] } | undefined
+  return panelId => {
+    let entries: readonly Entry[] = []
+    try {
+      entries = ledger?.entriesOfSlot?.('main') ?? []
+    } catch {
+      return undefined
+    }
+    const entry = entries.find(item => (item.options.key ?? item.options.id) === panelId)
+    if (entry === undefined || typeof entry.component !== 'function') return undefined
+    const props: Record<string, unknown> = {}
+    // store：原样透传，组件自己订阅。
+    if (entry.store !== undefined) props.store = entry.store
+    // inject：调用一次拿到能力面，hooks 需要按 use<Name> 绑定成派生 hook。
+    if (typeof entry.inject === 'function') {
+      try {
+        const face = (entry.inject as () => Record<string, unknown>)()
+        if (face !== null && typeof face === 'object') {
+          const { hooks, keyedHooks, ...rest } = face as { hooks?: Record<string, unknown>; keyedHooks?: Record<string, unknown> }
+          Object.assign(props, rest)
+          for (const source of [hooks, keyedHooks]) {
+            for (const [name, value] of Object.entries(source ?? {})) {
+              if (isSnapshotSource(value)) props[hookPropName(name)] = bindSnapshotHook(value)
+            }
+          }
+        }
+      } catch (error) {
+        console.warn('[michengai-codex-ui] panel inject failed:', panelId, error)
+      }
+    }
+    return { component: entry.component, props }
+  }
+}
+
+type SnapshotSource = { getSnapshot: () => unknown; subscribe: (listener: () => void) => () => void }
+
+function isSnapshotSource(value: unknown): value is SnapshotSource {
+  if (value === null || typeof value !== 'object') return false
+  const source = value as Partial<SnapshotSource>
+  return typeof source.getSnapshot === 'function' && typeof source.subscribe === 'function'
+}
+
+/** 把 store 源绑定成 `use<Name>` 形式的 React hook。 */
+function bindSnapshotHook(source: SnapshotSource) {
+  const subscribe = (listener: () => void) => source.subscribe(listener)
+  const getSnapshot = () => source.getSnapshot()
+  return function useSelected(selector: (value: unknown) => unknown = value => value) {
+    return useSyncExternalStore(subscribe, () => selector(getSnapshot()), () => selector(getSnapshot()))
+  }
+}
+
+/** 与宿主约定一致：use 前缀把能力名转成 hook prop 名。 */
+function hookPropName(name: string): string {
+  return `use${name[0]?.toUpperCase() ?? ''}${name.slice(1)}`
+}
+
+/**
+ * 某个选项卡的内容。
+ *
+ * - builtin：小石工自有页面（如课表），直接渲染；
+ * - settings：把宿主对应的设置分区搬进工作台内容区。
+ *   设置导航里这些分区已不再出现，因此页面上只有这一份实例。
+ */
+function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: SettingsSectionHost | undefined) {
+  if (tab.kind === 'settings') {
+    const sectionId = tab.sectionId ?? tab.id
+    /*
+     * 复用插件配置页的插槽委托：按 id 取出对应设置分区并注入其所需能力。
+     *
+     * 外层套 .dcu-settings-inner：设置页的左右上下留白、最大宽度与居中
+     * 都由这个容器提供（padding 48px、width min(100%,864px)、margin auto）。
+     * 少了它，搬进工作台的页面会贴边、内容被拉满整行，与设置页完全不同。
+     * data-settings-section 与设置页保持同一命名，使分区专属样式继续命中。
+     *
+     * host 缺失时仍渲染容器（内容为空）：便于定位是「没挂上插槽」还是「没渲染」。
+     */
+    return <div className="dcu-settings-inner dcu-ws-settings" data-settings-section={sectionId}>
+      {host !== undefined && <DelegatedOfficialSlot
+        slots={host.slots}
+        name="settings.section"
+        owner={{}}
+        opts={{ only: sectionId }}
+        bindLocale={host.bindLocale}
+      />}
+    </div>
+  }
+  if (tab.kind === 'panel') {
+    const panelId = tab.panelId ?? tab.id
+    /*
+     * 其他插件注册的主区域面板（如「自动化任务」）。
+     *
+     * 面板内容注册在 main 插槽，key 与侧栏 id 相同；sidebar.panellist 只提供图标。
+     *
+     * 但宿主限制 renderSlot 只能渲染本条目声明过的子槽，跨条目借用 main 会得到空。
+     * 正确做法参照仓库既有先例（plugin-config.ts 嵌入官方插件页）：
+     * 从 entriesOfSlot('main') 里取出该条目的 component，自己 createElement 渲染。
+     * 组件需要的 props 来自条目自己的 inject/store/hooks，必须一并绑定。
+     */
+    const entry = host?.resolvePanel?.(panelId)
+    if (entry === undefined) return <EmbedFallbackNotice t={t} panelId={panelId} />
+    return <div className="dcu-ws-panel" data-dcu-workspace-panel={panelId}>
+      {createElement(entry.component as never, entry.props)}
+    </div>
+  }
+  if (tab.id === 'timetable') {
+    const timetable = currentTimetable()
+    return <div className="dcu-ws-timetable" data-dcu-workspace-content="timetable">
+      <div className="dcu-ws-timetable-head">
+        <span className="dcu-ws-timetable-title">{t('timetable.windowTitle')}</span>
+        <span className="dcu-ws-timetable-sub">
+          {t('timetable.subtitle').replace('{week}', String(currentWeek())).replace('{count}', String(countCourses(timetable)))}
+        </span>
+      </div>
+      <TimetableGrid timetable={timetable} t={t} />
+    </div>
+  }
+  return null
+}
+
+/**
+ * 统一工作台面板。
+ *
+ * 由 workspace-panels 注册到主区域；所有分组的子项共用同一个选项卡列表。
+ */
+export function WorkspacePanel({ t, settingsHost }: { t: TranslateNS<typeof NS>; settingsHost?: SettingsSectionHost }) {
+  const state = useSyncExternalStore(workspaceStore.subscribe, workspaceStore.getSnapshot, workspaceStore.getSnapshot)
+  /*
+   * 设置分区自带 .dcu-settings-inner 的 48px 留白，
+   * 内容区不能再叠一层内边距，否则会变成双倍边距。
+   */
+  const activeKind = state.tabs.find(tab => tab.id === state.activeId)?.kind
+  // 设置分区沿用设置页的样式表：.dcu-settings-inner 的留白/最大宽度/居中都在里面。
+  return <>
+    <style>{settingsPageStyles}</style>
+    <WorkspaceContainer
+      t={t}
+      store={workspaceStore}
+      padded={activeKind !== 'settings'}
+      onEmpty={() => { settingsHost?.selectPanel?.(null) }}
+      renderTab={tab => renderTabContent(tab, t, settingsHost)}
+    />
+  </>
+}
+
+/** 供 .ts 入口使用的工厂：避免在 .ts 文件里写 JSX。 */
+export function createWorkspacePanel(t: TranslateNS<typeof NS>, settingsHost?: SettingsSectionHost) {
+  return createElement(WorkspacePanel, { t, settingsHost })
+}

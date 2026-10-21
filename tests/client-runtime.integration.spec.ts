@@ -1,10 +1,12 @@
-﻿import { createRequire } from 'node:module'
+import { createRequire } from 'node:module'
 import { act, createElement, type ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { apply, startWorkspaceSession } from '../src/client/index.ts'
 import { CodexSidebar } from '../src/client/CodexSidebar.tsx'
 import { ConnectorsSection } from '../src/client/ConnectorsSection.tsx'
 import { HostActionError } from '../src/client/user-error.ts'
+import { WORKSPACE_PANEL_ID } from '../src/client/workspace-panels.ts'
+import { workspaceStore } from '../src/client/workspace-store.ts'
 
 const createRoot = (createRequire(import.meta.url)('react-dom/client') as {
   createRoot: (container: Element) => { render: (node: ReactNode) => void; unmount: () => void }
@@ -539,14 +541,17 @@ test('侧栏三个业务分组收进插件面板，展开菜单和窄轨都能�
     const groupToggles = [...container.querySelectorAll<HTMLButtonElement>('.dcu-extensions-group > .dcu-extensions-toggle')]
     expect(groupToggles.map(toggle => toggle.textContent)).toEqual(['sidebar.teacherWork', 'sidebar.studentWork', 'sidebar.general'])
     expect(container.querySelectorAll('.dcu-extensions-group').length).toBe(3)
-    expect(extensionText).toContain('自动化任务')
+    // 「自动化任务」已从通用功能里独立出去，做成顶层菜单项
+    expect(extensionText).not.toContain('自动化任务')
+    expect([...container.querySelectorAll('.dcu-menu > button')].some(button => button.textContent === '自动化任务')).toBe(true)
     expect(extensionText).toContain('任务看板')
     expect(extensionText).toContain('上下文洞察')
-    expect(extensionText).toContain('sidebar.schedule')
+    // 「定时任务」已移除：它绑定的是已卸载的第三方插件，没有对应界面。
+    expect(extensionText).not.toContain('sidebar.schedule')
     expect(extensionText).toContain('sidebar.assistant')
     const extensionLabels = [...container.querySelectorAll('#dcu-group-general button')].map(button => button.textContent ?? '')
     const assistantAt = extensionLabels.indexOf('sidebar.assistant')
-    expect(extensionLabels.slice(assistantAt + 1)).toEqual(['自动化任务', '任务看板', '上下文洞察'])
+    expect(extensionLabels.slice(assistantAt + 1)).toEqual(['任务看板', '上下文洞察'])
     expect(container.querySelector('.dcu-menu [aria-label="sidebar.tasksTab"]')).toBeNull()
     const pluginButtons = [...container.querySelectorAll<HTMLButtonElement>('#dcu-group-general button')].filter(button => button.textContent === '任务看板' || button.textContent === '上下文洞察')
     expect(pluginButtons).toHaveLength(2)
@@ -557,9 +562,15 @@ test('侧栏三个业务分组收进插件面板，展开菜单和窄轨都能�
     expect(container.querySelector('.dcu-compact-nav button[aria-label="上下文洞察"]')).not.toBeNull()
     const compactLabels = [...container.querySelectorAll('.dcu-compact-nav button')].map(button => button.getAttribute('aria-label'))
     const compactAssistant = compactLabels.indexOf('sidebar.assistant')
-    expect(compactLabels.slice(compactAssistant + 1)).toEqual(['自动化任务', '任务看板', '上下文洞察'])
+    // 窄轨顺序：新建任务、搜索、自动化任务（独立顶层）、其余插件面板
+    expect(compactLabels).toContain('自动化任务')
+    expect(compactLabels.indexOf('自动化任务')).toBeLessThan(compactLabels.indexOf('任务看板'))
+    expect(compactLabels.slice(compactLabels.indexOf('自动化任务') + 1)).toEqual(['任务看板', '上下文洞察'])
+    // 插件面板保持官方原生行为：直接切主区域，不塞进工作台
+    // （塞进去组件拿不到依赖，会渲染成空白）。
     pluginButtons[0]?.click()
     expect(selectPanel).toHaveBeenCalledWith('board')
+    expect(workspaceStore.getSnapshot().tabs.some(tab => tab.kind === 'panel')).toBe(false)
   } finally {
     await act(async () => { root.unmount() })
     container.remove()

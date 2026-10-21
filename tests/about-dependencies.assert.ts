@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+﻿import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { MANAGED_DEPENDENCIES, managedDependency } from '../src/dependencies.ts'
 import { en, zh } from '../src/client/locales.ts'
@@ -159,4 +159,5 @@ assert.match(sidebar, /selectSection\(t\('about\.nav'\)\)/, '缺失依赖的侧�
 assert.match(locales, /about\.dependency\.im/, '关于页必须提供 IM 插件名称')
 assert.doesNotMatch(locales, /about\.dependency\.(archive|schedule|btw|simplify|pua|review)/, '已移除的快捷安装入口不得保留词典键')
 assert.match(locales, /about\.dependency\.market/, '关于页必须提供插件市场名称')
-assert.match(locales, /sidebar\.marketplace/, '插件入口必须认识市场分区标题')
+// 侧栏插件入口已移除（本 profile 无对应主面板），不再需要 sidebar.marketplace。
+assert.doesNotMatch(locales, /'sidebar\\.marketplace':/, '侧栏插件入口的文案键应一并移除')

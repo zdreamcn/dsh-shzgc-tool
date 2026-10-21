@@ -1,14 +1,14 @@
-﻿import { type GlobalPanelSource } from './global-panels.tsx'
+import { type GlobalPanelSource } from './global-panels.tsx'
 import { Fragment, forwardRef, useCallback, useDeferredValue, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import {
   Input, SegmentedTabs, type SegmentedTab,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import {
   IconChevronRightOutlineMedium, IconFolderCloseMedium,
-  IconLinkOutlineMedium, IconNewChatOutlineMedium, IconPanelLeftOutlineMedium, IconPersonalizationOutlineMedium, IconSearchOutlineMedium, IconSkillOutlineMedium, IconSlidersTwoOutlineMedium,
+  IconLinkOutlineMedium, IconNewChatOutlineMedium, IconPanelLeftOutlineMedium, IconSearchOutlineMedium, IconSkillOutlineMedium, IconSlidersTwoOutlineMedium,
   IconUserOutlineMedium, type HostIcon,
 } from './host-icons.ts'
-import { GraduationCap, User } from 'lucide-react'
+import { CalendarDays, GraduationCap, User } from 'lucide-react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -20,6 +20,13 @@ import { ChannelBrowser } from './ChannelBrowser.tsx'
 import { AccountBalanceCard } from './AccountBalanceCard.tsx'
 import { AccountActionsRow } from './AccountActionsRow.tsx'
 import type { AccountRemote } from './account-balance.ts'
+import { TimetableWindow } from './TimetableWindow.tsx'
+import { TimetableGrid } from './TimetableGrid.tsx'
+import { countCourses, currentTimetable } from './timetable-data.ts'
+import { currentWeek, fetchAccountName, type ProfileRemote } from './timetable-header.ts'
+import { workspaceStore } from './workspace-store.ts'
+import { WORKSPACE_PANEL_ID } from './workspace-panels.ts'
+import type { WorkspaceTab } from './workspace-tabs.ts'
 import { ScheduleBrowser } from './ScheduleBrowser.tsx'
 import { isSidebarDragHandle, sidebarWidthDuringDrag, shouldCollapseOnSidebarDrag } from './sidebar-drag.ts'
 import { applySidebarWidth, findSidebarFrame, parseSidebarGrid, SLIM_SIDEBAR_PX } from './sidebar-width.ts'
@@ -56,13 +63,26 @@ const SIDEBAR_EXPANSION_STORAGE_KEY = 'dsh-codex-ui.sidebar-expansion.v1'
  */
 type SidebarGroupId = string
 
+/** 分组二级条目：图标、文案键与点击行为集中描述，渲染只查表。 */
+type MenuEntry = {
+  key: string
+  label: keyof typeof import('./locales.ts').zh
+  icon: ReactNode
+  run: () => void
+}
+
+/** 课表图标：日历。用日历而不是时钟，避免与「定时任务」的时钟图标混淆。 */
+function TimetableIcon({ size = 16, className }: { size?: number; className?: string }) {
+  return <CalendarDays size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+
 type SidebarGroupSpec = {
   id: SidebarGroupId
   /** 文案键；导航标题只从词典取值，避免硬编码中文。 */
   label: keyof typeof import('./locales.ts').zh
   Icon: HostIcon
-  /** 二级条目所属位置；'general' 表示使用通用功能的固定入口。 */
-  items: 'empty' | 'general'
+  /** 二级条目所属位置：'empty' 占位、'general' 通用入口、'teacher' 教师工作子菜单。 */
+  items: 'empty' | 'general' | 'teacher'
 }
 
 /**
@@ -79,11 +99,19 @@ function StudentWorkIcon({ size = 16, className }: { size?: number; className?: 
 }
 
 const SIDEBAR_GROUPS: readonly SidebarGroupSpec[] = [
-  { id: 'teacher', label: 'sidebar.teacherWork', Icon: TeacherWorkIcon, items: 'empty' },
+  { id: 'teacher', label: 'sidebar.teacherWork', Icon: TeacherWorkIcon, items: 'teacher' },
   { id: 'students', label: 'sidebar.studentWork', Icon: StudentWorkIcon, items: 'empty' },
   { id: 'general', label: 'sidebar.general', Icon: IconSlidersTwoOutlineMedium, items: 'general' },
 ]
 const SIDEBAR_GROUP_IDS = SIDEBAR_GROUPS.map(group => group.id)
+/**
+ * 归为「自动化任务」顶层入口的面板 id。
+ *
+ * 这些是 dsh 官方的主区域面板，正式做法是让它们自己占满主区域，
+ * 而不是塞进工作台（那样组件拿不到依赖，会渲染成空白）。
+ */
+const AUTOMATION_PANEL_IDS: ReadonlySet<string> = new Set(['automation', 'schedules', 'automation-schedule', 'automation-tasks'])
+/** 最近一次进入的工作台分组：返回会话后再点【工作台】时回到同一个。 */
 
 /** 读取当前展开的分组：同一时刻只允许一个，历史多开状态只保留第一个。 */
 function readSidebarGroupOpen(ids: readonly SidebarGroupId[]): SidebarGroupId | null {
@@ -250,13 +278,12 @@ type SidebarSearchHandle = { open: () => void }
 
 type SidebarSearchProps = Pick<CodexSidebarProps, 'openSession' | 'startSession' | 't' | 'useSessions' | 'useWorkspaces'> & {
   imSettingsAvailable: boolean
-  openPlugins: () => void
   settingsSeat: RefObject<HTMLDivElement>
 }
 
 /** 搜索状态与大侧栏隔离：输入、悬停和开关弹窗都不能让工作区树跟着重渲染。 */
 const SidebarSearch = forwardRef<SidebarSearchHandle, SidebarSearchProps>(function SidebarSearch(
-  { imSettingsAvailable, openPlugins, openSession, startSession, t, useSessions, useWorkspaces, settingsSeat },
+  { imSettingsAvailable, openSession, startSession, t, useSessions, useWorkspaces, settingsSeat },
   ref,
 ) {
   const [open, setOpen] = useState(false)
@@ -302,7 +329,6 @@ const SidebarSearch = forwardRef<SidebarSearchHandle, SidebarSearchProps>(functi
       { id: 'settings:root', group: 'settings', label: t('search.settings'), keywords: t('search.settings'), run: () => { close(); openSettings() } },
       { id: 'settings:experts', group: 'settings', label: t('sidebar.experts'), keywords: t('search.settings'), run: () => { close(); selectExternalSection(t('sidebar.experts')) } },
       { id: 'settings:skills', group: 'settings', label: t('sidebar.skills'), keywords: t('search.settings'), run: () => { close(); selectExternalSection(t('sidebar.skills')) } },
-      { id: 'settings:plugins', group: 'settings', label: t('sidebar.plugins'), keywords: t('search.settings'), run: () => { close(); openPlugins() } },
       { id: 'settings:plugin-config', group: 'settings', label: t('settings.pluginConfig'), keywords: t('search.settings'), run: () => { close(); openSettingsSection(settingsSeat.current, t('settings.pluginConfig')) } },
       { id: 'settings:connectors', group: 'settings', label: t('sidebar.connectors'), keywords: t('search.settings'), run: () => { close(); selectSection(t('sidebar.connectors')) } },
       { id: 'settings:schedule', group: 'settings', label: t('sidebar.schedule'), keywords: t('search.settings'), run: () => { close(); selectExternalSection(t('sidebar.schedule')) } },
@@ -310,7 +336,7 @@ const SidebarSearch = forwardRef<SidebarSearchHandle, SidebarSearchProps>(functi
       { id: 'settings:about', group: 'settings', label: t('about.nav'), keywords: t('search.settings'), run: () => { close(); selectSection(t('about.nav')) } },
     ]
     return [...sessionEntries, ...settingEntries, { id: 'action:new', group: 'actions', label: t('sidebar.newTask'), keywords: t('search.actions'), run: () => { close(); startSession() } }]
-  }, [close, openImSettings, openPlugins, openSession, openSettings, selectExternalSection, selectSection, sessions.byId, sessions.ids, startSession, t, workspaces.archivedSessionIds, workspaces.items])
+  }, [close, openImSettings, openSession, openSettings, selectExternalSection, selectSection, sessions.byId, sessions.ids, startSession, t, workspaces.archivedSessionIds, workspaces.items])
   const results = useMemo(() => filterSidebarSearchItems(entries, deferredQuery).slice(0, 12), [deferredQuery, entries])
 
   useEffect(() => { setActiveIndex(0) }, [query, open])
@@ -333,7 +359,12 @@ const SidebarSearch = forwardRef<SidebarSearchHandle, SidebarSearchProps>(functi
 /** Codex 风格的 DSH 侧栏，只替换导航外观，项目浏览和设置仍由 DSH 官方组件提供。 */
 export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPanels, footerActions, selectPanel, usePanelInfo = useLegacyPanelInfo, collapsed, width, openSession, startSession, toggleSidebar, archiveSession, canDeleteSession, deleteSession, forkSession, moveSession, renameSession, openPath, companionSlots, accountRemote, renderSlot, t, useSessions, useSessionPendingInteraction, useSessionStatus, useWorkspaces, prefillNewConversation, newConversationDraft }: CodexSidebarProps) {
   const panels = useSyncExternalStore(globalPanels?.subscribe ?? subscribeEmptyCompanionTabs, globalPanels?.getSnapshot ?? getEmptyPanels, globalPanels?.getSnapshot ?? getEmptyPanels)
-  const extensionPanels = [...panels].sort((left, right) => left.order - right.order)
+  /*
+   * 「自动化任务」从「通用功能」里独立出来，单独做成顶层菜单项。
+   * 其余插件面板仍留在通用功能分组下面。
+   */
+  const automationPanels = [...panels].filter(panel => AUTOMATION_PANEL_IDS.has(panel.id)).sort((left, right) => left.order - right.order)
+  const extensionPanels = [...panels].filter(panel => !AUTOMATION_PANEL_IDS.has(panel.id)).sort((left, right) => left.order - right.order)
   const visibleFooterActions = useSyncExternalStore(footerActions?.subscribe ?? subscribeEmptyCompanionTabs, footerActions?.getSnapshot ?? getEmptyFooterActions, footerActions?.getSnapshot ?? getEmptyFooterActions)
   const activePanelId = usePanelInfo(info => info.activePanelId)
   const panelActive = activePanelId !== null && activePanelId !== ''
@@ -347,6 +378,9 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     search.current?.open()
   }
   const toggleSidebarRef = useRef(toggleSidebar)
+  /** selectPanel 放进 ref：菜单回调不随 props 变化重建，避免子项数组每次重渲染。 */
+  const selectPanelRef = useRef(selectPanel)
+  selectPanelRef.current = selectPanel
   toggleSidebarRef.current = toggleSidebar
   const expandSidebar = useCallback((): void => { toggleSidebarRef.current() }, [])
   const [openGroup, setOpenGroup] = useState<SidebarGroupId | null>(() => readSidebarGroupOpen(SIDEBAR_GROUP_IDS))
@@ -359,6 +393,18 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     })
   }, [])
   const [imTab, setImTab] = useState<'tasks' | 'channels' | 'schedule'>('tasks')
+  /** 课表数据：当前为固定示例，后续替换为教务采集结果。 */
+  const timetable = useMemo(() => currentTimetable(), [])
+  /** 登录用户名称，用于表头「{name}的课表」；未登录时退回通用标题。 */
+  const [accountName, setAccountName] = useState<string | undefined>(undefined)
+  useEffect(() => {
+    let alive = true
+    void fetchAccountName(accountRemote as ProfileRemote | undefined).then(name => { if (alive) setAccountName(name) })
+    return () => { alive = false }
+  }, [accountRemote])
+  const timetableTitle = accountName === undefined
+    ? t('timetable.windowTitle')
+    : t('timetable.titleOf').replace('{name}', accountName)
   const beginSession = useCallback((workspaceId?: WorkspaceId): void => {
     beginSidebarSession(setImTab, startSession, workspaceId)
   }, [startSession])
@@ -415,9 +461,6 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     return items as [SegmentedTab<'tasks' | 'channels' | 'schedule'>, ...SegmentedTab<'tasks' | 'channels' | 'schedule'>[]]
   }, [showChannels, showSchedule, t])
   const selectSection = (label: string): void => { openSettingsSection(settingsSeat.current, label) }
-  const openPlugins = (): void => {
-    selectExternalSection([t('settings.pluginConfig'), t('sidebar.marketplace'), t('sidebar.builtinPlugins')])
-  }
   const selectExternalSection = (label: string | readonly string[]): void => {
     openSettingsSection(settingsSeat.current, label, () => { selectSection(t('about.nav')) })
   }
@@ -432,15 +475,40 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     if (imTab === 'channels' && !showChannels) setImTab('tasks')
     if (imTab === 'schedule' && !showSchedule) setImTab('tasks')
   }, [imTab, showChannels, showSchedule])
-  /** 「通用功能」的固定入口：顺序、图标与跳转目标集中一处，新增入口只改这张表。 */
-  const GENERAL_MENU_ENTRIES = [
-    { key: 'experts', label: 'sidebar.experts' as const, icon: <IconUserOutlineMedium size={16} />, run: (): void => { selectExternalSection(t('sidebar.experts')) } },
-    { key: 'skills', label: 'sidebar.skills' as const, icon: <IconSkillOutlineMedium size={16} />, run: (): void => { selectExternalSection(t('sidebar.skills')) } },
-    { key: 'plugins', label: 'sidebar.plugins' as const, icon: <IconPersonalizationOutlineMedium size={16} />, run: (): void => { openPlugins() } },
-    { key: 'connectors', label: 'sidebar.connectors' as const, icon: <IconLinkOutlineMedium size={16} />, run: (): void => { selectSection(t('sidebar.connectors')) } },
-    { key: 'schedule', label: 'sidebar.schedule' as const, icon: <ScheduleIcon />, run: (): void => { selectExternalSection(t('sidebar.schedule')) } },
-    { key: 'assistant', label: 'sidebar.assistant' as const, icon: <ImAssistantIcon />, run: openImSettings },
+  /**
+   * 打开一个工作台选项卡：登记后把主区域切到工作台。
+   * 所有分组的子项共用同一个工作台，不再按分组区分。
+   */
+  const openWorkspaceTab = useCallback((tab: WorkspaceTab): void => {
+    workspaceStore.open(tab)
+    selectPanelRef.current?.(WORKSPACE_PANEL_ID)
+  }, [])
+  /**
+   * 「通用功能」的入口。
+   *
+   * 这些页面本质是宿主设置分区：设置导航里已不再出现它们，
+   * 点击后把对应分区搬进工作台内容区（页面上只有这一份实例）。
+   * 移除了「定时任务」——它绑定的是已卸载的第三方插件，没有对应界面。
+   * 移除了「插件管理」——它复制的是宿主 plugin-manager 的主面板，而本 profile
+   * 没有安装该面板（host `plugins` id 不存在），点进去只有空白页；
+   * 插件相关操作已由 设置 → 内置插件 承担，无需重复入口。
+   */
+  const GENERAL_MENU_ENTRIES: readonly MenuEntry[] = [
+    { key: 'experts', label: 'sidebar.experts', icon: <IconUserOutlineMedium size={16} />, run: () => { openWorkspaceTab({ id: 'experts', labelKey: 'sidebar.experts', kind: 'settings', sectionId: 'agency-agents' }) } },
+    { key: 'skills', label: 'sidebar.skills', icon: <IconSkillOutlineMedium size={16} />, run: () => { openWorkspaceTab({ id: 'skills', labelKey: 'sidebar.skills', kind: 'settings', sectionId: 'skills-manager' }) } },
+    { key: 'connectors', label: 'sidebar.connectors', icon: <IconLinkOutlineMedium size={16} />, run: () => { openWorkspaceTab({ id: 'connectors', labelKey: 'sidebar.connectors', kind: 'settings', sectionId: 'connectors' }) } },
+    { key: 'assistant', label: 'sidebar.assistant', icon: <ImAssistantIcon />, run: () => { openWorkspaceTab({ id: 'assistant', labelKey: 'sidebar.assistant', kind: 'settings', sectionId: 'im-assistant' }) } },
   ]
+  /** 教师工作的子菜单：目前只有「我的课表」。 */
+  const TEACHER_MENU_ENTRIES: readonly MenuEntry[] = [
+    { key: 'timetable', label: 'sidebar.timetable', icon: <TimetableIcon size={16} />, run: () => { openWorkspaceTab({ id: 'timetable', labelKey: 'sidebar.timetable', kind: 'builtin' }) } },
+  ]
+  /** 分组 → 二级条目；新增分组只需在此登记，渲染保持数据驱动。 */
+  const GROUP_ENTRIES: Readonly<Record<SidebarGroupSpec['items'], readonly MenuEntry[]>> = {
+    empty: [],
+    general: GENERAL_MENU_ENTRIES,
+    teacher: TEACHER_MENU_ENTRIES,
+  }
   useEffect(() => {
     let startX = 0
     let startWidth = SLIM_SIDEBAR_PX
@@ -560,6 +628,12 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
   return <aside className={`dcu-root${visualCompact ? ' dcu-compact' : ''}${collapsing ? ' dcu-collapsing' : ''}`} aria-label={t('sidebar.label')}>
     <style>{stylesheet}</style>
     {navigationHistory && titlebarNavigationEnabled() && <DesktopNavigationControls history={navigationHistory} t={t} />}
+    {/*
+      【会话】【分组名】切换器不再由侧栏渲染：
+      它注册到宿主会话顶栏的 conversation.header.leading 插槽，
+      成为顶栏 grid 第一格的自然内容，不会盖住标题等既有信息。
+      见 index.ts 的 registerWorkspaceModeSwitch。
+    */}
     <style>{NEW_CONVERSATION_STYLE}</style>
     <style>{COMPOSER_TOOL_MENU_STYLE}</style>
     <NewConversationSuggestions t={t} prefill={prefillNewConversation} draftSource={newConversationDraft} />
@@ -567,12 +641,20 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     <header className="dcu-head"><button type="button" className="dcu-brand" aria-label={t('sidebar.newTask')} onClick={() => { beginSession() }}><img src={BRAND_LOGO_URL} alt="" aria-hidden="true" draggable={false} decoding="async" /><span className="dcu-brand-name">{BRAND_NAME}</span></button><div className="dcu-head-actions"><button type="button" className="dcu-icon" aria-label={t('sidebar.collapse')} onClick={toggleSidebar}><IconPanelLeftOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.search')} onClick={openSearch}><IconSearchOutlineMedium size={16} /></button></div></header>
     <nav className="dcu-menu" aria-label={t('sidebar.mainMenu')}>
       <button type="button" onClick={() => { beginSession() }}><MenuIcon><IconNewChatOutlineMedium size={16} /></MenuIcon>{t('sidebar.newTask')}</button>
+      {/*
+        「自动化任务」是 dsh 官方的主区域面板，从「通用功能」里独立出来做顶层入口。
+        点击仍走官方原生行为（selectPanel 到该面板），不做内嵌，避免组件拿不到依赖而空白。
+      */}
+      {automationPanels.map(panel => <button key={panel.id} type="button" aria-current={activePanelId === panel.id ? 'page' : undefined}
+        onClick={() => { selectPanelRef.current?.(panel.id) }}>
+        <MenuIcon>{renderSlot('sidebar.panellist', { size: 16, active: activePanelId === panel.id }, { only: panel.id })}</MenuIcon>{panel.label}
+      </button>)}
       {SIDEBAR_GROUPS.map(group => {
         const open = openGroup === group.id
         const panelId = `dcu-group-${group.id}`
         return <div className="dcu-extensions-group" data-group={group.id} key={group.id}>
           <button type="button" className="dcu-extensions-toggle" aria-expanded={open} aria-controls={panelId} onClick={() => { toggleGroup(group.id) }}><MenuIcon><span className="dcu-extension-leading"><group.Icon className="dcu-extension-default-icon" size={16} /><IconChevronRightOutlineMedium className="dcu-extension-state-arrow" /></span></MenuIcon>{t(group.label)}</button>
-          <div id={panelId} className="dcu-extension-panel" data-open={open} aria-hidden={!open}><div className="dcu-extension-panel-inner"><div className="dcu-extension-items" data-empty={group.items === 'empty'}>{group.items === 'general' ? <>{GENERAL_MENU_ENTRIES.map(entry => <button type="button" key={entry.key} tabIndex={open ? 0 : -1} onClick={entry.run}><MenuIcon>{entry.icon}</MenuIcon>{t(entry.label)}</button>)}{extensionPanels.map(panel => <button key={panel.id} type="button" tabIndex={open ? 0 : -1} aria-current={activePanelId === panel.id ? 'page' : undefined} onClick={() => { selectPanel?.(panel.id) }}><MenuIcon>{renderSlot('sidebar.panellist', { size: 16, active: activePanelId === panel.id }, { only: panel.id })}</MenuIcon>{panel.label}</button>)}</> : <p className="dcu-extension-empty">{t('sidebar.groupEmpty')}</p>}</div></div></div>
+          <div id={panelId} className="dcu-extension-panel" data-open={open} aria-hidden={!open}><div className="dcu-extension-panel-inner"><div className="dcu-extension-items" data-empty={GROUP_ENTRIES[group.items].length === 0}>{GROUP_ENTRIES[group.items].map(entry => <button type="button" key={entry.key} tabIndex={open ? 0 : -1} onClick={entry.run}><MenuIcon>{entry.icon}</MenuIcon>{t(entry.label)}</button>)}{group.items === 'general' && extensionPanels.map(panel => <button key={panel.id} type="button" tabIndex={open ? 0 : -1} aria-current={activePanelId === panel.id ? 'page' : undefined} onClick={() => { selectPanelRef.current?.(panel.id) }}><MenuIcon>{renderSlot('sidebar.panellist', { size: 16, active: activePanelId === panel.id }, { only: panel.id })}</MenuIcon>{panel.label}</button>)}{GROUP_ENTRIES[group.items].length === 0 && <p className="dcu-extension-empty">{t('sidebar.groupEmpty')}</p>}</div></div></div>
         </div>
       })}
     </nav>
@@ -595,10 +677,10 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
           : <div className="dcu-native-workspaces">{workspaceSlot}</div>}
     </div>
     </div>
-    <div className="dcu-compact-shell"><button type="button" className="dcu-icon" aria-label={t('sidebar.expand')} onClick={toggleSidebar}><IconPanelLeftOutlineMedium size={16} /></button><span className="dcu-compact-brand" aria-hidden="true"><img src={BRAND_LOGO_URL} alt="" draggable={false} decoding="async" /></span><nav className="dcu-compact-nav" aria-label={t('sidebar.mainMenu')}><button type="button" className="dcu-icon" aria-label={t('sidebar.newTask')} onClick={() => { beginSession() }}><IconNewChatOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.search')} onClick={openSearch}><IconSearchOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.experts')} onClick={() => { selectExternalSection(t('sidebar.experts')) }}><IconUserOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.skills')} onClick={() => { selectExternalSection(t('sidebar.skills')) }}><IconSkillOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.plugins')} onClick={() => { openPlugins() }}><IconPersonalizationOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.connectors')} onClick={() => { selectSection(t('sidebar.connectors')) }}><IconLinkOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.schedule')} onClick={() => { selectExternalSection(t('sidebar.schedule')) }}><ScheduleIcon /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.assistant')} onClick={openImSettings}><ImAssistantIcon /></button>{extensionPanels.map(panel => <button key={panel.id} type="button" className="dcu-icon" aria-label={panel.label} title={panel.label} onClick={() => { selectPanel?.(panel.id) }}>{renderSlot('sidebar.panellist', { size: 16, active: activePanelId === panel.id }, { only: panel.id })}</button>)}</nav></div>
+    <div className="dcu-compact-shell"><button type="button" className="dcu-icon" aria-label={t('sidebar.expand')} onClick={toggleSidebar}><IconPanelLeftOutlineMedium size={16} /></button><span className="dcu-compact-brand" aria-hidden="true"><img src={BRAND_LOGO_URL} alt="" draggable={false} decoding="async" /></span><nav className="dcu-compact-nav" aria-label={t('sidebar.mainMenu')}><button type="button" className="dcu-icon" aria-label={t('sidebar.newTask')} onClick={() => { beginSession() }}><IconNewChatOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.search')} onClick={openSearch}><IconSearchOutlineMedium size={16} /></button>{/* 窄轨：「自动化任务」独立顶层项 + 通用功能里的插件面板，均按官方原生行为切主区域。 */}{automationPanels.map(panel => <button key={panel.id} type="button" className="dcu-icon" aria-label={panel.label} title={panel.label} aria-current={activePanelId === panel.id ? 'page' : undefined} onClick={() => { selectPanelRef.current?.(panel.id) }}>{renderSlot('sidebar.panellist', { size: 16, active: activePanelId === panel.id }, { only: panel.id })}</button>)}{extensionPanels.map(panel => <button key={panel.id} type="button" className="dcu-icon" aria-label={panel.label} title={panel.label} onClick={() => { selectPanel?.(panel.id) }}>{renderSlot('sidebar.panellist', { size: 16, active: activePanelId === panel.id }, { only: panel.id })}</button>)}</nav></div>
     <footer className="dcu-foot">{!visualCompact && <AccountBalanceCard account={accountRemote} t={t} />}<div className="dcu-footer-actions">{footerActions === undefined ? renderSlot('sidebar.footer.action', { wide: !visualCompact }) : visibleFooterActions.map(action => <Fragment key={action.id}>{renderSlot('sidebar.footer.action', { wide: !visualCompact }, { only: action.id })}</Fragment>)}</div>{!visualCompact && <AccountActionsRow t={t} />}<div ref={settingsSeat} className="dcu-settings-seat">{renderSlot('sidebar.settings', { wide: !visualCompact })}</div></footer>
     {/* 逐条 only:id 各生成一个 data-slot 锚点；插件可能给锚点写 width:100%，footer-actions 必须保持竖排。 */}
-    <SidebarSearch ref={search} imSettingsAvailable={showChannels} openPlugins={openPlugins} settingsSeat={settingsSeat} openSession={openSession} startSession={beginSession} t={t} useSessions={useSessions} useWorkspaces={useWorkspaces} />
+    <SidebarSearch ref={search} imSettingsAvailable={showChannels} settingsSeat={settingsSeat} openSession={openSession} startSession={beginSession} t={t} useSessions={useSessions} useWorkspaces={useWorkspaces} />
     {workspaceShortcuts && <WorkspaceShortcutBridge source={workspaceShortcuts} openSearch={openSearch} startSession={id => { beginSession(id as WorkspaceId) }} renderDirectoryFlow={owner => renderSlot('sidebar.codex.directoryFlow', owner)} t={t} />}
   </aside>
 }

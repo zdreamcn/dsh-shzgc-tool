@@ -1,0 +1,124 @@
+﻿import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import { NS } from './locales.ts'
+import type { WorkspaceState, WorkspaceTab } from './workspace-tabs.ts'
+import type { WorkspaceStore } from './workspace-store.ts'
+import { FloatingTabWindow } from './FloatingTabWindow.tsx'
+
+const STYLE = `
+.dcu-ws{display:flex;flex-direction:column;flex:1;height:100%;min-height:0;box-sizing:border-box;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#23292b);font:14px/20px var(--dsw-font-family,system-ui)}
+.dcu-ws-tabs{display:flex;align-items:stretch;gap:2px;flex:none;overflow-x:auto;scrollbar-width:thin;padding:6px 12px 0;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.08))}
+.dcu-ws-tab{display:inline-flex;align-items:center;gap:6px;flex:none;max-width:220px;height:34px;padding:0 8px 0 12px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--dsw-alias-label-secondary,#5b6263);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;user-select:none}
+.dcu-ws-tab:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#23292b) 5%,transparent)}
+.dcu-ws-tab[aria-selected=true]{background:var(--dsw-alias-bg-base,#fff);border-color:var(--dsw-alias-border-l2,rgba(0,0,0,.1));color:var(--dsw-alias-label-primary,#23292b);font-weight:500;position:relative;top:1px}
+.dcu-ws-tab[data-detaching=true]{opacity:.45;cursor:grabbing}
+.dcu-ws-tab:focus-visible{outline:2px solid #0f6fe0;outline-offset:-2px}
+.dcu-ws-tab-label{overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.dcu-ws-tab-close{display:grid;place-items:center;width:18px;height:18px;flex:none;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer;opacity:.55}
+.dcu-ws-tab-close:hover{opacity:1;background:color-mix(in srgb,var(--dsw-alias-label-primary,#23292b) 10%,transparent)}
+.dcu-ws-body{flex:1;min-height:0;overflow:auto;padding:16px 20px 24px}
+.dcu-ws-body[data-pad=false]{padding:0}
+.dcu-ws-empty{display:grid;place-items:center;align-content:center;gap:6px;height:100%;min-height:240px;color:var(--dsw-alias-label-tertiary,#9aa0a1);font-size:13px;text-align:center}
+`
+
+/** 拖动超过该距离才认为是「拖出」，避免把点击误判成拖拽。 */
+const DETACH_THRESHOLD = 24
+
+export type WorkspaceContainerProps = {
+  t: TranslateNS<typeof NS>
+  store: WorkspaceStore
+  /** 渲染选项卡内容；由调用方决定 builtin / settings 各自怎么渲染。 */
+  renderTab: (tab: WorkspaceTab) => ReactNode
+  /** 内容区是否需要内边距（设置页自带留白时为 false）。 */
+  padded?: boolean
+  /** 最后一个选项卡被关闭时回调，用于自动退回对话区，避免停在空工作台。 */
+  onEmpty?: () => void
+}
+
+/**
+ * 统一工作台容器：只有选项卡条 + 内容区。
+ *
+ * 不再有分组标题行——顶部的【会话】【工作台】切换器已经表明当前在哪个区域。
+ *
+ * 选项卡可被鼠标拖出：按住拖动超过阈值即脱离选项卡条，
+ * 变成一个页面内可拖动的浮层，原选项卡同时消失（浮层关闭即销毁）。
+ */
+export function WorkspaceContainer({ t, store, renderTab, padded = true, onEmpty }: WorkspaceContainerProps) {
+  const state: WorkspaceState = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
+  /** 已拖出为浮层的选项卡。 */
+  const [detached, setDetached] = useState<readonly WorkspaceTab[]>([])
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+
+  /*
+   * 选项卡被关到空时自动退回对话区。
+   * 否则主区域会停在工作台、只显示一句空态，看起来像「卡在空白页」。
+   */
+  useEffect(() => {
+    if (state.tabs.length === 0) onEmpty?.()
+  }, [state.tabs.length, onEmpty])
+
+  const startDrag = useCallback((tab: WorkspaceTab, event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    const startX = event.clientX
+    const startY = event.clientY
+    let moved = false
+    const onMove = (moveEvent: PointerEvent): void => {
+      if (moved) return
+      if (Math.abs(moveEvent.clientX - startX) < DETACH_THRESHOLD && Math.abs(moveEvent.clientY - startY) < DETACH_THRESHOLD) return
+      moved = true
+      setDraggingId(tab.id)
+      // 拖出：内容搬到浮层，原选项卡移除。
+      setDetached(list => (list.some(item => item.id === tab.id) ? list : [...list, tab]))
+      store.close(tab.id)
+    }
+    const onUp = (): void => {
+      window.removeEventListener('pointermove', onMove, true)
+      window.removeEventListener('pointerup', onUp, true)
+      window.removeEventListener('pointercancel', onUp, true)
+      setDraggingId(null)
+    }
+    window.addEventListener('pointermove', onMove, true)
+    window.addEventListener('pointerup', onUp, true)
+    window.addEventListener('pointercancel', onUp, true)
+  }, [store])
+
+  const current = state.activeId === null ? undefined : state.tabs.find(item => item.id === state.activeId)
+
+  return <div className="dcu-ws" data-dcu-workspace="">
+    <style>{STYLE}</style>
+    {state.tabs.length > 0 && <div className="dcu-ws-tabs" role="tablist" aria-label={t('workspace.tabsLabel')}>
+      {state.tabs.map(tab => {
+        const selected = tab.id === state.activeId
+        return <div key={tab.id} className="dcu-ws-tab" role="tab" aria-selected={selected} tabIndex={selected ? 0 : -1}
+          data-tab={tab.id}
+          data-detaching={draggingId === tab.id}
+          title={t('workspace.dragOutHint')}
+          onPointerDown={event => { startDrag(tab, event) }}
+          onClick={() => { store.activate(tab.id) }}
+          onKeyDown={event => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); store.activate(tab.id) }
+          }}
+        >
+          <span className="dcu-ws-tab-label">{t(tab.labelKey as keyof typeof import('./locales.ts').zh)}</span>
+          <button type="button" className="dcu-ws-tab-close" aria-label={t('workspace.closeTab')}
+            onClick={event => { event.stopPropagation(); store.close(tab.id) }}>
+            <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+          </button>
+        </div>
+      })}
+    </div>}
+    <div className="dcu-ws-body" data-pad={padded}>
+      {current === undefined
+        ? <div className="dcu-ws-empty"><span>{t('workspace.noTabs')}</span></div>
+        : renderTab(current)}
+    </div>
+    {detached.map(tab => <FloatingTabWindow
+      key={tab.id}
+      t={t}
+      title={t(tab.labelKey as keyof typeof import('./locales.ts').zh)}
+      onClose={() => { setDetached(list => list.filter(item => item.id !== tab.id)) }}
+    >
+      {renderTab(tab)}
+    </FloatingTabWindow>)}
+  </div>
+}

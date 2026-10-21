@@ -52,8 +52,13 @@ assert.match(sidebar, /sidebar\.newTask/, '侧栏必须显示新建任务')
 assert.match(sidebar, /sidebar\.teacherWork/, '侧栏必须显示教师工作分组')
 assert.match(sidebar, /sidebar\.studentWork/, '侧栏必须显示学生工作分组')
 assert.match(sidebar, /sidebar\.general/, '侧栏必须显示通用功能分组')
-// 分组图标必须与语义对应：教师用单个用户，学生用学士帽，且复用已打包的 lucide 而非宿主通用图标。
-assert.match(sidebar, /import \{ GraduationCap, User \} from 'lucide-react'/, '教师/学生分组图标必须来自 lucide')
+// 图标统一来自已打包的 lucide（分组用 User / GraduationCap，课表用 CalendarDays），
+// 不用宿主通用图标，也不额外引入依赖。
+assert.match(sidebar, /from 'lucide-react'/, '分组与课表图标必须来自 lucide')
+for (const icon of ['User', 'GraduationCap', 'CalendarDays']) {
+  assert.match(sidebar, new RegExp(`import \\{[^}]*\\b${icon}\\b[^}]*\\} from 'lucide-react'`), `必须从 lucide 引入 ${icon}`)
+}
+assert.match(sidebar, /function TimetableIcon[\s\S]*?<CalendarDays size=\{size\} className=\{className\} strokeWidth=\{1\.6\}/, '课表图标必须是日历（lucide CalendarDays），不能用时钟以免与定时任务混淆')
 assert.match(sidebar, /id: 'teacher', label: 'sidebar\.teacherWork', Icon: TeacherWorkIcon/, '教师工作必须使用教师语义图标')
 assert.match(sidebar, /id: 'students', label: 'sidebar\.studentWork', Icon: StudentWorkIcon/, '学生工作必须使用学生语义图标')
 assert.match(sidebar, /function TeacherWorkIcon[\s\S]*?<User size=\{size\} className=\{className\} strokeWidth=\{1\.6\}/, '教师图标必须是单个用户（lucide User）')
@@ -65,11 +70,19 @@ assert.doesNotMatch(sidebar, /Users/, '学生工作不得再用多人图标')
 assert.match(sidebar, /sidebar\.experts/, '通用功能首项必须跳转专家插件')
 assert.match(sidebar, /sidebar\.schedule/, '侧栏必须显示定时任务入口')
 assert.match(sidebar, /sidebar\.assistant/, '侧栏必须显示 IM 助理入口')
-assert.match(sidebar, /selectExternalSection\(t\('sidebar\.experts'\)\)/, '专家菜单必须直达外部专家插件')
-assert.match(sidebar, /selectExternalSection\(t\('sidebar\.skills'\)\)/, '技能菜单必须直达外部技能插件')
-assert.match(sidebar, /selectExternalSection\(t\('sidebar\.experts'\)\)[^]*IconUserOutlineMedium/, '专家菜单必须与设置中的专家图标一致')
-assert.match(sidebar, /openPlugins\(\)[^]*IconPersonalizationOutlineMedium/, '插件菜单必须与设置中的插件图标一致')
-assert.match(sidebar, /selectExternalSection\(t\('sidebar\.schedule'\)\)/, '定时任务必须跳转设置中的定时任务分区')
+// 通用功能的入口现在都是「打开工作台选项卡」：
+// 内容来自对应设置分区，设置导航里已不再出现它们（页面上只保留这一份实例）。
+assert.match(sidebar, /sectionId: 'agency-agents'/, '专家必须把设置分区搬进工作台')
+assert.match(sidebar, /sectionId: 'skills-manager'/, '技能必须把设置分区搬进工作台')
+assert.match(sidebar, /sectionId: 'connectors'/, '连接器必须把设置分区搬进工作台')
+assert.match(sidebar, /sectionId: 'im-assistant'/, 'IM助理必须把设置分区搬进工作台')
+assert.match(sidebar, /IconUserOutlineMedium[^]*sectionId: 'agency-agents'|sectionId: 'agency-agents'[^]*IconUserOutlineMedium/, '专家菜单必须使用专家图标')
+// 「插件管理」入口已移除：它复制的是宿主 plugin-manager 主面板，
+// 而本 profile 没装该面板，点进去只有空白页；插件操作由「设置 → 内置插件」承担。
+assert.doesNotMatch(sidebar, /key: 'plugins'/, '插件管理入口应已移除，避免空白页')
+// 「定时任务」菜单项整条已删除（绑定的是已卸载的第三方插件）。
+// 只检查通用功能的菜单表，侧栏「任务」页签与搜索项另有用途，不能一刀切。
+assert.doesNotMatch(sidebar.slice(sidebar.indexOf('const GENERAL_MENU_ENTRIES'), sidebar.indexOf('const TEACHER_MENU_ENTRIES')), /sidebar\.schedule/, '通用功能菜单里不得再有定时任务')
 assert.match(sidebar, /selectExternalSection\(\[t\('sidebar\.imSettings'\), 'IM助理'\]\)/, 'IM 助理必须同时匹配中英文设置分区标题')
 assert.match(sidebar, /function ScheduleIcon/, '定时任务必须使用时钟图标')
 assert.match(sidebar, /function ImAssistantIcon/, 'IM 助理必须使用聊天气泡图标')
@@ -85,7 +98,8 @@ assert.match(sidebar, /selectSection\(t\('about\.nav'\)\)/, '依赖插件缺失�
   const entriesTable = sidebar.indexOf('const GENERAL_MENU_ENTRIES')
   assert.ok(generalGroup >= 0 && entriesTable > generalGroup, '通用功能必须在分组表里声明，并拥有自己的固定入口表')
   const generalEntries = sidebar.slice(entriesTable, sidebar.indexOf(']', sidebar.indexOf('sidebar.assistant', entriesTable)))
-  for (const entry of ['sidebar.experts', 'sidebar.skills', 'sidebar.plugins', 'sidebar.connectors', 'sidebar.schedule', 'sidebar.assistant']) {
+  // 「插件管理」与「定时任务」已移除（前者本 profile 无对应面板会空白，后者绑定已卸载插件）。
+  for (const entry of ['sidebar.experts', 'sidebar.skills', 'sidebar.connectors', 'sidebar.assistant']) {
     assert.ok(generalEntries.includes(`'${entry}'`), `通用功能必须包含 ${entry}`)
   }
   assert.match(sidebar, /extensionPanels\.map/, '插件注册的面板也必须落在通用功能里')
@@ -107,9 +121,11 @@ assert.match(sidebar, /selectSection\(t\('about\.nav'\)\)/, '依赖插件缺失�
 }
 assert.match(settingsNavigation, /onMissing\?\.\(\)/, '设置分区不存在时必须通知入口跳转关于页面')
 assert.match(settingsNavigation, /pickSettingsSectionButton/, '设置跳转必须按优先标签选择分区')
-assert.match(locales, /'sidebar\.plugins': '插件管理'/, '侧栏插件入口必须叫插件管理')
-assert.match(locales, /'sidebar\.plugins': 'Plugin manager'/, '侧栏插件入口英文必须叫 Plugin manager')
-assert.match(sidebar, /selectExternalSection\(\[t\('settings\.pluginConfig'\), t\('sidebar\.marketplace'\), t\('sidebar\.builtinPlugins'\)\]\)/, '插件菜单必须跳转设置中的插件管理')
+// 侧栏插件入口已移除，对应文案键也随之删除，避免词典留下无引用的死键。
+assert.doesNotMatch(locales, /'sidebar\.plugins':/, '侧栏插件入口的文案键应一并移除')
+// 插件管理入口已从侧栏移除（本 profile 无对应主面板，点进去是空白页），
+// 相关操作统一走 设置 → 插件管理。
+assert.doesNotMatch(sidebar, /openPlugins\(\)/, '侧栏不得再有插件管理跳转入口')
 assert.doesNotMatch(sidebar, /selectPanel\?\.\(OFFICIAL_PLUGINS_PANEL_ID\)/, '侧栏插件不得直接在右边显示官方主栏插件面板')
 assert.match(globalPanels, /options.id === OFFICIAL_PLUGINS_PANEL_ID/, '官方顶栏插件入口必须隐藏，避免和插件管理重复')
 assert.match(settingsPageSource, /active\?\.id === 'plugin-config' \? t\('settings.pluginConfig'\)/, '插件配置必须使用和常规一样的自有标题')

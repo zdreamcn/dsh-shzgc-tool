@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+﻿import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Archive, Box, CircleHelp, Clock, Cpu, Link, MessageSquare, PanelRight, Search, Settings, SlidersHorizontal, Sparkles, Store, User } from 'lucide-react'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { ConnectionIndicator } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ConnectionState } from '@deepseek-ai/dsh-client-connection/client'
 import { NS } from './locales.ts'
-import { filterSettingsRows, generalItemGroup, hideSettingsRows, orderSettingsRows, settingsGroup, type SettingsRow } from './settings-page-model.ts'
+import { HIDDEN_SETTINGS_SECTION_IDS, filterSettingsRows, generalItemGroup, hideSettingsRows, orderSettingsRows, settingsGroup, type SettingsRow } from './settings-page-model.ts'
 import { settingsPageStyles } from './settings-page-styles.ts'
 import { settingsElementAvailable, settingsOverlays } from './settings-focus.ts'
 import { SETTINGS_OPEN_ROOT_EVENT, SETTINGS_OPEN_SECTION_EVENT, type SettingsNavigationRequest } from './settings-navigation.ts'
@@ -243,7 +243,11 @@ export function CodexSettingsPage({ wide, sections, onboarding, connectionState,
       <div ref={main} className="dcu-settings-main">
         <div className="dcu-settings-inner" data-settings-section={active?.id}>
           <header className="dcu-settings-heading" data-own-title={ownTitle !== undefined}>{ownTitle !== undefined && <h1>{ownTitle}</h1>}<div className="dcu-settings-actions">{renderSlot('settings.action', {})}</div></header>
-          {active !== undefined && renderSlot('settings.section', { close }, { only: active.id })}
+          {/*
+            被移到工作台的分区不在这里渲染：否则深链跳转会让页面出现第二份实例。
+            导航里已经过滤掉它们，这里再拦一次内容渲染。
+          */}
+          {active !== undefined && !HIDDEN_SETTINGS_SECTION_IDS.includes(active.id) && renderSlot('settings.section', { close }, { only: active.id })}
         </div>
       </div>
     </div>}
