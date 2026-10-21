@@ -2,6 +2,14 @@
 export type SettingsRow = { id: string; label: string; order: number }
 export type SettingsGroup = 'personal' | 'integrations' | 'records'
 
+/**
+ * 按产品要求不出现在设置导航里的分区 id（仅隐藏 UI 入口，不注销宿主能力）。
+ * - agent-presets：「Agent预设」
+ * - plugins：「内置插件」
+ * 两者仍由宿主注册、仍可被程序化跳转，只是不再列进左侧菜单。
+ */
+export const HIDDEN_SETTINGS_SECTION_IDS: readonly string[] = ['agent-presets', 'plugins']
+
 /** 已知分区的显示顺序由 UI 插件固定。各插件自带 order 只用于同组未知项之间。 */
 const SETTINGS_NAV: Record<SettingsGroup, readonly string[]> = {
   personal: ['account', 'general'],
@@ -18,6 +26,12 @@ export function settingsGroup(id: string): SettingsGroup {
   if (/archive|about/.test(id)) return 'records'
   if (/^(general|appearance|theme|language|shortcuts|voice|account)$/.test(id)) return 'personal'
   return 'integrations'
+}
+
+/** 去掉产品要求隐藏的分区，供导航投影使用。 */
+export function hideSettingsRows(rows: readonly SettingsRow[], hidden: readonly string[] = HIDDEN_SETTINGS_SECTION_IDS): readonly SettingsRow[] {
+  if (hidden.length === 0) return rows
+  return rows.filter(row => !hidden.includes(row.id))
 }
 
 /** 先按 UI 插件的固定顺位，未知项跟在同组已知项之后，彼此仍保持原 order。 */

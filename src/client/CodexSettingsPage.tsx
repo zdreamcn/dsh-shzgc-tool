@@ -5,7 +5,7 @@ import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/d
 import { ConnectionIndicator } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ConnectionState } from '@deepseek-ai/dsh-client-connection/client'
 import { NS } from './locales.ts'
-import { filterSettingsRows, generalItemGroup, orderSettingsRows, settingsGroup, type SettingsRow } from './settings-page-model.ts'
+import { filterSettingsRows, generalItemGroup, hideSettingsRows, orderSettingsRows, settingsGroup, type SettingsRow } from './settings-page-model.ts'
 import { settingsPageStyles } from './settings-page-styles.ts'
 import { settingsElementAvailable, settingsOverlays } from './settings-focus.ts'
 import { SETTINGS_OPEN_ROOT_EVENT, SETTINGS_OPEN_SECTION_EVENT, type SettingsNavigationRequest } from './settings-navigation.ts'
@@ -210,7 +210,8 @@ export function CodexSettingsPage({ wide, sections, onboarding, connectionState,
   }, [open, close, step?.id, hostAccountLauncher])
   useEffect(() => { if (main.current !== null) main.current.scrollTop = 0 }, [active?.id])
 
-  const visible = orderSettingsRows(filterSettingsRows(rows, query))
+  // 「Agent预设」「内置插件」按产品要求不在 UI 中展示：先从投影里剔除，再做搜索与排序。
+  const visible = orderSettingsRows(filterSettingsRows(hideSettingsRows(rows), query))
   const ownTitle = active?.id === 'general' ? t('settings.general') : active?.id === 'plugin-config' ? t('settings.pluginConfig') : undefined
   const connectionIndicator = connection === 'disconnected' ? 'disconnected' : connection === 'connecting' ? 'connecting' : recovered ? 'recovered' : undefined
   return <>

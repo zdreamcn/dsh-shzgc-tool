@@ -1,4 +1,4 @@
-import { type GlobalPanelSource } from './global-panels.tsx'
+﻿import { type GlobalPanelSource } from './global-panels.tsx'
 import { Fragment, forwardRef, useCallback, useDeferredValue, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import {
   Input, SegmentedTabs, type SegmentedTab,
@@ -29,7 +29,7 @@ import type { UseSessionPendingInteraction, UseSessionStatus } from './session-p
 import { browserStorage, readTreeExpansionState, writeTreeExpansionState } from './tree-expansion.ts'
 import { NEW_CONVERSATION_STYLE } from './new-conversation-style.ts'
 import { COMPOSER_TOOL_MENU_STYLE } from './composer-tool-menus.ts'
-import { DesktopNavigationControls } from './DesktopNavigationControls.tsx'
+import { DesktopNavigationControls, titlebarNavigationEnabled } from './DesktopNavigationControls.tsx'
 import type { NavigationHistory } from './navigation-history.ts'
 import { beginSidebarSession } from './sidebar-session.ts'
 import { WorkspaceShortcutBridge } from './WorkspaceShortcutBridge.tsx'
@@ -559,7 +559,7 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
 
   return <aside className={`dcu-root${visualCompact ? ' dcu-compact' : ''}${collapsing ? ' dcu-collapsing' : ''}`} aria-label={t('sidebar.label')}>
     <style>{stylesheet}</style>
-    {navigationHistory && <DesktopNavigationControls history={navigationHistory} t={t} />}
+    {navigationHistory && titlebarNavigationEnabled() && <DesktopNavigationControls history={navigationHistory} t={t} />}
     <style>{NEW_CONVERSATION_STYLE}</style>
     <style>{COMPOSER_TOOL_MENU_STYLE}</style>
     <NewConversationSuggestions t={t} prefill={prefillNewConversation} draftSource={newConversationDraft} />

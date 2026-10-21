@@ -2,7 +2,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, test, vi } from 'vitest'
 import { createNavigationHistory } from '../src/client/navigation-history.ts'
-import { DesktopNavigationControls } from '../src/client/DesktopNavigationControls.tsx'
+import { DesktopNavigationControls, titlebarNavigationEnabled } from '../src/client/DesktopNavigationControls.tsx'
 
 function fixture() {
   let current = 'a'
@@ -53,13 +53,32 @@ test('returning to the same session across a deleted visit still moves the curso
   f.history.dispose()
 })
 
-test('caption arrows update enabled state and navigate without sidebar actions', async () => {
+test('标题栏导航控件当前不渲染（产品要求顶部不显示后退/前进）', async () => {
   const f = fixture()
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
   try {
     await act(async () => { root.render(createElement(DesktopNavigationControls, { history: f.history, t: key => key })) })
+    expect(titlebarNavigationEnabled()).toBe(false)
+    expect(container.querySelector('.dcu-desktop-navigation')).toBeNull()
+    expect(container.querySelectorAll('button')).toHaveLength(0)
+    expect(container.querySelector('[aria-label="navigation.back"]')).toBeNull()
+    expect(container.querySelector('[aria-label="navigation.forward"]')).toBeNull()
+  } finally {
+    await act(async () => { root.unmount() })
+    f.history.dispose(); container.remove()
+  }
+})
+
+// 开关打开时，按钮的交互行为必须仍然正确（将来恢复显示时不会坏）。
+test('caption arrows update enabled state and navigate without sidebar actions', async () => {
+  const f = fixture()
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  try {
+    await act(async () => { root.render(createElement(DesktopNavigationControls, { history: f.history, t: (key: string) => key, visible: true })) })
     const back = container.querySelector<HTMLButtonElement>('[aria-label="navigation.back"]')!
     const forward = container.querySelector<HTMLButtonElement>('[aria-label="navigation.forward"]')!
     expect(back.disabled).toBe(true)
