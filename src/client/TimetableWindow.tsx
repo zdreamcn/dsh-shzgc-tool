@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+﻿import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { createPortal } from 'react-dom'
 import {
@@ -17,7 +17,7 @@ const WINDOW_SIZE: Size = { width: 820, height: 760 }
 const MIN_WINDOW_WIDTH = 420
 
 const STYLE = `
-.dcu-ttw{position:fixed;z-index:1050;display:flex;flex-direction:column;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--dcu-sidebar-primary,#393d3e) 16%,transparent);border-radius:14px;overflow:hidden;color:var(--dsw-alias-label-primary,#393d3e);background:color-mix(in srgb,#fff 72%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 18px 44px rgba(31,39,36,.22),0 2px 6px rgba(31,39,36,.10);font:13px/20px var(--dsw-font-family,system-ui)}
+.dcu-ttw{position:fixed;z-index:1050;display:flex;flex-direction:column;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--dcu-sidebar-primary,#20372a) 16%,transparent);border-radius:14px;overflow:hidden;color:var(--dsw-alias-label-primary,#393d3e);background:color-mix(in srgb,#fff 72%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 18px 44px rgba(31,39,36,.22),0 2px 6px rgba(31,39,36,.10);font:13px/20px var(--dsw-font-family,system-ui)}
 .dcu-ttw[data-dragging=true]{will-change:transform;user-select:none}
 .dcu-ttw[data-dragging=true] *{cursor:grabbing!important}
 body[data-ds-dark-theme] .dcu-ttw{background:rgba(36,40,39,.78);border-color:rgba(255,255,255,.12);box-shadow:0 18px 44px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.3)}
@@ -26,9 +26,9 @@ body[data-ds-dark-theme] .dcu-ttw{background:rgba(36,40,39,.78);border-color:rgb
 .dcu-ttw-bar:active{cursor:grabbing}
 .dcu-ttw-title{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1}
 .dcu-ttw-title strong{font-size:14px;font-weight:600}
-.dcu-ttw-sub{color:var(--dcu-sidebar-tertiary,#9a9f9f);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcu-ttw-sub{color:var(--dcu-sidebar-tertiary,#5b6961);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dcu-ttw-close{appearance:none;display:grid;place-items:center;width:28px;height:28px;flex:none;padding:0;border:0;border-radius:8px;background:transparent;color:var(--dcu-sidebar-secondary,#676b6c);cursor:pointer}
-.dcu-ttw-close:hover{background:color-mix(in srgb,var(--dcu-sidebar-primary,#393d3e) 8%,transparent);color:var(--dcu-sidebar-primary,#393d3e)}
+.dcu-ttw-close:hover{background:color-mix(in srgb,var(--dcu-sidebar-primary,#20372a) 8%,transparent);color:var(--dcu-sidebar-primary,#20372a)}
 .dcu-ttw-close:focus-visible{outline:2px solid #0f6fe0;outline-offset:1px}
 .dcu-ttw-body{flex:1;min-height:0;overflow:auto;padding:0 12px 12px}
 /* 课表网格样式已迁到 TimetableGrid.tsx，随组件自身携带，保证在任意容器里都正确渲染。 */

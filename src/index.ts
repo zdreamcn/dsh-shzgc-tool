@@ -7,6 +7,8 @@ import { hostServices } from './host-services.ts'
 import { ForegroundExplorer } from './native-explorer.ts'
 import { moveSessionToWorkspace, SessionMoveError } from './session-migration.ts'
 import { registerOnboardingSettings } from './onboarding-settings.ts'
+import { JwCredentialsMissingError, jwSession } from './jw-session.ts'
+import { clearJwCredentials, parseJwCredentials, readJwCredentials, writeJwCredentials } from './jw-credentials.ts'
 import { parsePinnedWorkspaceIds, parseStoredWorkspaceGroups, readWorkspacePreferences, WORKSPACE_PREFERENCES_VERSION, writeWorkspacePreferences } from './workspace-preferences.ts'
 
 const connectorsEndpoint = CODEX_UI_API_ENDPOINTS.connectors
@@ -14,6 +16,12 @@ const dependenciesEndpoint = CODEX_UI_API_ENDPOINTS.dependencies
 const explorerEndpoint = CODEX_UI_API_ENDPOINTS.openInExplorer
 const preferencesEndpoint = CODEX_UI_API_ENDPOINTS.preferences
 const sessionMoveEndpoint = CODEX_UI_API_ENDPOINTS.sessionMove
+const timetableEndpoint = CODEX_UI_API_ENDPOINTS.timetable
+const timetableTermsEndpoint = CODEX_UI_API_ENDPOINTS.timetableTerms
+const jwSessionEndpoint = CODEX_UI_API_ENDPOINTS.jwSession
+const jwCredentialsEndpoint = CODEX_UI_API_ENDPOINTS.jwCredentials
+const classTimetableEndpoint = CODEX_UI_API_ENDPOINTS.classTimetable
+const classCascadeEndpoint = CODEX_UI_API_ENDPOINTS.classCascade
 const maxPreferencesBodyBytes = 32 * 1024
 
 type HostRequest = {
@@ -354,6 +362,238 @@ export function apply(ctx: Context): void {
         }
       },
     })
+    const disposeTimetable = host.webServer.register({
+      kind: 'exact',
+      path: timetableEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          response.writeHead(405, { allow: 'GET, HEAD' })
+          response.end()
+          return
+        }
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        try {
+          const payload = await jwSession.timetable(
+            undefined,
+            url.searchParams.get('xnm') ?? undefined,
+            url.searchParams.get('xqm') ?? undefined,
+          )
+          response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(request.method === 'HEAD' ? undefined : JSON.stringify(payload))
+        } catch (error) {
+          /*
+           * 未配置凭据 → 428（需要用户补输入），前端据此弹账号密码框；
+           * 其它教务故障 → 503。两者不能混成一个错误，否则用户不知道要不要填密码。
+           */
+          const missing = error instanceof JwCredentialsMissingError
+          const message = error instanceof Error ? error.message : '教务系统暂不可用。'
+          if (!missing) ctx.logger.warn('timetable endpoint failed: %s', message)
+          response.writeHead(missing ? 428 : 503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify({ ok: false, needsCredentials: missing, error: message }))
+        }
+      },
+    })
+    const disposeTimetableTerms = host.webServer.register({
+      kind: 'exact',
+      path: timetableTermsEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          response.writeHead(405, { allow: 'GET, HEAD' })
+          response.end()
+          return
+        }
+        try {
+          const options = await jwSession.terms(undefined)
+          response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(request.method === 'HEAD' ? undefined : JSON.stringify({ ok: true, ...options }))
+        } catch (error) {
+          const missing = error instanceof JwCredentialsMissingError
+          const message = error instanceof Error ? error.message : '教务系统暂不可用。'
+          if (!missing) ctx.logger.warn('timetable terms endpoint failed: %s', message)
+          response.writeHead(missing ? 428 : 503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify({ ok: false, needsCredentials: missing, error: message }))
+        }
+      },
+    })
+    /*
+     * 教务登录态：教师工作的每个子项在打开前都先打这里。
+     * GET  检查（已登录直接返回，未登录用已存凭据自动登录）
+     * POST 用提交的账号密码登录（弹窗提交）
+     */
+    const disposeJwSession = host.webServer.register({
+      kind: 'exact',
+      path: jwSessionEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        try {
+          if (request.method === 'GET' || request.method === 'HEAD') {
+            const status = await jwSession.status()
+            response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+            response.end(request.method === 'HEAD' ? undefined : JSON.stringify({ ok: true, ...status }))
+            return
+          }
+          if (request.method === 'POST') {
+            const body = JSON.parse(await readRequestBody(request)) as unknown
+            const credentials = parseJwCredentials(body)
+            if (credentials === undefined) {
+              response.writeHead(400, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+              response.end(JSON.stringify({ ok: false, error: '账号或密码格式无效。' }))
+              return
+            }
+            const result = await jwSession.loginWith(credentials)
+            // 登录成功后默认记住：后续其它教务功能不用再问。
+            if (result.loggedIn) await writeJwCredentials(credentials)
+            response.writeHead(result.loggedIn ? 200 : 401, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+            response.end(JSON.stringify({ ok: result.loggedIn, ...result }))
+            return
+          }
+          response.writeHead(405, { allow: 'GET, HEAD, POST' })
+          response.end()
+        } catch (error) {
+          const message = error instanceof Error ? error.message : '教务系统暂不可用。'
+          ctx.logger.warn('jw-session endpoint failed: %s', message)
+          response.writeHead(error instanceof SyntaxError ? 400 : 503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify({ ok: false, error: message }))
+        }
+      },
+    })
+    /*
+     * 本校账号密码管理（设置页用）。
+     * GET 只回账号与是否已配置，**不回传密码**；
+     * PUT 保存并立即验证能否登录；DELETE 清除。
+     */
+    const disposeJwCredentials = host.webServer.register({
+      kind: 'exact',
+      path: jwCredentialsEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        const send = (status: number, body: unknown): void => {
+          response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify(body))
+        }
+        try {
+          if (request.method === 'GET' || request.method === 'HEAD') {
+            const stored = await readJwCredentials()
+            // 只回账号与是否已配置，**永不回传密码**。
+            send(200, {
+              ok: true,
+              configured: stored !== undefined,
+              username: stored?.username ?? '',
+              updatedAt: stored?.updatedAt ?? '',
+            })
+            return
+          }
+          if (request.method === 'PUT' || request.method === 'POST') {
+            const body = JSON.parse(await readRequestBody(request)) as unknown
+            const credentials = parseJwCredentials(body)
+            if (credentials === undefined) {
+              send(400, { ok: false, error: '账号或密码格式无效。' })
+              return
+            }
+            // 先验证能登录再落盘，避免存进一个错密码后处处报错。
+            const result = await jwSession.loginWith(credentials)
+            if (!result.loggedIn) {
+              send(401, { ok: false, error: result.error === '' ? '账号或密码不正确。' : result.error })
+              return
+            }
+            await writeJwCredentials(credentials)
+            jwSession.reset()
+            const stored = await readJwCredentials()
+            send(200, { ok: true, configured: true, username: credentials.username, updatedAt: stored?.updatedAt ?? '' })
+            return
+          }
+          if (request.method === 'DELETE') {
+            await clearJwCredentials()
+            jwSession.reset()
+            send(200, { ok: true, configured: false, username: '' })
+            return
+          }
+          response.writeHead(405, { allow: 'GET, HEAD, PUT, POST, DELETE' })
+          response.end()
+        } catch (error) {
+          const message = error instanceof Error ? error.message : '账号管理暂不可用。'
+          ctx.logger.warn('jw-credentials endpoint failed: %s', message)
+          send(error instanceof SyntaxError ? 400 : 503, { ok: false, error: message })
+        }
+      },
+    })
+    /*
+     * 班级课表（N214505）。
+     * 不带 bhId → 班级列表 + 筛选选项；带 bhId → 该班课表。
+     */
+    const disposeClassTimetable = host.webServer.register({
+      kind: 'exact',
+      path: classTimetableEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          response.writeHead(405, { allow: 'GET, HEAD' })
+          response.end()
+          return
+        }
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const pick = (key: string): string | undefined => {
+          const value = url.searchParams.get(key)
+          return value === null || value === '' ? undefined : value
+        }
+        try {
+          const payload = await jwSession.classTimetable(undefined, {
+            xnm: pick('xnm'),
+            xqm: pick('xqm'),
+            grades: pick('grades'),
+            colleges: pick('colleges'),
+            majors: pick('majors'),
+            campuses: pick('campuses'),
+            bhId: pick('bhId'),
+          })
+          response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(request.method === 'HEAD' ? undefined : JSON.stringify(payload))
+        } catch (error) {
+          const missing = error instanceof JwCredentialsMissingError
+          const message = error instanceof Error ? error.message : '班级课表暂不可用。'
+          if (!missing) ctx.logger.warn('class timetable endpoint failed: %s', message)
+          response.writeHead(missing ? 428 : 503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify({ ok: false, needsCredentials: missing, error: message }))
+        }
+      },
+    })
+    /*
+     * 级联选项：校区 → 学院 → 专业 → 年级。
+     * 改学院或专业时前端重新调这里，选项由服务端按上级过滤得出。
+     */
+    const disposeClassCascade = host.webServer.register({
+      kind: 'exact',
+      path: classCascadeEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          response.writeHead(405, { allow: 'GET, HEAD' })
+          response.end()
+          return
+        }
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const pick = (key: string): string | undefined => {
+          const value = url.searchParams.get(key)
+          return value === null || value === '' ? undefined : value
+        }
+        try {
+          const payload = await jwSession.classCascade(undefined, {
+            colleges: pick('colleges'),
+            majors: pick('majors'),
+          })
+          response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(request.method === 'HEAD' ? undefined : JSON.stringify({ ok: true, ...payload }))
+        } catch (error) {
+          const missing = error instanceof JwCredentialsMissingError
+          const message = error instanceof Error ? error.message : '级联选项暂不可用。'
+          if (!missing) ctx.logger.warn('class cascade endpoint failed: %s', message)
+          response.writeHead(missing ? 428 : 503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify({ ok: false, needsCredentials: missing, error: message }))
+        }
+      },
+    })
     return () => {
       disposeDependencyInstaller()
       foregroundExplorer.dispose()
@@ -362,6 +602,12 @@ export function apply(ctx: Context): void {
       disposeExplorer()
       disposePreferences()
       disposeSessionMove()
+      disposeTimetable()
+      disposeTimetableTerms()
+      disposeJwSession()
+      disposeJwCredentials()
+      disposeClassTimetable()
+      disposeClassCascade()
     }
   }, 'michengai-codex-ui: catalogs')
 }

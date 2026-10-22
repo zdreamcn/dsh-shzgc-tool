@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import type { WorkspaceState, WorkspaceTab } from './workspace-tabs.ts'
@@ -12,7 +12,7 @@ const STYLE = `
 .dcu-ws-tab:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#23292b) 5%,transparent)}
 .dcu-ws-tab[aria-selected=true]{background:var(--dsw-alias-bg-base,#fff);border-color:var(--dsw-alias-border-l2,rgba(0,0,0,.1));color:var(--dsw-alias-label-primary,#23292b);font-weight:500;position:relative;top:1px}
 .dcu-ws-tab[data-detaching=true]{opacity:.45;cursor:grabbing}
-.dcu-ws-tab:focus-visible{outline:2px solid #0f6fe0;outline-offset:-2px}
+.dcu-ws-tab:focus-visible{outline:2px solid #0e6d28;outline-offset:-2px}
 .dcu-ws-tab-label{overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .dcu-ws-tab-close{display:grid;place-items:center;width:18px;height:18px;flex:none;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer;opacity:.55}
 .dcu-ws-tab-close:hover{opacity:1;background:color-mix(in srgb,var(--dsw-alias-label-primary,#23292b) 10%,transparent)}
@@ -25,6 +25,14 @@ const STYLE = `
 .dcu-ws-body{flex:1;min-width:0;min-height:0;overflow:auto;box-sizing:border-box;padding:16px 20px 24px}
 .dcu-ws-body[data-pad=false]{padding:0}
 .dcu-ws-empty{display:grid;place-items:center;align-content:center;gap:6px;height:100%;min-height:240px;color:var(--dsw-alias-label-tertiary,#9aa0a1);font-size:13px;text-align:center}
+/*
+ * 课表页头。此前这三个 class 只有名字、没有任何样式规则，
+ * 导致「学校课表」与副标题挤在同一行同字号，没有层级。
+ */
+.dcu-ws-timetable{max-width:1080px;margin:0 auto}
+.dcu-ws-timetable-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.dcu-ws-timetable-title{font-size:16px;line-height:24px;font-weight:600;color:var(--dsw-alias-label-primary,#23292b)}
+.dcu-ws-timetable-sub{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#5b6263)}
 `
 
 /** 拖动超过该距离才认为是「拖出」，避免把点击误判成拖拽。 */

@@ -6,4 +6,16 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
   openInExplorer: `${CODEX_UI_API_BASE}/open-in-explorer`,
   preferences: `${CODEX_UI_API_BASE}/preferences`,
   sessionMove: `${CODEX_UI_API_BASE}/session-move`,
+  /** 教务课表：GET ?xnm=&xqm= */
+  timetable: `${CODEX_UI_API_BASE}/timetable`,
+  /** 教务可选学年学期：GET */
+  timetableTerms: `${CODEX_UI_API_BASE}/timetable-terms`,
+  /** 教务登录态：GET 检查（未登录会自动用已存凭据登录）/ POST 用提交的凭据登录 */
+  jwSession: `${CODEX_UI_API_BASE}/jw-session`,
+  /** 本校账号密码：GET 读取（不回传密码）/ PUT 保存 / DELETE 清除 */
+  jwCredentials: `${CODEX_UI_API_BASE}/jw-credentials`,
+  /** 班级课表：GET ?xnm=&xqm=&grades=&colleges=&majors=&campuses=&bhId= */
+  classTimetable: `${CODEX_UI_API_BASE}/class-timetable`,
+  /** 班级课表级联选项：GET ?colleges=&majors= */
+  classCascade: `${CODEX_UI_API_BASE}/class-cascade`,
 })

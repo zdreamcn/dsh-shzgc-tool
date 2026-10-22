@@ -1,0 +1,380 @@
+/**
+ * 教务数据会话管理 —— Host 端。
+ *
+ * 一个进程内维护一份教务登录态，供浏览器端通过 REST 取数据。
+ *
+ * 凭据只来自用户在「设置 → 本校账号密码」里保存的那一份：
+ * 代码里**不含任何预置账号或密码**，首次使用时由用户自己填写。
+ * 密码始终留在 Host 进程内，绝不下发到浏览器。
+ */
+import { JwClient, fetchTermOptions, fetchTimetableRaw, type JwCourseRaw, type TermOption } from './jw-client.ts'
+import { fetchClassOptions, fetchClassRows, fetchClassTimetableRaw, fetchGrades, fetchMajors, type ClassFilterOptions, type ClassOption } from './jw-class-timetable.ts'
+import { readJwCredentials } from './jw-credentials.ts'
+
+/** 插件配置：账号密码与是否启用。 */
+export type JwConfig = {
+  enabled: boolean
+  username: string
+  password: string
+}
+
+/** 未配置教务凭据时抛出，前端据此弹出账号密码输入框。 */
+export class JwCredentialsMissingError extends Error {
+  constructor() {
+    super('尚未配置本校教务账号密码')
+    this.name = 'JwCredentialsMissingError'
+  }
+}
+
+export type { TermOption, ClassOption, ClassFilterOptions }
+
+/** 班级课表返回体：列表模式与课表模式共用。 */
+export type ClassTimetablePayload = {
+  ok: true
+  mode: 'list' | 'timetable'
+  filterOptions: ClassFilterOptions
+  /** 列表模式：可选班级。 */
+  classes: {
+    bhId: string
+    name: string
+    grade: string
+    major: string
+    college: string
+    campus: string
+    students: string
+    term: string
+  }[]
+  /** 课表模式：学期名。 */
+  termLabel: string
+  /** 课表模式：格子。 */
+  cells: TimetableCell[]
+  courseCount: number
+  /** 课表模式：班级名。 */
+  classLabel: string
+}
+
+/** 浏览器端要的课表格子。 */
+export type TimetableCell = {
+  course: string
+  room: string
+  weeks: string
+  classes: string
+  weekday: number
+  section: number
+  teacher: string
+}
+
+export type TimetablePayload = {
+  ok: true
+  xnm: string
+  xqm: string
+  /** 学期显示名，由教务下拉框的学年与学期文字拼成，如「2026-2027 第1学期」。 */
+  termLabel: string
+  cells: TimetableCell[]
+  courseCount: number
+  /** 学年下拉选项（来自教务）。 */
+  years: TermOption[]
+  /** 学期下拉选项（来自教务）。 */
+  terms: TermOption[]
+  fetchedAt: string
+}
+
+/**
+ * 把一条教务课程展开成「每一节一个格子」。
+ *
+ * 教务给的是跨节区间（如 jcs="3-6" 表示第 3 到第 6 节连上），
+ * 按产品要求不做合并单元格，而是每一节都放同样的内容。
+ * 「单/双周」不影响展开方式，仍按区间铺满，周次信息保留在文字上。
+ */
+export function expandCourses(list: readonly JwCourseRaw[]): TimetableCell[] {
+  const cells: TimetableCell[] = []
+  for (const item of list) {
+    const course = (item.kcmc ?? '').trim()
+    if (course === '') continue
+    const weekday = Number.parseInt(item.xqj ?? '', 10)
+    if (!Number.isFinite(weekday) || weekday < 1 || weekday > 7) continue
+
+    const range = /^(\d+)\s*-\s*(\d+)$/.exec((item.jcs ?? '').trim())
+    const first = range === null ? Number.parseInt(item.jcs ?? '', 10) : Number.parseInt(range[1], 10)
+    const last = range === null ? first : Number.parseInt(range[2], 10)
+    if (!Number.isFinite(first)) continue
+    const room = (item.cdmc ?? '').trim()
+    const weeks = (item.zcd ?? '').trim()
+    const classes = (item.jxbzc ?? '').trim()
+    const teacher = (item.xm ?? item.jsxm ?? '').trim()
+    for (let section = first; section <= (Number.isFinite(last) ? last : first); section += 1) {
+      cells.push({ course, room, weeks, classes, weekday, section, teacher })
+    }
+  }
+  return cells
+}
+
+/** 进程内的单例会话。 */
+class JwSessionStore {
+  private client: JwClient | undefined
+  private signature = ''
+  private termCache: { years: TermOption[]; terms: TermOption[]; current: { xnm: string; xqm: string }; at: number } | undefined
+  /** 上一次登录失败的原因，用于给前端更准确的提示。 */
+  private lastError = ''
+
+  /**
+   * 解析当前生效的凭据。
+   *
+   * 只认设置页保存过的那一份。代码里没有预置账号，
+   * 没配置就抛 JwCredentialsMissingError，让前端弹窗请用户填写。
+   */
+  private async resolveConfig(config?: JwConfig): Promise<JwConfig> {
+    if (config !== undefined) return config
+    const stored = await readJwCredentials()
+    if (stored !== undefined) {
+      return { enabled: true, username: stored.username, password: stored.password }
+    }
+    throw new JwCredentialsMissingError()
+  }
+
+  /** 用给定凭据确保已登录；凭据变化时会重建会话。 */
+  private async ensure(config: JwConfig): Promise<JwClient> {
+    const signature = `${config.username}\u0000${config.password}`
+    if (this.client !== undefined && this.signature === signature) return this.client
+    const client = new JwClient()
+    try {
+      await client.login(config.username, config.password)
+      await client.useRole('js')
+    } catch (error) {
+      this.lastError = error instanceof Error ? error.message : String(error)
+      throw error
+    }
+    this.client = client
+    this.signature = signature
+    this.termCache = undefined
+    this.lastError = ''
+    return client
+  }
+
+  /** 登录失败时清掉坏会话，下次重新尝试。 */
+  private invalidate(): void {
+    this.client = undefined
+    this.signature = ''
+    this.termCache = undefined
+  }
+
+  /** 用户改了凭据（或清空）后调用，强制下次重新登录。 */
+  reset(): void {
+    this.invalidate()
+    this.lastError = ''
+  }
+
+  get error(): string {
+    return this.lastError
+  }
+
+  /**
+   * 登录态检查：已登录返回 true；未登录则尝试用现有凭据自动登录。
+   *
+   * 这就是「点教师工作任意子项前先验证登录」的 Host 端实现：
+   * 有凭据就静默登录，没凭据返回需要用户填写。
+   */
+  async status(config?: JwConfig): Promise<{
+    loggedIn: boolean
+    username: string
+    /** 是否需要用户输入账号密码。 */
+    needsCredentials: boolean
+    /** 登录失败原因（如密码错误），需要用户改密码。 */
+    error: string
+  }> {
+    let effective: JwConfig
+    try {
+      effective = await this.resolveConfig(config)
+    } catch (error) {
+      if (error instanceof JwCredentialsMissingError) {
+        return { loggedIn: false, username: '', needsCredentials: true, error: '' }
+      }
+      throw error
+    }
+    try {
+      await this.ensure(effective)
+      // 会话可能有服务端超时，用一次轻请求确认仍然有效。
+      return { loggedIn: true, username: effective.username, needsCredentials: false, error: '' }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      // 密码错误的典型文案；其余（网络）也归为失败，由前端提示。
+      return {
+        loggedIn: false,
+        username: effective.username,
+        needsCredentials: /密码|账号/.test(message),
+        error: message,
+      }
+    }
+  }
+
+  /** 手工登录一次并立即返回结果，用于弹窗里「登录」按钮。 */
+  async loginWith(credentials: { username: string; password: string }): Promise<{
+    loggedIn: boolean
+    username: string
+    error: string
+  }> {
+    try {
+      await this.ensure({ enabled: true, username: credentials.username, password: credentials.password })
+      return { loggedIn: true, username: credentials.username, error: '' }
+    } catch (error) {
+      this.invalidate()
+      return {
+        loggedIn: false,
+        username: credentials.username,
+        error: error instanceof Error ? error.message : String(error),
+      }
+    }
+  }
+
+  /** 学年学期选项与当前项，都来自教务。 */
+  async terms(input?: JwConfig): Promise<{ years: TermOption[]; terms: TermOption[]; current: { xnm: string; xqm: string } }> {
+    const fresh = this.termCache !== undefined && Date.now() - this.termCache.at < 10 * 60 * 1000
+    if (fresh) {
+      const { years, terms, current } = this.termCache!
+      return { years, terms, current }
+    }
+    const config = await this.resolveConfig(input)
+    const client = await this.ensure(config)
+    const options = await fetchTermOptions(client)
+    this.termCache = { ...options, at: Date.now() }
+    return options
+  }
+
+  /**
+   * 级联选项：校区 → 学院 → 专业 → 年级。
+   *
+   * 校区/学院来自页面；专业按学院从接口过滤；年级由班级记录反推。
+   * 前端改上级时必须重新调这里，不能拿旧列表自己过滤。
+   */
+  async classCascade(
+    input: JwConfig | undefined,
+    filter: { colleges?: string; majors?: string } = {},
+  ): Promise<{ colleges: ClassOption[]; campuses: ClassOption[]; majors: ClassOption[]; grades: ClassOption[] }> {
+    const config = await this.resolveConfig(input)
+    const client = await this.ensure(config)
+    const options = await fetchClassOptions(client)
+    const majors = await fetchMajors(client, filter.colleges ?? '')
+    const grades = await fetchGrades(client, filter)
+    return { colleges: options.colleges, campuses: options.campuses, majors, grades }
+  }
+
+  /**
+   * 班级课表：班级列表 + 指定班级的课表。
+   *
+   * 不传 bhId 时返回班级清单与筛选选项；
+   * 传 bhId 时返回该班课表（参数由列表行原样透传，见 jw-class-timetable.ts）。
+   */
+  async classTimetable(
+    input: JwConfig | undefined,
+    options: {
+      xnm?: string; xqm?: string; grades?: string; colleges?: string
+      majors?: string; campuses?: string; bhId?: string
+    } = {},
+  ): Promise<ClassTimetablePayload> {
+    const config = await this.resolveConfig(input)
+    const client = await this.ensure(config)
+    const filters = await fetchClassOptions(client)
+    /*
+     * 学年学期必须显式传：该接口在 xnm/xqm 为空时返回 0 条
+     *（与教师课表相反，那边留空=全部）。默认用页面标记的当前学年学期。
+     */
+    const effective = {
+      ...options,
+      xnm: options.xnm !== undefined && options.xnm !== '' ? options.xnm : filters.current.xnm,
+      xqm: options.xqm !== undefined && options.xqm !== '' ? options.xqm : filters.current.xqm,
+    }
+    const rows = await fetchClassRows(client, effective)
+
+    if (options.bhId === undefined || options.bhId === '') {
+      return {
+        ok: true,
+        mode: 'list',
+        filterOptions: filters,
+        classes: rows.map(row => ({
+          bhId: row.bh_id,
+          name: row.name,
+          grade: row.njmc,
+          major: row.zymc,
+          college: row.jgmc,
+          campus: row.xqmc,
+          students: row.xkrs,
+          term: `${row.xnmc} 第${row.xqmmc}学期`,
+        })),
+        termLabel: '',
+        cells: [],
+        courseCount: 0,
+        classLabel: '',
+      }
+    }
+
+    const target = rows.find(row => row.bh_id === options.bhId)
+    if (target === undefined) throw new Error('未找到该班级，可能已被调整，请刷新班级列表')
+    const raw = await fetchClassTimetableRaw(client, target)
+    const cells = expandCourses((raw.kbList ?? []) as JwCourseRaw[])
+    return {
+      ok: true,
+      mode: 'timetable',
+      filterOptions: filters,
+      classes: [],
+      termLabel: `${target.xnmc} 第${target.xqmmc}学期`,
+      cells,
+      courseCount: new Set(cells.map(cell => cell.course)).size,
+      classLabel: target.name,
+    }
+  }
+
+  /**
+   * 课表。
+   *
+   * xnm/xqm 留空时用教务标为 selected 的当前学年学期（不是本地时钟推算）。
+   * 返回体里带上学年学期下拉选项，前端不再自己造选项或拼学期名。
+   */
+  async timetable(input: JwConfig | undefined, xnm?: string, xqm?: string): Promise<TimetablePayload> {
+    try {
+      const config = await this.resolveConfig(input)
+      const client = await this.ensure(config)
+      const options = await this.terms(config)
+      const year = xnm !== undefined && xnm !== '' ? xnm : options.current.xnm
+      const term = xqm !== undefined && xqm !== '' ? xqm : options.current.xqm
+      if (year === '' || term === '') throw new Error('教务系统未返回当前学年学期')
+
+      const raw = await fetchTimetableRaw(client, year, term)
+      const cells = expandCourses(raw.kbList ?? [])
+      return {
+        ok: true,
+        xnm: year,
+        xqm: term,
+        termLabel: termLabelFromOptions(options.years, options.terms, year, term),
+        cells,
+        courseCount: new Set(cells.map(cell => cell.course)).size,
+        years: options.years,
+        terms: options.terms,
+        fetchedAt: new Date().toISOString(),
+      }
+    } catch (error) {
+      this.invalidate()
+      throw error
+    }
+  }
+}
+
+/**
+ * 学期显示名：用教务下拉框里的文字拼，例如「2026-2027 第1学期」。
+ *
+ * 学年文字直接取服务端 label（如「2026-2027」），
+ * 学期文字服务端给的是「1/2/3」，补成「第N学期」；拿不到就原样显示。
+ */
+export function termLabelFromOptions(
+  years: readonly TermOption[],
+  terms: readonly TermOption[],
+  xnm: string,
+  xqm: string,
+): string {
+  const yearLabel = years.find(option => option.value === xnm)?.label ?? xnm
+  const rawTerm = terms.find(option => option.value === xqm)?.label ?? xqm
+  // 服务端学期是纯数字（1/2/3）时补成「第N学期」；已是「第N学期」则不再重复加。
+  const termName = /^\d+$/.test(rawTerm) ? `第${rawTerm}学期` : rawTerm
+  return `${yearLabel} ${termName}`
+}
+
+export const jwSession = new JwSessionStore()

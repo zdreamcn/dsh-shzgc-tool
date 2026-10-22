@@ -1,10 +1,8 @@
-﻿import { createElement, useSyncExternalStore, type ReactNode } from 'react'
+import { createElement, useSyncExternalStore, type ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type { WorkspaceTab } from './workspace-tabs.ts'
 import { WorkspaceContainer } from './WorkspaceContainer.tsx'
-import { TimetableGrid } from './TimetableGrid.tsx'
-import { countCourses, currentTimetable } from './timetable-data.ts'
-import { currentWeek } from './timetable-header.ts'
+import { TimetableView } from './TimetableView.tsx'
 import { workspaceStore } from './workspace-store.ts'
 import { DelegatedOfficialSlot, type PluginConfigLocale, type PluginConfigSlots } from './PluginConfigSection.tsx'
 import { settingsPageStyles } from './settings-page-styles.ts'
@@ -157,16 +155,12 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
     </div>
   }
   if (tab.id === 'timetable') {
-    const timetable = currentTimetable()
-    return <div className="dcu-ws-timetable" data-dcu-workspace-content="timetable">
-      <div className="dcu-ws-timetable-head">
-        <span className="dcu-ws-timetable-title">{t('timetable.windowTitle')}</span>
-        <span className="dcu-ws-timetable-sub">
-          {t('timetable.subtitle').replace('{week}', String(currentWeek())).replace('{count}', String(countCourses(timetable)))}
-        </span>
-      </div>
-      <TimetableGrid timetable={timetable} t={t} />
-    </div>
+    /*
+     * 课表内容取自教务系统当前登录用户的课表（Host 端保持登录态）。
+     * 默认显示当前学年当前学期，学年学期可在页头切换。
+     * 数据源不可达时 TimetableView 会明确报错，不会渲染成「没有课」。
+     */
+    return <TimetableView t={t} />
   }
   return null
 }

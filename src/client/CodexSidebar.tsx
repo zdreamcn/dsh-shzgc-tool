@@ -21,9 +21,9 @@ import { AccountBalanceCard } from './AccountBalanceCard.tsx'
 import { AccountActionsRow } from './AccountActionsRow.tsx'
 import type { AccountRemote } from './account-balance.ts'
 import { TimetableWindow } from './TimetableWindow.tsx'
-import { TimetableGrid } from './TimetableGrid.tsx'
-import { countCourses, currentTimetable } from './timetable-data.ts'
-import { currentWeek, fetchAccountName, type ProfileRemote } from './timetable-header.ts'
+import { JwCredentialDialog } from './JwCredentialDialog.tsx'
+import { ensureJwLogin } from './jw-guard.ts'
+import { fetchAccountName, type ProfileRemote } from './timetable-header.ts'
 import { workspaceStore } from './workspace-store.ts'
 import { WORKSPACE_PANEL_ID } from './workspace-panels.ts'
 import type { WorkspaceTab } from './workspace-tabs.ts'
@@ -162,9 +162,9 @@ const useLegacyPanelInfo = <T,>(selector: (info: { activePanelId: string | null 
 
 const stylesheet = `
 
-.dcu-root{--dcu-sidebar-background:#eef7f5;--dcu-sidebar-primary:#393d3e;--dcu-sidebar-secondary:#676b6c;--dcu-sidebar-tertiary:#9a9f9f;--dcu-sidebar-navigation:#4e5253;--dcu-sidebar-icon:#4e5253;--dcu-sidebar-hover:#dfe8e5;--dcu-sidebar-border:rgba(37,46,41,.10);--dcu-tip-bg:#ffffff;--dcu-tip-shadow:0 10px 32px rgba(31,39,36,.22);width:100%;height:100%;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:var(--dcu-sidebar-background);color:var(--dcu-sidebar-primary);font:14px/20px var(--dsw-font-family)}body[data-ds-dark-theme] .dcu-root{--dcu-sidebar-background:#1d2120;--dcu-sidebar-primary:#b9bab9;--dcu-sidebar-secondary:#909191;--dcu-sidebar-tertiary:#666867;--dcu-sidebar-navigation:#b9bab9;--dcu-sidebar-icon:#afafaf;--dcu-sidebar-hover:#303432;--dcu-sidebar-border:rgba(255,255,255,.08);--dcu-tip-bg:#2a2a2a;--dcu-tip-shadow:0 10px 30px rgba(0,0,0,.28)}
+.dcu-root{--dcu-sidebar-background:#f2f8f3;--dcu-sidebar-primary:#20372a;--dcu-sidebar-secondary:#5b6961;--dcu-sidebar-tertiary:#5b6961;--dcu-sidebar-navigation:#2b4234;--dcu-sidebar-icon:#40584a;--dcu-sidebar-hover:#e4f2e8;--dcu-sidebar-border:rgba(20,60,35,.11);--dcu-sidebar-brand:#15a93c;--dcu-sidebar-brand-strong:#0e6d28;--dcu-sidebar-brand-soft:#eef9f0;--dcu-sidebar-selected:#d5e9da;--dcu-sidebar-active:#c8e2cf;--dcu-tip-bg:#ffffff;--dcu-tip-shadow:0 10px 32px rgba(19,48,30,.22);width:100%;height:100%;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:var(--dcu-sidebar-background);color:var(--dcu-sidebar-primary);font:14px/20px var(--dsw-font-family)}body[data-ds-dark-theme] .dcu-root{--dcu-sidebar-background:#171d19;--dcu-sidebar-primary:#d3ded7;--dcu-sidebar-secondary:#9aa9a0;--dcu-sidebar-tertiary:#94a29a;--dcu-sidebar-navigation:#d3ded7;--dcu-sidebar-icon:#a8b8af;--dcu-sidebar-hover:#222b26;--dcu-sidebar-border:rgba(255,255,255,.10);--dcu-sidebar-brand:#3fbb5e;--dcu-sidebar-brand-strong:#7cd394;--dcu-sidebar-brand-soft:#1c2a21;--dcu-sidebar-selected:#23332a;--dcu-sidebar-active:#2a3d31;--dcu-tip-bg:#242b27;--dcu-tip-shadow:0 10px 30px rgba(0,0,0,.36)}
 /* 滤镜只作用于背景，避免为设置和搜索等 fixed 后代创建侧栏包含块。 */
-body[data-we-sidebar-glass] .dcu-root{position:relative;background:transparent}body[data-we-sidebar-glass] .dcu-root::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-color:color-mix(in srgb,var(--we-sidebar-color,#fff) calc(var(--we-sidebar-alpha,.15)*.66*100%),transparent);background-image:linear-gradient(180deg,rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.14)),rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.04)) 38%,rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.01)));-webkit-backdrop-filter:blur(var(--we-sidebar-blur,16px)) saturate(var(--we-sidebar-saturate,1.8)) brightness(var(--we-glass-brightness,1.04)) contrast(1.01);backdrop-filter:blur(var(--we-sidebar-blur,16px)) saturate(var(--we-sidebar-saturate,1.8)) brightness(var(--we-glass-brightness,1.04)) contrast(1.01);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.32)),inset 0 -1px 0 rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.08)),inset 0 0 0 .5px rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.06))}body[data-ds-dark-theme][data-we-sidebar-glass] .dcu-root::before{background-color:color-mix(in srgb,var(--we-sidebar-color,#fff) calc(var(--we-sidebar-alpha,.15)*.33*100%),transparent)}body[data-we-appwindow][data-we-sidebar-glass] .dcu-root::before{-webkit-backdrop-filter:none;backdrop-filter:none}@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body[data-we-sidebar-glass] .dcu-root{background:#eef7f5}body[data-ds-dark-theme][data-we-sidebar-glass] .dcu-root{background:#1d2120}body[data-we-sidebar-glass] .dcu-root::before{display:none}}
+body[data-we-sidebar-glass] .dcu-root{position:relative;background:transparent}body[data-we-sidebar-glass] .dcu-root::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-color:color-mix(in srgb,var(--we-sidebar-color,#fff) calc(var(--we-sidebar-alpha,.15)*.66*100%),transparent);background-image:linear-gradient(180deg,rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.14)),rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.04)) 38%,rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.01)));-webkit-backdrop-filter:blur(var(--we-sidebar-blur,16px)) saturate(var(--we-sidebar-saturate,1.8)) brightness(var(--we-glass-brightness,1.04)) contrast(1.01);backdrop-filter:blur(var(--we-sidebar-blur,16px)) saturate(var(--we-sidebar-saturate,1.8)) brightness(var(--we-glass-brightness,1.04)) contrast(1.01);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.32)),inset 0 -1px 0 rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.08)),inset 0 0 0 .5px rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.06))}body[data-ds-dark-theme][data-we-sidebar-glass] .dcu-root::before{background-color:color-mix(in srgb,var(--we-sidebar-color,#fff) calc(var(--we-sidebar-alpha,.15)*.33*100%),transparent)}body[data-we-appwindow][data-we-sidebar-glass] .dcu-root::before{-webkit-backdrop-filter:none;backdrop-filter:none}@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body[data-we-sidebar-glass] .dcu-root{background:#f2f8f3}body[data-ds-dark-theme][data-we-sidebar-glass] .dcu-root{background:#171d19}body[data-we-sidebar-glass] .dcu-root::before{display:none}}
 body[data-we-sidebar-glass] .dcu-expanded-shell,body[data-we-sidebar-glass] .dcu-compact-shell,body[data-we-sidebar-glass] .dcu-foot{position:relative}
 .dcu-expanded-shell{display:flex;width:100%;min-height:0;flex:1 1 0;overflow:hidden;flex-direction:column;transform-origin:left center;transition:opacity 500ms cubic-bezier(.16,1,.3,1),transform 500ms cubic-bezier(.16,1,.3,1);animation:dcu-sidebar-expanded-in 500ms cubic-bezier(.16,1,.3,1)}.dcu-compact-shell{display:none;width:56px}.dcu-root.dcu-collapsing .dcu-expanded-shell{opacity:0;transform:translateX(-6px);pointer-events:none}.dcu-root.dcu-compact .dcu-expanded-shell{display:none}.dcu-root.dcu-compact .dcu-compact-shell{display:flex;min-height:0;flex:1;flex-direction:column;align-items:center;animation:dcu-sidebar-compact-in 140ms ease-out}@keyframes dcu-sidebar-expanded-in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}@keyframes dcu-sidebar-compact-in{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
 .dcu-root *{box-sizing:border-box}.dcu-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;flex:none;height:var(--dcu-header-height,34px);padding:calc((var(--dcu-header-height,34px) - 28px)/2) 8px calc((var(--dcu-header-height,34px) - 28px)/2) 12px}.dcu-brand{border:0;background:transparent;color:inherit;padding:0;display:flex;align-items:center;min-width:0;overflow:hidden}.dcu-brand svg{display:block;width:auto;max-width:100%;height:24px;min-width:0}.dcu-head-actions{display:grid;grid-auto-flow:column;grid-auto-columns:28px;align-items:center;column-gap:8px;height:28px}
@@ -179,6 +179,11 @@ body[data-we-sidebar-glass] .dcu-expanded-shell,body[data-we-sidebar-glass] .dcu
 .dcu-icon:hover,.dcu-menu button:hover:not(:disabled),.dcu-footer-link:hover{background:var(--dcu-sidebar-hover);color:var(--dcu-sidebar-primary)}
 .dcu-menu{padding:0 6px 8px;display:grid;gap:2px}.dcu-menu button,.dcu-footer-link{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:8px;align-items:center;width:100%;min-height:36px;padding:0 4px;border-radius:8px;color:var(--dcu-sidebar-navigation);font-size:14px;line-height:20px;text-align:left;font-weight:400}
 .dcu-menu-icon{display:grid;place-items:center start;width:20px;height:20px}.dcu-menu-icon svg,.dcu-footer-link svg{display:block;width:16px;height:16px;color:var(--dcu-sidebar-icon)}.dcu-menu button:disabled{color:var(--dcu-sidebar-secondary);cursor:default;opacity:1}.dcu-menu button:disabled svg{color:var(--dcu-sidebar-secondary)}
+/* 激活态与悬停态分离：此前两者共用 hover 色，选中无法与悬停区分；aria-current 也没有任何样式。 */
+.dcu-menu button:hover:not(:disabled),.dcu-footer-link:hover{background:var(--dcu-sidebar-hover)}
+.dcu-menu button[aria-current="page"]{background:var(--dcu-sidebar-selected);color:var(--dcu-sidebar-brand-strong);font-weight:600;box-shadow:inset 2px 0 0 var(--dcu-sidebar-brand)}
+.dcu-menu button[aria-current="page"] svg{color:var(--dcu-sidebar-brand-strong)}
+.dcu-menu button:focus-visible,.dcu-footer-link:focus-visible,.dcu-icon:focus-visible{outline:2px solid var(--dcu-sidebar-brand-strong);outline-offset:2px}
 .dcu-extensions-group{display:grid}.dcu-extension-leading{position:relative;display:block;width:16px;height:16px}.dcu-extension-leading svg{position:absolute;inset:0;transition:opacity 140ms ease-out,transform 220ms cubic-bezier(.16,1,.3,1)}.dcu-extension-default-icon{opacity:1}.dcu-extension-state-arrow{opacity:0;transform:rotate(0)}.dcu-extensions-group:hover .dcu-extension-default-icon,.dcu-extensions-toggle:focus-visible .dcu-extension-default-icon{opacity:0}.dcu-extensions-group:hover .dcu-extension-state-arrow,.dcu-extensions-toggle:focus-visible .dcu-extension-state-arrow{opacity:1}.dcu-extensions-toggle[aria-expanded=true] .dcu-extension-state-arrow{transform:rotate(90deg)}.dcu-extension-panel{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows 220ms cubic-bezier(.16,1,.3,1),opacity 160ms ease-out}.dcu-extension-panel[data-open=false]{grid-template-rows:0fr;opacity:0;pointer-events:none}.dcu-extension-panel-inner{position:relative;min-height:0;overflow:hidden}.dcu-extension-items{position:relative;display:grid;gap:1px;margin:1px 0 4px 28px}.dcu-extension-items::before{content:"";position:absolute;left:-16px;top:0;bottom:4px;width:1px;background:var(--dcu-sidebar-border)}.dcu-extension-items button{grid-template-columns:20px minmax(0,1fr);min-height:32px;color:var(--dcu-sidebar-secondary);font-size:13px;font-weight:400}
 /* 教师/学生分组先占位：空分组隐藏树线，只留一行提示，避免看起来像加载失败。 */
 .dcu-extension-items[data-empty=true]{margin-bottom:2px}.dcu-extension-items[data-empty=true]::before{display:none}.dcu-extension-empty{margin:0;padding:2px 4px;color:var(--dcu-sidebar-tertiary);font-size:12px;line-height:16px}
@@ -205,11 +210,11 @@ body[data-ds-dark-theme] .dcu-balance{border-color:rgba(255,255,255,.12);backgro
 .dcu-balance-amount[data-tone=green]{color:#12a150}
 .dcu-balance-amount[data-tone=yellow]{color:#c08a00}
 .dcu-balance-amount[data-tone=red]{color:#d93a3a}
-.dcu-balance-amount[data-tone=gray]{color:var(--dcu-sidebar-tertiary,#9a9f9f)}
+.dcu-balance-amount[data-tone=gray]{color:var(--dcu-sidebar-tertiary,#5b6961)}
 body[data-ds-dark-theme] .dcu-balance-amount[data-tone=green]{color:#3fce7c}
 body[data-ds-dark-theme] .dcu-balance-amount[data-tone=yellow]{color:#e5b23c}
 body[data-ds-dark-theme] .dcu-balance-amount[data-tone=red]{color:#ff6b6b}
-.dcu-balance-pending{color:var(--dcu-sidebar-tertiary,#9a9f9f);font-weight:400}
+.dcu-balance-pending{color:var(--dcu-sidebar-tertiary,#5b6961);font-weight:400}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.dcu-balance{background:color-mix(in srgb,var(--dcu-sidebar-background) 92%,transparent)}body[data-ds-dark-theme] .dcu-balance{background:rgba(255,255,255,.08)}}
 /* 对齐 Codex 的半秒布局节奏；显式声明避免依赖宿主主题的动画 token。 */
 .dcu-root{position:relative}
@@ -393,8 +398,6 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     })
   }, [])
   const [imTab, setImTab] = useState<'tasks' | 'channels' | 'schedule'>('tasks')
-  /** 课表数据：当前为固定示例，后续替换为教务采集结果。 */
-  const timetable = useMemo(() => currentTimetable(), [])
   /** 登录用户名称，用于表头「{name}的课表」；未登录时退回通用标题。 */
   const [accountName, setAccountName] = useState<string | undefined>(undefined)
   useEffect(() => {
@@ -499,9 +502,31 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     { key: 'connectors', label: 'sidebar.connectors', icon: <IconLinkOutlineMedium size={16} />, run: () => { openWorkspaceTab({ id: 'connectors', labelKey: 'sidebar.connectors', kind: 'settings', sectionId: 'connectors' }) } },
     { key: 'assistant', label: 'sidebar.assistant', icon: <ImAssistantIcon />, run: () => { openWorkspaceTab({ id: 'assistant', labelKey: 'sidebar.assistant', kind: 'settings', sectionId: 'im-assistant' }) } },
   ]
-  /** 教师工作的子菜单：目前只有「我的课表」。 */
+  /**
+   * 「教师工作」子项的统一入口守卫。
+   *
+   * 每个子项在打开前都先确认教务登录态：
+   * 已登录 → 直接打开；未登录 → Host 用已存凭据自动登录；
+   * 没有凭据或密码失效 → 弹出账号密码框，登录成功后用户再点一次即可。
+   *
+   * 这里不等待用户填完再打开页面，避免弹窗与工作台切换互相打断。
+   */
+  const guardedTeacherRun = useCallback((open: () => void) => () => {
+    void (async () => {
+      try {
+        const ready = await ensureJwLogin()
+        if (ready) open()
+      } catch (error) {
+        // 守卫自身失败（如 Host 未加载）时仍然打开页面，由页面显示具体错误，
+        // 否则用户点了没反应，比看到错误更难排查。
+        console.warn('[小石工] 教务登录检查失败：', error)
+        open()
+      }
+    })()
+  }, [])
+  /** 教师工作的子菜单。每个子项打开前都要确保教务已登录（见 guardedTeacherRun）。 */
   const TEACHER_MENU_ENTRIES: readonly MenuEntry[] = [
-    { key: 'timetable', label: 'sidebar.timetable', icon: <TimetableIcon size={16} />, run: () => { openWorkspaceTab({ id: 'timetable', labelKey: 'sidebar.timetable', kind: 'builtin' }) } },
+    { key: 'timetable', label: 'sidebar.timetable', icon: <TimetableIcon size={16} />, run: guardedTeacherRun(() => { openWorkspaceTab({ id: 'timetable', labelKey: 'sidebar.timetable', kind: 'builtin' }) }) },
   ]
   /** 分组 → 二级条目；新增分组只需在此登记，渲染保持数据驱动。 */
   const GROUP_ENTRIES: Readonly<Record<SidebarGroupSpec['items'], readonly MenuEntry[]>> = {
@@ -682,6 +707,8 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     {/* 逐条 only:id 各生成一个 data-slot 锚点；插件可能给锚点写 width:100%，footer-actions 必须保持竖排。 */}
     <SidebarSearch ref={search} imSettingsAvailable={showChannels} settingsSeat={settingsSeat} openSession={openSession} startSession={beginSession} t={t} useSessions={useSessions} useWorkspaces={useWorkspaces} />
     {workspaceShortcuts && <WorkspaceShortcutBridge source={workspaceShortcuts} openSearch={openSearch} startSession={id => { beginSession(id as WorkspaceId) }} renderDirectoryFlow={owner => renderSlot('sidebar.codex.directoryFlow', owner)} t={t} />}
+    {/* 教务账号密码框：教师工作子项未登录时由 jw-guard 触发，全局只需一份。 */}
+    <JwCredentialDialog t={t} />
   </aside>
 }
 

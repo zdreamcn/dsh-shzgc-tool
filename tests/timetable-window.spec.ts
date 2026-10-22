@@ -10,7 +10,7 @@ import { zh } from '../src/client/locales.ts'
 
 const t = (k: string) => (zh as Record<string, string>)[k] ?? k
 
-test('点击「我的课表」进入工作台，课表在工作台内渲染', async () => {
+test('点击「学校课表」进入工作台，课表在工作台内渲染', async () => {
   window.localStorage.clear()
   window.localStorage.setItem('dsh-codex-ui.sidebar-expansion.v1', JSON.stringify({ teacher: true }))
   workspaceStore.closeAll()
@@ -40,9 +40,9 @@ test('点击「我的课表」进入工作台，课表在工作台内渲染', as
       await Promise.resolve()
     })
 
-    // 教师工作分组里应有「我的课表」
+    // 教师工作分组里应有「学校课表」
     const teacher = container.querySelector('.dcu-extensions-group[data-group="teacher"]')!
-    const entry = [...teacher.querySelectorAll('button')].find(b => b.textContent === '我的课表')
+    const entry = [...teacher.querySelectorAll('button')].find(b => b.textContent === '学校课表')
     expect(entry).toBeDefined()
 
     // 点击后切到统一工作台，而不是弹浮动窗口

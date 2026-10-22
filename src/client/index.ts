@@ -1,4 +1,4 @@
-﻿import { deepLinkAction, openConversation, openConversationWithDraft, selectGlobalPanel } from './session-navigation.ts'
+import { deepLinkAction, openConversation, openConversationWithDraft, selectGlobalPanel } from './session-navigation.ts'
 import { createNavigationHistory } from './navigation-history.ts'
 import { createWorkspaceShortcutSource } from './workspace-shortcuts.ts'
 import { registerWorkspaceDirectoryFlow, WORKSPACE_DIRECTORY_FLOW } from './workspace-directory-flow.ts'
@@ -46,6 +46,7 @@ import { openPathInHost, type HostOpenPathConnection } from './host-open-path.ts
 import { observeSettingsNavIcons } from './settings-nav-icons.ts'
 import { registerPluginConfigSection } from './plugin-config.ts'
 import { registerSettingsPage } from './settings-page-registration.ts'
+import { JwAccountSection } from './JwAccountSection.tsx'
 import { observeSlimSidebar } from './sidebar-width.ts'
 import { observeConversationHeader } from './conversation-header.ts'
 import { observeOfficialTurnNavigators } from './official-turn-navigator.ts'
@@ -431,4 +432,12 @@ export function apply(ctx: ClientContext): void {
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section', id: 'about', order: Number.MAX_SAFE_INTEGER, label: () => t('about.nav'), locale: NS,
   }, AboutSection))
+  /*
+   * 设置 → 本校账号：教务凭据的全局管理入口。
+   * 后续「教师工作」新增的教务功能都复用这份凭据，不再各自索要账号密码。
+   */
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section', id: 'jw-account', order: 31, label: () => t('jw.account.nav'), locale: NS,
+    inject: () => ({ t }),
+  }, JwAccountSection))
 }

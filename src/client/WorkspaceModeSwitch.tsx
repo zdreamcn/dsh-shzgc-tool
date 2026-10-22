@@ -1,4 +1,4 @@
-import { createElement, useSyncExternalStore } from 'react'
+﻿import { createElement, useSyncExternalStore } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { WORKSPACE_PANEL_ID } from './workspace-panels.ts'
@@ -7,10 +7,12 @@ import type { WorkspaceState } from './workspace-tabs.ts'
 
 const STYLE = `
 .dcu-mode{display:inline-flex;align-items:center;gap:2px;height:28px;padding:2px;box-sizing:border-box;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-label-primary,#23292b) 6%,transparent);color:var(--dsw-alias-label-secondary,#5b6263);-webkit-app-region:no-drag;flex:none}
-.dcu-mode-btn{appearance:none;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:12.5px;line-height:18px;cursor:pointer;white-space:nowrap;opacity:.72;transition:background 140ms ease-out,opacity 140ms ease-out}
+.dcu-mode-btn{appearance:none;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:12.5px;line-height:18px;cursor:pointer;white-space:nowrap;transition:background 140ms ease-out,color 140ms ease-out}
 .dcu-mode-btn:hover{opacity:1}
-.dcu-mode-btn[aria-selected=true]{background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#23292b);opacity:1;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.14)}
-.dcu-mode-btn:focus-visible{outline:2px solid #0f6fe0;outline-offset:1px}
+/* 选中态改为品牌绿浅底 + 深绿字；原「白底 + 灰字」与未选中区分度不足。
+.dcu-mode-btn[aria-selected=true]{background:#eef9f0;color:#0e6d28;font-weight:600;box-shadow:inset 0 0 0 1px rgba(21,169,60,.22)}
+body[data-ds-dark-theme] .dcu-mode-btn[aria-selected=true]{background:#1c2a21;color:#7cd394;box-shadow:inset 0 0 0 1px rgba(63,187,94,.3)}
+.dcu-mode-btn:focus-visible{outline:2px solid #0e6d28;outline-offset:1px}
 .dcu-mode-btn:disabled{opacity:.32;cursor:default}
 .dcu-mode-count{font-size:11px;opacity:.7;font-variant-numeric:tabular-nums}
 `

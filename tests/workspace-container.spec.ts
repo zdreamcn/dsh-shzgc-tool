@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import { act, createElement, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, test } from 'vitest'
@@ -43,7 +43,7 @@ test('多个分组的子项并入同一个选项卡列表，按点击顺序排�
     await act(async () => { root.render(createElement(WorkspaceContainer, { t, store, renderTab })) })
     const labels = [...host.querySelectorAll('.dcu-ws-tab-label')].map(n => n.textContent)
     console.log('选项卡:', JSON.stringify(labels))
-    expect(labels).toEqual(['我的课表', '专家', '连接器'])
+    expect(labels).toEqual(['学校课表', '专家', '连接器'])
   } finally {
     await act(async () => root.unmount())
     host.remove()

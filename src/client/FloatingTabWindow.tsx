@@ -1,24 +1,24 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+﻿import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { createPortal } from 'react-dom'
 import { NS } from './locales.ts'
 import { clampPosition, defaultPosition, fitSize, fitToViewport, keyboardStep, readViewport, resizeByEdge, type Point, type ResizeEdge, type Size } from './timetable-geometry.ts'
 
 const STYLE = `
-.dcu-ftw{position:fixed;z-index:1050;display:flex;flex-direction:column;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--dcu-sidebar-primary,#393d3e) 16%,transparent);border-radius:12px;overflow:hidden;color:var(--dsw-alias-label-primary,#23292b);background:color-mix(in srgb,#fff 88%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 18px 44px rgba(31,39,36,.24),0 2px 6px rgba(31,39,36,.10);font:13px/20px var(--dsw-font-family,system-ui)}
+.dcu-ftw{--dcu-ftw-line:rgba(20,60,35,.16);--dcu-ftw-ink:#20372a;--dcu-ftw-ink-2:#5b6961;position:fixed;z-index:1050;display:flex;flex-direction:column;box-sizing:border-box;border:1px solid var(--dcu-ftw-line);border-radius:12px;overflow:hidden;color:var(--dsw-alias-label-primary,#23292b);background:color-mix(in srgb,#fff 88%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 18px 44px rgba(31,39,36,.24),0 2px 6px rgba(31,39,36,.10);font:13px/20px var(--dsw-font-family,system-ui)}
 .dcu-ftw[data-dragging=true]{will-change:transform;user-select:none}
-body[data-ds-dark-theme] .dcu-ftw{background:rgba(36,40,39,.9);border-color:rgba(255,255,255,.12);box-shadow:0 18px 44px rgba(0,0,0,.5)}
+body[data-ds-dark-theme] .dcu-ftw{--dcu-ftw-line:rgba(255,255,255,.14);--dcu-ftw-ink:#d3ded7;--dcu-ftw-ink-2:#9aa9a0;background:rgba(31,38,33,.92);border-color:rgba(255,255,255,.14);box-shadow:0 18px 44px rgba(0,0,0,.5)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.dcu-ftw{background:#fff}body[data-ds-dark-theme] .dcu-ftw{background:#242827}}
 .dcu-ftw-bar{display:flex;align-items:center;gap:8px;height:40px;flex:none;padding:0 8px 0 14px;cursor:grab;touch-action:none;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.08))}
 .dcu-ftw-bar:active{cursor:grabbing}
 .dcu-ftw-title{flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dcu-ftw-close{appearance:none;display:grid;place-items:center;width:26px;height:26px;flex:none;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dcu-sidebar-secondary,#676b6c);cursor:pointer}
-.dcu-ftw-close:hover{background:color-mix(in srgb,var(--dcu-sidebar-primary,#393d3e) 8%,transparent);color:var(--dcu-sidebar-primary,#393d3e)}
-.dcu-ftw-close:focus-visible{outline:2px solid #0f6fe0;outline-offset:1px}
+.dcu-ftw-close{appearance:none;display:grid;place-items:center;width:26px;height:26px;flex:none;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dcu-ftw-ink-2);cursor:pointer}
+.dcu-ftw-close:hover{background:color-mix(in srgb,var(--dcu-ftw-ink) 8%,transparent);color:var(--dcu-ftw-ink)}
+.dcu-ftw-close:focus-visible{outline:2px solid #0e6d28;outline-offset:1px}
 /* 「缩回工作台」与「关闭」视觉一致，但语义不同：前者恢复选项卡，后者销毁内容。 */
-.dcu-ftw-min{appearance:none;display:grid;place-items:center;width:26px;height:26px;flex:none;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dcu-sidebar-secondary,#676b6c);cursor:pointer}
-.dcu-ftw-min:hover{background:color-mix(in srgb,var(--dcu-sidebar-primary,#393d3e) 8%,transparent);color:var(--dcu-sidebar-primary,#393d3e)}
-.dcu-ftw-min:focus-visible{outline:2px solid #0f6fe0;outline-offset:1px}
+.dcu-ftw-min{appearance:none;display:grid;place-items:center;width:26px;height:26px;flex:none;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dcu-ftw-ink-2);cursor:pointer}
+.dcu-ftw-min:hover{background:color-mix(in srgb,var(--dcu-ftw-ink) 8%,transparent);color:var(--dcu-ftw-ink)}
+.dcu-ftw-min:focus-visible{outline:2px solid #0e6d28;outline-offset:1px}
 /*
  * 内容区。
  *
@@ -55,7 +55,7 @@ body[data-ds-dark-theme] .dcu-ftw{background:rgba(36,40,39,.9);border-color:rgba
 .dcu-ftw-grip[data-edge=sw]{bottom:0;left:0;width:14px;height:14px;cursor:nesw-resize}
 .dcu-ftw-grip[data-edge=se]{bottom:0;right:0;width:14px;height:14px;cursor:nwse-resize}
 /* 右下角画一个视觉提示，告诉用户这里能拉。 */
-.dcu-ftw-grip[data-edge=se]::after{content:"";position:absolute;right:3px;bottom:3px;width:8px;height:8px;border-right:2px solid color-mix(in srgb,var(--dcu-sidebar-secondary,#676b6c) 45%,transparent);border-bottom:2px solid color-mix(in srgb,var(--dcu-sidebar-secondary,#676b6c) 45%,transparent);border-radius:0 0 2px 0}
+.dcu-ftw-grip[data-edge=se]::after{content:"";position:absolute;right:3px;bottom:3px;width:8px;height:8px;border-right:2px solid color-mix(in srgb,var(--dcu-ftw-ink-2) 45%,transparent);border-bottom:2px solid color-mix(in srgb,var(--dcu-ftw-ink-2) 45%,transparent);border-radius:0 0 2px 0}
 `
 
 /** 浮层默认尺寸：足够容纳两列卡片布局，同时不撑满屏幕。 */

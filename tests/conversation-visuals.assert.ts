@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+﻿import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { tickMarkSize } from '../src/client/TurnNavigator.tsx'
 
@@ -83,21 +83,21 @@ assert.match(sidebar, /dcu-sidebar-expanded-in 500ms cubic-bezier/, '侧栏展�
 assert.match(sidebar, /\.dcu-compact-shell\{display:none;width:56px\}/, '窄轨必须固定为 56px 并锚定左侧，不能在正在变化的宿主列中居中漂移')
 assert.match(sidebar, /dcu-search-dialog-in 180ms cubic-bezier/, '搜索弹窗必须保留轻量淡入缩放动画')
 assert.doesNotMatch(sidebar, /transition:none!important/, '不得再关闭宿主侧栏的宽度动画')
-assert.match(sidebar, /background:#eef7f5/, '浅色侧栏必须使用 Codex 风格的浅青灰背景')
-assert.match(sidebar, /body\[data-ds-dark-theme\] \.dcu-root\{--dcu-sidebar-background:#1d2120/, '暗色侧栏必须使用 Codex 风格的深灰绿背景')
+assert.match(sidebar, /background:#f2f8f3/, '浅色侧栏使用贴合校徽色相的浅绿背景')
+assert.match(sidebar, /body\[data-ds-dark-theme\] \.dcu-root\{--dcu-sidebar-background:#171d19/, '暗色侧栏使用贴合校徽色相的深绿背景')
 assert.match(sidebar, /body\[data-we-sidebar-glass\] \.dcu-root::before\{[^}]*pointer-events:none[^}]*--we-sidebar-color[^}]*--we-sidebar-alpha[^}]*backdrop-filter:blur\(var\(--we-sidebar-blur/, 'Wallpaper Engine 玻璃必须在不拦截点击的独立背景层复用颜色、透明度和模糊变量')
 assert.doesNotMatch(sidebar, /\.dcu-root\{[^}]*(?:backdrop-filter|transform|contain):/, '侧栏根节点不得创建 fixed 包含块，否则设置和搜索弹窗会被限制在侧栏内')
 assert.doesNotMatch(sidebar, /\.dcu-root\s*\{(?:[^{}]*;)?\s*(?:-webkit-)?(?:filter|perspective)\s*:(?!\s*none\s*(?:!important\s*)?[;}])[^;}]+/i, '侧栏根节点不得通过非 none 的 filter 或 perspective 创建 fixed 包含块')
 assert.doesNotMatch(sidebar, /\.dcu-root\s*\{(?:[^{}]*;)?\s*will-change\s*:[^;}]*\b(?:transform|translate|rotate|scale|filter|backdrop-filter|perspective|contain)\b/i, '侧栏根节点不得通过 will-change 提前创建 fixed 包含块')
 assert.doesNotMatch(sidebar, /\.dcu-root\{[^}]*(?:isolation|z-index):/, '侧栏根节点不得隔离层叠上下文，否则弹窗会被主会话内容遮挡')
 assert.match(sidebar, /body\[data-ds-dark-theme\]\[data-we-sidebar-glass\] \.dcu-root::before\{[^}]*--we-sidebar-color[^}]*--we-sidebar-alpha/, '暗色侧栏必须单独降低 Wallpaper Engine 玻璃底色强度')
-assert.match(sidebar, /@supports not \(\(backdrop-filter:blur\(1px\)\) or \(-webkit-backdrop-filter:blur\(1px\)\)\)\{body\[data-we-sidebar-glass\] \.dcu-root\{background:#eef7f5/, '浏览器不支持毛玻璃时必须恢复浅色实底保证文字可读')
-assert.match(sidebar, /body\[data-ds-dark-theme\]\[data-we-sidebar-glass\] \.dcu-root\{background:#1d2120/, '浏览器不支持毛玻璃时必须恢复暗色实底保证文字可读')
+assert.match(sidebar, /@supports not \(\(backdrop-filter:blur\(1px\)\) or \(-webkit-backdrop-filter:blur\(1px\)\)\)\{body\[data-we-sidebar-glass\] .dcu-root{background:#f2f8f3/, '浏览器不支持毛玻璃时必须恢复浅色实底保证文字可读')
+assert.match(sidebar, /body\[data-ds-dark-theme\]\[data-we-sidebar-glass\] .dcu-root{background:#171d19/, '浏览器不支持毛玻璃时必须恢复暗色实底保证文字可读')
 assert.match(sidebar, /--dcu-tip-bg:#ffffff/, '浅色悬停卡片必须是浅底，不得写死深色')
-assert.match(sidebar, /body\[data-ds-dark-theme\] \.dcu-root\{[^}]*--dcu-tip-bg:#2a2a2a/, '暗色悬停卡片必须使用 Codex 的中性深灰背景')
-assert.match(sidebar, /--dcu-sidebar-primary:#393d3e;--dcu-sidebar-secondary:#676b6c;--dcu-sidebar-tertiary:#9a9f9f;--dcu-sidebar-navigation:#4e5253;--dcu-sidebar-icon:#4e5253/, '浅色侧栏必须使用 Codex 风格的中性灰文字层级，不能接近纯黑')
-assert.match(sidebar, /--dcu-sidebar-primary:#b9bab9;--dcu-sidebar-secondary:#909191;--dcu-sidebar-tertiary:#666867;--dcu-sidebar-navigation:#b9bab9;--dcu-sidebar-icon:#afafaf/, '暗色侧栏必须使用 Codex 风格的中性灰文字层级，不能接近纯白')
-assert.match(sidebar, /--dcu-sidebar-navigation:#4e5253/, '浅色导航文字必须比项目标题更淡，匹配 Codex 的常规层级')
+assert.match(sidebar, /body\[data-ds-dark-theme\] \.dcu-root\{[^}]*--dcu-tip-bg:#242b27/, '暗色悬停卡片必须使用 Codex 的中性深灰背景')
+assert.match(sidebar, /--dcu-sidebar-primary:#20372a;--dcu-sidebar-secondary:#5b6961;--dcu-sidebar-tertiary:#5b6961;--dcu-sidebar-navigation:#2b4234;--dcu-sidebar-icon:#40584a/, '浅色侧栏使用绿色系文字层级，且不得接近纯黑')
+assert.match(sidebar, /--dcu-sidebar-primary:#d3ded7;--dcu-sidebar-secondary:#9aa9a0;--dcu-sidebar-tertiary:#94a29a;--dcu-sidebar-navigation:#d3ded7;--dcu-sidebar-icon:#a8b8af/, '暗色侧栏使用绿色系文字层级，且不得接近纯白')
+assert.match(sidebar, /--dcu-sidebar-navigation:#2b4234/, '浅色导航文字使用绿色系常规层级')
 assert.match(sidebar, /\.dcu-menu button[^}]*color:var\(--dcu-sidebar-navigation\)[^}]*font-weight:400/, '主导航必须使用 Codex 风格的常规字重与灰阶')
 assert.match(sidebar, /\.dcu-extension-items button\{[^}]*font-size:13px;font-weight:400/, '扩展二级导航必须比父级更淡更小，形成缩进层级')
 assert.match(sidebar, /\.dcu-extension-panel\{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows 220ms cubic-bezier\(\.16,1,\.3,1\),opacity 160ms ease-out/, '扩展子项必须使用连续的高度和透明度动画')

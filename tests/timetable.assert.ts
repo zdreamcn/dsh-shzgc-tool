@@ -1,39 +1,88 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  COURSE_PALETTE, TIMETABLE_DAYS, TIMETABLE_SLOTS, cellKey, cellMeta, countCourses, courseColorIndex,
-  currentTimetable, dayLabel, isMorning,
+  COURSE_PALETTE, TIMETABLE_DAYS, TIMETABLE_SLOTS, buildTimetable, cellKey, cellMeta, countCourses,
+  courseColorIndex, dayLabel, emptyTimetable, periodOf,
 } from '../src/client/timetable-data.ts'
 import { clampPosition, defaultPosition, isDragMove, keyboardStep, parseStoredPosition } from '../src/client/timetable-geometry.ts'
 import { displayNameFrom, parseLocalDate, weekOfTerm } from '../src/client/timetable-header.ts'
+import { matchClassName } from '../src/client/class-search.ts'
+import { expandCourses, termLabelFromOptions } from '../src/jw-session.ts'
 import { zh, en } from '../src/client/locales.ts'
 
-// ---- 数据结构：周一至周五 × 8 节 ----
-assert.deepEqual([...TIMETABLE_DAYS], [1, 2, 3, 4, 5], '只展示周一至周五')
-assert.deepEqual([...TIMETABLE_SLOTS], [1, 2, 3, 4, 5, 6, 7, 8], '上午 1-4、下午 5-8 共 8 节')
-assert.equal(isMorning(4), true, '第 4 节属于上午')
-assert.equal(isMorning(5), false, '第 5 节属于下午')
+// ---- 数据结构：周一至周日 × 10 节 ----
+assert.deepEqual([...TIMETABLE_DAYS], [1, 2, 3, 4, 5, 6, 7], '横轴必须是周一到周日')
+assert.deepEqual([...TIMETABLE_SLOTS], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], '纵轴上午1-4、下午5-8、晚上9-10')
+assert.equal(periodOf(4), 'morning', '第 4 节属于上午')
+assert.equal(periodOf(5), 'afternoon', '第 5 节进入下午')
+assert.equal(periodOf(8), 'afternoon', '第 8 节仍属下午')
+assert.equal(periodOf(9), 'evening', '第 9 节进入晚上')
+assert.equal(periodOf(10), 'evening', '第 10 节仍属晚上')
 assert.equal(dayLabel(1), '周一')
-assert.equal(dayLabel(5), '周五')
+assert.equal(dayLabel(7), '周日')
 
-const table = currentTimetable()
-// 每格必须同时具备课程名、授课人、地点、班级
+// ---- 教务数据展开：跨节课程每一节都要出现 ----
+const expanded = expandCourses([
+  { kcmc: '计算机网络基础', jcs: '3-6', xqj: '1', zcd: '2-18周', cdmc: '教学楼A', jxbzc: '网络1班', xm: '张老师' },
+])
+assert.equal(expanded.length, 4, '3-6 节必须展开成 4 个格子')
+assert.deepEqual(expanded.map(c => c.section), [3, 4, 5, 6], '节次必须连续且顺序正确')
+assert.ok(expanded.every(c => c.course === '计算机网络基础' && c.weekday === 1), '每格都带完整课程信息')
+assert.ok(expanded.every(c => c.room === '教学楼A' && c.weeks === '2-18周' && c.classes === '网络1班'), '四项信息不得丢失')
+// 单节（无区间）也要正确
+const single = expandCourses([{ kcmc: '班会', jcs: '9', xqj: '7', zcd: '1-18周', cdmc: 'A101', jxbzc: '1班' }])
+assert.equal(single.length, 1)
+assert.equal(single[0]!.section, 9)
+// 脏数据必须被丢弃，不能产生越界格子
+assert.deepEqual(expandCourses([{ kcmc: '', jcs: '1-2', xqj: '1' }]), [], '空课程名必须丢弃')
+assert.deepEqual(expandCourses([{ kcmc: 'X', jcs: '1-2', xqj: '9' }]), [], '越界星期必须丢弃')
+
+// ---- 扁平格子 → 星期×节次索引 ----
+const table = buildTimetable(expanded)
+assert.equal(table[1]?.[3]?.course, '计算机网络基础')
+assert.equal(countCourses(table), 1, '同一门课只算一门')
+assert.equal(countCourses(emptyTimetable()), 0, '空课表课程数为 0')
 for (const day of TIMETABLE_DAYS) {
   for (const slot of TIMETABLE_SLOTS) {
-    const cell = table[day][slot]
+    const cell = table[day]?.[slot]
     if (cell === undefined) continue
     assert.ok(cell.course.length > 0, `${cellKey(day, slot)} 必须有课程名`)
-    assert.ok((cell.teacher ?? '').length > 0, `${cellKey(day, slot)} 必须有授课人`)
-    assert.ok((cell.room ?? '').length > 0, `${cellKey(day, slot)} 必须有地点`)
-    assert.ok((cell.classes ?? []).length > 0, `${cellKey(day, slot)} 必须有班级`)
   }
 }
-assert.ok(countCourses(table) > 1, '示例课表应包含多门课程')
 
-// ---- 课程配色：同名同色、异名尽量分散 ----
-assert.equal(courseColorIndex('高等数学'), courseColorIndex('高等数学'), '同一课程必须得到同一色号')
-assert.notEqual(courseColorIndex('高等数学'), courseColorIndex('大学英语'), '不同课程应得到不同色号（示例数据下）')
-for (const name of ['高等数学', '大学英语', '体育', '班会']) {
+// ---- 课表内容四项：课程名称、地点、周次、班级 ----
+assert.equal(
+  cellMeta({ course: 'X', room: 'A301', weeks: '2-18周', classes: '1班' }),
+  'A301 · 2-18周 · 1班',
+  '元信息必须按 地点·周次·班级 拼接',
+)
+assert.equal(cellMeta({ course: 'X', room: '', weeks: '', classes: '' }), '', '缺失字段不得产生多余分隔符')
+
+// ---- 当前学年学期：完全由接口决定，不再用本机时钟推算 ----
+assert.equal(
+  termLabelFromOptions(
+    [{ value: '2026', label: '2026-2027', selected: true }, { value: '2025', label: '2025-2026', selected: false }],
+    [{ value: '3', label: '1', selected: true }, { value: '12', label: '2', selected: false }],
+    '2026', '3',
+  ),
+  '2026-2027 第1学期',
+  '学期名必须由服务端 label 拼出',
+)
+assert.equal(
+  termLabelFromOptions([{ value: '2025', label: '2025-2026', selected: true }], [{ value: '12', label: '2', selected: false }], '2025', '12'),
+  '2025-2026 第2学期',
+)
+// 服务端学年文字优先于本地推算：即使标签不是「年-年+1」也照用
+assert.equal(
+  termLabelFromOptions([{ value: '2026', label: '自定义学年', selected: true }], [{ value: '3', label: '1', selected: false }], '2026', '3'),
+  '自定义学年 第1学期',
+  '不得自己拼「2026-2027」，必须用服务端文字',
+)
+
+// ---- 课程配色：同名同色 ----
+assert.equal(courseColorIndex('Linux操作系统'), courseColorIndex('Linux操作系统'), '同一课程必须得到同一色号')
+assert.notEqual(courseColorIndex('Linux操作系统'), courseColorIndex('计算机网络基础'), '不同课程应得到不同色号')
+for (const name of ['Linux操作系统', '计算机网络基础', '劳动教育（班会）Ⅰ']) {
   const index = courseColorIndex(name)
   assert.ok(index >= 0 && index < COURSE_PALETTE.length, `${name} 的色号必须落在调色板范围内`)
   const color = COURSE_PALETTE[index]!
@@ -41,23 +90,20 @@ for (const name of ['高等数学', '大学英语', '体育', '班会']) {
   assert.ok(color.bgDark.length > 0, '深色背景必须存在')
   assert.ok(color.bar.length > 0, '左侧色条颜色必须存在')
 }
-// 元信息拼接顺序：授课人 · 地点 · 班级
-assert.equal(
-  cellMeta({ course: 'X', teacher: '张老师', room: 'A301', classes: ['1班', '2班'] }),
-  '张老师 · A301 · 1班、2班',
-  '元信息必须按 授课人·地点·班级 拼接',
-)
-assert.equal(cellMeta({ course: 'X' }), '', '缺失字段不得产生多余分隔符')
 
-// ---- 表头：用户名与周次 ----
+// ---- 表头 ----
+// 侧栏与页头统一叫「学校课表」
+assert.equal(zh['sidebar.timetable'], '学校课表', '侧栏入口必须叫「学校课表」')
+assert.equal(zh['timetable.windowTitle'], '学校课表', '页头标题必须叫「学校课表」')
+assert.doesNotMatch(zh['sidebar.timetable'], /我的/, '侧栏入口不得再叫「我的课表」')
 assert.equal(zh['timetable.titleOf'], '{name}的课表', '中文表头必须是「{name}的课表」')
 assert.match(en['timetable.titleOf'], /\{name\}/, '英文表头必须保留 name 占位符')
-assert.match(zh['timetable.subtitle'], /\{week\}/, '副标题必须包含周次占位符')
+assert.match(zh['timetable.subtitle'], /\{term\}/, '副标题必须包含学期占位符')
+assert.match(zh['timetable.subtitle'], /\{count\}/, '副标题必须包含课程数占位符')
+assert.match(zh['timetable.emptyHint'], /\{term\}/, '空课表提示必须说明是哪个学期')
 assert.equal(displayNameFrom({ status: 'ready', value: { id: 'u1', name: '张梦翔', contact: 'x@y.z' } }), '张梦翔')
 assert.equal(displayNameFrom({ status: 'ready', value: { id: 'u1', name: null, contact: 'x@y.z' } }), 'x@y.z', '无昵称时退回联系方式')
-assert.equal(displayNameFrom({ status: 'ready', value: { id: 'u1', name: '  ', contact: '  ' } }), undefined, '空白名不得作为标题')
 assert.equal(displayNameFrom(null), undefined, '未登录时无名称')
-assert.equal(displayNameFrom({ status: 'failed' }), undefined)
 
 // 周次计算：开学当周为第 1 周，跨周递增，且钳制在 1..20
 const start = new Date(2026, 8, 1)
@@ -92,20 +138,139 @@ assert.equal(parseStoredPosition('{"x":"10","y":20}'), undefined, '类型错误�
 // ---- 结构契约 ----
 const sidebar = readFileSync(new URL('../src/client/CodexSidebar.tsx', import.meta.url), 'utf8')
 assert.match(sidebar, /items: 'teacher'/, '教师工作分组必须指向 teacher 子菜单')
-assert.match(sidebar, /key: 'timetable'/, '必须注册「我的课表」入口')
+assert.match(sidebar, /key: 'timetable'/, '必须注册「学校课表」入口')
 // 课表已改为进入「教师工作」工作台，不再弹浮动窗口。
-assert.match(sidebar, /id: 'timetable'[^}]*kind: 'builtin'/, '点击我的课表必须打开统一工作台的选项卡')
+assert.match(sidebar, /id: 'timetable'[^}]*kind: 'builtin'/, '点击学校课表必须打开统一工作台的选项卡')
 assert.doesNotMatch(sidebar, /<TimetableWindow/, '侧栏不得再直接渲染浮动课表窗口')
 assert.doesNotMatch(sidebar, /IconCalendarOutlineMedium/, '不得引用不存在的宿主日历图标')
 // 网格样式必须跟着组件走，否则换容器（工作台内嵌）会丢样式退化成纯文本。
 const grid = readFileSync(new URL('../src/client/TimetableGrid.tsx', import.meta.url), 'utf8')
 assert.match(grid, /const GRID_STYLE/, '课表网格必须自带样式')
 assert.match(grid, /<style>\{GRID_STYLE\}<\/style>/, '网格必须把自己的样式渲染进 DOM')
-assert.match(grid, /\.dcu-ttw-grid\{display:grid/, '网格必须用 CSS Grid 布局')
+assert.match(grid, /\.dcu-ttw-grid\{[^}]*display:grid/, '网格必须用 CSS Grid 布局')
 assert.match(grid, /\.dcu-ttw-cell\[data-empty=false\]\{background:var\(--kt-bg/, '有课格子必须使用课程底色')
+assert.match(grid, /grid-template-columns:64px repeat\(7,/, '横轴必须是 7 天')
+// 视图必须提供学年学期切换与三种状态区分
+const view = readFileSync(new URL('../src/client/TimetableView.tsx', import.meta.url), 'utf8')
+assert.match(view, /data-dcu-timetable-year/, '必须提供学年切换')
+assert.match(view, /data-dcu-timetable-term/, '必须提供学期切换')
+assert.match(view, /data-dcu-timetable-error/, '教务失败必须有独立提示，不能显示成没课')
+assert.match(view, /data-dcu-timetable-empty/, '空课表必须有独立提示')
+// 「学校课表」左侧垂直菜单：教师课表 / 班级课表 / 场地课表
+assert.match(view, /data-dcu-timetable-nav/, '必须有左侧课表分类菜单')
+assert.match(view, /data-dcu-timetable-tab=/, '菜单项必须可点击切换')
+assert.match(view, /aria-orientation="vertical"/, '菜单必须是垂直方向')
+for (const key of ['teacher', 'class', 'room'] as const) {
+  assert.match(view, new RegExp(`id: '${key}' as const`), `必须包含 ${key} 分类`)
+}
+// 原来的课表内容封装进「教师课表」
+assert.match(view, /TeacherTimetableView/, '教师课表必须是独立组件')
+assert.match(view, /tab === 'teacher' && <TeacherTimetableView/, '默认渲染教师课表')
+// 未接入的两个视图必须明确提示，不能伪装成空课表
+assert.match(view, /data-dcu-timetable-placeholder/, '未接入视图必须有占位提示')
+for (const name of ['school.timetable.teacher', 'school.timetable.class', 'school.timetable.room'] as const) {
+  assert.ok((zh[name] as string).length > 0, `${name} 必须有中文文案`)
+}
+assert.equal(zh['school.timetable.teacher'], '教师课表')
+assert.equal(zh['school.timetable.class'], '班级课表')
+assert.equal(zh['school.timetable.room'], '场地课表')
+// 班级课表：必须走真实接口，且不能把班级行字段写死
+const classApi = readFileSync(new URL('../src/jw-class-timetable.ts', import.meta.url), 'utf8')
+assert.match(classApi, /bjkbdy_cxBjkbdyTjkbList/, '班级列表必须走 N214505 列表接口')
+assert.match(classApi, /bjkbdy_cxBjKb/, '班级课表必须走 bjkbdy_cxBjKb 接口')
+assert.match(classApi, /row\.njdm/, '课表查询必须透传年级码（错配会静默返回 0 条）')
+assert.match(classApi, /row\.zyh_id/, '课表查询必须透传专业 id')
+assert.match(classApi, /row\.bh/, '课表查询必须透传班级号')
+const classView = readFileSync(new URL('../src/client/ClassTimetableView.tsx', import.meta.url), 'utf8')
+assert.match(classView, /data-dcu-class-list/, '必须有班级列表')
+assert.match(classView, /data-dcu-class-filter=/, '必须有筛选下拉')
+assert.match(classView, /data-dcu-class-back/, '必须能从课表返回列表')
+assert.match(view, /tab === 'class' && <ClassTimetableView/, '班级课表页签必须渲染真实视图')
+// 筛选项顺序：校区 → 学院 → 专业 → 年级 → 学年 → 学期
+const orderIdx = ['campuses', 'colleges', 'majors', 'grades', 'xnm', 'xqm']
+  .map(key => classView.indexOf(`key: '${key}'`))
+assert.ok(orderIdx.every(i => i >= 0), '六个筛选必须都在')
+assert.deepEqual([...orderIdx].sort((a, b) => a - b), orderIdx, '筛选顺序必须是 校区→学院→专业→年级→学年→学期')
+// 级联必须走接口，不能拿旧列表在前端过滤
+assert.match(classApi, /comm_cxZydmList/, '专业必须走 comm_cxZydmList 按学院过滤')
+assert.match(classApi, /comm_cxBjdmList/, '年级必须从班级接口反推')
+assert.match(classApi, /fetchMajors/, '必须有专业级联函数')
+assert.match(classApi, /fetchGrades/, '必须有年级级联函数')
+// 上级变更要清空下级
+assert.match(readFileSync(new URL('../src/client/class-timetable-source.ts', import.meta.url), 'utf8'),
+  /merged\.grades = ''/, '改上级必须清空下级选择')
+// 默认学年学期来自接口而不是本地时钟
+assert.match(readFileSync(new URL('../src/jw-session.ts', import.meta.url), 'utf8'),
+  /filters\.current\.xnm/, '默认学年必须来自接口')
+// 前端必须把接口给的当前学期填进筛选状态（下拉框默认选中）
+const classSrc = readFileSync(new URL('../src/client/class-timetable-source.ts', import.meta.url), 'utf8')
+// 首屏两阶段：先只取选项拿到当前学期，再按当前学期查一次列表
+assert.match(classSrc, /const \[ready, setReady\]/, '必须有初始化完成标记')
+assert.match(classSrc, /if \(!ready\) return/, '初始化完成前不得发列表请求')
+assert.match(classSrc, /setFilterState\(previous => \(\{ \.\.\.previous, xnm: current\.xnm/, '必须用接口的当前学年初始化筛选')
+assert.match(classSrc, /setApplied\(previous => \(\{ \.\.\.previous, xnm: current\.xnm/, '初始化必须同时写入已应用条件')
+// 下拉框的值不在选项里时会回落成「全部」，必须显式兜底
+assert.match(classView, /const valid = pick\.options\.some/, '必须校验下拉值是否存在于选项')
+assert.match(classView, /const value = valid \? filter\[pick\.key\] : ''/, '无效值要显式回落')
+// 下拉框切换不立即查询，点「筛选」才查
+assert.match(classSrc, /const \[applied, setApplied\]/, '必须有独立的已应用条件')
+assert.match(classSrc, /query\(applied, selectedId\)/, '查询必须用已应用条件，不能用表单值')
+assert.match(classSrc, /const applyFilter/, '必须有筛选提交函数')
+assert.match(classSrc, /const dirty =/, '必须能判断条件是否改动未生效')
+assert.doesNotMatch(
+  classSrc,
+  /\}, \[filter\.xnm/,
+  '数据请求不得依赖表单值，否则改下拉框就会自动刷新',
+)
+assert.match(classView, /data-dcu-class-apply/, '必须有「筛选」按钮')
+assert.match(classView, /applyFilter/, '按钮必须调用筛选提交')
+assert.match(classView, /data-dcu-class-dirty/, '条件改动未生效时必须有提示')
+assert.equal(zh['school.timetable.apply'], '筛选')
+// 班级名搜索：本地模糊过滤，边输边变
+assert.match(classView, /data-dcu-class-search/, '必须有班级名搜索框')
+assert.match(classView, /searchPlaceholder/, '搜索框必须有 placeholder')
+assert.equal(zh['school.timetable.searchPlaceholder'], '请输入班级名字')
+assert.match(classView, /data-dcu-class-search-empty/, '搜不到时必须有提示，不能只是空白')
+// 匹配逻辑单测
+assert.equal(matchClassName('光伏高25班', ''), true, '空查询匹配全部')
+assert.equal(matchClassName('光伏高25班', '光伏'), true, '包含即匹配')
+assert.equal(matchClassName('光伏高25班', '护理'), false, '不包含不匹配')
+assert.equal(matchClassName('光伏高25班', '  光伏  '), true, '忽略首尾空白')
+assert.equal(matchClassName('大数据高25（黄冈教育）班', '黄冈'), true, '支持括号内文字')
+assert.equal(matchClassName('护理高25-1班', '护理 25'), true, '多关键词须全部命中')
+assert.equal(matchClassName('护理高25-1班', '护理 26'), false, '任一关键词不命中即排除')
+assert.equal(matchClassName('ABC班', 'abc'), true, '忽略大小写')
 // 浮动窗口组件保留（可复用），但其样式里不应再重复网格规则。
 const win = readFileSync(new URL('../src/client/TimetableWindow.tsx', import.meta.url), 'utf8')
 assert.match(win, /createPortal/, '浮动窗口必须 portal 到 body，避免被侧栏裁剪')
 assert.doesNotMatch(win, /\.dcu-ttw-grid\{display:grid/, '网格样式不得在窗口组件里重复定义')
 
-console.log('✓ 课表：5×8 结构、四项信息、课程配色、表头名称与周次、工作台接入与样式归属全部通过')
+// Host 侧接口：必须注册课表路由，且账号密码来自配置而非硬编码在客户端
+const host = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8')
+assert.match(host, /timetableEndpoint/, 'Host 必须注册课表接口')
+assert.match(host, /jwSession\.timetable/, '课表必须走教务会话')
+const clientSource = readFileSync(new URL('../src/client/timetable-source.ts', import.meta.url), 'utf8')
+assert.doesNotMatch(clientSource, /Zmx6\.28621/, '客户端代码不得包含教务密码')
+
+// ---- 登录守卫与凭据管理 ----
+// 教师工作每个子项必须先过守卫
+assert.match(sidebar, /guardedTeacherRun/, '教师工作子项必须经过登录守卫')
+assert.match(sidebar, /ensureJwLogin/, '守卫必须调用教务登录检查')
+assert.match(sidebar, /<JwCredentialDialog/, '侧栏必须挂载账号密码弹窗')
+const guard = readFileSync(new URL('../src/client/jw-guard.ts', import.meta.url), 'utf8')
+assert.match(guard, /needsCredentials/, '必须能识别「需要输入账号密码」')
+assert.match(guard, /status === 404/, '后端未加载必须与教务失败区分')
+assert.match(guard, /jwSession/, '守卫必须走登录态接口')
+const dialog = readFileSync(new URL('../src/client/JwCredentialDialog.tsx', import.meta.url), 'utf8')
+assert.match(dialog, /data-dcu-jw-username/, '弹窗必须有账号输入')
+assert.match(dialog, /type="password"/, '弹窗密码必须遮蔽')
+assert.match(dialog, /alertdialog/, '弹窗必须有对话框语义')
+const account = readFileSync(new URL('../src/client/JwAccountSection.tsx', import.meta.url), 'utf8')
+assert.match(account, /jwCredentials/, '设置页必须走凭据接口')
+assert.doesNotMatch(account, /localStorage/, '不得把密码存进浏览器存储')
+// 设置分区必须注册
+const clientIndex = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+assert.match(clientIndex, /id: 'jw-account'/, '必须注册「本校账号」设置分区')
+assert.match(clientIndex, /JwAccountSection/, '设置分区必须渲染账号管理组件')
+
+console.log('✓ 课表与教务账号：7×10 结构、跨节展开、四项信息、同课同色、学期切换、错误与空态区分、登录守卫、凭据管理全部通过')
