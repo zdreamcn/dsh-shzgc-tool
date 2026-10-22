@@ -150,6 +150,10 @@ assert.match(grid, /<style>\{GRID_STYLE\}<\/style>/, '网格必须把自己的�
 assert.match(grid, /\.dcu-ttw-grid\{[^}]*display:grid/, '网格必须用 CSS Grid 布局')
 assert.match(grid, /\.dcu-ttw-cell\[data-empty=false\]\{background:var\(--kt-bg/, '有课格子必须使用课程底色')
 assert.match(grid, /grid-template-columns:64px repeat\(7,/, '横轴必须是 7 天')
+// 节次列只显示「第N节」，不显示具体时间（时间只留在 title 提示里）
+assert.doesNotMatch(grid, /<span>\{SLOT_TIMES\[slot\]/, '节次列不得渲染时间文本')
+assert.doesNotMatch(grid, /\.dcu-ttw-slot span\{/, '不得保留节次时间的小字样式')
+assert.match(grid, /title=\{SLOT_TIMES\[slot\]\}/, '时间应保留在 title 提示里，便于悬停查看')
 // 视图必须提供学年学期切换与三种状态区分
 const view = readFileSync(new URL('../src/client/TimetableView.tsx', import.meta.url), 'utf8')
 assert.match(view, /data-dcu-timetable-year/, '必须提供学年切换')
