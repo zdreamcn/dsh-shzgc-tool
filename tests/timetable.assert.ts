@@ -220,6 +220,18 @@ assert.deepEqual(outOfRangeCells({ 1: { 11: mkCell() } } as never).slots, [11], 
 assert.deepEqual(outOfRangeCells({ 8: { 1: mkCell() } } as never).days, [8], '星期 8 必须被识别')
 assert.match(view, /data-dcu-timetable-overflow/, '超出范围的课必须有提示')
 assert.match(classView, /data-dcu-timetable-overflow/, '班级课表也要有同样提示')
+/*
+ * 课程格内容必须完整可见：
+ * 列宽不能被压到 0，四行文字不能强制单行省略，否则课程名会变成「数控车削编程与…」。
+ */
+const gridSrc = readFileSync(new URL('../src/client/TimetableGrid.tsx', import.meta.url), 'utf8')
+assert.doesNotMatch(gridSrc, /repeat\(7,minmax\(0,/, '天列不能允许压到 0 宽')
+assert.match(gridSrc, /repeat\(7,minmax\(104px,/, '天列必须有最小宽度')
+assert.match(gridSrc, /dcu-ttw-scroll/, '窄容器必须能横向滚动')
+assert.doesNotMatch(gridSrc, /\.dcu-ttw-course\{[^}]*white-space:nowrap/, '课程名不能强制单行')
+assert.doesNotMatch(gridSrc, /\.dcu-ttw-course\{[^}]*text-overflow:ellipsis/, '课程名不能用省略号截断')
+assert.doesNotMatch(gridSrc, /\.dcu-ttw-meta\{[^}]*white-space:nowrap/, '元信息不能强制单行')
+assert.doesNotMatch(gridSrc, /\.dcu-ttw-cell\{[^}]*overflow:hidden/, '格子不能裁切超出内容')
 // 场地课表：必须走真实接口，且不能丢关键参数
 const roomApi = readFileSync(new URL('../src/jw-room-timetable.ts', import.meta.url), 'utf8')
 assert.match(roomApi, /cdkbdy_cxCdkbdyList/, '场地列表必须走 N214515 列表接口')
