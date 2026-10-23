@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.46 (2026-10-23)
+
+- Bundle the college lesson-plan skill `shzgczyjsxy-teaching-plan-zmx` into the plugin: its template (`assets/石河子工程职业技术学院教案模板.docx`), fill script (`scripts/fill_lesson_plan.py`), `references/` docs, and SKILL.md now ship with the package, so no separate skill install is needed.
+- The Host registers that skill as a bundled provider (`source: bundled`, resource directory pointing at the plugin's `skills/` folder), so loading it by name yields the full workflow plus the template and script locations.
+- Lesson design generation now goes through that skill: the generated prompt names the skill and `fill_lesson_plan.py` at both ends and requires loading the skill before producing the document.
+- Add a tool guard: in a session started from Lesson design, running `fill_lesson_plan.py` or writing a lesson-plan .docx is refused until the skill has been loaded successfully, so the model cannot lay the document out itself with python-docx. The guard is scoped to those sessions — an ordinary chat request to write a lesson plan is unaffected.
+- The client registers the session with the Host after writing the draft (`POST /api/dsh-codex-ui/lesson-design-session`); the guard uses that to decide its scope. A failed registration only logs and never undoes the draft.
+- Fix three pre-existing issues: complete the business route list in `business-rest-auth.assert.ts` (it listed 5 while 14 existed), whitelist the dynamic week-error locale keys in `locales.assert.ts`, and delete five genuinely unreferenced locale keys (`school.timetable.pending`, `teacherSelf`, `noCollege`, `jw.guard.checking`, `jw.guard.loginRequired`).
+
+## 1.1.45 (2026-10-23)
+
+- Add a Lesson design entry under Teacher work in the sidebar. It opens a fifteen-item basics form in the workspace (course name, teacher, classes, majors, date written, teaching weeks, sessions per week, hours per session, location, prerequisite courses, student level, student profile, chapters and topics, academic year, semester), numbered in the original order and grouped into Basics / Schedule / Students / Course content.
+- Teaching weeks, sessions per week, and hours per session offer the fixed options the requirement lists (18/16/12 weeks, 2/1 sessions, 4/2/6 hours) plus a custom entry; the date written is today or a picked date shown as YYYY年MM月DD日; the academic year is validated as 2026-2027 with consecutive years; location may be left empty as requested.
+- Everything typed is saved on this device immediately and survives a reload. A missing required item blocks generation and moves focus to the first problem.
+- Generate lesson design turns the fifteen items into a prompt, opens a new conversation, and writes the draft there, so the built-in teaching-plan skill can produce the document in the school template. It shares the connector example-prompt path for opening a session and writing its draft.
+- Lesson design reads only what the teacher types, so it skips the academic-system sign-in prompt that the timetable entry shows first.
+
 ## 1.1.44 (2026-10-20)
 
 - Restructure the sidebar's first level into three groups: Teacher work, Student work, and General; the former "Extensions" label becomes "Teacher work".

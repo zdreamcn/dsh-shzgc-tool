@@ -3,6 +3,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type { WorkspaceTab } from './workspace-tabs.ts'
 import { WorkspaceContainer } from './WorkspaceContainer.tsx'
 import { TimetableView } from './TimetableView.tsx'
+import { LessonDesignView } from './LessonDesignView.tsx'
 import { workspaceStore } from './workspace-store.ts'
 import { DelegatedOfficialSlot, type PluginConfigLocale, type PluginConfigSlots } from './PluginConfigSection.tsx'
 import { settingsPageStyles } from './settings-page-styles.ts'
@@ -17,6 +18,12 @@ export type SettingsSectionHost = {
   resolvePanel?: (panelId: string) => { component: unknown; props: Record<string, unknown> } | undefined
   /** 切回对话区；选项卡全部关闭时用。 */
   selectPanel?: (id: string | null) => void
+  /**
+   * 把一段提示词带进新会话（教学设计等自有页面的「生成」动作）。
+   * 与连接器示例 Prompt 共用同一条打开会话并写草稿的通道；
+   * 缺省时页面会明确提示不可用，而不是静默失败。
+   */
+  startPromptSession?: (prompt: string) => Promise<void>
 }
 
 /**
@@ -161,6 +168,14 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
      * 数据源不可达时 TimetableView 会明确报错，不会渲染成「没有课」。
      */
     return <TimetableView t={t} />
+  }
+  if (tab.id === 'lesson-design') {
+    /*
+     * 教学设计：只收集基础信息，再由「生成教学设计」把内容带进新会话，
+     * 由教案技能按学校模板产出文档。这里不直接生成文件，
+     * 也不经过教务登录——它只读用户自己填的内容。
+     */
+    return <LessonDesignView t={t} startPromptSession={host?.startPromptSession} />
   }
   return null
 }

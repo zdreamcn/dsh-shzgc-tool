@@ -38,7 +38,7 @@ import { createWorkspaceModeSwitch } from './WorkspaceModeSwitch.tsx'
 import { registerWorkspaceModeSwitch } from './workspace-mode-slot.ts'
 import { CodexWorkspaceBrowser } from './CodexWorkspaceBrowser.tsx'
 import { ConnectorsSection } from './ConnectorsSection.tsx'
-import { en, NS, zh } from './locales.ts'
+import { en, NS, zh, type CodexUiKey } from './locales.ts'
 import { createCompanionTabSource } from './companion-slots.ts'
 import { createFooterActionSource, type FooterAction, type FooterActionSource } from './footer-actions.ts'
 import { mirrorSlot, withSlotAliases } from './slot-mirror.tsx'
@@ -56,6 +56,7 @@ import { prefillNewConversation, createDraftPresenceSource } from './new-convers
 import { observeComposerToolMenus } from './composer-tool-menus.ts'
 import { hasConnectWorkspace, hasOpenWorkspace, hasStartSession, recentWorkspaceId, workspaceBaselinesReady } from './workspace-compat.ts'
 import { HostActionError, type HostAction, UserFacingError } from './user-error.ts'
+import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { finishSessionMove, requestSessionMove, sessionMoveErrorKey, SessionMoveRequestError } from './session-move.ts'
 import { hasArchiveSessionDelete } from './archive-session-delete.ts'
 import { HeroBrandMark } from './branding/HeroBrandMark.tsx'
@@ -145,6 +146,108 @@ export function startWorkspaceSession(ctx: ClientContext, workspaceId?: Workspac
   console.warn('DSH 工作空间服务尚未就绪，无法新建会话。')
 }
 
+/** 一段提示词带进新会话时的文案口径：连接器与教学设计各自的措辞不同，逻辑共用。 */
+type PromptSessionKeys = {
+  empty: CodexUiKey
+  workspacesLoading: CodexUiKey
+  workspaceRequired: CodexUiKey
+  workspaceUnavailable: CodexUiKey
+  conversationUnavailable: CodexUiKey
+  sessionPending: CodexUiKey
+}
+
+const CONNECTOR_PROMPT_KEYS: PromptSessionKeys = {
+  empty: 'connectors.promptRequired',
+  workspacesLoading: 'connectors.workspacesLoading',
+  workspaceRequired: 'connectors.workspaceRequired',
+  workspaceUnavailable: 'connectors.workspaceUnavailable',
+  conversationUnavailable: 'connectors.conversationUnavailable',
+  sessionPending: 'connectors.sessionPending',
+}
+
+const LESSON_DESIGN_PROMPT_KEYS: PromptSessionKeys = {
+  empty: 'lessonDesign.errorUnavailable',
+  workspacesLoading: 'connectors.workspacesLoading',
+  workspaceRequired: 'connectors.workspaceRequired',
+  workspaceUnavailable: 'connectors.workspaceUnavailable',
+  conversationUnavailable: 'connectors.conversationUnavailable',
+  sessionPending: 'connectors.sessionPending',
+}
+
+/**
+ * 把一段提示词带进新会话并写好草稿。
+ *
+ * 连接器示例 Prompt 与「教学设计」的生成动作共用这一条通道：
+ * 都要求「打开一个仍持有 binding 的会话 → 在该 binding 的输入框写草稿」，
+ * 否则草稿会写到上一个会话或直接丢失。两条路径分别抽出来只会各写一遍同样的坑。
+ */
+async function startPromptSessionWith(
+  ctx: ClientContext,
+  t: (key: CodexUiKey) => string,
+  promptText: string,
+  keys: PromptSessionKeys,
+  /** 草稿写入后回调会话 id：教学设计用它把该会话登记成「必须走内置教案技能」。 */
+  onSession?: (sessionId: string) => void,
+): Promise<void> {
+  const prompt = promptText.trim()
+  if (prompt === '') throw new UserFacingError(t(keys.empty))
+  const workspaces = ctx.workspaces.list.getSnapshot()
+  const sessionSnapshot = ctx.sessions.list.getSnapshot()
+  const selectedSessionId = currentSessionId(sessionSnapshot)
+  const currentWorkspaceId = selectedSessionId === undefined
+    ? undefined
+    : workspaces.items.find(workspace => workspace.sessionIds.includes(selectedSessionId as SessionId))?.workspaceId
+  const baselinesReady = workspaceBaselinesReady(workspaces, sessionSnapshot)
+  const targetWorkspaceId = currentWorkspaceId ?? (baselinesReady ? recentWorkspaceId(workspaces.items, sessionSnapshot.byId) : undefined)
+  if (targetWorkspaceId === undefined && !baselinesReady) throw new UserFacingError(t(keys.workspacesLoading))
+  if (targetWorkspaceId === undefined) throw new UserFacingError(t(keys.workspaceRequired))
+  const uiWorkspace = probeService(ctx, 'uiWorkspace')
+  const conversation = ctx.get('conversation')
+  if (conversation === undefined) throw new UserFacingError(t(keys.conversationUnavailable))
+  try {
+    if (hasOpenWorkspace(uiWorkspace)) {
+      await Promise.resolve(uiWorkspace.openWorkspace(targetWorkspaceId, id => {
+        const binding = ctx.sessions.binding(id)
+        if (binding?.ctx === undefined) throw new UnknownSessionError()
+        conversation.input.for(binding.ctx as ClientContext).setDraft(prompt)
+        onSession?.(id)
+      }))
+      selectGlobalPanel(ctx.layout, null)
+      return
+    }
+    const workspaceNavigation = hasConnectWorkspace(uiWorkspace) ? uiWorkspace : hasConnectWorkspace(ctx.workspaces) ? ctx.workspaces : undefined
+    if (workspaceNavigation === undefined) throw new UserFacingError(t(keys.workspaceUnavailable))
+    const sessionId = await workspaceNavigation.connectWorkspace(targetWorkspaceId)
+    await openConversationWithDraft(ctx, ctx.layout, ctx.sessions, sessionId, binding => {
+      if (binding.ctx === undefined) throw new UnknownSessionError()
+      conversation.input.for(binding.ctx as ClientContext).setDraft(prompt)
+      onSession?.(sessionId)
+    })
+  } catch (reason) {
+    if (reason instanceof UnknownSessionError) throw new UserFacingError(t(keys.sessionPending))
+    throw reason
+  }
+}
+
+/**
+ * 把会话登记成「教学设计发起」。
+ *
+ * 登记失败不能连带让生成失败：提示词已经写进输入框了，用户照样能继续；
+ * 只是少了那层「必须加载技能」的硬拦，所以这里只记日志。
+ */
+async function markLessonDesignSessionOnHost(sessionId: string): Promise<void> {
+  try {
+    await fetch(CODEX_UI_API_ENDPOINTS.lessonDesignSession, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sessionId }),
+      cache: 'no-store',
+    })
+  } catch {
+    // 网络层失败：守卫会退化成不拦，不影响已写入的草稿。
+  }
+}
+
 /** 替换 DSH 的官方 sidebar 插槽，不修改 DSH 源码或会话数据。 */
 export function apply(ctx: ClientContext): void {
   Object.assign(globalThis, { __dcuCurrentSessionId: currentSessionId })
@@ -152,6 +255,15 @@ export function apply(ctx: ClientContext): void {
   if (widthStorage) initializeComposerWidth(widthStorage)
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'michengai-codex-ui: dictionaries')
   const t = ctx.locale.bind(NS)
+  /**
+   * 「教学设计」的生成动作：把表单内容带进新会话。
+   * 与连接器示例 Prompt 共用同一条通道，只是错误文案按教学设计的口径取；
+   * 草稿写入后把该会话登记成「教学设计发起」，Host 端守卫据此强制走内置教案技能。
+   */
+  const startLessonDesignPromptSession = (prompt: string): Promise<void> =>
+    startPromptSessionWith(ctx, t, prompt, LESSON_DESIGN_PROMPT_KEYS, sessionId => {
+      void markLessonDesignSessionOnHost(sessionId)
+    })
   ctx.effect(() => observeHeroWidthHandles(t('home.resizeInput')), 'michengai-codex-ui: hero width handles')
   registerInputHistory(ctx)
   registerSettingsPage(ctx)
@@ -164,6 +276,8 @@ export function apply(ctx: ClientContext): void {
       slots: ctx.slots,
       bindLocale: slotLocaleBinder(ns => ctx.locale.bind(ns)),
       resolvePanel: createPanelResolver(ctx.slots),
+      // 教学设计等自有页面的「生成」动作：带提示词进新会话。
+      startPromptSession: startLessonDesignPromptSession,
       // 复用既有的 layout 适配函数，不自行绕过官方类型。
       selectPanel: id => { selectGlobalPanel(ctx.layout, id) },
     },
@@ -338,42 +452,7 @@ export function apply(ctx: ClientContext): void {
     })
   }
   const startConnectorPromptSession = async (promptText: string): Promise<void> => {
-    const prompt = promptText.trim()
-    if (prompt === '') throw new UserFacingError(t('connectors.promptRequired'))
-    const workspaces = ctx.workspaces.list.getSnapshot()
-    const sessionSnapshot = ctx.sessions.list.getSnapshot()
-    const selectedSessionId = currentSessionId(sessionSnapshot)
-    const currentWorkspaceId = selectedSessionId === undefined
-      ? undefined
-      : workspaces.items.find(workspace => workspace.sessionIds.includes(selectedSessionId as SessionId))?.workspaceId
-    const baselinesReady = workspaceBaselinesReady(workspaces, sessionSnapshot)
-    const targetWorkspaceId = currentWorkspaceId ?? (baselinesReady ? recentWorkspaceId(workspaces.items, sessionSnapshot.byId) : undefined)
-    if (targetWorkspaceId === undefined && !baselinesReady) throw new UserFacingError(t('connectors.workspacesLoading'))
-    if (targetWorkspaceId === undefined) throw new UserFacingError(t('connectors.workspaceRequired'))
-    const uiWorkspace = probeService(ctx, 'uiWorkspace')
-    const conversation = ctx.get('conversation')
-    if (conversation === undefined) throw new UserFacingError(t('connectors.conversationUnavailable'))
-    try {
-      if (hasOpenWorkspace(uiWorkspace)) {
-        await Promise.resolve(uiWorkspace.openWorkspace(targetWorkspaceId, id => {
-          const binding = ctx.sessions.binding(id)
-          if (binding?.ctx === undefined) throw new UnknownSessionError()
-          conversation.input.for(binding.ctx as ClientContext).setDraft(prompt)
-        }))
-        selectGlobalPanel(ctx.layout, null)
-        return
-      }
-      const workspaceNavigation = hasConnectWorkspace(uiWorkspace) ? uiWorkspace : hasConnectWorkspace(ctx.workspaces) ? ctx.workspaces : undefined
-      if (workspaceNavigation === undefined) throw new UserFacingError(t('connectors.workspaceUnavailable'))
-      const sessionId = await workspaceNavigation.connectWorkspace(targetWorkspaceId)
-      await openConversationWithDraft(ctx, ctx.layout, ctx.sessions, sessionId, binding => {
-        if (binding.ctx === undefined) throw new UnknownSessionError()
-        conversation.input.for(binding.ctx as ClientContext).setDraft(prompt)
-      })
-    } catch (reason) {
-      if (reason instanceof UnknownSessionError) throw new UserFacingError(t('connectors.sessionPending'))
-      throw reason
-    }
+    await startPromptSessionWith(ctx, t, promptText, CONNECTOR_PROMPT_KEYS)
   }
   ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({
     name: 'sidebar.workspaces', priority: -1, locale: NS,

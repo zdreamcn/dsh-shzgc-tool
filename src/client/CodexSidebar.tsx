@@ -8,7 +8,7 @@ import {
   IconLinkOutlineMedium, IconNewChatOutlineMedium, IconPanelLeftOutlineMedium, IconSearchOutlineMedium, IconSkillOutlineMedium, IconSlidersTwoOutlineMedium,
   IconUserOutlineMedium, type HostIcon,
 } from './host-icons.ts'
-import { CalendarDays, GraduationCap, User } from 'lucide-react'
+import { CalendarDays, GraduationCap, NotebookPen, User } from 'lucide-react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -74,6 +74,14 @@ type MenuEntry = {
 /** 课表图标：日历。用日历而不是时钟，避免与「定时任务」的时钟图标混淆。 */
 function TimetableIcon({ size = 16, className }: { size?: number; className?: string }) {
   return <CalendarDays size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+
+/**
+ * 教学设计图标：带笔的笔记本（lucide NotebookPen）。
+ * 与课表的日历、教师分组的单人图标都能一眼区分开。
+ */
+function LessonDesignIcon({ size = 16, className }: { size?: number; className?: string }) {
+  return <NotebookPen size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
 }
 
 type SidebarGroupSpec = {
@@ -527,6 +535,9 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
   /** 教师工作的子菜单。每个子项打开前都要确保教务已登录（见 guardedTeacherRun）。 */
   const TEACHER_MENU_ENTRIES: readonly MenuEntry[] = [
     { key: 'timetable', label: 'sidebar.timetable', icon: <TimetableIcon size={16} />, run: guardedTeacherRun(() => { openWorkspaceTab({ id: 'timetable', labelKey: 'sidebar.timetable', kind: 'builtin' }) }) },
+    // 「教学设计」只收集用户自己填的信息，不读教务数据，因此不走教务登录守卫；
+    // 让它先弹账号密码框只会挡住本来能用的功能。
+    { key: 'lesson-design', label: 'sidebar.lessonDesign', icon: <LessonDesignIcon size={16} />, run: () => { openWorkspaceTab({ id: 'lesson-design', labelKey: 'sidebar.lessonDesign', kind: 'builtin' }) } },
   ]
   /** 分组 → 二级条目；新增分组只需在此登记，渲染保持数据驱动。 */
   const GROUP_ENTRIES: Readonly<Record<SidebarGroupSpec['items'], readonly MenuEntry[]>> = {

@@ -6,12 +6,23 @@ import { apply, inject } from '../src/index.ts'
 import { Context } from '@deepseek-ai/cordis'
 import { HostConnectionService } from '@deepseek-ai/dsh-client-connection'
 
+// 前 5 项是历史业务路由，索引在下面的断言里被直接引用（[3] preferences、[4] session-move），
+// 新增路由只能追加在后面，不能插到中间。
 const expectedPaths = [
   '/api/dsh-codex-ui/connectors',
   '/api/dsh-codex-ui/dependencies',
   '/api/dsh-codex-ui/open-in-explorer',
   '/api/dsh-codex-ui/preferences',
   '/api/dsh-codex-ui/session-move',
+  '/api/dsh-codex-ui/timetable',
+  '/api/dsh-codex-ui/timetable-terms',
+  '/api/dsh-codex-ui/jw-session',
+  '/api/dsh-codex-ui/jw-credentials',
+  '/api/dsh-codex-ui/class-timetable',
+  '/api/dsh-codex-ui/class-cascade',
+  '/api/dsh-codex-ui/room-timetable',
+  '/api/dsh-codex-ui/teacher-timetable',
+  '/api/dsh-codex-ui/lesson-design-session',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 

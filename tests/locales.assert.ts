@@ -54,6 +54,8 @@ for (const key of Object.keys(zh)) {
   if (key.startsWith('permission.') && used.includes('permission.${')) continue
   if (key.startsWith('about.dependency.') && used.includes('about.dependency.${')) continue
   if (key.startsWith('about.progress.') && used.includes('about.progress.${')) continue
+  // 周次校验按错误码拼键（RoomTimetableView 的 `weekError.${weekError}`），键名不在源码里逐字出现。
+  if (key.startsWith('school.timetable.weekError.') && used.includes('school.timetable.weekError.${')) continue
   dead.push(key)
 }
 assert.deepEqual(dead, [], `词典不得保留未被引用的键：${dead.join(', ')}`)

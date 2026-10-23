@@ -10,6 +10,8 @@ import { registerOnboardingSettings } from './onboarding-settings.ts'
 import { JwCredentialsMissingError, jwSession } from './jw-session.ts'
 import { clearJwCredentials, parseJwCredentials, readJwCredentials, writeJwCredentials } from './jw-credentials.ts'
 import { parsePinnedWorkspaceIds, parseStoredWorkspaceGroups, readWorkspacePreferences, WORKSPACE_PREFERENCES_VERSION, writeWorkspacePreferences } from './workspace-preferences.ts'
+import { registerTeachingPlanSkill } from './teaching-plan-skill.ts'
+import { markLessonDesignSession } from './lesson-design-sessions.ts'
 
 const connectorsEndpoint = CODEX_UI_API_ENDPOINTS.connectors
 const dependenciesEndpoint = CODEX_UI_API_ENDPOINTS.dependencies
@@ -24,6 +26,7 @@ const classTimetableEndpoint = CODEX_UI_API_ENDPOINTS.classTimetable
 const classCascadeEndpoint = CODEX_UI_API_ENDPOINTS.classCascade
 const roomTimetableEndpoint = CODEX_UI_API_ENDPOINTS.roomTimetable
 const teacherTimetableEndpoint = CODEX_UI_API_ENDPOINTS.teacherTimetable
+const lessonDesignSessionEndpoint = CODEX_UI_API_ENDPOINTS.lessonDesignSession
 const maxPreferencesBodyBytes = 32 * 1024
 
 type HostRequest = {
@@ -149,6 +152,8 @@ function sessionMoveAuthenticationError(status: AuthenticationStatus, error: str
 export function apply(ctx: Context): void {
   // 原设置壳停用后，继续登记引导设置，但不加载可能被向上解析到的旧版 settings 包。
   registerOnboardingSettings(ctx)
+  // 随包内置本校教案技能：注册技能目录、写系统提示，并用工具守卫保证必须走技能生成。
+  registerTeachingPlanSkill(ctx)
   const host = hostServices(ctx)
   ctx.effect(() => {
     const foregroundExplorer = new ForegroundExplorer()
@@ -673,6 +678,52 @@ export function apply(ctx: Context): void {
         }
       },
     })
+    /**
+     * 教学设计会话登记：POST { sessionId }。
+     *
+     * 客户端把十五项提示词写进新会话后会调用它，Host 记下这个会话由「教学设计」
+     * 发起，工具守卫随后只对这类会话强制走内置教案技能。
+     * 只登记 id，不读会话内容，也不改变会话本身。
+     */
+    const disposeLessonDesignSession = host.webServer.register({
+      kind: 'exact',
+      path: lessonDesignSessionEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+        try {
+          const body = JSON.parse(await readRequestBody(request)) as unknown
+          const record = body !== null && typeof body === 'object' ? body as Record<string, unknown> : undefined
+          const sessionId = typeof record?.sessionId === 'string' ? record.sessionId.trim() : ''
+          if (sessionId === '') {
+            response.writeHead(400, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+            response.end(JSON.stringify({ ok: false, error: '会话标识无效。' }))
+            return
+          }
+          markLessonDesignSession(sessionId)
+          response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify({ ok: true }))
+        } catch (error) {
+          if (error instanceof RequestBodyTooLargeError) {
+            response.writeHead(413, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+            response.end(JSON.stringify({ ok: false, error: '请求体过大。' }))
+            return
+          }
+          if (error instanceof SyntaxError) {
+            response.writeHead(400, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+            response.end(JSON.stringify({ ok: false, error: '请求格式无效。' }))
+            return
+          }
+          ctx.logger.warn('lesson design session endpoint failed: %s', error)
+          response.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify({ ok: false, error: '教学设计会话登记暂不可用。' }))
+        }
+      },
+    })
     return () => {
       disposeDependencyInstaller()
       foregroundExplorer.dispose()
@@ -689,6 +740,7 @@ export function apply(ctx: Context): void {
       disposeClassCascade()
       disposeRoomTimetable()
       disposeTeacherTimetable()
+      disposeLessonDesignSession()
     }
   }, 'michengai-codex-ui: catalogs')
 }
