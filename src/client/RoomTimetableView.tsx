@@ -107,14 +107,25 @@ export function RoomTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
           </select>
         </label>
       })}
-      <button type="button" className="dcu-ttv-reload" onClick={applyFilter} data-dcu-room-apply="" data-dirty={dirty}>
+      <button
+        type="button"
+        className="dcu-ttv-apply"
+        onClick={applyFilter}
+        data-dcu-room-apply=""
+        data-dirty={dirty}
+        title={dirty ? t('school.timetable.dirty') : undefined}
+      >
         {t('school.timetable.apply')}
       </button>
       <button type="button" className="dcu-ttv-reload" onClick={reload} title={t('timetable.reload')}>{t('timetable.reload')}</button>
+      {/* 条件改动提示紧跟按钮，避免用户看不到而以为筛选没反应 */}
+      {dirty && <span className="dcu-ttv-dirty" role="status" data-dcu-room-dirty="">
+        <span className="dcu-ttv-dirty-dot" aria-hidden="true" />
+        {t('school.timetable.dirty')}
+      </span>}
     </div>
 
-    {dirty && <p className="dcu-ttv-foot" data-dcu-room-dirty="">{t('school.timetable.dirty')}</p>}
-    {status === 'loading' && <p className="dcu-ttv-foot">{t('school.timetable.roomLoading')}</p>}
+    {status === 'loading' && <p className="dcu-ttv-loading" role="status" data-dcu-room-loading="">{t('school.timetable.roomLoading')}</p>}
 
     {status === 'ready' && rooms.length === 0 && <div className="dcu-ttv-notice" data-dcu-room-nodata="">
       <strong>{t('school.timetable.roomNone')}</strong>

@@ -273,8 +273,27 @@ assert.doesNotMatch(
 )
 assert.match(classView, /data-dcu-class-apply/, '必须有「筛选」按钮')
 assert.match(classView, /applyFilter/, '按钮必须调用筛选提交')
-assert.match(classView, /data-dcu-class-dirty/, '条件改动未生效时必须有提示')
 assert.equal(zh['school.timetable.apply'], '筛选')
+/*
+ * 「条件已改，点筛选生效」这类提示必须一眼可见：
+ * 按钮自身高亮 + 提示与按钮同行，不能退回灰色小字。
+ */
+const roomViewSrc = readFileSync(new URL('../src/client/RoomTimetableView.tsx', import.meta.url), 'utf8')
+for (const [label, src] of [['班级课表', classView], ['场地课表', roomViewSrc]] as const) {
+  assert.match(src, /className="dcu-ttv-apply"/, `${label}「筛选」按钮必须用高亮类`)
+  assert.match(src, /data-dirty=\{dirty\}/, `${label}按钮必须有 data-dirty 驱动高亮`)
+  assert.match(src, /className="dcu-ttv-dirty"/, `${label}改动提示必须是醒目胶囊`)
+  assert.doesNotMatch(
+    src,
+    /dcu-ttv-foot"[^>]*>\{t\('school\.timetable\.dirty'\)\}/,
+    `${label}改动提示不得再用灰色小字`,
+  )
+  assert.match(src, /dcu-ttv-loading/, `${label}加载提示必须醒目且带指示器`)
+}
+// 样式侧：高亮态与胶囊必须真的定义了两套主题
+assert.match(view, /\.dcu-ttv-apply\[data-dirty=true\]\{[^}]*background:#15a93c/, '按钮高亮态必须有实心底色')
+assert.match(view, /\.dcu-ttv-dirty\{[^}]*border-radius:999px/, '提示必须是胶囊样式')
+assert.match(view, /prefers-reduced-motion/, '动画必须尊重减少动效偏好')
 // 班级名搜索：本地模糊过滤，边输边变
 assert.match(classView, /data-dcu-class-search/, '必须有班级名搜索框')
 assert.match(classView, /searchPlaceholder/, '搜索框必须有 placeholder')

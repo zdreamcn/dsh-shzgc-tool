@@ -128,17 +128,21 @@ export function ClassTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
       })}
       <button
         type="button"
-        className="dcu-ttv-reload"
+        className="dcu-ttv-apply"
         onClick={applyFilter}
         data-dcu-class-apply=""
         data-dirty={dirty}
+        title={dirty ? t('school.timetable.dirty') : undefined}
       >{t('school.timetable.apply')}</button>
       <button type="button" className="dcu-ttv-reload" onClick={reload} title={t('timetable.reload')}>{t('timetable.reload')}</button>
+      {/* 条件改动提示直接跟在按钮后面，与操作入口同一视线，不用去下面找小字 */}
+      {dirty && <span className="dcu-ttv-dirty" role="status" data-dcu-class-dirty="">
+        <span className="dcu-ttv-dirty-dot" aria-hidden="true" />
+        {t('school.timetable.dirty')}
+      </span>}
     </div>
 
-    {dirty && <p className="dcu-ttv-foot" data-dcu-class-dirty="">{t('school.timetable.dirty')}</p>}
-
-    {status === 'loading' && <p className="dcu-ttv-foot">{t('school.timetable.classLoading')}</p>}
+    {status === 'loading' && <p className="dcu-ttv-loading" role="status" data-dcu-class-loading="">{t('school.timetable.classLoading')}</p>}
 
     {status === 'ready' && classes.length === 0 && <div className="dcu-ttv-notice" data-dcu-class-nodata="">
       <strong>{t('school.timetable.classNone')}</strong>
