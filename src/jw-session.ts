@@ -87,6 +87,8 @@ export type TeacherTimetablePayload = {
   courseCount: number
   /** 课表模式：正在查看的老师姓名。 */
   teacherLabel: string
+  /** 课表模式：实际选中的工号（切学期回退后可能与请求的 jgh 不同）。 */
+  selectedJgh: string
   /** 课表模式：是否就是当前登录本人。 */
   isSelf: boolean
 }
@@ -503,12 +505,11 @@ class JwSessionStore {
     if (xnm === '' || xqm === '') throw new Error('教务系统未返回当前学年学期')
 
     /*
-     * 名册固定用「当前学期」取：名册本身随学期变化（2024 及以后为 0 人），
-     * 用用户选中的学期取名册会让查往年课表时连老师都选不出来。
+     * 名册跟随「所选学年学期」：交互是「先选学期 → 列出该学期老师」。
+     * 这样每个学期的名单都是教务给的那批任课教师，和学期严格对应。
+     * 某学期没数据的（如 2024 及更早）会返回空名单，前端据实提示。
      */
-    const roster = await fetchTeacherRoster(client, {
-      xnm: termOptions.current.xnm, xqm: termOptions.current.xqm,
-    })
+    const roster = await fetchTeacherRoster(client, { xnm, xqm })
     const selfRow = roster.find(row => row.jgh === config.username)
     const self = selfRow === undefined ? undefined : { jgh: selfRow.jgh, name: selfRow.name }
 
@@ -532,13 +533,31 @@ class JwSessionStore {
         cells: [],
         courseCount: 0,
         teacherLabel: '',
+        selectedJgh: '',
         isSelf: false,
       }
     }
 
-    const target = roster.find(row => row.jgh === options.jgh)
+    /*
+     * 切换学期后，之前选中的老师可能不在新学期的名册里（该学期没排课/已离职）。
+     * 回退到本人（若本人也在该名册里），否则退回名册第一位；
+     * 名册整个为空（该学期无数据）则返回空课表，让前端据实提示。
+     */
+    const target = roster.find(row => row.jgh === options.jgh) ?? selfRow ?? roster[0]
     if (target === undefined) {
-      throw new Error(`教师名册里没有工号 ${options.jgh}，可能已离职或调岗，请重新选择`)
+      return {
+        ok: true,
+        mode: 'timetable',
+        filterOptions,
+        teachers: [],
+        self,
+        termLabel: termLabelFromOptions(termOptions.years, termOptions.terms, xnm, xqm),
+        cells: [],
+        courseCount: 0,
+        teacherLabel: '',
+        selectedJgh: '',
+        isSelf: false,
+      }
     }
     // xnmc / xqmmc 必须跟随「所选学期」，不能沿用名册那一行的学期。
     const labelOf = (list: TermOption[], value: string): string =>
@@ -554,12 +573,16 @@ class JwSessionStore {
       ok: true,
       mode: 'timetable',
       filterOptions,
-      teachers: [],
+      // 课表模式也回该学期名册：切学期时前端一次请求就能同时刷新名单和课表。
+      teachers: roster.map(row => ({
+        jgh: row.jgh, jghId: row.jghId, name: row.name, college: row.college,
+      })),
       self,
       termLabel: termLabelFromOptions(termOptions.years, termOptions.terms, xnm, xqm),
       cells,
       courseCount: new Set(cells.map(cell => cell.course)).size,
       teacherLabel: target.name,
+      selectedJgh: target.jgh,
       isSelf: selfRow !== undefined && selfRow.jgh === target.jgh,
     }
   }

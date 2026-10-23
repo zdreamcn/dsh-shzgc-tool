@@ -121,23 +121,23 @@ export async function fetchTeacherRows(
 }
 
 /**
- * 名册缓存：**固定用当前学期**取一次，会话内复用。
+ * 名册缓存：**跟随所选学年学期**，会话内复用。
  *
- * 实测名册随学期变化（2026 有 277 人、2025 有 239 人、2024 及以后为 0），
- * 若按用户选中的学期取名册，查往年课表时名册会变空、连老师都选不出来。
- * 名册只用来认人，学期只作用于课表查询本身。
+ * 教务这个接口是「任课教师列表」，按学期过滤：2026 有 277 人、2025 有 239 人、
+ * 2024 及更早整体没数据。交互就是「先选学期 → 列出该学期老师」，
+ * 所以名册必须按所选学期取，不能跨学期合并，否则名单和学期对不上。
  */
 const rosterCache = new Map<string, { rows: TeacherRow[]; at: number }>()
 const ROSTER_TTL_MS = 10 * 60_000
 
 export async function fetchTeacherRoster(
   client: JwClient,
-  currentTerm: { xnm: string; xqm: string },
+  term: { xnm: string; xqm: string },
 ): Promise<TeacherRow[]> {
-  const key = `${currentTerm.xnm}\u0000${currentTerm.xqm}`
+  const key = `${term.xnm}\u0000${term.xqm}`
   const hit = rosterCache.get(key)
   if (hit !== undefined && Date.now() - hit.at < ROSTER_TTL_MS) return hit.rows
-  const rows = await fetchTeacherRows(client, currentTerm)
+  const rows = await fetchTeacherRows(client, term)
   if (rows.length > 0) rosterCache.set(key, { rows, at: Date.now() })
   return rows
 }

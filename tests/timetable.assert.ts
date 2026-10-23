@@ -253,10 +253,15 @@ assert.match(teacherApi, /教师人数异常/, '超限必须报错而不是悄�
 const sessionSrc = readFileSync(new URL('../src/jw-session.ts', import.meta.url), 'utf8')
 // 默认本人：登录账号就是工号
 assert.match(sessionSrc, /roster\.find\(row => row\.jgh === config\.username\)/, '默认必须按登录账号匹配本人')
-// 名册固定用当前学期，学期只影响课表查询
-assert.match(sessionSrc, /xnm: termOptions\.current\.xnm, xqm: termOptions\.current\.xqm/, '名册必须用当前学期取')
+// 名册跟随所选学期（先选学期 → 列出该学期老师），不能跨学期合并
+assert.match(sessionSrc, /fetchTeacherRoster\(client, \{ xnm, xqm \}\)/, '名册必须跟随所选学年学期取')
 assert.match(sessionSrc, /labelOf\(termOptions\.years, xnm\)/, 'xnmc 必须跟随所选学期')
 assert.match(sessionSrc, /labelOf\(termOptions\.terms, xqm\)/, 'xqmmc 必须跟随所选学期')
+// 切学期后原老师不在新名册里，要回退而不是报错
+assert.match(sessionSrc, /selfRow \?\? roster\[0\]/, '切学期后老师不在名单里要回退到本人/第一位')
+assert.match(sessionSrc, /selectedJgh: target\.jgh/, '回退后必须把实际选中的工号回传给前端')
+const teacherSrcForSel = readFileSync(new URL('../src/client/teacher-timetable-source.ts', import.meta.url), 'utf8')
+assert.match(teacherSrcForSel, /data\.selectedJgh/, '前端必须用服务端回传的工号同步选择')
 const hostSrcForTeacher = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8')
 assert.match(hostSrcForTeacher, /teacherTimetableEndpoint/, 'Host 必须注册教师课表接口')
 assert.match(hostSrcForTeacher, /jwSession\.teacherTimetable/, '教师课表必须走教务会话')

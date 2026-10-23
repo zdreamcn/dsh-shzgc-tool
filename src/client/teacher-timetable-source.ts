@@ -43,6 +43,7 @@ type Payload = {
   cells?: { weekday: number; section: number; course: string; room: string; weeks: string; classes: string; teacher?: string }[]
   courseCount?: number
   teacherLabel?: string
+  selectedJgh?: string
   isSelf?: boolean
   error?: string
   needsCredentials?: boolean
@@ -198,6 +199,11 @@ export function useTeacherTimetable(): TeacherTimetableState & {
           error: undefined,
           needsCredentials: false,
         }))
+        // 服务端可能在切学期后回退了老师（原老师不在新学期名册里），同步回 filter/applied。
+        if (typeof data.selectedJgh === 'string' && data.selectedJgh !== '') {
+          setFilterState(previous => (previous.jgh === data.selectedJgh ? previous : { ...previous, jgh: data.selectedJgh! }))
+          setApplied(previous => (previous.jgh === data.selectedJgh ? previous : { ...previous, jgh: data.selectedJgh! }))
+        }
       })
       .catch(error => {
         if (controller.signal.aborted || !alive.current) return
