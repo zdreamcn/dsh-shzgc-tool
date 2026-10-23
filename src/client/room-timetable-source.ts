@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { buildTimetable, emptyTimetable, type Timetable } from './timetable-data.ts'
 import { matchClassName } from './class-search.ts'
+import { parseWeekQuery } from './week-filter.ts'
 
 export type RoomOption = { value: string; label: string }
 
@@ -36,6 +37,8 @@ export type RoomFilter = {
   buildings: string
   xnm: string
   xqm: string
+  /** 周次："3" 或 "1-3"，空表示整学期。 */
+  zcd: string
 }
 
 type Payload = {
@@ -47,6 +50,7 @@ type Payload = {
   cells?: { weekday: number; section: number; course: string; room: string; weeks: string; classes: string; teacher?: string }[]
   courseCount?: number
   roomLabel?: string
+  weekLabel?: string
   error?: string
   needsCredentials?: boolean
 }
@@ -57,6 +61,8 @@ export type RoomTimetableState = {
   rooms: RoomRow[]
   selected: RoomRow | undefined
   termLabel: string
+  /** 周次标签（如「第3周」），未筛周次时为空。 */
+  weekLabel: string
   timetable: Timetable
   courseCount: number
   error: string | undefined
@@ -64,7 +70,7 @@ export type RoomTimetableState = {
   dirty: boolean
 }
 
-const EMPTY_FILTER: RoomFilter = { campuses: '', buildings: '', xnm: '', xqm: '' }
+const EMPTY_FILTER: RoomFilter = { campuses: '', buildings: '', xnm: '', xqm: '', zcd: '' }
 
 function query(filter: RoomFilter, cdId?: string): string {
   const params = new URLSearchParams()
@@ -78,6 +84,8 @@ function query(filter: RoomFilter, cdId?: string): string {
 
 export function useRoomTimetable(): RoomTimetableState & {
   filter: RoomFilter
+  /** 周次格式错误原因，供界面就地提示。 */
+  weekError: 'format' | 'range' | 'order' | undefined
   setFilter: (next: Partial<RoomFilter>) => void
   applyFilter: () => void
   selectRoom: (row: RoomRow) => void
@@ -86,6 +94,8 @@ export function useRoomTimetable(): RoomTimetableState & {
 } {
   const [filter, setFilterState] = useState<RoomFilter>(EMPTY_FILTER)
   const [applied, setApplied] = useState<RoomFilter>(EMPTY_FILTER)
+  /** 周次格式错误原因；提交前校验，避免把非法值发给教务。 */
+  const [weekError, setWeekError] = useState<'format' | 'range' | 'order' | undefined>(undefined)
   const [selectedId, setSelectedId] = useState('')
   const [nonce, setNonce] = useState(0)
   const [ready, setReady] = useState(false)
@@ -94,6 +104,8 @@ export function useRoomTimetable(): RoomTimetableState & {
     filterOptions: RoomFilterOptions | undefined
     rooms: RoomRow[]
     termLabel: string
+    /** 周次标签（如「第3周」），未筛周次时为空。 */
+    weekLabel: string
     timetable: Timetable
     courseCount: number
     error: string | undefined
@@ -103,6 +115,7 @@ export function useRoomTimetable(): RoomTimetableState & {
     filterOptions: undefined,
     rooms: [],
     termLabel: '',
+    weekLabel: '',
     timetable: emptyTimetable(),
     courseCount: 0,
     error: undefined,
@@ -185,6 +198,7 @@ export function useRoomTimetable(): RoomTimetableState & {
             ...previous,
             status: 'ready',
             termLabel: data.termLabel ?? '',
+            weekLabel: data.weekLabel ?? '',
             timetable: buildTimetable(cells),
             courseCount: data.courseCount ?? new Set(cells.map(cell => cell.course)).size,
             error: undefined,
@@ -197,6 +211,7 @@ export function useRoomTimetable(): RoomTimetableState & {
           filterOptions: data.filterOptions ?? previous.filterOptions,
           rooms: data.rooms ?? [],
           termLabel: '',
+          weekLabel: '',
           timetable: emptyTimetable(),
           courseCount: 0,
           error: undefined,
@@ -213,7 +228,7 @@ export function useRoomTimetable(): RoomTimetableState & {
         }))
       })
     return () => { controller.abort() }
-  }, [ready, applied.xnm, applied.xqm, applied.campuses, applied.buildings, selectedId, nonce])
+  }, [ready, applied.xnm, applied.xqm, applied.campuses, applied.buildings, applied.zcd, selectedId, nonce])
 
   const setFilter = useCallback((next: Partial<RoomFilter>) => {
     setFilterState(previous => {
@@ -225,10 +240,23 @@ export function useRoomTimetable(): RoomTimetableState & {
   }, [])
 
   const applyFilter = useCallback(() => {
+    /*
+     * 周次是自由文本，教务只认 "3" 和 "1-3"；逗号、负号、字母会让服务端抛异常。
+     * 所以提交前先校验，非法就留在原地并给出原因，不把脏输入发出去。
+     */
+    const week = parseWeekQuery(filter.zcd)
+    if (!week.ok) {
+      setWeekError(week.reason)
+      return
+    }
+    setWeekError(undefined)
+    const normalized: RoomFilter = { ...filter, zcd: week.value }
+    // 顺手把表单里的写法规范化（" 1 - 3 " → "1-3"），用户能看到实际提交的值。
+    setFilterState(normalized)
     setApplied(previous => {
       const same = (Object.keys(EMPTY_FILTER) as (keyof RoomFilter)[])
-        .every(key => previous[key] === filter[key])
-      return same ? previous : filter
+        .every(key => previous[key] === normalized[key])
+      return same ? previous : normalized
     })
     setSelectedId('')
   }, [filter])
@@ -242,7 +270,7 @@ export function useRoomTimetable(): RoomTimetableState & {
 
   const selected = selectedId === '' ? undefined : state.rooms.find(row => row.cdId === selectedId)
 
-  return { ...state, selected, filter, dirty, setFilter, applyFilter, selectRoom, back, reload }
+  return { ...state, selected, filter, dirty, weekError, setFilter, applyFilter, selectRoom, back, reload }
 }
 
 /** 场地名模糊匹配：与班级名一致的关键词规则。 */

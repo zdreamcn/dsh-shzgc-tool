@@ -8,6 +8,7 @@ import { clampPosition, defaultPosition, isDragMove, keyboardStep, parseStoredPo
 import { displayNameFrom, parseLocalDate, weekOfTerm } from '../src/client/timetable-header.ts'
 import { matchClassName } from '../src/client/class-search.ts'
 import { outOfRangeCells } from '../src/client/timetable-data.ts'
+import { parseWeekQuery } from '../src/client/week-filter.ts'
 
 /** 造一个最小课程格，供超范围检测断言用。 */
 const mkCell = () => ({ course: 'X', room: 'A', weeks: '1-18周', classes: '1班' })
@@ -239,6 +240,25 @@ assert.match(roomView, /data-dcu-room-list/, '必须有场地列表')
 assert.match(roomView, /data-dcu-room-filter=/, '必须有筛选下拉')
 assert.match(roomView, /data-dcu-room-back/, '必须能从课表返回列表')
 assert.match(roomView, /data-dcu-room-search/, '必须有场地名搜索框')
+// 周次：教务只认 "3" / "1-3"，逗号等非法值会让服务端抛异常，必须前端先挡
+assert.match(roomApi, /zcd: filter\.zcd/, '场地列表必须把周次传给接口')
+assert.match(
+  readFileSync(new URL('../src/jw-session.ts', import.meta.url), 'utf8'),
+  /fetchRoomTimetableRaw\(client, target, effective\.zcd\)/,
+  '课表请求必须带周次',
+)
+assert.match(roomView, /data-dcu-room-week/, '场地课表必须有周次输入框')
+assert.match(roomView, /data-dcu-room-week-error/, '周次非法时必须就地提示')
+assert.match(roomView, /weekLabel/, '按周次筛选时标题必须显示第几周')
+assert.equal(parseWeekQuery('').ok, true, '空周次表示整学期')
+assert.deepEqual(parseWeekQuery('3'), { ok: true, value: '3' }, '单周合法')
+assert.deepEqual(parseWeekQuery(' 1 - 3 '), { ok: true, value: '1-3' }, '区间应被规范化')
+for (const bad of ['2,4', 'abc', '-1', '3-']) {
+  assert.equal(parseWeekQuery(bad).ok, false, `非法周次必须被挡住：${bad}`)
+}
+assert.equal(parseWeekQuery('0').ok, false, '周次 0 越界')
+assert.equal(parseWeekQuery('99').ok, false, '超出最大周次')
+assert.equal(parseWeekQuery('3-1').ok, false, '区间颠倒')
 assert.match(view, /tab === 'room' && <RoomTimetableView/, '场地课表页签必须渲染真实视图')
 assert.equal(zh['school.timetable.room'], '场地课表')
 // 超时：默认值要给足，且错误信息要能指导用户

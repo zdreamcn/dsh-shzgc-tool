@@ -17,8 +17,8 @@ import { matchRoomName, useRoomTimetable, type RoomFilter, type RoomOption } fro
  */
 export function RoomTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   const {
-    status, filterOptions, rooms, selected, termLabel, timetable, courseCount,
-    error, needsCredentials, filter, dirty, setFilter, applyFilter, selectRoom, back, reload,
+    status, filterOptions, rooms, selected, termLabel, weekLabel, timetable, courseCount,
+    error, needsCredentials, filter, dirty, weekError, setFilter, applyFilter, selectRoom, back, reload,
   } = useRoomTimetable()
   const [search, setSearch] = useState('')
 
@@ -51,7 +51,9 @@ export function RoomTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
         <span className="dcu-ws-timetable-sub" data-dcu-timetable-subtitle="" data-status={status}>
           {status === 'loading'
             ? t('timetable.loading')
-            : t('timetable.subtitle').replace('{term}', termLabel === '' ? '—' : termLabel).replace('{count}', String(courseCount))}
+            : t('timetable.subtitle')
+              .replace('{term}', `${termLabel === '' ? '—' : termLabel}${weekLabel === '' ? '' : ` ${weekLabel}`}`)
+              .replace('{count}', String(courseCount))}
         </span>
         <span className="dcu-ttv-spacer" />
         <button type="button" className="dcu-ttv-reload" onClick={back} data-dcu-room-back="">{t('school.timetable.back')}</button>
@@ -107,6 +109,28 @@ export function RoomTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
           </select>
         </label>
       })}
+      {/*
+        周次是自由文本：教务只认 "3"（单周）和 "1-3"（区间），
+        逗号/负号/字母会让服务端抛异常，所以这里带了格式提示与就地校验。
+      */}
+      <label className="dcu-ttv-picker">
+        <span>{t('school.timetable.week')}</span>
+        <input
+          type="text"
+          className="dcu-ttv-week"
+          value={filter.zcd}
+          placeholder={t('school.timetable.weekPlaceholder')}
+          aria-label={t('school.timetable.week')}
+          data-dcu-room-week=""
+          data-invalid={weekError !== undefined}
+          title={t('school.timetable.weekPlaceholder')}
+          onChange={event => { setFilter({ zcd: event.target.value }) }}
+          onKeyDown={event => { if (event.key === 'Enter') applyFilter() }}
+        />
+      </label>
+      {weekError !== undefined && <span className="dcu-ttv-week-error" role="alert" data-dcu-room-week-error="">
+        {t(`school.timetable.weekError.${weekError}`)}
+      </span>}
       <button
         type="button"
         className="dcu-ttv-apply"

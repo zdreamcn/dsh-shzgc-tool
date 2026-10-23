@@ -118,6 +118,13 @@ const VIEW_STYLE = `
 .dcu-ttv-picker select{font:inherit;font-size:12px;padding:3px 6px;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:var(--dsw-alias-bg-base,#fff);color:inherit;cursor:pointer}
 .dcu-ttv-picker select:disabled{opacity:.55;cursor:default}
 body[data-ds-dark-theme] .dcu-ttv-picker select{border-color:rgba(255,255,255,.18);background:#242827;color:#e6ebe8}
+/* 周次输入框：与下拉同高同宽风格，非法时才描红 */
+.dcu-ttv-week{font:inherit;font-size:12px;width:96px;padding:3px 8px;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:var(--dsw-alias-bg-base,#fff);color:inherit;outline:none}
+.dcu-ttv-week:focus{border-color:#15a93c;box-shadow:0 0 0 3px rgba(21,169,60,.16)}
+.dcu-ttv-week[data-invalid=true]{border-color:#c0392b;box-shadow:0 0 0 3px rgba(192,57,43,.14)}
+body[data-ds-dark-theme] .dcu-ttv-week{border-color:rgba(255,255,255,.18);background:#242827;color:#e6ebe8}
+.dcu-ttv-week-error{font-size:11.5px;line-height:16px;color:#c0392b}
+body[data-ds-dark-theme] .dcu-ttv-week-error{color:#f0a8a8}
 .dcu-ttv-reload{appearance:none;font:inherit;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;cursor:pointer}
 .dcu-ttv-reload:hover{background:rgba(0,0,0,.05)}
 body[data-ds-dark-theme] .dcu-ttv-reload{border-color:rgba(255,255,255,.18)}

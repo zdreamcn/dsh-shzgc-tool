@@ -127,7 +127,7 @@ const ROOM_PAGE_SIZE = 200
  */
 export async function fetchRoomRows(
   client: JwClient,
-  filter: { xnm?: string; xqm?: string; campuses?: string; buildings?: string } = {},
+  filter: { xnm?: string; xqm?: string; campuses?: string; buildings?: string; zcd?: string } = {},
 ): Promise<RoomRow[]> {
   // 校区为空时退回第一个可选校区，否则接口返回 0 条。
   let campus = filter.campuses ?? ''
@@ -139,7 +139,8 @@ export async function fetchRoomRows(
     xnm: filter.xnm ?? '', xqm: filter.xqm ?? '',
     xqh_id: campus, lh: filter.buildings ?? '',
     cdbh: '', cdlbid: '', cdejlbid: '', kkbm_id: '', xb_id: '', kkxb_id: '', jg_id: '',
-    cdzt: '1', zcd: '', kbsjlyqz: '', cdkyzt: '', sydx_id: '', ccdm: '', kclbdm: '', sjly: '',
+    // zcd 传周次（"3" 或 "1-3"）时，只返回该周有课的场地；空表示全部周次。
+    cdzt: '1', zcd: filter.zcd ?? '', kbsjlyqz: '', cdkyzt: '', sydx_id: '', ccdm: '', kclbdm: '', sjly: '',
     // 这四项缺一不可，缺了服务端静默返回 0 条
     _search: 'false',
     time: '0',
@@ -201,17 +202,23 @@ export async function fetchRoomRows(
   return rows
 }
 
-/** 场地课表（原始 kbList）。 */
+/**
+ * 场地课表（原始 kbList）。
+ *
+ * 传 zcd 时只返回该周（或该区间）实际发生的课，且每门课的 zcd
+ * 会被服务端改写成「N周」；不传则返回整学期课程与完整周次（如「3-17周(单)」）。
+ */
 export async function fetchRoomTimetableRaw(
   client: JwClient,
   row: RoomRow,
+  zcd = '',
 ): Promise<{ kbList?: Record<string, unknown>[] }> {
   // 除 cd_id 外的这些字段必须与场地严格对应，全部原样来自列表行。
   const data: Record<string, string> = {
     xnm: row.xnm, xqm: row.xqm, xnmc: row.xnmc, xqmmc: row.xqmmc,
     cd_id: row.cd_id, cdlbmc: row.category, cdmc: row.name, bz: '',
     xqh_id: row.xqh_id, zws: row.seats,
-    zcd: '', kbsjlyqz: '', ccdm: '', cdbh: row.cdbh,
+    zcd, kbsjlyqz: '', ccdm: '', cdbh: row.cdbh,
     zxszjjs: 'false', kzlx: 'ck', lh: row.building, xqmc: row.campus,
     kclbdm: '', sjly: '',
     // 显示字段开关：课程号/时间/课程/教师/教学班组成 开，其余关

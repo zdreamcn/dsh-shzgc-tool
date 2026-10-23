@@ -620,6 +620,7 @@ export function apply(ctx: Context): void {
             xqm: pick('xqm'),
             campuses: pick('campuses'),
             buildings: pick('buildings'),
+            zcd: pick('zcd'),
             cdId: pick('cdId'),
           })
           response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })

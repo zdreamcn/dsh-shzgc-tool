@@ -52,6 +52,8 @@ export type RoomTimetablePayload = {
   courseCount: number
   /** 课表模式：场地名。 */
   roomLabel: string
+  /** 课表模式：周次标签（如「第3周」「第1-3周」），未筛周次时为空。 */
+  weekLabel: string
 }
 
 export type { RoomFilterOptions }
@@ -355,11 +357,12 @@ class JwSessionStore {
    * 场地课表：场地列表 + 指定场地的课表。
    *
    * 与班级课表同构：不传 cdId 返回列表，传 cdId 返回该场地课表。
-   * 楼栋筛选的选项由列表数据反推（教务没有独立接口）。
+   * zcd 是周次（"3" 或 "1-3"），留空表示整学期；它同时作用于
+   * 列表（只列该周有课的场地）和课表（只显示该周的课）。
    */
   async roomTimetable(
     input: JwConfig | undefined,
-    options: { xnm?: string; xqm?: string; campuses?: string; buildings?: string; cdId?: string } = {},
+    options: { xnm?: string; xqm?: string; campuses?: string; buildings?: string; zcd?: string; cdId?: string } = {},
   ): Promise<RoomTimetablePayload> {
     const config = await this.resolveConfig(input)
     const client = await this.ensure(config)
@@ -369,6 +372,7 @@ class JwSessionStore {
       ...options,
       xnm: options.xnm !== undefined && options.xnm !== '' ? options.xnm : filters.current.xnm,
       xqm: options.xqm !== undefined && options.xqm !== '' ? options.xqm : filters.current.xqm,
+      zcd: options.zcd ?? '',
     }
     const rows = await fetchRoomRows(client, effective)
 
@@ -391,12 +395,13 @@ class JwSessionStore {
         cells: [],
         courseCount: 0,
         roomLabel: '',
+        weekLabel: '',
       }
     }
 
     const target = rows.find(row => row.cd_id === options.cdId)
     if (target === undefined) throw new Error('未找到该场地，可能已被调整，请刷新场地列表')
-    const raw = await fetchRoomTimetableRaw(client, target)
+    const raw = await fetchRoomTimetableRaw(client, target, effective.zcd)
     const cells = expandCourses((raw.kbList ?? []) as JwCourseRaw[])
     return {
       ok: true,
@@ -407,6 +412,7 @@ class JwSessionStore {
       cells,
       courseCount: new Set(cells.map(cell => cell.course)).size,
       roomLabel: `${target.name}${target.building !== '' ? `（${target.building}）` : ''}`,
+      weekLabel: effective.zcd === '' ? '' : `第${effective.zcd.replace('-', '–')}周`,
     }
   }
 
