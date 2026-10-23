@@ -268,8 +268,10 @@ assert.match(hostSrcForTeacher, /jwSession\.teacherTimetable/, '教师课表必�
 const teacherView = readFileSync(new URL('../src/client/TimetableView.tsx', import.meta.url), 'utf8')
 assert.match(teacherView, /<TeacherPicker/, '教师选择必须用可搜索的选择器')
 assert.doesNotMatch(teacherView, /data-dcu-teacher-picker=""/, '277 人不得再退化成原生 select')
-assert.match(teacherView, /data-dcu-teacher-apply/, '必须有筛选按钮')
+assert.match(teacherView, /data-dcu-teacher-apply/, '必须有「查看」按钮')
+assert.match(teacherView, /onClick=\{view\}/, '按钮必须触发查看课表')
 assert.match(teacherView, /data-dcu-teacher-self/, '查看他人时必须能一键回到本人')
+assert.match(teacherView, /school\.timetable\.view/, '教师课表按钮文字必须是「查看」而不是「筛选」')
 const teacherPicker = readFileSync(new URL('../src/client/TeacherPicker.tsx', import.meta.url), 'utf8')
 assert.match(teacherPicker, /data-dcu-teacher-search/, '必须有教师搜索输入框')
 assert.match(teacherPicker, /data-dcu-teacher-list/, '搜索必须弹出结果列表')
@@ -290,9 +292,13 @@ assert.equal(matchTeacher({ jgh: '1996003', name: '李翔', college: '人工智�
 assert.equal(matchTeacher({ jgh: '1996003', name: '李翔', college: '人工智能学院' }, ' 李翔 1996 '), true, '多关键字必须全部命中')
 assert.equal(matchTeacher({ jgh: '1996003', name: '李翔', college: '人工智能学院' }, ''), true, '空搜索等于全量')
 const teacherSrc = readFileSync(new URL('../src/client/teacher-timetable-source.ts', import.meta.url), 'utf8')
-// 下拉改动不自动刷新：只有 applyFilter 才会写 applied
-assert.match(teacherSrc, /const applyFilter = useCallback\(\(\) => \{\s*setApplied\(filter\)/, '筛选按钮才提交查询')
-assert.match(teacherSrc, /jgh: self\?\.jgh \?\? teachers\[0\]\?\.jgh/, '首屏必须默认选中本人')
+// 三级联动：学年学期变化自动重拉名册（不点按钮），点「查看」才查课表
+assert.match(teacherSrc, /term\.xnm, term\.xqm\]/, '学年学期变化必须自动重拉名册')
+assert.match(teacherSrc, /const view = useCallback/, '必须有点「查看」的入口')
+assert.match(teacherSrc, /setViewing\(\{ \.\.\.term, jgh \}\)/, '查看必须锁定当前学年学期和老师')
+assert.match(teacherSrc, /firstJgh = self\?\.jgh \?\? teachers\[0\]\?\.jgh/, '首屏必须默认选中本人')
+// 名册刷新后，选中的老师不在新名单要自动回退
+assert.match(teacherSrc, /teachers\.some\(t => t\.jgh === previous\)/, '切学期后选中老师不在新名单要回退')
 // 场地课表：必须走真实接口，且不能丢关键参数
 const roomApi = readFileSync(new URL('../src/jw-room-timetable.ts', import.meta.url), 'utf8')
 assert.match(roomApi, /cdkbdy_cxCdkbdyList/, '场地列表必须走 N214515 列表接口')

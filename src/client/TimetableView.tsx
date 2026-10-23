@@ -26,7 +26,7 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   const {
     status, filterOptions, teachers, self, teacherLabel, isSelf, termLabel,
     timetable, courseCount, error, needsCredentials, filter, dirty,
-    setFilter, applyFilter, backToSelf, reload,
+    setFilter, view, backToSelf, reload,
   } = useTeacherTimetable()
 
   // 选项原样来自接口。「全部」这类空值不参与选择，但保留给服务端语义。
@@ -89,12 +89,12 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
           scopeHint={t('school.timetable.teacherScope').replace('{term}', termLabel === '' ? '—' : termLabel)}
         />
       </label>
-      <button type="button" className="dcu-ttv-apply" onClick={applyFilter} data-dcu-teacher-apply="" data-dirty={dirty}>
-        {t('school.timetable.apply')}
+      <button type="button" className="dcu-ttv-apply" onClick={view} data-dcu-teacher-apply="" data-dirty={dirty}>
+        {t('school.timetable.view')}
       </button>
       {dirty && <span className="dcu-ttv-dirty" role="status" data-dcu-teacher-dirty="">
         <span className="dcu-ttv-dirty-dot" aria-hidden="true" />
-        {t('school.timetable.dirty')}
+        {t('school.timetable.teacherDirty')}
       </span>}
       {!isSelf && status === 'ready' && self !== undefined && <button type="button" className="dcu-ttv-reload" onClick={backToSelf} data-dcu-teacher-self="">
         {t('school.timetable.backToSelf')}

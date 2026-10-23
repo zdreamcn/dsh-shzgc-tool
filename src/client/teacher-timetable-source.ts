@@ -1,11 +1,14 @@
 /**
- * 教师课表数据源。
+ * 教师课表数据源：学年 → 学期 → 教师名单 三级联动。
  *
- * 行为与另外两种课表一致：下拉改动不自动刷新，「筛选」才提交，
- * 避免"只是翻一下选项"也去打教务。
+ * 交互：
+ *   1. 改学年/学期 → 自动重新拉取该学期的教师名册（联动，不点按钮）
+ *   2. 名册刷新后，若之前选的老师不在新名单里，自动回退到本人/第一位
+ *   3. 选中老师后点「查看」→ 才查课表
  *
- * 首屏两步：先拿名册（含本人），再按本人 + 当前学期查课表。
- * 名册为空时不能停在加载态，必须给出可读的原因。
+ * 两条请求流职责分离，避免互相覆盖：
+ *   - 名册流：跟着 filter 的学年学期走，只更新 teachers/self
+ *   - 课表流：跟着「查看」时锁定的条件走，只更新课表
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
@@ -54,7 +57,7 @@ export type TeacherTimetableState = {
   filterOptions: TeacherFilterOptions | undefined
   teachers: TeacherOption[]
   self: { jgh: string; name: string } | undefined
-  /** 当前展示的是谁：老师姓名（查询成功后才有）。 */
+  /** 当前展示的是谁：老师姓名（查看成功后才有）。 */
   teacherLabel: string
   /** 是否正在看本人。 */
   isSelf: boolean
@@ -63,21 +66,24 @@ export type TeacherTimetableState = {
   courseCount: number
   error: string | undefined
   needsCredentials: boolean
+  /** 表单与「已查看」的课表是否有差异（用于「查看」按钮高亮）。 */
   dirty: boolean
 }
 
-const EMPTY_FILTER: TeacherFilter = { xnm: '', xqm: '', jgh: '' }
+const EMPTY_TERM = { xnm: '', xqm: '' }
 
 export function useTeacherTimetable(): TeacherTimetableState & {
   filter: TeacherFilter
   setFilter: (next: Partial<TeacherFilter>) => void
-  applyFilter: () => void
-  /** 一键回到本人课表（当前学期）。 */
+  /** 按当前选中的学年/学期/老师查看课表。 */
+  view: () => void
+  /** 一键回到本人课表（当前选中的学年学期）。 */
   backToSelf: () => void
   reload: () => void
 } {
-  const [filter, setFilterState] = useState<TeacherFilter>(EMPTY_FILTER)
-  const [applied, setApplied] = useState<TeacherFilter>(EMPTY_FILTER)
+  const [term, setTermState] = useState<{ xnm: string; xqm: string }>(EMPTY_TERM)
+  const [jgh, setJghState] = useState('')
+  const [viewing, setViewing] = useState<{ xnm: string; xqm: string; jgh: string } | null>(null)
   const [nonce, setNonce] = useState(0)
   const [ready, setReady] = useState(false)
   const [state, setState] = useState<Omit<TeacherTimetableState, 'dirty'>>({
@@ -94,13 +100,15 @@ export function useTeacherTimetable(): TeacherTimetableState & {
     needsCredentials: false,
   })
   const alive = useRef(true)
+  /** 已取名册的学年学期，避免首屏后名册流重复请求。 */
+  const fetchedRosterKey = useRef('')
 
   useEffect(() => {
     alive.current = true
     return () => { alive.current = false }
   }, [])
 
-  // 首屏：只取名册与选项，不查课表。
+  // 首屏：只取选项与当前学期名册，然后自动查看本人课表。
   useEffect(() => {
     const controller = new AbortController()
     void fetch(CODEX_UI_API_ENDPOINTS.teacherTimetable, { cache: 'no-store', signal: controller.signal })
@@ -131,18 +139,14 @@ export function useTeacherTimetable(): TeacherTimetableState & {
           self,
         }))
 
-        /*
-         * 默认看本人 + 当前学期；本人不在名册里（如管理员账号）就退回第一位老师，
-         * 都没有则保持空，由界面提示原因而不是一直转圈。
-         */
+        // 默认：当前学期 + 本人（本人不在名册就退回第一位）。
         const current = options?.current
-        const initial: TeacherFilter = {
-          xnm: current?.xnm ?? '',
-          xqm: current?.xqm ?? '',
-          jgh: self?.jgh ?? teachers[0]?.jgh ?? '',
-        }
-        setFilterState(initial)
-        setApplied(initial)
+        const first = { xnm: current?.xnm ?? '', xqm: current?.xqm ?? '' }
+        const firstJgh = self?.jgh ?? teachers[0]?.jgh ?? ''
+        fetchedRosterKey.current = `${first.xnm}\u0000${first.xqm}`
+        setTermState(first)
+        setJghState(firstJgh)
+        setViewing({ ...first, jgh: firstJgh })
         setReady(true)
       })
       .catch(() => {
@@ -153,18 +157,50 @@ export function useTeacherTimetable(): TeacherTimetableState & {
     return () => { controller.abort() }
   }, [])
 
-  // 课表查询：只在初始化完成且选好老师后发。
+  // 名册流：学年/学期变化 → 自动重新拉该学期名册。
   useEffect(() => {
     if (!ready) return
-    if (applied.jgh === '') {
+    const key = `${term.xnm}\u0000${term.xqm}`
+    if (key === '\u0000' || fetchedRosterKey.current === key) return
+    fetchedRosterKey.current = key
+    const controller = new AbortController()
+    const query = new URLSearchParams()
+    if (term.xnm !== '') query.set('xnm', term.xnm)
+    if (term.xqm !== '') query.set('xqm', term.xqm)
+    void fetch(`${CODEX_UI_API_ENDPOINTS.teacherTimetable}?${query.toString()}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then(async response => {
+        if (controller.signal.aborted || !alive.current) return
+        if (!response.ok) return
+        const data = await response.json() as Payload
+        if (controller.signal.aborted || !alive.current) return
+        const teachers = data.teachers ?? []
+        const self = data.self
+        setState(previous => ({ ...previous, teachers, self }))
+        // 若之前选的老师不在新名单里，自动回退到本人/第一位。
+        setJghState(previous => {
+          if (previous !== '' && teachers.some(t => t.jgh === previous)) return previous
+          return self?.jgh ?? teachers[0]?.jgh ?? ''
+        })
+      })
+      .catch(() => { /* 名册失败不打断已展示内容，下次切换会重试 */ })
+    return () => { controller.abort() }
+  }, [ready, term.xnm, term.xqm])
+
+  // 课表流：点「查看」或回到本人时，按锁定的条件查课表。
+  useEffect(() => {
+    if (!ready || viewing === null) return
+    if (viewing.jgh === '') {
       setState(previous => ({ ...previous, status: 'ready', timetable: emptyTimetable(), courseCount: 0 }))
       return
     }
     const controller = new AbortController()
     setState(previous => ({ ...previous, status: 'loading', error: undefined }))
-    const query = new URLSearchParams({ jgh: applied.jgh })
-    if (applied.xnm !== '') query.set('xnm', applied.xnm)
-    if (applied.xqm !== '') query.set('xqm', applied.xqm)
+    const query = new URLSearchParams({ jgh: viewing.jgh })
+    if (viewing.xnm !== '') query.set('xnm', viewing.xnm)
+    if (viewing.xqm !== '') query.set('xqm', viewing.xqm)
     void fetch(`${CODEX_UI_API_ENDPOINTS.teacherTimetable}?${query.toString()}`, {
       cache: 'no-store',
       signal: controller.signal,
@@ -194,15 +230,14 @@ export function useTeacherTimetable(): TeacherTimetableState & {
           isSelf: data.isSelf === true,
           timetable: buildTimetable(cells),
           courseCount: data.courseCount ?? new Set(cells.map(cell => cell.course)).size,
-          teachers: data.teachers !== undefined && data.teachers.length > 0 ? data.teachers : previous.teachers,
           self: data.self ?? previous.self,
           error: undefined,
           needsCredentials: false,
         }))
-        // 服务端可能在切学期后回退了老师（原老师不在新学期名册里），同步回 filter/applied。
+        // 服务端可能在切学期后回退了老师，同步回表单和已查看条件。
         if (typeof data.selectedJgh === 'string' && data.selectedJgh !== '') {
-          setFilterState(previous => (previous.jgh === data.selectedJgh ? previous : { ...previous, jgh: data.selectedJgh! }))
-          setApplied(previous => (previous.jgh === data.selectedJgh ? previous : { ...previous, jgh: data.selectedJgh! }))
+          setJghState(previous => (previous === data.selectedJgh ? previous : data.selectedJgh!))
+          setViewing(previous => (previous !== null && previous.jgh === data.selectedJgh ? previous : { ...viewing, jgh: data.selectedJgh! }))
         }
       })
       .catch(error => {
@@ -211,27 +246,35 @@ export function useTeacherTimetable(): TeacherTimetableState & {
         setState(previous => ({ ...previous, status: 'error', error: '无法连接教师课表服务。' }))
       })
     return () => { controller.abort() }
-  }, [ready, applied.jgh, applied.xnm, applied.xqm, nonce])
+  }, [ready, viewing, nonce])
 
   const setFilter = useCallback((next: Partial<TeacherFilter>) => {
-    setFilterState(previous => ({ ...previous, ...next }))
+    if (next.xnm !== undefined || next.xqm !== undefined) {
+      setTermState(previous => ({
+        xnm: next.xnm ?? previous.xnm,
+        xqm: next.xqm ?? previous.xqm,
+      }))
+    }
+    if (next.jgh !== undefined) setJghState(next.jgh)
   }, [])
 
-  const applyFilter = useCallback(() => {
-    setApplied(filter)
-  }, [filter])
+  const view = useCallback(() => {
+    setViewing({ ...term, jgh })
+  }, [term, jgh])
 
   const backToSelf = useCallback(() => {
-    const jgh = state.self?.jgh ?? ''
-    if (jgh === '') return
-    const next: TeacherFilter = { ...filter, jgh }
-    setFilterState(next)
-    setApplied(next)
-  }, [filter, state.self])
+    const target = state.self?.jgh ?? ''
+    if (target === '') return
+    setJghState(target)
+    setViewing({ ...term, jgh: target })
+  }, [term, state.self])
 
   const reload = useCallback(() => { setNonce(value => value + 1) }, [])
 
-  const dirty = filter.jgh !== applied.jgh || filter.xnm !== applied.xnm || filter.xqm !== applied.xqm
+  const filter: TeacherFilter = { ...term, jgh }
+  const dirty = viewing === null
+    ? false
+    : filter.jgh !== viewing.jgh || filter.xnm !== viewing.xnm || filter.xqm !== viewing.xqm
 
-  return { ...state, dirty, filter, setFilter, applyFilter, backToSelf, reload }
+  return { ...state, dirty, filter, setFilter, view, backToSelf, reload }
 }
