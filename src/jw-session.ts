@@ -12,6 +12,7 @@ import { fetchClassOptions, fetchClassRows, fetchClassTimetableRaw, fetchGrades,
 import { fetchRoomOptions, fetchRoomRows, fetchRoomTimetableRaw, type RoomFilterOptions } from './jw-room-timetable.ts'
 import { fetchTeacherRoster, fetchTeacherTimetableRaw } from './jw-teacher-timetable.ts'
 import { readJwCredentials } from './jw-credentials.ts'
+import { clearJwSession, readJwSession, writeJwSession } from './jw-session-store.ts'
 
 /** 插件配置：账号密码与是否启用。 */
 export type JwConfig = {
@@ -197,10 +198,41 @@ class JwSessionStore {
     throw new JwCredentialsMissingError()
   }
 
-  /** 用给定凭据确保已登录；凭据变化时会重建会话。 */
+  /**
+   * 确保有可用会话。
+   *
+   * 顺序刻意这样排，为的是「重启后保持登录」：
+   *   1. 内存里已有同账号的客户端 → 直接复用（切功能不重新登录）
+   *   2. 磁盘上有同账号的 Cookie → 恢复后探测是否仍有效
+   *        有效   → 直接复用，全程不碰账号密码
+   *        无效   → 清掉，落到第 3 步
+   *   3. 用账号密码登录，成功后把 Cookie 写盘，供下次启动复用
+   *
+   * 所以只有「会话真的过期/被清」时才会重新登录，符合浏览器式的体验。
+   */
   private async ensure(config: JwConfig): Promise<JwClient> {
     const signature = `${config.username}\u0000${config.password}`
     if (this.client !== undefined && this.signature === signature) return this.client
+
+    // 先试磁盘上的历史会话：能复用就不登录。
+    if (this.client === undefined) {
+      const stored = await readJwSession()
+      if (stored !== undefined && stored.username === config.username) {
+        const reuse = new JwClient()
+        reuse.restoreCookies(stored.cookies)
+        if (await reuse.isSessionValid()) {
+          this.client = reuse
+          this.signature = signature
+          this.termCache = undefined
+          this.lastError = ''
+          this.watchCookies(config.username, reuse)
+          return reuse
+        }
+        // 失效的会话留着没用，清掉避免下次又白试一遍。
+        await clearJwSession()
+      }
+    }
+
     const client = new JwClient()
     try {
       await client.login(config.username, config.password)
@@ -213,7 +245,24 @@ class JwSessionStore {
     this.signature = signature
     this.termCache = undefined
     this.lastError = ''
+    this.watchCookies(config.username, client)
+    // 登录成功立刻落盘，重启后就能直接复用。
+    await this.persistSession(config.username, client)
     return client
+  }
+
+  /** 让客户端在 Cookie 变化时自动回写磁盘。 */
+  private watchCookies(username: string, client: JwClient): void {
+    client.onCookiesChanged = () => { void this.persistSession(username, client) }
+  }
+
+  /** 把当前 Cookie 写盘。失败不影响本次使用，只是下次要重新登录。 */
+  private async persistSession(username: string, client: JwClient): Promise<void> {
+    try {
+      await writeJwSession(username, client.exportCookies())
+    } catch {
+      // 磁盘不可写时静默降级：功能照常，只是重启后需要重新登录。
+    }
   }
 
   /** 登录失败时清掉坏会话，下次重新尝试。 */
@@ -227,6 +276,8 @@ class JwSessionStore {
   reset(): void {
     this.invalidate()
     this.lastError = ''
+    // 凭据变了，旧会话可能属于别的账号，必须一并清掉。
+    void clearJwSession().catch(() => { /* 清不掉也不影响下次登录 */ })
   }
 
   get error(): string {

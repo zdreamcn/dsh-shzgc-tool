@@ -439,5 +439,21 @@ assert.doesNotMatch(account, /localStorage/, '不得把密码存进浏览器存�
 const clientIndex = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
 assert.match(clientIndex, /id: 'jw-account'/, '必须注册「本校账号」设置分区')
 assert.match(clientIndex, /JwAccountSection/, '设置分区必须渲染账号管理组件')
+// ---- 重启后保持登录（会话 Cookie 持久化）----
+const storeSrc = readFileSync(new URL('../src/jw-session-store.ts', import.meta.url), 'utf8')
+assert.match(storeSrc, /JW_SESSION_FILE = '\.dsh-jw-session\.json'/, '会话必须落盘到固定文件')
+assert.match(storeSrc, /0o600/, '会话文件权限必须收紧')
+assert.doesNotMatch(storeSrc, /password/i, '会话文件不得包含账号密码')
+const clientSrc = readFileSync(new URL('../src/jw-client.ts', import.meta.url), 'utf8')
+assert.match(clientSrc, /isSessionValid/, '必须能探测已有 Cookie 是否仍有效')
+assert.match(clientSrc, /exportCookies/, '必须能导出 Cookie')
+assert.match(clientSrc, /restoreCookies/, '必须能恢复 Cookie')
+// 复用优先于登录：先试磁盘会话，无效才登录
+assert.match(sessionSrc, /const stored = await readJwSession\(\)/, 'ensure 必须先读磁盘会话')
+assert.match(sessionSrc, /await reuse\.isSessionValid\(\)/, '必须先验证磁盘会话')
+assert.match(sessionSrc, /stored\.username === config\.username/, '账号不匹配时不得复用他人会话')
+assert.match(sessionSrc, /await clearJwSession\(\)/, '失效会话必须清掉')
+assert.match(sessionSrc, /await this\.persistSession\(config\.username, client\)/, '登录成功后必须落盘会话')
+assert.match(sessionSrc, /onCookiesChanged/, 'Cookie 变化必须回写磁盘')
 
-console.log('✓ 课表与教务账号：7×10 结构、跨节展开、五项信息（含老师）、同课同色、学期切换、错误与空态区分、登录守卫、凭据管理全部通过')
+console.log('✓ 课表与教务账号：7×10 结构、跨节展开、五项信息（含老师）、同课同色、学期切换、错误与空态区分、登录守卫、凭据管理、重启保持登录全部通过')

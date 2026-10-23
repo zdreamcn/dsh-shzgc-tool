@@ -69,6 +69,20 @@ export class CookieJar {
   clear(): void {
     this.map.clear()
   }
+
+  /** 导出为可持久化的纯对象，用于「重启后保持登录」。 */
+  toJSON(): Record<string, string> {
+    return Object.fromEntries(this.map)
+  }
+
+  /** 从磁盘恢复 Cookie。丢弃空值，避免写出无效头。 */
+  restore(data: Record<string, string> | undefined): void {
+    this.map.clear()
+    for (const [key, value] of Object.entries(data ?? {})) {
+      if (key.trim() === '' || typeof value !== 'string' || value === '') continue
+      this.map.set(key.trim(), value)
+    }
+  }
 }
 
 /**
@@ -180,9 +194,21 @@ export class JwClient {
   private readonly jar = new CookieJar()
   private readonly base: string
   private lastOkAt = 0
+  /** 上一次的 Cookie 快照，用于判断是否需要回写磁盘。 */
+  private cookieSnapshot = ''
+  /** Cookie 变化回调：会话层用它把最新 Cookie 回写磁盘。 */
+  onCookiesChanged: (() => void) | undefined
 
   constructor(base = JW_BASE) {
     this.base = base
+  }
+
+  /** 记录一次可能改动 Cookie 的响应，变了才通知。 */
+  private syncCookies(): void {
+    const snapshot = this.jar.header()
+    if (snapshot === this.cookieSnapshot) return
+    this.cookieSnapshot = snapshot
+    this.onCookiesChanged?.()
   }
 
   /** 登录。失败抛错，错误文案取自服务器返回的 id="tips"。 */
@@ -247,6 +273,45 @@ export class JwClient {
     })
   }
 
+  /** 导出当前会话 Cookie，供「重启后保持登录」写盘。 */
+  exportCookies(): Record<string, string> {
+    return this.jar.toJSON()
+  }
+
+  /** 恢复上次保存的 Cookie（不触发登录）。 */
+  restoreCookies(cookies: Record<string, string>): void {
+    this.jar.restore(cookies)
+  }
+
+  /**
+   * 用现有 Cookie 探测会话是否仍然有效。
+   *
+   * 拿一个必须登录才能访问的页面试一次：如果被重定向回 login_slogin，
+   * 说明教务那边的会话已经过期（重启、超时、改密码都会导致），
+   * 这时才需要走账号密码登录。
+   *
+   * 注意：这里不能复用 request()，因为它会把失效当异常抛出，
+   * 而我们需要的正是「失效」这个布尔结论。
+   */
+  async isSessionValid(): Promise<boolean> {
+    if (this.jar.size === 0) return false
+    try {
+      const res = await httpRequest(`${this.base}/jwglxt/xtgl/index_initMenu.html?jsdm=js`, {
+        jar: this.jar,
+        headers: { Referer: `${this.base}/jwglxt/xtgl/login_slogin.html` },
+      })
+      // 被踢回登录页 = 会话失效
+      if (res.location?.includes('login_slogin') === true) return false
+      // 正常应停在 initMenu；若返回登录页 HTML 也视为失效
+      if (/login_slogin\.html/.test(res.body) && !/initMenu/.test(res.body)) return false
+      this.lastOkAt = Date.now()
+      this.syncCookies()
+      return true
+    } catch {
+      return false
+    }
+  }
+
   /** 通用 GET/POST，供后续任何数据接口复用登录态。 */
   async request(path: string, options: {
     method?: 'GET' | 'POST'
@@ -272,6 +337,8 @@ export class JwClient {
     if (res.location?.includes('login_slogin') === true) throw new Error('教务会话已失效，请重新登录')
     if (res.body.includes('没有访问权限')) throw new Error('当前教务角色没有该功能的访问权限')
     this.lastOkAt = Date.now()
+    // 教务可能在任意响应里刷新 JSESSIONID，变了就回写磁盘，保证重启后仍可复用。
+    this.syncCookies()
     return res.body
   }
 
