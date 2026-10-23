@@ -34,6 +34,7 @@ assert.equal(expanded.length, 4, '3-6 节必须展开成 4 个格子')
 assert.deepEqual(expanded.map(c => c.section), [3, 4, 5, 6], '节次必须连续且顺序正确')
 assert.ok(expanded.every(c => c.course === '计算机网络基础' && c.weekday === 1), '每格都带完整课程信息')
 assert.ok(expanded.every(c => c.room === '教学楼A' && c.weeks === '2-18周' && c.classes === '网络1班'), '四项信息不得丢失')
+assert.ok(expanded.every(c => c.teacher === '张老师'), '任课老师必须带在每一格上')
 // 单节（无区间）也要正确
 const single = expandCourses([{ kcmc: '班会', jcs: '9', xqj: '7', zcd: '1-18周', cdmc: 'A101', jxbzc: '1班' }])
 assert.equal(single.length, 1)
@@ -232,6 +233,10 @@ assert.doesNotMatch(gridSrc, /\.dcu-ttw-course\{[^}]*white-space:nowrap/, '课�
 assert.doesNotMatch(gridSrc, /\.dcu-ttw-course\{[^}]*text-overflow:ellipsis/, '课程名不能用省略号截断')
 assert.doesNotMatch(gridSrc, /\.dcu-ttw-meta\{[^}]*white-space:nowrap/, '元信息不能强制单行')
 assert.doesNotMatch(gridSrc, /\.dcu-ttw-cell\{[^}]*overflow:hidden/, '格子不能裁切超出内容')
+// 任课老师必须直接显示在格子里，不能只藏在 title 提示里
+assert.match(gridSrc, /dcu-ttw-teacher/, '课程格必须渲染老师这一行')
+assert.match(gridSrc, /cell\.teacher/, '老师必须来自 cell.teacher')
+assert.match(gridSrc, /\(cell\.teacher \?\? ''\) !== ''/, '没有老师时不能渲染空行')
 // 场地课表：必须走真实接口，且不能丢关键参数
 const roomApi = readFileSync(new URL('../src/jw-room-timetable.ts', import.meta.url), 'utf8')
 assert.match(roomApi, /cdkbdy_cxCdkbdyList/, '场地列表必须走 N214515 列表接口')
@@ -373,4 +378,4 @@ const clientIndex = readFileSync(new URL('../src/client/index.ts', import.meta.u
 assert.match(clientIndex, /id: 'jw-account'/, '必须注册「本校账号」设置分区')
 assert.match(clientIndex, /JwAccountSection/, '设置分区必须渲染账号管理组件')
 
-console.log('✓ 课表与教务账号：7×10 结构、跨节展开、四项信息、同课同色、学期切换、错误与空态区分、登录守卫、凭据管理全部通过')
+console.log('✓ 课表与教务账号：7×10 结构、跨节展开、五项信息（含老师）、同课同色、学期切换、错误与空态区分、登录守卫、凭据管理全部通过')

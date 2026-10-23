@@ -46,6 +46,9 @@ body[data-ds-dark-theme] .dcu-ttw-cell[data-empty=false]{background:var(--kt-bg-
 .dcu-ttw-cell[data-empty=false] .dcu-ttw-course{color:var(--kt-bar,#4084de);filter:brightness(.62)}
 body[data-ds-dark-theme] .dcu-ttw-cell[data-empty=false] .dcu-ttw-course{color:#fff;filter:none}
 .dcu-ttw-meta{font-size:10.5px;line-height:14px;overflow-wrap:anywhere;word-break:break-word;text-wrap:pretty;color:var(--dcu-ttw-head)}
+/* 老师一行比其它元信息略重，方便一眼找到「谁上这门课」。 */
+.dcu-ttw-teacher{font-weight:600;color:var(--dcu-ttw-head)}
+body[data-ds-dark-theme] .dcu-ttw-teacher{color:rgba(255,255,255,.86)}
 body[data-ds-dark-theme] .dcu-ttw-meta{color:rgba(255,255,255,.66)}
 `
 
@@ -100,6 +103,8 @@ function CourseGridCell({ day, slot, cell }: { day: number; slot: number; cell: 
     title={[cell.course, cell.room, cell.weeks, cell.classes, cell.teacher ?? ''].filter(text => text !== '').join(' · ')}
   >
     <span className="dcu-ttw-course">{cell.course}</span>
+    {/* 老师紧跟在课程名后面：「上什么 / 谁上 / 在哪 / 什么时候 / 给谁上」。 */}
+    {(cell.teacher ?? '') !== '' && <span className="dcu-ttw-meta dcu-ttw-teacher" data-dcu-teacher="">{cell.teacher}</span>}
     <span className="dcu-ttw-meta">{cell.room}</span>
     <span className="dcu-ttw-meta">{cell.weeks}</span>
     <span className="dcu-ttw-meta">{cell.classes}</span>

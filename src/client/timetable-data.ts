@@ -46,7 +46,7 @@ export const SLOT_TIMES: Readonly<Record<number, string>> = {
   10: '19:55–20:40',
 }
 
-/** 一格课：课程名称、地点、周次、班级（按需求只显示这四项）。 */
+/** 一格课：课程名称、任课老师、地点、周次、班级。 */
 export type CourseCell = {
   course: string
   /** 上课地点（教室/机房）。 */
@@ -55,7 +55,7 @@ export type CourseCell = {
   weeks: string
   /** 班级（教学班组成）。 */
   classes: string
-  /** 授课教师，仅用于 title 提示。 */
+  /** 任课老师，直接显示在课程名下方。 */
   teacher?: string
 }
 
