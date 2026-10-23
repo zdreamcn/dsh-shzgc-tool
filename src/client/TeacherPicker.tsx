@@ -16,12 +16,14 @@ const DEFAULT_LIST_LIMIT = 30
 /** 搜索时最多展示多少条，再多就提示继续输。 */
 const SEARCH_LIST_LIMIT = 50
 
-export function TeacherPicker({ t, teachers, self, value, onChange }: {
+export function TeacherPicker({ t, teachers, self, value, onChange, scopeHint }: {
   t: TranslateNS<typeof NS>
   teachers: TeacherOption[]
   self: { jgh: string; name: string } | undefined
   value: string
   onChange: (jgh: string) => void
+  /** 名单范围说明，如「只显示 2026-2027 第1学期有课的老师」。 */
+  scopeHint: string
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -97,6 +99,8 @@ export function TeacherPicker({ t, teachers, self, value, onChange }: {
     </div>
 
     {open && <div className="dcu-tpk-list" role="listbox" data-dcu-teacher-list="">
+      {/* 名单范围提示：让用户知道这里只列「该学期有课」的老师，不是全校教师。 */}
+      {scopeHint !== '' && <div className="dcu-tpk-scope" data-dcu-teacher-scope="">{scopeHint}</div>}
       {shown.length === 0 && <div className="dcu-tpk-empty" data-dcu-teacher-noresult="">
         {teachers.length === 0 ? t('school.timetable.teacherNone') : t('school.timetable.teacherNoResult')}
       </div>}

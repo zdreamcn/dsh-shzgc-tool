@@ -275,6 +275,13 @@ assert.match(teacherPicker, /data-dcu-teacher-search/, '必须有教师搜索输
 assert.match(teacherPicker, /data-dcu-teacher-list/, '搜索必须弹出结果列表')
 assert.match(teacherPicker, /matchTeacher/, '列表必须按模糊匹配过滤')
 assert.match(teacherPicker, /teacher => teacher\.jgh === self\.jgh/, '本人必须固定在结果最前')
+assert.match(teacherPicker, /data-dcu-teacher-scope/, '名单必须带「只显示某学期有课老师」的范围提示')
+assert.match(teacherPicker, /scopeHint/, '范围提示必须由外部传入学期名')
+// 学年、学期必须排在教师搜索框之前（先选学期再列名单）
+const yearIdx = teacherView.indexOf('data-dcu-timetable-year')
+const termIdx = teacherView.indexOf('data-dcu-timetable-term')
+const teacherIdx = teacherView.indexOf('<TeacherPicker')
+assert.ok(yearIdx < teacherIdx && termIdx < teacherIdx, '学年学期必须排在教师选择器之前')
 // 教师模糊搜索：名字 / 工号 / 学院都能搜
 assert.equal(matchTeacher({ jgh: '1996003', name: '李翔', college: '人工智能学院' }, '李'), true, '按名字前缀必须命中')
 assert.equal(matchTeacher({ jgh: '1996003', name: '李翔', college: '人工智能学院' }, '1996'), true, '按工号前缀必须命中')

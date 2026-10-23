@@ -50,16 +50,6 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
       <span className="dcu-ws-timetable-sub" data-dcu-timetable-subtitle="" data-status={status}>{subtitle}</span>
       <span className="dcu-ttv-spacer" />
       <label className="dcu-ttv-picker">
-        <span>{t('school.timetable.teacherLabel')}</span>
-        <TeacherPicker
-          t={t}
-          teachers={teachers}
-          self={self}
-          value={filter.jgh}
-          onChange={jgh => { setFilter({ jgh }) }}
-        />
-      </label>
-      <label className="dcu-ttv-picker">
         <span>{t('timetable.yearLabel')}</span>
         <select
           value={filter.xnm}
@@ -87,6 +77,17 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
           ))}
           {!optionsReady && <option value={filter.xqm}>{filter.xqm}</option>}
         </select>
+      </label>
+      <label className="dcu-ttv-picker">
+        <span>{t('school.timetable.teacherLabel')}</span>
+        <TeacherPicker
+          t={t}
+          teachers={teachers}
+          self={self}
+          value={filter.jgh}
+          onChange={jgh => { setFilter({ jgh }) }}
+          scopeHint={t('school.timetable.teacherScope').replace('{term}', termLabel === '' ? '—' : termLabel)}
+        />
       </label>
       <button type="button" className="dcu-ttv-apply" onClick={applyFilter} data-dcu-teacher-apply="" data-dirty={dirty}>
         {t('school.timetable.apply')}
@@ -174,6 +175,9 @@ body[data-ds-dark-theme] .dcu-tpk-list{background:#242827;border-color:rgba(255,
 .dcu-tpk-meta{font-size:10.5px;line-height:14px;color:var(--dcu-sidebar-tertiary,#5b6961)}
 body[data-ds-dark-theme] .dcu-tpk-meta{color:rgba(255,255,255,.6)}
 .dcu-tpk-empty,.dcu-tpk-more{padding:8px 10px;font-size:11.5px;line-height:16px;color:var(--dcu-sidebar-tertiary,#5b6961)}
+/* 名单范围提示：贴在结果列表顶部，说明「只列该学期有课的老师」 */
+.dcu-tpk-scope{margin:2px 4px 4px;padding:6px 8px;border-radius:6px;font-size:11.5px;line-height:16px;background:rgba(21,169,60,.08);color:#14713a}
+body[data-ds-dark-theme] .dcu-tpk-scope{background:rgba(21,169,60,.16);color:#a8e0b8}
 .dcu-ttv-reload{appearance:none;font:inherit;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;cursor:pointer}
 .dcu-ttv-reload:hover{background:rgba(0,0,0,.05)}
 body[data-ds-dark-theme] .dcu-ttv-reload{border-color:rgba(255,255,255,.18)}

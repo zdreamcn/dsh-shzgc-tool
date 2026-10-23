@@ -529,7 +529,7 @@ class JwSessionStore {
           jgh: row.jgh, jghId: row.jghId, name: row.name, college: row.college,
         })),
         self,
-        termLabel: '',
+        termLabel: termLabelFromOptions(termOptions.years, termOptions.terms, xnm, xqm),
         cells: [],
         courseCount: 0,
         teacherLabel: '',
