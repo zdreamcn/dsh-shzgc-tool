@@ -9,6 +9,7 @@ import { displayNameFrom, parseLocalDate, weekOfTerm } from '../src/client/timet
 import { matchClassName } from '../src/client/class-search.ts'
 import { outOfRangeCells } from '../src/client/timetable-data.ts'
 import { parseWeekQuery } from '../src/client/week-filter.ts'
+import { matchTeacher } from '../src/client/teacher-search.ts'
 
 /** 造一个最小课程格，供超范围检测断言用。 */
 const mkCell = () => ({ course: 'X', room: 'A', weeks: '1-18周', classes: '1班' })
@@ -260,10 +261,22 @@ const hostSrcForTeacher = readFileSync(new URL('../src/index.ts', import.meta.ur
 assert.match(hostSrcForTeacher, /teacherTimetableEndpoint/, 'Host 必须注册教师课表接口')
 assert.match(hostSrcForTeacher, /jwSession\.teacherTimetable/, '教师课表必须走教务会话')
 const teacherView = readFileSync(new URL('../src/client/TimetableView.tsx', import.meta.url), 'utf8')
-assert.match(teacherView, /data-dcu-teacher-picker/, '必须有教师下拉')
-assert.match(teacherView, /optgroup/, '教师下拉必须按学院分组')
+assert.match(teacherView, /<TeacherPicker/, '教师选择必须用可搜索的选择器')
+assert.doesNotMatch(teacherView, /data-dcu-teacher-picker=""/, '277 人不得再退化成原生 select')
 assert.match(teacherView, /data-dcu-teacher-apply/, '必须有筛选按钮')
 assert.match(teacherView, /data-dcu-teacher-self/, '查看他人时必须能一键回到本人')
+const teacherPicker = readFileSync(new URL('../src/client/TeacherPicker.tsx', import.meta.url), 'utf8')
+assert.match(teacherPicker, /data-dcu-teacher-search/, '必须有教师搜索输入框')
+assert.match(teacherPicker, /data-dcu-teacher-list/, '搜索必须弹出结果列表')
+assert.match(teacherPicker, /matchTeacher/, '列表必须按模糊匹配过滤')
+assert.match(teacherPicker, /teacher => teacher\.jgh === self\.jgh/, '本人必须固定在结果最前')
+// 教师模糊搜索：名字 / 工号 / 学院都能搜
+assert.equal(matchTeacher({ jgh: '1996003', name: '李翔', college: '人工智能学院' }, '李'), true, '按名字前缀必须命中')
+assert.equal(matchTeacher({ jgh: '1996003', name: '李翔', college: '人工智能学院' }, '1996'), true, '按工号前缀必须命中')
+assert.equal(matchTeacher({ jgh: '1996003', name: '李翔', college: '人工智能学院' }, '人工智能'), true, '按学院必须命中')
+assert.equal(matchTeacher({ jgh: '1996003', name: '李翔', college: '人工智能学院' }, '王'), false, '不相关不能命中')
+assert.equal(matchTeacher({ jgh: '1996003', name: '李翔', college: '人工智能学院' }, ' 李翔 1996 '), true, '多关键字必须全部命中')
+assert.equal(matchTeacher({ jgh: '1996003', name: '李翔', college: '人工智能学院' }, ''), true, '空搜索等于全量')
 const teacherSrc = readFileSync(new URL('../src/client/teacher-timetable-source.ts', import.meta.url), 'utf8')
 // 下拉改动不自动刷新：只有 applyFilter 才会写 applied
 assert.match(teacherSrc, /const applyFilter = useCallback\(\(\) => \{\s*setApplied\(filter\)/, '筛选按钮才提交查询')

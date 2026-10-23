@@ -6,6 +6,7 @@ import { ClassTimetableView } from './ClassTimetableView.tsx'
 import { RoomTimetableView } from './RoomTimetableView.tsx'
 import { countCourses, outOfRangeCells, TIMETABLE_SLOTS } from './timetable-data.ts'
 import { useTeacherTimetable } from './teacher-timetable-source.ts'
+import { TeacherPicker } from './TeacherPicker.tsx'
 
 /**
  * 教师课表：默认本人 + 当前学年学期，可切换查看其他老师。
@@ -35,16 +36,6 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   // 超出网格范围的课：算出来提示用户，不静默丢弃。
   const overflow = outOfRangeCells(timetable)
 
-  // 老师按学院分组，277 人平铺一列很难找。
-  const groups = new Map<string, typeof teachers>()
-  for (const teacher of teachers) {
-    const key = teacher.college === '' ? t('school.timetable.noCollege') : teacher.college
-    const list = groups.get(key)
-    if (list === undefined) groups.set(key, [teacher])
-    else list.push(teacher)
-  }
-  const grouped = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh-CN'))
-
   const subtitle = status === 'loading'
     ? t('timetable.loading')
     : status === 'error'
@@ -60,21 +51,13 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
       <span className="dcu-ttv-spacer" />
       <label className="dcu-ttv-picker">
         <span>{t('school.timetable.teacherLabel')}</span>
-        <select
+        <TeacherPicker
+          t={t}
+          teachers={teachers}
+          self={self}
           value={filter.jgh}
-          disabled={teachers.length === 0}
-          data-dcu-teacher-picker=""
-          onChange={event => { setFilter({ jgh: event.target.value }) }}
-        >
-          {/* 本人排在第一位，一眼能看出当前默认看的是谁 */}
-          {self !== undefined && <option value={self.jgh}>{t('school.timetable.teacherSelf').replace('{name}', self.name)}</option>}
-          {grouped.map(([college, list]) => <optgroup key={college} label={college}>
-            {list.filter(teacher => teacher.jgh !== self?.jgh).map(teacher => (
-              <option key={teacher.jgh} value={teacher.jgh}>{teacher.name}（{teacher.jgh}）</option>
-            ))}
-          </optgroup>)}
-          {teachers.length === 0 && <option value="">{t('school.timetable.teacherNone')}</option>}
-        </select>
+          onChange={jgh => { setFilter({ jgh }) }}
+        />
       </label>
       <label className="dcu-ttv-picker">
         <span>{t('timetable.yearLabel')}</span>
@@ -172,6 +155,25 @@ body[data-ds-dark-theme] .dcu-ttv-picker select{border-color:rgba(255,255,255,.1
 body[data-ds-dark-theme] .dcu-ttv-week{border-color:rgba(255,255,255,.18);background:#242827;color:#e6ebe8}
 .dcu-ttv-week-error{font-size:11.5px;line-height:16px;color:#c0392b}
 body[data-ds-dark-theme] .dcu-ttv-week-error{color:#f0a8a8}
+
+/* 教师搜索选择器：输入框 + 浮层结果列表 */
+.dcu-tpk{position:relative;min-width:180px}
+.dcu-tpk-field{display:inline-flex;align-items:center;position:relative}
+.dcu-tpk-input{font:inherit;font-size:12px;width:190px;padding:3px 22px 3px 8px;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:var(--dsw-alias-bg-base,#fff);color:inherit;outline:none}
+.dcu-tpk-input:focus{border-color:#15a93c;box-shadow:0 0 0 3px rgba(21,169,60,.16)}
+body[data-ds-dark-theme] .dcu-tpk-input{border-color:rgba(255,255,255,.18);background:#242827;color:#e6ebe8}
+.dcu-tpk-clear{appearance:none;position:absolute;right:4px;top:50%;transform:translateY(-50%);width:16px;height:16px;padding:0;border:none;border-radius:50%;background:rgba(0,0,0,.12);color:inherit;font-size:11px;line-height:16px;cursor:pointer;display:grid;place-items:center}
+.dcu-tpk-clear:hover{background:rgba(0,0,0,.24)}
+body[data-ds-dark-theme] .dcu-tpk-clear{background:rgba(255,255,255,.18)}
+.dcu-tpk-list{position:absolute;top:calc(100% + 4px);left:0;z-index:50;min-width:260px;max-width:320px;max-height:280px;overflow-y:auto;padding:4px;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:var(--dsw-alias-bg-base,#fff);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+body[data-ds-dark-theme] .dcu-tpk-list{background:#242827;border-color:rgba(255,255,255,.16);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.dcu-tpk-item{display:flex;flex-direction:column;gap:1px;width:100%;padding:6px 8px;border:none;border-radius:6px;background:transparent;font:inherit;font-size:12px;text-align:left;cursor:pointer;color:inherit}
+.dcu-tpk-item:hover{background:rgba(21,169,60,.08)}
+.dcu-tpk-item[data-active=true]{background:rgba(21,169,60,.14);outline:1px solid rgba(21,169,60,.35)}
+.dcu-tpk-name{font-weight:600;line-height:16px}
+.dcu-tpk-meta{font-size:10.5px;line-height:14px;color:var(--dcu-sidebar-tertiary,#5b6961)}
+body[data-ds-dark-theme] .dcu-tpk-meta{color:rgba(255,255,255,.6)}
+.dcu-tpk-empty,.dcu-tpk-more{padding:8px 10px;font-size:11.5px;line-height:16px;color:var(--dcu-sidebar-tertiary,#5b6961)}
 .dcu-ttv-reload{appearance:none;font:inherit;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;cursor:pointer}
 .dcu-ttv-reload:hover{background:rgba(0,0,0,.05)}
 body[data-ds-dark-theme] .dcu-ttv-reload{border-color:rgba(255,255,255,.18)}
