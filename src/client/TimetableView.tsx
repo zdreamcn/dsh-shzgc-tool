@@ -5,13 +5,14 @@ import { TimetableGrid } from './TimetableGrid.tsx'
 import { ClassTimetableView } from './ClassTimetableView.tsx'
 import { RoomTimetableView } from './RoomTimetableView.tsx'
 import { countCourses, outOfRangeCells, TIMETABLE_SLOTS } from './timetable-data.ts'
-import { useTimetable, type TermOption, type TermSelection } from './timetable-source.ts'
+import { useTeacherTimetable } from './teacher-timetable-source.ts'
 
 /**
- * 教师课表：学年学期切换 + 网格。
+ * 教师课表：默认本人 + 当前学年学期，可切换查看其他老师。
  *
  * 数据与选项全部来自教务系统（Host 端保持登录态）：
  * 学年/学期下拉的选项、当前学期、学期显示名都由接口给，前端不拼装、不猜。
+ * 默认看谁也是接口算的——登录账号即工号，服务端拿它去教师名册匹配。
  *
  * 三种状态必须区分清楚，否则会把「教务登不上」误读成「这学期没课」：
  *   loading  拉取中
@@ -21,18 +22,28 @@ import { useTimetable, type TermOption, type TermSelection } from './timetable-s
  * 本组件是「学校课表」左侧菜单里「教师课表」一项的内容，不再自带整页标题。
  */
 export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
-  const { status, termLabel, timetable, courseCount, error, selection, years, terms, reload, setSelection } = useTimetable()
-
-  const pickTerm = (patch: Partial<TermSelection>): void => {
-    setSelection({ xnm: patch.xnm ?? selection.xnm, xqm: patch.xqm ?? selection.xqm })
-  }
+  const {
+    status, filterOptions, teachers, self, teacherLabel, isSelf, termLabel,
+    timetable, courseCount, error, needsCredentials, filter, dirty,
+    setFilter, applyFilter, backToSelf, reload,
+  } = useTeacherTimetable()
 
   // 选项原样来自接口。「全部」这类空值不参与选择，但保留给服务端语义。
-  const yearOptions: TermOption[] = years.filter(option => option.value !== '')
-  const termOptions: TermOption[] = terms.filter(option => option.value !== '')
+  const yearOptions = (filterOptions?.years ?? []).filter(option => option.value !== '')
+  const termOptions = (filterOptions?.terms ?? []).filter(option => option.value !== '')
   const optionsReady = yearOptions.length > 0 && termOptions.length > 0
   // 超出网格范围的课：算出来提示用户，不静默丢弃。
   const overflow = outOfRangeCells(timetable)
+
+  // 老师按学院分组，277 人平铺一列很难找。
+  const groups = new Map<string, typeof teachers>()
+  for (const teacher of teachers) {
+    const key = teacher.college === '' ? t('school.timetable.noCollege') : teacher.college
+    const list = groups.get(key)
+    if (list === undefined) groups.set(key, [teacher])
+    else list.push(teacher)
+  }
+  const grouped = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh-CN'))
 
   const subtitle = status === 'loading'
     ? t('timetable.loading')
@@ -48,34 +59,62 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
       <span className="dcu-ws-timetable-sub" data-dcu-timetable-subtitle="" data-status={status}>{subtitle}</span>
       <span className="dcu-ttv-spacer" />
       <label className="dcu-ttv-picker">
+        <span>{t('school.timetable.teacherLabel')}</span>
+        <select
+          value={filter.jgh}
+          disabled={teachers.length === 0}
+          data-dcu-teacher-picker=""
+          onChange={event => { setFilter({ jgh: event.target.value }) }}
+        >
+          {/* 本人排在第一位，一眼能看出当前默认看的是谁 */}
+          {self !== undefined && <option value={self.jgh}>{t('school.timetable.teacherSelf').replace('{name}', self.name)}</option>}
+          {grouped.map(([college, list]) => <optgroup key={college} label={college}>
+            {list.filter(teacher => teacher.jgh !== self?.jgh).map(teacher => (
+              <option key={teacher.jgh} value={teacher.jgh}>{teacher.name}（{teacher.jgh}）</option>
+            ))}
+          </optgroup>)}
+          {teachers.length === 0 && <option value="">{t('school.timetable.teacherNone')}</option>}
+        </select>
+      </label>
+      <label className="dcu-ttv-picker">
         <span>{t('timetable.yearLabel')}</span>
         <select
-          value={selection.xnm}
+          value={filter.xnm}
           disabled={!optionsReady}
           data-dcu-timetable-year=""
-          onChange={event => { pickTerm({ xnm: event.target.value }) }}
+          onChange={event => { setFilter({ xnm: event.target.value }) }}
         >
           {/* 选项文字直接用服务端给的 label（如「2026-2027」） */}
           {yearOptions.map(option => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}
-          {!optionsReady && <option value={selection.xnm}>{selection.xnm}</option>}
+          {!optionsReady && <option value={filter.xnm}>{filter.xnm}</option>}
         </select>
       </label>
       <label className="dcu-ttv-picker">
         <span>{t('timetable.termLabel')}</span>
         <select
-          value={selection.xqm}
+          value={filter.xqm}
           disabled={!optionsReady}
           data-dcu-timetable-term=""
-          onChange={event => { pickTerm({ xqm: event.target.value }) }}
+          onChange={event => { setFilter({ xqm: event.target.value }) }}
         >
           {termOptions.map(option => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}
-          {!optionsReady && <option value={selection.xqm}>{selection.xqm}</option>}
+          {!optionsReady && <option value={filter.xqm}>{filter.xqm}</option>}
         </select>
       </label>
+      <button type="button" className="dcu-ttv-apply" onClick={applyFilter} data-dcu-teacher-apply="" data-dirty={dirty}>
+        {t('school.timetable.apply')}
+      </button>
+      {dirty && <span className="dcu-ttv-dirty" role="status" data-dcu-teacher-dirty="">
+        <span className="dcu-ttv-dirty-dot" aria-hidden="true" />
+        {t('school.timetable.dirty')}
+      </span>}
+      {!isSelf && status === 'ready' && self !== undefined && <button type="button" className="dcu-ttv-reload" onClick={backToSelf} data-dcu-teacher-self="">
+        {t('school.timetable.backToSelf')}
+      </button>}
       <button type="button" className="dcu-ttv-reload" onClick={reload} title={t('timetable.reload')}>
         {t('timetable.reload')}
       </button>
@@ -84,9 +123,16 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
     {status === 'error' && <div className="dcu-ttv-notice" role="alert" data-dcu-timetable-error="">
       <strong>{t('timetable.errorTitle')}</strong>
       <span>{error ?? t('timetable.errorFallback')}</span>
+      {needsCredentials && <span>{t('school.timetable.needLogin')}</span>}
     </div>}
 
-    {status === 'ready' && courseCount === 0 && <div className="dcu-ttv-notice" data-dcu-timetable-empty="">
+    {/* 名册拿不到时不能停在空白：说明是账号对不上还是教务没数据 */}
+    {status === 'ready' && teachers.length === 0 && <div className="dcu-ttv-notice" data-dcu-teacher-empty="">
+      <strong>{t('school.timetable.teacherNoneTitle')}</strong>
+      <span>{t('school.timetable.teacherNoneHint')}</span>
+    </div>}
+
+    {status === 'ready' && courseCount === 0 && teachers.length > 0 && <div className="dcu-ttv-notice" data-dcu-timetable-empty="">
       <strong>{t('timetable.emptyTitle')}</strong>
       <span>{t('timetable.emptyHint').replace('{term}', termLabel === '' ? '—' : termLabel)}</span>
     </div>}
@@ -106,6 +152,7 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
 
     {status === 'ready' && courseCount > 0 && <p className="dcu-ttv-foot">
       {t('timetable.footer').replace('{count}', String(countCourses(timetable)))}
+      {teacherLabel !== '' && <span data-dcu-teacher-label=""> · {teacherLabel}</span>}
     </p>}
   </div>
 }

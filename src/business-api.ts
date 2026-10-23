@@ -18,6 +18,8 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
   classTimetable: `${CODEX_UI_API_BASE}/class-timetable`,
   /** 班级课表级联选项：GET ?colleges=&majors= */
   classCascade: `${CODEX_UI_API_BASE}/class-cascade`,
-  /** 场地课表：GET ?xnm=&xqm=&campuses=&buildings=&cdId= */
+  /** 场地课表：GET ?xnm=&xqm=&campuses=&buildings=&zcd=&cdId= */
   roomTimetable: `${CODEX_UI_API_BASE}/room-timetable`,
+  /** 教师课表：GET ?xnm=&xqm=&jgh=（不带 jgh 返回名册与本人） */
+  teacherTimetable: `${CODEX_UI_API_BASE}/teacher-timetable`,
 })

@@ -237,6 +237,37 @@ assert.doesNotMatch(gridSrc, /\.dcu-ttw-cell\{[^}]*overflow:hidden/, '格子不�
 assert.match(gridSrc, /dcu-ttw-teacher/, '课程格必须渲染老师这一行')
 assert.match(gridSrc, /cell\.teacher/, '老师必须来自 cell.teacher')
 assert.match(gridSrc, /\(cell\.teacher \?\? ''\) !== ''/, '没有老师时不能渲染空行')
+// ---- 教师课表（按老师查，默认本人）----
+const teacherApi = readFileSync(new URL('../src/jw-teacher-timetable.ts', import.meta.url), 'utf8')
+assert.match(teacherApi, /jskbdy_cxJskbdyList/, '教师名册必须走 N214510 名册接口')
+assert.match(teacherApi, /jskbdy_cxJsKb/, '教师课表必须走 jskbdy_cxJsKb 接口')
+assert.match(teacherApi, /N214510/, '必须带 gnmkdm=N214510')
+// jgh_id 是哈希，jgh 是工号，两者必须分开传
+assert.match(teacherApi, /jgh_id: teacher\.jghId/, '课表必须传名册里的 jgh_id')
+assert.match(teacherApi, /jgh: teacher\.jgh\b/, '课表必须同时传工号 jgh')
+// 名册必须翻页拉全，不能静默少返回
+assert.match(teacherApi, /totalResult/, '名册必须按 totalResult 翻页')
+assert.match(teacherApi, /MAX_TEACHER_PAGES/, '翻页必须有上限保护')
+assert.match(teacherApi, /教师人数异常/, '超限必须报错而不是悄悄截断')
+const sessionSrc = readFileSync(new URL('../src/jw-session.ts', import.meta.url), 'utf8')
+// 默认本人：登录账号就是工号
+assert.match(sessionSrc, /roster\.find\(row => row\.jgh === config\.username\)/, '默认必须按登录账号匹配本人')
+// 名册固定用当前学期，学期只影响课表查询
+assert.match(sessionSrc, /xnm: termOptions\.current\.xnm, xqm: termOptions\.current\.xqm/, '名册必须用当前学期取')
+assert.match(sessionSrc, /labelOf\(termOptions\.years, xnm\)/, 'xnmc 必须跟随所选学期')
+assert.match(sessionSrc, /labelOf\(termOptions\.terms, xqm\)/, 'xqmmc 必须跟随所选学期')
+const hostSrcForTeacher = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8')
+assert.match(hostSrcForTeacher, /teacherTimetableEndpoint/, 'Host 必须注册教师课表接口')
+assert.match(hostSrcForTeacher, /jwSession\.teacherTimetable/, '教师课表必须走教务会话')
+const teacherView = readFileSync(new URL('../src/client/TimetableView.tsx', import.meta.url), 'utf8')
+assert.match(teacherView, /data-dcu-teacher-picker/, '必须有教师下拉')
+assert.match(teacherView, /optgroup/, '教师下拉必须按学院分组')
+assert.match(teacherView, /data-dcu-teacher-apply/, '必须有筛选按钮')
+assert.match(teacherView, /data-dcu-teacher-self/, '查看他人时必须能一键回到本人')
+const teacherSrc = readFileSync(new URL('../src/client/teacher-timetable-source.ts', import.meta.url), 'utf8')
+// 下拉改动不自动刷新：只有 applyFilter 才会写 applied
+assert.match(teacherSrc, /const applyFilter = useCallback\(\(\) => \{\s*setApplied\(filter\)/, '筛选按钮才提交查询')
+assert.match(teacherSrc, /jgh: self\?\.jgh \?\? teachers\[0\]\?\.jgh/, '首屏必须默认选中本人')
 // 场地课表：必须走真实接口，且不能丢关键参数
 const roomApi = readFileSync(new URL('../src/jw-room-timetable.ts', import.meta.url), 'utf8')
 assert.match(roomApi, /cdkbdy_cxCdkbdyList/, '场地列表必须走 N214515 列表接口')
@@ -354,7 +385,7 @@ assert.doesNotMatch(win, /\.dcu-ttw-grid\{display:grid/, '网格样式不得在�
 const host = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8')
 assert.match(host, /timetableEndpoint/, 'Host 必须注册课表接口')
 assert.match(host, /jwSession\.timetable/, '课表必须走教务会话')
-const clientSource = readFileSync(new URL('../src/client/timetable-source.ts', import.meta.url), 'utf8')
+const clientSource = readFileSync(new URL('../src/client/teacher-timetable-source.ts', import.meta.url), 'utf8')
 assert.doesNotMatch(clientSource, /Zmx6\.28621/, '客户端代码不得包含教务密码')
 
 // ---- 登录守卫与凭据管理 ----

@@ -10,6 +10,7 @@
 import { JwClient, fetchTermOptions, fetchTimetableRaw, type JwCourseRaw, type TermOption } from './jw-client.ts'
 import { fetchClassOptions, fetchClassRows, fetchClassTimetableRaw, fetchGrades, fetchMajors, type ClassFilterOptions, type ClassOption } from './jw-class-timetable.ts'
 import { fetchRoomOptions, fetchRoomRows, fetchRoomTimetableRaw, type RoomFilterOptions } from './jw-room-timetable.ts'
+import { fetchTeacherRoster, fetchTeacherTimetableRaw } from './jw-teacher-timetable.ts'
 import { readJwCredentials } from './jw-credentials.ts'
 
 /** 插件配置：账号密码与是否启用。 */
@@ -57,6 +58,38 @@ export type RoomTimetablePayload = {
 }
 
 export type { RoomFilterOptions }
+
+/** 教师课表筛选选项。 */
+export type TeacherFilterOptions = {
+  years: TermOption[]
+  terms: TermOption[]
+  /** 教务标记的当前学年学期。 */
+  current: { xnm: string; xqm: string }
+}
+
+/**
+ * 教师课表返回体：名册模式与课表模式共用。
+ *
+ * 默认查当前登录账号本人；传 jgh 可查任意老师。
+ */
+export type TeacherTimetablePayload = {
+  ok: true
+  mode: 'list' | 'timetable'
+  filterOptions: TeacherFilterOptions
+  /** 可选老师；按 college 分组显示。列表模式才返回，课表模式为空。 */
+  teachers: { jgh: string; jghId: string; name: string; college: string }[]
+  /** 当前登录账号对应的老师；名册里查不到时为 undefined（如管理员账号）。 */
+  self: { jgh: string; name: string } | undefined
+  /** 课表模式：学期名。 */
+  termLabel: string
+  /** 课表模式：格子。 */
+  cells: TimetableCell[]
+  courseCount: number
+  /** 课表模式：正在查看的老师姓名。 */
+  teacherLabel: string
+  /** 课表模式：是否就是当前登录本人。 */
+  isSelf: boolean
+}
 
 /** 班级课表返回体：列表模式与课表模式共用。 */
 export type ClassTimetablePayload = {
@@ -447,6 +480,87 @@ class JwSessionStore {
     } catch (error) {
       this.invalidate()
       throw error
+    }
+  }
+
+  /**
+   * 教师课表（可按老师查）。
+   *
+   * 默认查当前登录账号本人：登录账号就是工号，拿它去教师名册里匹配 jgh。
+   * 传 jgh 则查指定老师，用于「查看其他老师的课表」。
+   *
+   * 不传 jgh 时同时返回名册（供前端做老师下拉），传 jgh 时只返回课表。
+   */
+  async teacherTimetable(
+    input: JwConfig | undefined,
+    options: { xnm?: string; xqm?: string; jgh?: string } = {},
+  ): Promise<TeacherTimetablePayload> {
+    const config = await this.resolveConfig(input)
+    const client = await this.ensure(config)
+    const termOptions = await this.terms(config)
+    const xnm = options.xnm !== undefined && options.xnm !== '' ? options.xnm : termOptions.current.xnm
+    const xqm = options.xqm !== undefined && options.xqm !== '' ? options.xqm : termOptions.current.xqm
+    if (xnm === '' || xqm === '') throw new Error('教务系统未返回当前学年学期')
+
+    /*
+     * 名册固定用「当前学期」取：名册本身随学期变化（2024 及以后为 0 人），
+     * 用用户选中的学期取名册会让查往年课表时连老师都选不出来。
+     */
+    const roster = await fetchTeacherRoster(client, {
+      xnm: termOptions.current.xnm, xqm: termOptions.current.xqm,
+    })
+    const selfRow = roster.find(row => row.jgh === config.username)
+    const self = selfRow === undefined ? undefined : { jgh: selfRow.jgh, name: selfRow.name }
+
+    const filterOptions: TeacherFilterOptions = {
+      years: termOptions.years,
+      terms: termOptions.terms,
+      current: { xnm, xqm },
+    }
+
+    // 没指定老师 → 只回名册，前端据此渲染下拉并默认选本人。
+    if (options.jgh === undefined || options.jgh === '') {
+      return {
+        ok: true,
+        mode: 'list',
+        filterOptions,
+        teachers: roster.map(row => ({
+          jgh: row.jgh, jghId: row.jghId, name: row.name, college: row.college,
+        })),
+        self,
+        termLabel: '',
+        cells: [],
+        courseCount: 0,
+        teacherLabel: '',
+        isSelf: false,
+      }
+    }
+
+    const target = roster.find(row => row.jgh === options.jgh)
+    if (target === undefined) {
+      throw new Error(`教师名册里没有工号 ${options.jgh}，可能已离职或调岗，请重新选择`)
+    }
+    // xnmc / xqmmc 必须跟随「所选学期」，不能沿用名册那一行的学期。
+    const labelOf = (list: TermOption[], value: string): string =>
+      list.find(option => option.value === value)?.label ?? ''
+    const term = {
+      xnm, xqm,
+      xnmc: labelOf(termOptions.years, xnm),
+      xqmmc: labelOf(termOptions.terms, xqm),
+    }
+    const raw = await fetchTeacherTimetableRaw(client, target, term)
+    const cells = expandCourses(raw.kbList ?? [])
+    return {
+      ok: true,
+      mode: 'timetable',
+      filterOptions,
+      teachers: [],
+      self,
+      termLabel: termLabelFromOptions(termOptions.years, termOptions.terms, xnm, xqm),
+      cells,
+      courseCount: new Set(cells.map(cell => cell.course)).size,
+      teacherLabel: target.name,
+      isSelf: selfRow !== undefined && selfRow.jgh === target.jgh,
     }
   }
 }
