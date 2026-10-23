@@ -77,6 +77,15 @@ export class CookieJar {
  * 不用全局 fetch：校内服务器证书不受信任（rejectUnauthorized 需关闭），
  * 且需要精确拿到 302 的 Location 与 Set-Cookie，不能自动跟随重定向。
  */
+/**
+ * 默认请求超时。
+ *
+ * 教务的班级列表在不加学院/专业过滤时会全表扫描，实测 2025-2026 学年
+ * 需要 20 秒以上（浏览器能出数据是因为它不限时）。这里给足 60 秒，
+ * 宁可多等，也不要在用户看来「明明有数据却说超时」。
+ */
+const DEFAULT_TIMEOUT_MS = 60_000
+
 function httpRequest(url: string, options: {
   method?: string
   headers?: Record<string, string>
@@ -84,7 +93,7 @@ function httpRequest(url: string, options: {
   jar?: CookieJar
   timeoutMs?: number
 } = {}): Promise<FetchResult> {
-  const { method = 'GET', headers = {}, body, jar, timeoutMs = 20000 } = options
+  const { method = 'GET', headers = {}, body, jar, timeoutMs = DEFAULT_TIMEOUT_MS } = options
   return new Promise((resolve, reject) => {
     const target = new URL(url)
     const cookie = jar !== undefined && jar.size > 0 ? jar.header() : ''
@@ -112,7 +121,16 @@ function httpRequest(url: string, options: {
         })
       })
     })
-    req.setTimeout(timeoutMs, () => { req.destroy(new Error('教务系统响应超时')) })
+    req.setTimeout(timeoutMs, () => {
+      /*
+       * 超时信息要说清「为什么慢、怎么办」，而不是只报「响应超时」。
+       * 班级列表在只按学年学期查询时是全表扫描，加上学院或专业会明显变快。
+       */
+      req.destroy(new Error(
+        `教务系统响应超时（已等待 ${Math.round(timeoutMs / 1000)} 秒）。`
+        + '该条件下数据量较大，可再选上「学院」或「专业」缩小范围后重试。',
+      ))
+    })
     req.on('error', reject)
     if (body !== undefined) req.write(body)
     req.end()

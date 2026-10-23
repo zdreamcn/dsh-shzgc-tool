@@ -3,7 +3,8 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { TimetableGrid } from './TimetableGrid.tsx'
 import { ClassTimetableView } from './ClassTimetableView.tsx'
-import { countCourses } from './timetable-data.ts'
+import { RoomTimetableView } from './RoomTimetableView.tsx'
+import { countCourses, outOfRangeCells, TIMETABLE_SLOTS } from './timetable-data.ts'
 import { useTimetable, type TermOption, type TermSelection } from './timetable-source.ts'
 
 /**
@@ -30,6 +31,8 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   const yearOptions: TermOption[] = years.filter(option => option.value !== '')
   const termOptions: TermOption[] = terms.filter(option => option.value !== '')
   const optionsReady = yearOptions.length > 0 && termOptions.length > 0
+  // 超出网格范围的课：算出来提示用户，不静默丢弃。
+  const overflow = outOfRangeCells(timetable)
 
   const subtitle = status === 'loading'
     ? t('timetable.loading')
@@ -89,6 +92,17 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
     </div>}
 
     <TimetableGrid timetable={timetable} t={t} />
+
+    {/* 超出 10 节 × 7 天的课不会显示，必须明确告知，避免看起来「就这些课」 */}
+    {status === 'ready' && (overflow.slots.length > 0 || overflow.days.length > 0) && <div className="dcu-ttv-notice" data-dcu-timetable-overflow="">
+      <strong>{t('timetable.overflowTitle')}</strong>
+      <span>
+        {t('timetable.overflowHint')
+          .replace('{slots}', overflow.slots.length > 0 ? t('timetable.overflowSlots').replace('{list}', overflow.slots.join('、')) : '')
+          .replace('{days}', overflow.days.length > 0 ? t('timetable.overflowDays').replace('{list}', overflow.days.join('、')) : '')
+          .replace('{max}', String(TIMETABLE_SLOTS.length))}
+      </span>
+    </div>}
 
     {status === 'ready' && courseCount > 0 && <p className="dcu-ttv-foot">
       {t('timetable.footer').replace('{count}', String(countCourses(timetable)))}
@@ -204,20 +218,8 @@ export function TimetableView({ t }: { t: TranslateNS<typeof NS> }) {
       <div className="dcu-ttv-body" role="tabpanel">
         {tab === 'teacher' && <TeacherTimetableView t={t} />}
         {tab === 'class' && <ClassTimetableView t={t} />}
-        {tab === 'room' && <ComingSoon t={t} tab={tab} />}
+        {tab === 'room' && <RoomTimetableView t={t} />}
       </div>
     </div>
-  </div>
-}
-
-/**
- * 还没接教务接口的子视图。
- *
- * 明确写「待接入」而不是显示一张空课表 —— 空表会被误读成「这学期没有课」。
- */
-function ComingSoon({ t, tab }: { t: TranslateNS<typeof NS>; tab: 'room' }) {
-  return <div className="dcu-ttv-placeholder" data-dcu-timetable-placeholder={tab}>
-    <strong>{t('school.timetable.room')}</strong>
-    <span>{t('school.timetable.pending')}</span>
   </div>
 }

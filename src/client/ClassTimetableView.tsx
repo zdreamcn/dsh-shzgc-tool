@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { TimetableGrid } from './TimetableGrid.tsx'
-import { countCourses } from './timetable-data.ts'
+import { countCourses, outOfRangeCells, TIMETABLE_SLOTS } from './timetable-data.ts'
 import { matchClassName } from './class-search.ts'
 import { useClassTimetable, type ClassFilter, type ClassOption } from './class-timetable-source.ts'
 
@@ -68,6 +68,20 @@ export function ClassTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
       </div>}
 
       <TimetableGrid timetable={timetable} t={t} />
+
+      {/* 超出 10 节 × 7 天的课不会显示，必须明确告知 */}
+      {status === 'ready' && (outOfRangeCells(timetable).slots.length > 0 || outOfRangeCells(timetable).days.length > 0) && (() => {
+        const overflow = outOfRangeCells(timetable)
+        return <div className="dcu-ttv-notice" data-dcu-timetable-overflow="">
+          <strong>{t('timetable.overflowTitle')}</strong>
+          <span>
+            {t('timetable.overflowHint')
+              .replace('{slots}', overflow.slots.length > 0 ? t('timetable.overflowSlots').replace('{list}', overflow.slots.join('、')) : '')
+              .replace('{days}', overflow.days.length > 0 ? t('timetable.overflowDays').replace('{list}', overflow.days.join('、')) : '')
+              .replace('{max}', String(TIMETABLE_SLOTS.length))}
+          </span>
+        </div>
+      })()}
 
       {status === 'ready' && courseCount > 0 && <p className="dcu-ttv-foot">
         {t('timetable.footer').replace('{count}', String(countCourses(timetable)))}

@@ -22,6 +22,7 @@ const jwSessionEndpoint = CODEX_UI_API_ENDPOINTS.jwSession
 const jwCredentialsEndpoint = CODEX_UI_API_ENDPOINTS.jwCredentials
 const classTimetableEndpoint = CODEX_UI_API_ENDPOINTS.classTimetable
 const classCascadeEndpoint = CODEX_UI_API_ENDPOINTS.classCascade
+const roomTimetableEndpoint = CODEX_UI_API_ENDPOINTS.roomTimetable
 const maxPreferencesBodyBytes = 32 * 1024
 
 type HostRequest = {
@@ -594,6 +595,44 @@ export function apply(ctx: Context): void {
         }
       },
     })
+    /*
+     * 场地课表（N214515）。
+     * 不带 cdId → 场地列表 + 筛选选项；带 cdId → 该场地课表。
+     */
+    const disposeRoomTimetable = host.webServer.register({
+      kind: 'exact',
+      path: roomTimetableEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          response.writeHead(405, { allow: 'GET, HEAD' })
+          response.end()
+          return
+        }
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const pick = (key: string): string | undefined => {
+          const value = url.searchParams.get(key)
+          return value === null || value === '' ? undefined : value
+        }
+        try {
+          const payload = await jwSession.roomTimetable(undefined, {
+            xnm: pick('xnm'),
+            xqm: pick('xqm'),
+            campuses: pick('campuses'),
+            buildings: pick('buildings'),
+            cdId: pick('cdId'),
+          })
+          response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(request.method === 'HEAD' ? undefined : JSON.stringify(payload))
+        } catch (error) {
+          const missing = error instanceof JwCredentialsMissingError
+          const message = error instanceof Error ? error.message : '场地课表暂不可用。'
+          if (!missing) ctx.logger.warn('room timetable endpoint failed: %s', message)
+          response.writeHead(missing ? 428 : 503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify({ ok: false, needsCredentials: missing, error: message }))
+        }
+      },
+    })
     return () => {
       disposeDependencyInstaller()
       foregroundExplorer.dispose()
@@ -608,6 +647,7 @@ export function apply(ctx: Context): void {
       disposeJwCredentials()
       disposeClassTimetable()
       disposeClassCascade()
+      disposeRoomTimetable()
     }
   }, 'michengai-codex-ui: catalogs')
 }

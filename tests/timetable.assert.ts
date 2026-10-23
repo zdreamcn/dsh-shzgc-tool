@@ -7,6 +7,10 @@ import {
 import { clampPosition, defaultPosition, isDragMove, keyboardStep, parseStoredPosition } from '../src/client/timetable-geometry.ts'
 import { displayNameFrom, parseLocalDate, weekOfTerm } from '../src/client/timetable-header.ts'
 import { matchClassName } from '../src/client/class-search.ts'
+import { outOfRangeCells } from '../src/client/timetable-data.ts'
+
+/** 造一个最小课程格，供超范围检测断言用。 */
+const mkCell = () => ({ course: 'X', room: 'A', weeks: '1-18周', classes: '1班' })
 import { expandCourses, termLabelFromOptions } from '../src/jw-session.ts'
 import { zh, en } from '../src/client/locales.ts'
 
@@ -170,8 +174,10 @@ for (const key of ['teacher', 'class', 'room'] as const) {
 // 原来的课表内容封装进「教师课表」
 assert.match(view, /TeacherTimetableView/, '教师课表必须是独立组件')
 assert.match(view, /tab === 'teacher' && <TeacherTimetableView/, '默认渲染教师课表')
-// 未接入的两个视图必须明确提示，不能伪装成空课表
-assert.match(view, /data-dcu-timetable-placeholder/, '未接入视图必须有占位提示')
+// 三个子视图现在都已接入真实接口，不再有占位页
+assert.match(view, /tab === 'class' && <ClassTimetableView/, '班级课表已接入')
+assert.match(view, /tab === 'room' && <RoomTimetableView/, '场地课表已接入')
+assert.doesNotMatch(view, /data-dcu-timetable-placeholder/, '三个视图都已接入，不应再有占位页')
 for (const name of ['school.timetable.teacher', 'school.timetable.class', 'school.timetable.room'] as const) {
   assert.ok((zh[name] as string).length > 0, `${name} 必须有中文文案`)
 }
@@ -200,6 +206,45 @@ assert.match(classApi, /comm_cxZydmList/, '专业必须走 comm_cxZydmList 按�
 assert.match(classApi, /comm_cxBjdmList/, '年级必须从班级接口反推')
 assert.match(classApi, /fetchMajors/, '必须有专业级联函数')
 assert.match(classApi, /fetchGrades/, '必须有年级级联函数')
+// 分页：绝不能设超大 showCount（实测 showCount=500 会让教务卡 60 秒）
+assert.match(classApi, /CLASS_PAGE_SIZE/, '班级分页必须有固定页大小常量')
+assert.doesNotMatch(classApi, /showCount':\s*'500'/, '不得再使用 showCount=500')
+assert.match(classApi, /page <= pages/, '超过一页时必须按页补齐')
+// 分页不得有「最多几页」的静默截断：班级涨到几千个也不能漏
+assert.doesNotMatch(classApi, /Math\.min\(Math\.ceil/, '不得用 Math.min 截断页数')
+assert.match(classApi, /班级数量异常/, '页数超限必须报错而不是静默少返回')
+// 超出网格范围的数据必须被识别并提示，不能静默丢弃
+assert.equal(outOfRangeCells({ 1: { 1: mkCell() } } as never).slots.length, 0, '正常数据不应误报')
+assert.deepEqual(outOfRangeCells({ 1: { 11: mkCell() } } as never).slots, [11], '第 11 节必须被识别')
+assert.deepEqual(outOfRangeCells({ 8: { 1: mkCell() } } as never).days, [8], '星期 8 必须被识别')
+assert.match(view, /data-dcu-timetable-overflow/, '超出范围的课必须有提示')
+assert.match(classView, /data-dcu-timetable-overflow/, '班级课表也要有同样提示')
+// 场地课表：必须走真实接口，且不能丢关键参数
+const roomApi = readFileSync(new URL('../src/jw-room-timetable.ts', import.meta.url), 'utf8')
+assert.match(roomApi, /cdkbdy_cxCdkbdyList/, '场地列表必须走 N214515 列表接口')
+assert.match(roomApi, /cdkbdy_cxCdKb/, '场地课表必须走 cdkbdy_cxCdKb 接口')
+// xqh_id 留空时教务返回 0 条，必须兜底到第一个校区
+assert.match(roomApi, /campus === ''/, '校区为空时必须兜底')
+assert.match(roomApi, /options\.campuses\[0\]/, '兜底取第一个可选校区')
+// 教学楼必须传楼栋代码（传中文名教务返回 0 条，这是实测踩过的坑）
+assert.match(roomApi, /query_cxJxlList/, '楼栋选项必须来自 query_cxJxlList 接口')
+assert.match(roomApi, /JXLDM/, '必须使用楼栋代码 JXLDM 作为提交值')
+assert.match(roomApi, /fetchBuildingList/, '必须有楼栋列表函数')
+// jqGrid 参数不能丢
+for (const key of ['_search', 'time', 'sortName', 'sortOrder']) {
+  assert.ok(roomApi.includes(key), `场地列表必须带 ${key} 参数`)
+}
+const roomView = readFileSync(new URL('../src/client/RoomTimetableView.tsx', import.meta.url), 'utf8')
+assert.match(roomView, /data-dcu-room-list/, '必须有场地列表')
+assert.match(roomView, /data-dcu-room-filter=/, '必须有筛选下拉')
+assert.match(roomView, /data-dcu-room-back/, '必须能从课表返回列表')
+assert.match(roomView, /data-dcu-room-search/, '必须有场地名搜索框')
+assert.match(view, /tab === 'room' && <RoomTimetableView/, '场地课表页签必须渲染真实视图')
+assert.equal(zh['school.timetable.room'], '场地课表')
+// 超时：默认值要给足，且错误信息要能指导用户
+const jwClientSrc = readFileSync(new URL('../src/jw-client.ts', import.meta.url), 'utf8')
+assert.match(jwClientSrc, /DEFAULT_TIMEOUT_MS\s*=\s*60_000/, '默认超时必须给足 60 秒')
+assert.match(jwClientSrc, /可再选上「学院」或「专业」/, '超时提示必须给出可操作建议')
 // 上级变更要清空下级
 assert.match(readFileSync(new URL('../src/client/class-timetable-source.ts', import.meta.url), 'utf8'),
   /merged\.grades = ''/, '改上级必须清空下级选择')

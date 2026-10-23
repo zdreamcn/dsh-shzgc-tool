@@ -154,29 +154,77 @@ export async function fetchClassOptions(client: JwClient): Promise<ClassFilterOp
   }
 }
 
-/** 查班级列表（N214505 的主列表）。 */
+/**
+ * 查班级列表（N214505 的主列表）。
+ *
+ * 分页策略（有实测依据，别随手改大）：
+ * 教务这个接口对 showCount 有硬阈值 —— 实测 450 正常（0.6 秒），
+ * 500 会卡死 60 秒以上。这不是「数据量大就慢」，是 500 这个值本身踩到服务端限制。
+ * 所以单页固定取一个安全值，再按 totalResult 逐页补齐：
+ * 班级涨到 500、1000 也不会漏，只是多翻几页，不需要改代码。
+ */
+const CLASS_PAGE_SIZE = 200
+
 export async function fetchClassRows(
   client: JwClient,
   filter: { xnm?: string; xqm?: string; grades?: string; colleges?: string; majors?: string; campuses?: string } = {},
 ): Promise<ClassRow[]> {
-  const data: Record<string, string> = {
+  const base: Record<string, string> = {
     xnm: filter.xnm ?? '', xqm: filter.xqm ?? '',
     xqh_id: filter.campuses ?? '', njdm_id: filter.grades ?? '',
     xb_id: '', jg_id: filter.colleges ?? '', zyh_id: filter.majors ?? '',
     zyfx_id: '', bh_id: '', xsdm: '', pyccdm: '', kclxdm: '', kclbdm: '',
     sfzhsjk: '', kbsjlyqz: '', zs: '', yf: '',
     sfcxxqh: (filter.campuses ?? '') !== '' ? '1' : '0',
-    'queryModel.showCount': '500',
-    'queryModel.currentPage': '1',
     'queryModel.sortName': '', 'queryModel.sortOrder': 'asc',
   }
-  const raw = await client.request('/jwglxt/kbdy/bjkbdy_cxBjkbdyTjkbList.html', {
-    method: 'POST', data, ajax: true, referer: PAGE_REF,
-  })
-  const parsed = JSON.parse(raw) as { items?: Record<string, unknown>[] }
   const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : v === undefined || v === null ? '' : String(v))
+
+  const fetchPage = async (page: number): Promise<{
+    items: Record<string, unknown>[]
+    total: number
+  }> => {
+    const raw = await client.request('/jwglxt/kbdy/bjkbdy_cxBjkbdyTjkbList.html', {
+      method: 'POST',
+      data: {
+        ...base,
+        'queryModel.showCount': String(CLASS_PAGE_SIZE),
+        'queryModel.currentPage': String(page),
+      },
+      ajax: true, referer: PAGE_REF,
+    })
+    const parsed = JSON.parse(raw) as { items?: Record<string, unknown>[]; totalResult?: unknown }
+    return {
+      items: parsed.items ?? [],
+      total: Number.parseInt(str(parsed.totalResult), 10) || 0,
+    }
+  }
+
+  const first = await fetchPage(1)
+  const collected = [...first.items]
+  /*
+   * 按真实总数翻页，不设「最多几页」这种静默上限。
+   *
+   * 只设一个防跑飞的硬护栏：页数超过这个数说明 totalResult 异常
+   * （比如服务端返回了天文数字），此时宁可报错让人知道，
+   * 也不能悄悄截断返回「看起来正常但少了班级」的列表。
+   */
+  const MAX_PAGES = 50
+  if (first.total > collected.length) {
+    const pages = Math.ceil(first.total / CLASS_PAGE_SIZE)
+    if (pages > MAX_PAGES) {
+      throw new Error(`班级数量异常（${first.total} 个），已停止加载以免数据不完整，请缩小筛选范围`)
+    }
+    for (let page = 2; page <= pages; page += 1) {
+      const next = await fetchPage(page)
+      if (next.items.length === 0) break
+      collected.push(...next.items)
+      if (collected.length >= first.total) break
+    }
+  }
+
   const rows: ClassRow[] = []
-  for (const it of parsed.items ?? []) {
+  for (const it of collected) {
     const bhId = str(it.bh_id)
     if (bhId === '') continue
     rows.push({

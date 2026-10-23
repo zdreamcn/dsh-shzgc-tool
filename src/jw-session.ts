@@ -9,6 +9,7 @@
  */
 import { JwClient, fetchTermOptions, fetchTimetableRaw, type JwCourseRaw, type TermOption } from './jw-client.ts'
 import { fetchClassOptions, fetchClassRows, fetchClassTimetableRaw, fetchGrades, fetchMajors, type ClassFilterOptions, type ClassOption } from './jw-class-timetable.ts'
+import { fetchRoomOptions, fetchRoomRows, fetchRoomTimetableRaw, type RoomFilterOptions } from './jw-room-timetable.ts'
 import { readJwCredentials } from './jw-credentials.ts'
 
 /** 插件配置：账号密码与是否启用。 */
@@ -27,6 +28,33 @@ export class JwCredentialsMissingError extends Error {
 }
 
 export type { TermOption, ClassOption, ClassFilterOptions }
+
+/** 场地课表返回体：列表模式与课表模式共用。 */
+export type RoomTimetablePayload = {
+  ok: true
+  mode: 'list' | 'timetable'
+  filterOptions: RoomFilterOptions
+  /** 列表模式：可选场地。 */
+  rooms: {
+    cdId: string
+    name: string
+    code: string
+    building: string
+    category: string
+    seats: string
+    campus: string
+    term: string
+  }[]
+  /** 课表模式：学期名。 */
+  termLabel: string
+  /** 课表模式：格子。 */
+  cells: TimetableCell[]
+  courseCount: number
+  /** 课表模式：场地名。 */
+  roomLabel: string
+}
+
+export type { RoomFilterOptions }
 
 /** 班级课表返回体：列表模式与课表模式共用。 */
 export type ClassTimetablePayload = {
@@ -320,6 +348,65 @@ class JwSessionStore {
       cells,
       courseCount: new Set(cells.map(cell => cell.course)).size,
       classLabel: target.name,
+    }
+  }
+
+  /**
+   * 场地课表：场地列表 + 指定场地的课表。
+   *
+   * 与班级课表同构：不传 cdId 返回列表，传 cdId 返回该场地课表。
+   * 楼栋筛选的选项由列表数据反推（教务没有独立接口）。
+   */
+  async roomTimetable(
+    input: JwConfig | undefined,
+    options: { xnm?: string; xqm?: string; campuses?: string; buildings?: string; cdId?: string } = {},
+  ): Promise<RoomTimetablePayload> {
+    const config = await this.resolveConfig(input)
+    const client = await this.ensure(config)
+    const filters = await fetchRoomOptions(client)
+    // 该接口同样要求学年学期显式传，留空返回 0 条。
+    const effective = {
+      ...options,
+      xnm: options.xnm !== undefined && options.xnm !== '' ? options.xnm : filters.current.xnm,
+      xqm: options.xqm !== undefined && options.xqm !== '' ? options.xqm : filters.current.xqm,
+    }
+    const rows = await fetchRoomRows(client, effective)
+
+    if (options.cdId === undefined || options.cdId === '') {
+      return {
+        ok: true,
+        mode: 'list',
+        filterOptions: filters,
+        rooms: rows.map(row => ({
+          cdId: row.cd_id,
+          name: row.name,
+          code: row.cdbh,
+          building: row.building,
+          category: row.category,
+          seats: row.seats,
+          campus: row.campus,
+          term: `${row.xnmc} 第${row.xqmmc}学期`,
+        })),
+        termLabel: '',
+        cells: [],
+        courseCount: 0,
+        roomLabel: '',
+      }
+    }
+
+    const target = rows.find(row => row.cd_id === options.cdId)
+    if (target === undefined) throw new Error('未找到该场地，可能已被调整，请刷新场地列表')
+    const raw = await fetchRoomTimetableRaw(client, target)
+    const cells = expandCourses((raw.kbList ?? []) as JwCourseRaw[])
+    return {
+      ok: true,
+      mode: 'timetable',
+      filterOptions: filters,
+      rooms: [],
+      termLabel: `${target.xnmc} 第${target.xqmmc}学期`,
+      cells,
+      courseCount: new Set(cells.map(cell => cell.course)).size,
+      roomLabel: `${target.name}${target.building !== '' ? `（${target.building}）` : ''}`,
     }
   }
 

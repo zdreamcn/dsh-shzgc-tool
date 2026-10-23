@@ -142,6 +142,31 @@ export function countCourses(timetable: Timetable): number {
   return names.size
 }
 
+/**
+ * 找出「有课、但超出网格可视范围」的条目。
+ *
+ * 教务可能排出第 11 节以后、或星期超出 7 的课（当前实测最大到第 8 节，
+ * 但这是数据现状，不是接口保证）。网格固定 10 节 × 7 天，
+ * 这些课不会显示 —— 若静默丢弃，用户会以为「这周就这些课」。
+ * 所以统计出来，由视图明确提示，而不是让数据悄悄消失。
+ */
+export function outOfRangeCells(timetable: Timetable): { slots: number[]; days: number[] } {
+  const slots = new Set<number>()
+  const days = new Set<number>()
+  for (const [dayText, row] of Object.entries(timetable)) {
+    const day = Number(dayText)
+    if (!(TIMETABLE_DAYS as readonly number[]).includes(day)) { days.add(day); continue }
+    for (const [slotText, cell] of Object.entries(row ?? {})) {
+      if (cell === undefined) continue
+      if (!(TIMETABLE_SLOTS as readonly number[]).includes(Number(slotText))) slots.add(Number(slotText))
+    }
+  }
+  return {
+    slots: [...slots].sort((a, b) => a - b),
+    days: [...days].sort((a, b) => a - b),
+  }
+}
+
 /** 一格里要展示的元信息行：地点 · 周次 · 班级。 */
 export function cellMeta(cell: CourseCell): string {
   return [cell.room, cell.weeks, cell.classes].filter(value => value !== '').join(' · ')
