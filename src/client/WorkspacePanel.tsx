@@ -3,6 +3,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type { WorkspaceTab } from './workspace-tabs.ts'
 import { WorkspaceContainer } from './WorkspaceContainer.tsx'
 import { TimetableView } from './TimetableView.tsx'
+import { MyClassesTimetableView } from './MyClassesTimetableView.tsx'
 import { LessonDesignView } from './LessonDesignView.tsx'
 import { workspaceStore } from './workspace-store.ts'
 import { DelegatedOfficialSlot, type PluginConfigLocale, type PluginConfigSlots } from './PluginConfigSection.tsx'
@@ -220,6 +221,13 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
    * 学生工作的八个入口：目前只建入口，内容尚未实现。
    * 明确提示「功能建设中」，不渲染空表格假装有数据。
    */
+  /*
+   * 学生工作的「带班课表」不是班级课表列表，而是按天看自己带的几个班。
+   * 首次进入先勾选班级，之后默认停在今天，可左右切换星期。
+   */
+  if (tab.id === 'class-timetable') {
+    return <MyClassesTimetableView t={t} />
+  }
   if (STUDENT_WORK_TAB_IDS.has(tab.id)) {
     return <UnderConstructionView t={t} tabId={tab.id} labelKey={tab.labelKey} />
   }

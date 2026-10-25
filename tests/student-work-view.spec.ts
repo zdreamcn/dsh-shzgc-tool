@@ -23,7 +23,7 @@ const ENTRIES = [
   ['请假审批', 'leave-approval'],
   ['在校证明', 'school-certificate'],
   ['宿舍管理', 'dormitory'],
-  ['班级课表', 'class-timetable'],
+  ['带班课表', 'class-timetable'],
   ['重点学生', 'key-student'],
   ['实习就业', 'internship'],
 ] as const
@@ -93,11 +93,12 @@ test('学生工作分组下渲染出八个入口', async () => {
   }
 })
 
-test('点击每个入口都能打开标签页并显示「功能建设中」', async () => {
+test('未实现的入口点开后显示「功能建设中」', async () => {
   const view = await mountSidebar()
   try {
     const group = view.sidebar.querySelector('.dcu-extensions-group[data-group="students"]')!
-    for (const [label, id] of ENTRIES) {
+    // 班级课表已实现，不在本用例范围内
+    for (const [label, id] of ENTRIES.filter(([, key]) => key !== 'class-timetable')) {
       const entry = [...group.querySelectorAll('button')].find(node => node.textContent?.trim() === label)
       expect(entry, `缺少入口「${label}」`).toBeDefined()
 
@@ -119,7 +120,7 @@ test('八个入口各自打开独立的标签页，互不串台', async () => {
   const view = await mountSidebar()
   try {
     const group = view.sidebar.querySelector('.dcu-extensions-group[data-group="students"]')!
-    for (const [label, id] of ENTRIES) {
+    for (const [label, id] of ENTRIES.filter(([, key]) => key !== 'class-timetable')) {
       const entry = [...group.querySelectorAll('button')].find(node => node.textContent?.trim() === label)!
       await act(async () => { entry.click() })
       await act(async () => { await Promise.resolve() })

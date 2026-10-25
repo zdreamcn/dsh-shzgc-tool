@@ -22,7 +22,7 @@ const EXPECTED = [
   { key: 'leave-approval', label: 'sidebar.leaveApproval', zh: '请假审批' },
   { key: 'school-certificate', label: 'sidebar.schoolCertificate', zh: '在校证明' },
   { key: 'dormitory', label: 'sidebar.dormitory', zh: '宿舍管理' },
-  { key: 'class-timetable', label: 'sidebar.classTimetable', zh: '班级课表' },
+  { key: 'class-timetable', label: 'sidebar.classTimetable', zh: '带班课表' },
   { key: 'key-student', label: 'sidebar.keyStudent', zh: '重点学生' },
   { key: 'internship', label: 'sidebar.internship', zh: '实习就业' },
 ] as const
@@ -58,15 +58,121 @@ const iconNames = [...sidebar.matchAll(/icon: <(\w+Icon) size=\{16\} \/>/g)].map
 const studentIcons = iconNames.filter(name => !['TimetableIcon', 'LessonDesignIcon'].includes(name))
 assert.equal(new Set(studentIcons).size, studentIcons.length, `学生工作入口不得复用同一个图标：${studentIcons.join(', ')}`)
 
-// ---- 点开必须有「建设中」提示，不能空白 ----
+/*
+ * 学生工作的「带班课表」与教师工作的「班级课表」是两个不同的键。
+ * 学生工作那个强调「我带的班」，教师工作那个是全校班级课表，
+ * 改名时不能互相影响 —— 这里锁死两者文案各自独立。
+ */
+assert.equal(zh['sidebar.classTimetable' as keyof typeof zh], '带班课表', '学生工作入口必须叫「带班课表」')
+assert.equal(zh['school.timetable.class' as keyof typeof zh], '班级课表', '教师工作的班级课表仍叫「班级课表」，不得被改名波及')
+assert.notEqual(
+  zh['sidebar.classTimetable' as keyof typeof zh],
+  zh['school.timetable.class' as keyof typeof zh],
+  '两个入口名称必须不同，避免用户分不清是全校班级还是我带的班',
+)
+
+// ---- 点开必须有内容：已实现的接真组件，未实现的显示「建设中」 ----
 assert.match(panel, /const STUDENT_WORK_TAB_IDS: ReadonlySet<string> = new Set\(\[/, '必须在工作台登记学生工作标签页 id')
 for (const item of EXPECTED) {
   assert.ok(panel.includes(`'${item.key}'`), `工作台必须认识 ${item.key}，否则点开是空白`)
 }
-assert.match(panel, /UnderConstructionView/, '必须有「功能建设中」的说明页')
+assert.match(panel, /UnderConstructionView/, '未实现的入口必须有「功能建设中」的说明页')
 assert.match(panel, /data-dcu-under-construction=/, '说明页必须有可测试的标记')
 assert.match(zh['studentWork.building' as keyof typeof zh] ?? '', /建设中/, '必须有「建设中」文案')
 assert.ok((en['studentWork.building' as keyof typeof en] ?? '').length > 0, '必须有英文「建设中」文案')
+
+/*
+ * 「带班课表」已实现：独立视图，按「星期 × 班级」展示自己带的班。
+ * 它不能再落到「建设中」的兜底分支上，也不再复用班级课表列表。
+ */
+assert.match(
+  panel,
+  /tab\.id === 'class-timetable'[\s\S]{0,200}<MyClassesTimetableView/,
+  '学生工作的带班课表必须渲染 MyClassesTimetableView',
+)
+// 教师工作里的班级课表不受影响：仍是原来的整周单班视图
+assert.doesNotMatch(
+  panel,
+  /tab\.id === 'timetable'[\s\S]{0,160}MyClassesTimetableView/,
+  '教师工作下的学校课表不得换成带班课表视图',
+)
+
+// ---- 带班课表：按天展示 + 首次勾选 + 可左右切换 ----
+const myView = readFileSync(new URL('../src/client/MyClassesTimetableView.tsx', import.meta.url), 'utf8')
+assert.match(myView, /todayWeekday/, '默认必须停在今天，不能总是周一')
+assert.match(myView, /shiftWeekday/, '必须支持左右切换星期')
+assert.match(myView, /data-dcu-my-prev/, '必须有「前一天」按钮')
+assert.match(myView, /data-dcu-my-next/, '必须有「后一天」按钮')
+assert.match(myView, /data-dcu-my-day=/, '必须显示当前星期')
+assert.match(myView, /data-dcu-my-grid/, '必须渲染「节次 × 班级」网格')
+assert.match(myView, /data-dcu-my-col=/, '每个勾选的班级必须占一列')
+assert.match(myView, /readMyClassIds/, '必须读取已保存的班级清单')
+assert.match(myView, /writeMyClassIds/, '勾选后必须保存到本机')
+assert.match(myView, /filterMyClasses/, '必须按勾选结果决定展示哪些班')
+assert.match(myView, /data-dcu-my-manage/, '页头必须提供「管理我的班级」入口')
+assert.match(myView, /data-dcu-my-open/, '首次进入必须能打开勾选弹窗')
+assert.match(myView, /required/, '首次进入的勾选必须是必填')
+assert.match(myView, /data-dcu-my-empty/, '勾选的班不在本学期时必须有说明')
+assert.match(myView, /data-dcu-my-failed/, '部分班级取数失败必须明确列出')
+
+/*
+ * 样式一致性：带班课表必须与教师课表用同一套配色与深色态。
+ * 早先这里自己写了一版浅色变量（--my-bg 等），没有深色态，
+ * 与教师课表观感割裂，用户一眼看出「不是同一套东西」。
+ */
+assert.match(myView, /--kt-bg/, '必须使用与教师课表相同的 --kt-bg 配色变量')
+assert.match(myView, /--kt-bg-dark/, '必须带深色态底色，否则深色主题下不可读')
+assert.match(myView, /--kt-bar/, '必须使用与教师课表相同的 --kt-bar 色条变量')
+assert.match(myView, /assignCourseColors/, '必须复用教师课表的配色分配，不能另写一套')
+assert.doesNotMatch(myView, /--my-bg/, '不得再保留自造的配色变量')
+assert.match(myView, /data-period-start/, '必须有与教师课表一致的时段分隔绿条')
+/*
+ * 滚动容器：带班课表要双向滚动 + 冻结表头/节次列 + 拖拽平移，
+ * 因此用自己那套 dcu-my-scroll，而不是教师课表只横向滚的 dcu-ttw-scroll。
+ */
+assert.match(myView, /dcu-my-scroll/, '必须有自己的双向滚动容器')
+assert.doesNotMatch(myView, /className="dcu-ttw-scroll"/, '不得再沿用只横向滚动的教师课表容器')
+assert.match(myView, /position:sticky/, '表头与节次列必须冻结')
+assert.match(myView, /useDragScroll/, '必须支持拖拽平移')
+
+/*
+ * 按钮样式：带班课表用了 dcu-ttv-reload / dcu-ttv-apply / dcu-ttv-notice 等 class，
+ * 这些样式原本只定义在 TimetableView 的 VIEW_STYLE 里。
+ * 不引入就退化成浏览器默认按钮 —— 又粗又丑（线上反馈）。
+ * 现已抽成独立的 TIMETABLE_SHARED_STYLE，谁用谁引入。
+ */
+assert.match(myView, /TIMETABLE_SHARED_STYLE/, '必须引入共用按钮样式，否则按钮退化成默认样式')
+const sharedStyle = readFileSync(new URL('../src/client/timetable-shared-style.ts', import.meta.url), 'utf8')
+for (const cls of ['.dcu-ttv-reload', '.dcu-ttv-apply', '.dcu-ttv-notice', '.dcu-ttv-loading', '.dcu-ttv-spacer']) {
+  assert.ok(sharedStyle.includes(`${cls}{`), `共用样式必须定义 ${cls}`)
+}
+// 每个渲染分支都要带上它，不能只在某一个分支引入
+const styleTags = (myView.match(/<style>\{[\w{}\s]*\}<\/style>/g) ?? [])
+assert.ok(styleTags.length >= 3, `三个渲染分支都要注入样式，实际 ${styleTags.length} 处`)
+for (const tag of styleTags) {
+  assert.ok(tag.includes('TIMETABLE_SHARED_STYLE'), `每个分支都必须带共用按钮样式：${tag}`)
+}
+assert.match(sharedStyle, /border-radius:6px/, '按钮必须有圆角')
+assert.match(sharedStyle, /:hover/, '按钮必须有悬停反馈')
+assert.match(sharedStyle, /body\[data-ds-dark-theme\]/, '按钮必须有深色态')
+
+/*
+ * 勾选弹窗依赖 dcu-exp-* 那套模态框样式，定义在 EXPORT_STYLE 里。
+ * 不引入就只剩裸文字，看着不像弹窗 —— 这里锁死必须引入。
+ */
+assert.match(myView, /EXPORT_STYLE/, '必须引入弹窗样式，否则勾选框没有遮罩与面板')
+assert.match(myView, /\{EXPORT_STYLE\}/, '必须把弹窗样式渲染进 DOM')
+
+const myClasses = readFileSync(new URL('../src/client/my-classes.ts', import.meta.url), 'utf8')
+assert.match(myClasses, /MY_CLASSES_STORAGE_KEY = 'dsh-codex-ui\.my-classes\.v1'/, '存储键必须带版本号')
+assert.match(myClasses, /return undefined/, '未设置过必须返回 undefined，与「设置过但为空」区分')
+assert.match(myClasses, /wanted\.has\(row\.bhId\)/, '必须按 bhId 匹配，同名班不能混淆')
+
+const dialog = readFileSync(new URL('../src/client/MyClassesDialog.tsx', import.meta.url), 'utf8')
+assert.match(dialog, /data-dcu-my-item=/, '勾选弹窗必须逐项可勾')
+assert.match(dialog, /data-dcu-my-all/, '勾选弹窗必须有全选')
+assert.match(dialog, /data-dcu-my-college/, '勾选弹窗必须能按学院筛')
+assert.match(dialog, /data-dcu-my-search/, '勾选弹窗必须能搜索')
 
 // ---- 侧栏与工作台的 id 必须一致（防「点了打不开」）----
 for (const item of EXPECTED) {

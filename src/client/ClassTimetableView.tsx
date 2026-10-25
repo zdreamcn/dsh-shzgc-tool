@@ -9,6 +9,8 @@ import { BatchExportDialog, EXPORT_STYLE, type ExportCandidate } from './BatchEx
 import { ExportResultDialog } from './ExportResultDialog.tsx'
 import { useTimetableExport } from './use-timetable-export.ts'
 import type { PrintSheet } from './timetable-print.ts'
+import { filterMyClasses, missingClassCount, readMyClassIds, writeMyClassIds } from './my-classes.ts'
+import { MyClassesDialog } from './MyClassesDialog.tsx'
 
 /**
  * 班级课表（N214505）。
@@ -20,7 +22,18 @@ import type { PrintSheet } from './timetable-print.ts'
  * 筛选选项与班级清单都来自教务接口；选中班级后的课表参数由列表行原样透传
  * （少传或错配 njdm_id/zyh_id 会静默返回 0 条，这个坑在 Host 侧已处理）。
  */
-export function ClassTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof NS>; pickDirectory?: () => Promise<string | null> }) {
+export function ClassTimetableView({ t, pickDirectory, scopeToMyClasses = false }: {
+  t: TranslateNS<typeof NS>
+  pickDirectory?: () => Promise<string | null>
+  /**
+   * 只显示「我带的班级」。
+   *
+   * 学生工作入口用它：首次进入要求先勾选自己带的班级，
+   * 之后列表只显示勾选的那些。教师工作里的班级课表不传此参数，
+   * 仍显示全校班级 —— 两处共用同一个组件，但语义不同。
+   */
+  scopeToMyClasses?: boolean
+}) {
   const {
     status, filterOptions, classes, selected, termLabel, timetable, courseCount,
     error, needsCredentials, filter, cascade, dirty, setFilter, applyFilter, selectClass, back, reload,
@@ -33,10 +46,20 @@ export function ClassTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof
    * 它「不影响」筛选结果集，只是把当前结果集里不匹配的藏起来。
    */
   const [query, setQuery] = useState('')
+  /*
+   * 「我带的班级」清单。undefined 表示还没设置过（要弹勾选框），
+   * 空数组表示设置过但一个都没勾 —— 两者不能混为一谈。
+   */
+  const [myIds, setMyIds] = useState<string[] | undefined>(() => (scopeToMyClasses ? readMyClassIds() : []))
+  const [pickerOpen, setPickerOpen] = useState(false)
+  /** 设置过之后才按勾选过滤；没设置过先让用户勾。 */
+  const myClassesReady = !scopeToMyClasses || myIds !== undefined
+  const baseClasses = scopeToMyClasses && myIds !== undefined ? filterMyClasses(classes, myIds) : classes
   const visible = useMemo(
-    () => (query.trim() === '' ? classes : classes.filter(row => matchClassName(row.name, query))),
-    [classes, query],
+    () => (query.trim() === '' ? baseClasses : baseClasses.filter(row => matchClassName(row.name, query))),
+    [baseClasses, query],
   )
+  const missingCount = scopeToMyClasses && myIds !== undefined ? missingClassCount(classes, myIds) : 0
 
   /*
    * 批量导出的候选：按学院分组，条目名用班级名，副标题给年级/专业，
@@ -69,6 +92,37 @@ export function ClassTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof
     return <div className="dcu-ttv-notice" role="alert" data-dcu-class-need-login="">
       <strong>{t('school.timetable.needLoginTitle')}</strong>
       <span>{t('school.timetable.needLoginHint')}</span>
+    </div>
+  }
+
+  /*
+   * 「只看我带的班级」模式下，还没设置过清单时先让老师勾选。
+   *
+   * 必须在班级列表渲染前拦住：否则会先闪一下全校班级，
+   * 让人以为勾选没生效。等班级数据到位再弹，否则没有可选项。
+   */
+  if (scopeToMyClasses && !myClassesReady && status === 'ready' && classes.length > 0) {
+    return <div className="dcu-ttv-panel" data-dcu-class-panel="setup">
+      <style>{EXPORT_STYLE}</style>
+      <div className="dcu-ttv-notice" data-dcu-my-classes-first="">
+        <strong>{t('myClasses.firstTitle')}</strong>
+        <span>{t('myClasses.firstHint')}</span>
+        <button type="button" className="dcu-ttv-apply" data-dcu-my-classes-open="" onClick={() => setPickerOpen(true)}>
+          {t('myClasses.choose')}
+        </button>
+      </div>
+      {pickerOpen && <MyClassesDialog
+        t={t}
+        classes={classes}
+        initialIds={[]}
+        required
+        onCancel={() => setPickerOpen(false)}
+        onConfirm={ids => {
+          writeMyClassIds(ids)
+          setMyIds(ids)
+          setPickerOpen(false)
+        }}
+      />}
     </div>
   }
 
@@ -207,9 +261,16 @@ export function ClassTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof
         type="button"
         className="dcu-exp-btn"
         data-dcu-export-batch=""
-        disabled={exporter.busy || classes.length === 0}
+        disabled={exporter.busy || baseClasses.length === 0}
         onClick={() => setBatchOpen(true)}
       >{t('timetable.export.batch')}</button>
+      {/* 我带的班级：随时重选，选完列表立即跟着变 */}
+      {scopeToMyClasses && <button
+        type="button"
+        className="dcu-ttv-reload"
+        data-dcu-my-classes-manage=""
+        onClick={() => setPickerOpen(true)}
+      >{t('myClasses.manage')}</button>}
       {/* 条件改动提示直接跟在按钮后面，与操作入口同一视线，不用去下面找小字 */}
       {dirty && <span className="dcu-ttv-dirty" role="status" data-dcu-class-dirty="">
         <span className="dcu-ttv-dirty-dot" aria-hidden="true" />
@@ -224,15 +285,29 @@ export function ClassTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof
       <span>{t('school.timetable.classNoneHint')}</span>
     </div>}
 
-    {status === 'ready' && classes.length > 0 && <>
+    {/*
+      只看我带的班级时，勾选的班可能都不在本学期（换学期、班级调整），
+      此时全校有班但我的清单筛不出东西，要说明原因而不是显示「没有班级」。
+    */}
+    {status === 'ready' && classes.length > 0 && scopeToMyClasses && baseClasses.length === 0 && <div className="dcu-ttv-notice" data-dcu-my-classes-empty="">
+      <strong>{t('myClasses.emptyTitle')}</strong>
+      <span>{missingCount > 0
+        ? t('myClasses.emptyMissing').replace('{count}', String(missingCount))
+        : t('myClasses.emptyHint')}</span>
+      <button type="button" className="dcu-ttv-apply" data-dcu-my-classes-open="" onClick={() => setPickerOpen(true)}>
+        {t('myClasses.choose')}
+      </button>
+    </div>}
+
+    {status === 'ready' && baseClasses.length > 0 && <>
       <div className="dcu-cls-toolbar">
         {/* 计数在左、搜索框在右，与列表同一行，视线不用来回跳。 */}
         <p className="dcu-ttv-foot" data-dcu-class-count="">
           {query === ''
-            ? t('school.timetable.classCount').replace('{count}', String(classes.length))
+            ? t('school.timetable.classCount').replace('{count}', String(baseClasses.length))
             : t('school.timetable.classMatched')
               .replace('{shown}', String(visible.length))
-              .replace('{count}', String(classes.length))}
+              .replace('{count}', String(baseClasses.length))}
         </p>
         <span className="dcu-cls-search" data-dcu-class-search="">
           <SearchGlyph />
@@ -292,6 +367,19 @@ export function ClassTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof
       failures={exporter.report.failures}
       batch={exporter.report.batch}
       onClose={exporter.dismissReport}
+    />}
+
+    {/* 重选我带的班级：确认后立刻按新清单过滤 */}
+    {scopeToMyClasses && pickerOpen && <MyClassesDialog
+      t={t}
+      classes={classes}
+      initialIds={myIds ?? []}
+      onCancel={() => setPickerOpen(false)}
+      onConfirm={ids => {
+        writeMyClassIds(ids)
+        setMyIds(ids)
+        setPickerOpen(false)
+      }}
     />}
   </div>
 }

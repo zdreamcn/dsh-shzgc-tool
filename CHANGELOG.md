@@ -1,5 +1,68 @@
 # Changelog
 
+## 1.1.63 (2026-10-25)
+
+- The My class timetables container is taller: the `max-height:min(72vh,760px)` cap is gone, replaced by `height:100%` on the panel plus `flex:1; min-height:0` on the scroll container, so the grid fills the remaining height of the workspace content area and ends exactly 20px above the window bottom (measured in a 900px-tall window: container 824px, bottom gap 20px).
+- Where the 20px comes from: the workspace content area `.dcu-ws-body` has a 24px bottom padding shared by every workspace page, so it cannot be changed for this one page. The scroll container therefore carries `margin-bottom:-4px` to cancel the difference, landing at 20px visually; the negative margin is scoped to this page and does not leak into shared styles.
+- Assertions added: the panel must use `height:100%`, and the scroll container must use `flex:1` with no `max-height:min(72vh...)` remaining. Verified this case fails when the old rule is restored.
+
+## 1.1.62 (2026-10-25)
+
+- The My class timetables grid now scrolls in both directions. Vertically it used `overflow-y:hidden`, which simply cut off periods 5–10; the scroll container now has a capped height (`min(72vh,760px)`) with `overflow:auto`, so extra content scrolls inside it.
+- Freeze the header row and the period column: the class-name row uses `position:sticky; top:0` and the periods 1–10 column uses `position:sticky; left:0`. The top-left corner freezes both axes and sits above everything else (z-index 5) so scrolled content cannot show through the header. Frozen cells keep opaque backgrounds.
+- Hold the left mouse button to pan the grid like dragging a sheet of paper, in both directions. Details: movement must exceed 3px before it counts as a drag, so a light click on a cell still works; text selection is suppressed while dragging and the cursor switches to `grabbing`; listeners live on `window` so dragging outside the container still tracks; Esc cancels; presses on the scrollbars are left to the browser.
+- Only the My class timetables page changed; the teacher-side class and room timetables are untouched.
+- Tests: new `tests/my-classes-scroll.spec.ts` with 7 cases covering the drag threshold, direction (grab-style inverted scrolling), clamping at bounds, the two-way scroll rule, sticky freezing and z-order, a real pointerdown/move/up sequence changing `scrollLeft`/`scrollTop`, and right-click not starting a drag. Verified 2 of them fail when the old styling is restored.
+
+## 1.1.61 (2026-10-25)
+
+- The My class timetables coloring rule is now "same color only when both the course name and the teacher match". Previously only the course name was considered, so the same course taught by a different teacher looked identical. Different teachers now get different colors, still using the same palette rules.
+- Add a room-conflict marker (option D): when the same course with the same teacher appears in two or more different rooms, the affected cells get a red "room differs" badge, the left bar turns red, and the hover tooltip lists every room used by that course (for example "rooms differ: 301 / 302"), so the right place is easy to find. It stays out of the way otherwise.
+- Conflict detection spans classes: the same course in room 301 for class A and 302 for class B means "two places to be", so it must be flagged. Empty or "room not scheduled" values do not count as a room change, avoiding false positives.
+- Tests: `tests/my-classes-colors.spec.ts` has 7 cases covering the color key (same course with different teachers yields different keys, undefined and empty teacher are equivalent), conflict detection (same course and teacher in different rooms only, different teachers are not a conflict, same room is not a conflict, cross-class conflicts are caught, unscheduled rooms are ignored), and the view layer (differing colors, the badge appearing and not appearing, and the tooltip listing all rooms). Verified that 3 of them fail when the code is reverted to course-name-only coloring without the marker.
+- Note: while writing the tests it turned out the fixtures only placed classes on Monday while the view defaults to "today", so on any other weekday the table looked empty. The fixtures now derive from `todayWeekday()` instead of assuming the test runs on a Monday.
+
+## 1.1.60 (2026-10-25)
+
+- Fix the "ugly, chunky" buttons on the My class timetables page. The cause: those buttons used the `dcu-ttv-reload` / `dcu-ttv-apply` / `dcu-ttv-notice` classes, but the styles defining them lived only in the teacher timetable component's `VIEW_STYLE`, which this view never included — so the buttons fell back to browser defaults (no rounding, heavy border, wrong padding).
+- Extract the base styles shared by the timetable views into a standalone module, `timetable-shared-style.ts` (`TIMETABLE_SHARED_STYLE`): buttons, notice bar, loading state, spacing, and the horizontal scroll container. The rule is now "styles travel with their classes — whoever uses them imports them", instead of depending on another component happening to render that CSS.
+- Unified button appearance: 6px radius, 1px neutral border, white background, 12px type at 18px line height, with hover feedback and a dark variant; "Refresh" and "Manage my classes" now match the teacher timetable's buttons.
+- Assertions added: `TIMETABLE_SHARED_STYLE` must be imported, all three render branches must inject it, and the shared module must define each class with radius/hover/dark-mode. Verified these fail when the import is removed.
+
+## 1.1.59 (2026-10-25)
+
+- The "My class timetables" UI now matches the teacher timetable grid exactly: the same `--kt-bg` / `--kt-bg-dark` / `--kt-bar` color variables, the same `COURSE_PALETTE`, the same 40px header and type scale, and the same period-divider and empty-cell colors. Previously it defined its own light-only variables (`--my-bg` etc.) with no dark variant, so it looked unrelated to the teacher timetable and text became washed out in dark mode.
+- Fix a real defect: the class-picker modal relies on the `dcu-exp-*` styles defined in `EXPORT_STYLE`, but this view never included them, so the dialog lost its overlay and panel styling and looked like loose text floating over the page. All three branches now render both `MY_CLASSES_STYLE` and `EXPORT_STYLE`.
+- "Manage my classes" is confirmed to be a modal: it shares the same `MyClassesDialog` (`role="dialog"` + `aria-modal` + full-screen overlay) as the first-run picker, not an inline expansion.
+- The date bar was strengthened: today carries a "today" badge, plus a "Back to today" button to jump back after browsing other days.
+- Header columns now show the major as a subtitle, making same-named classes easier to tell apart.
+- Assertions added: must use `--kt-bg`/`--kt-bg-dark`/`--kt-bar`, must not retain the self-invented variables, must import and render `EXPORT_STYLE`, and must keep the period dividers and scroll container consistent with the teacher timetable. Verified these fail when the old styling is restored.
+
+## 1.1.58 (2026-10-25)
+
+- The "My class timetables" page is now a per-day, multi-class grid rather than a reuse of the class timetable list. The first visit opens a modal to pick the classes you teach; after confirming it shows **today's** timetable directly. Arrows at the top switch the weekday, defaulting to today and marking it "(today)".
+- Layout is "period × class": the first column holds periods 1–10, each selected class takes one column, and each cell shows the course, teacher, room and weeks. With many classes the whole grid scrolls horizontally instead of squeezing each column.
+- The same course name gets the same color in every class, so it is obvious when several classes share a course in the same period.
+- Timetables are fetched one class at a time, sequentially: the academic system only offers a per-`bhId` query with no multi-class merge, and concurrent requests tend to be rate-limited. If some classes fail, the successful columns still render and the failures are listed explicitly rather than silently dropping a column.
+- Weekday conversion fixed: JavaScript treats Sunday as 0, which is mapped to 7 here so Sunday is not mistaken for Monday.
+- Tests: `tests/my-classes.spec.ts` was rewritten with 7 cases covering weekday conversion and wrap-around, the mandatory first selection, showing today's data after selection, switching days via the arrows with content following, persistence across remounts, the missing-classes notice, and re-selecting from the header. `tests/student-work.assert.ts` now asserts the new view.
+- Teacher work → School timetable → Class timetable is entirely unaffected and keeps the original single-class weekly view.
+
+## 1.1.57 (2026-10-25)
+
+- Rename the Student work entry "Class timetable" to "My class timetables". It only shows the classes the teacher selected, which is a different meaning from Teacher work → School timetable → Class timetable (every class in the school), so sharing a name was confusing.
+- The two entries use different locale keys: `sidebar.classTimetable` is used only by the Student work menu, while the teacher-side `school.timetable.class` is untouched and still reads "Class timetable".
+- Add assertions locking this down: both keys must hold their own correct, distinct labels, so a future rename of one cannot bleed into the other. Verified that mis-editing the teacher-side key makes both the Student work and timetable assertion suites fail.
+
+## 1.1.56 (2026-10-25)
+
+- Student work → Class timetable now has real content: it reuses the existing class timetable component but shows only the classes the teacher actually teaches. The first visit requires picking them (it cannot be skipped); afterwards the list shows only those, and a "Manage my classes" button in the header allows changing the selection at any time.
+- The picker lists every class the academic system returns, with college/grade filters and a class-name/major search, plus select-all and per-item checkboxes. The academic API has no "is this mine" field, so the teacher has to select once.
+- The selection is stored in the local browser (key `dsh-codex-ui.my-classes.v1`, versioned). It distinguishes "never configured" from "configured but empty": the former triggers the picker, the latter does not — otherwise clearing the selection would block the page on every visit.
+- Matching is by `bhId`, not class name, so same-named classes in different grades or colleges stay separate. If the selected classes are not in the current term (term switch, class restructuring), the page states how many are missing instead of showing an empty list.
+- Teacher work → School timetable → Class timetable is unaffected: without `scopeToMyClasses` it still lists every class, and a stored selection is not applied there.
+- Tests: `tests/my-classes.spec.ts` covers the mandatory first selection, filtering after selection, persistence across remounts, the missing-classes notice, re-selecting from the header, and the teacher-work entry staying unfiltered; four of them fail once the filtering logic is removed. `tests/student-work.assert.ts` is updated accordingly: Class timetable must use the real component with scope enabled, while the other seven remain "under construction".
+
 ## 1.1.55 (2026-10-25)
 
 - Add eight entries under Student work in the sidebar: Student profile, Student grades, Leave approval, Enrollment certificate, Dormitory, Class timetable, Key students, Internship & employment. The group was previously an empty placeholder showing "no entries yet".
