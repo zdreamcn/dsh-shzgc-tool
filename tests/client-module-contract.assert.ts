@@ -50,7 +50,10 @@ assert.equal(manifest.files?.includes('dist'), false, '发布文件不得继续�
 assert.equal(manifest.dsh?.client?.inject?.includes('@deepseek-ai/dsh-client-ui-primitives'), false, '静态模块不应误写成信息性的 dsh.client.inject 边')
 assert.equal(manifest.dsh?.client?.inject?.includes('@deepseek-ai/dsh-client-ui-slots'), false, '仅类型导入不得产生运行时模块声明')
 
-const supportedDshRange = '0.2.0-rc.1 || 0.2.0-rc.2 || 0.2.1-rc.1 || 0.2.1-rc.2'
+// 宿主 0.2.1-rc.3 是当前运行版本，必须被 peer 范围覆盖，否则插件管理器会判定不兼容并拒绝加载。
+const supportedDshRange = '0.2.0-rc.1 || 0.2.0-rc.2 || 0.2.1-rc.1 || 0.2.1-rc.2 || 0.2.1-rc.3'
+// devDependencies 仍钉在 rc.2：那是本仓库实际安装并据以编译的版本。
+// 升级它需要重装依赖，与「放宽 peer 让 rc.3 宿主接受」是两件事，不能混为一谈。
 const hostDevDshVersion = '0.2.1-rc.2'
 const versionedClientPackages = [
   '@deepseek-ai/dsh-client-locale',

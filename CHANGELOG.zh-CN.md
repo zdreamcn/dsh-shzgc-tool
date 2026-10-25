@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.1.47 (2026-10-25)
+
+- 兼容 DSH `0.2.1-rc.3`：11 个客户端包的 peer 范围补上 `0.2.1-rc.3`。此前只声明到 `rc.2`，宿主升级到 rc.3 后插件管理器判定「不兼容」并提示可能崩溃，实际是版本范围过窄所致。
+- 放宽前已核对 rc.3 未破坏插件依赖的 API：`dsh-client-ui-slots` 与 `dsh-client-ui-layout` 的类型定义与 rc.2 逐字节相同；`ui-sidebar` 只新增 `sidebar.panellist.actions` 插槽与面板固定功能，未删改任何既有插槽；`ui-conversation` 的输入接口仅注释措辞变化；宿主图标由 280 增至 282，插件使用的 30 个首选图标全部存在；Host 侧技能、工具守卫、系统提示与 Web 路由签名均无变化。
+- `devDependencies` 仍钉在 `0.2.1-rc.2`（本仓库实际安装并据以编译的版本）。放宽 peer 让 rc.3 宿主接受插件，与升级本地开发依赖是两件事，未混为一谈。
+
 ## 1.1.46 (2026-10-23)
 
 - 把本校教案生成技能 `shzgczyjsxy-teaching-plan-zmx` 整体封装进插件：模板 `assets/石河子工程职业技术学院教案模板.docx`、填充脚本 `scripts/fill_lesson_plan.py`、`references/` 参考文档与 SKILL.md 随包发布，用户机器上无需另外安装该技能。

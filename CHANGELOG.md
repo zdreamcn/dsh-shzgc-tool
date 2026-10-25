@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.47 (2026-10-25)
+
+- Support DSH `0.2.1-rc.3`: add `0.2.1-rc.3` to the peer range of all eleven client packages. The range stopped at `rc.2`, so after the host upgraded to rc.3 the plugin manager reported an incompatibility warning; the cause was the narrow range, not a broken plugin.
+- Before widening, rc.3 was checked for breaking changes to the APIs this plugin relies on: the type definitions of `dsh-client-ui-slots` and `dsh-client-ui-layout` are byte-for-byte identical to rc.2; `ui-sidebar` only adds the `sidebar.panellist.actions` slot and panel pinning, removing or changing no existing slot; the `ui-conversation` input interfaces differ only in comment wording; host icons grow from 280 to 282 with all 30 preferred icons this plugin uses still present; the Host-side skill, tool-guard, system-prompt, and web-route signatures are unchanged.
+- `devDependencies` stay pinned at `0.2.1-rc.2`, the version actually installed and compiled against here. Widening the peer range so an rc.3 host accepts the plugin is a separate concern from upgrading the local dev dependencies.
+
 ## 1.1.46 (2026-10-23)
 
 - Bundle the college lesson-plan skill `shzgczyjsxy-teaching-plan-zmx` into the plugin: its template (`assets/石河子工程职业技术学院教案模板.docx`), fill script (`scripts/fill_lesson_plan.py`), `references/` docs, and SKILL.md now ship with the package, so no separate skill install is needed.
