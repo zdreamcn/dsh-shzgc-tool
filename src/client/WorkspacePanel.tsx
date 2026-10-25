@@ -32,6 +32,41 @@ export type SettingsSectionHost = {
 }
 
 /**
+ * 学生工作下的标签页 id。
+ *
+ * 与侧栏 STUDENT_MENU_ENTRIES 一一对应；集中在这里，避免两边各写一份
+ * 字符串导致「点了打不开」或「打开了却没内容」。
+ */
+const STUDENT_WORK_TAB_IDS: ReadonlySet<string> = new Set([
+  'student-profile', 'student-grade', 'leave-approval', 'school-certificate',
+  'dormitory', 'class-timetable', 'key-student', 'internship',
+])
+
+/**
+ * 学生工作下尚未实现的页面。
+ *
+ * 明确写「功能建设中」，而不是渲染空白或一个假的空表格：
+ * 空白会让人以为加载失败，假表格会让人以为「真的没有数据」，
+ * 两者都比直说没做完更糟。
+ */
+function UnderConstructionView({ t, tabId, labelKey }: { t: TranslateNS<typeof NS>; tabId: string; labelKey: string }) {
+  return <div className="dcu-ws-under" data-dcu-under-construction={tabId}>
+    <style>{UNDER_CONSTRUCTION_STYLE}</style>
+    <strong>{t(labelKey as Parameters<typeof t>[0])}</strong>
+    <p>{t('studentWork.building')}</p>
+  </div>
+}
+
+/** 「功能建设中」页面的样式：居中的说明卡，不铺满整屏。 */
+const UNDER_CONSTRUCTION_STYLE = `
+.dcu-ws-under{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;min-height:260px;padding:40px 24px;text-align:center}
+.dcu-ws-under strong{font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary,#23292b)}
+body[data-ds-dark-theme] .dcu-ws-under strong{color:#e6ebe8}
+.dcu-ws-under p{margin:0;font-size:13px;line-height:1.7;color:var(--dsw-alias-label-secondary,#5b6263);max-width:420px}
+body[data-ds-dark-theme] .dcu-ws-under p{color:rgba(255,255,255,.62)}
+`
+
+/**
  * 插件面板无法在工作台内渲染时的兜底。
  *
  * 宿主的 renderSlot 受「只允许渲染自己条目声明的子槽」约束，
@@ -180,6 +215,13 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
      * 也不经过教务登录——它只读用户自己填的内容。
      */
     return <LessonDesignView t={t} startPromptSession={host?.startPromptSession} />
+  }
+  /*
+   * 学生工作的八个入口：目前只建入口，内容尚未实现。
+   * 明确提示「功能建设中」，不渲染空表格假装有数据。
+   */
+  if (STUDENT_WORK_TAB_IDS.has(tab.id)) {
+    return <UnderConstructionView t={t} tabId={tab.id} labelKey={tab.labelKey} />
   }
   return null
 }

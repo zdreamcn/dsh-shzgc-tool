@@ -8,7 +8,10 @@ import {
   IconLinkOutlineMedium, IconNewChatOutlineMedium, IconPanelLeftOutlineMedium, IconSearchOutlineMedium, IconSkillOutlineMedium, IconSlidersTwoOutlineMedium,
   IconUserOutlineMedium, type HostIcon,
 } from './host-icons.ts'
-import { CalendarDays, GraduationCap, NotebookPen, User } from 'lucide-react'
+import {
+  BedDouble, Briefcase, CalendarDays, ClipboardList, FileBadge, FileCheck2, GraduationCap,
+  IdCard, NotebookPen, Star, User,
+} from 'lucide-react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -84,13 +87,46 @@ function LessonDesignIcon({ size = 16, className }: { size?: number; className?:
   return <NotebookPen size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
 }
 
+/**
+ * 学生工作子菜单图标。
+ *
+ * 八个入口各用一个语义明确的 lucide 图标，避免都是同一个形状导致
+ * 扫一眼分不清。统一 strokeWidth 1.6 对齐宿主图标线宽。
+ */
+type SidebarIconProps = { size?: number; className?: string }
+
+function StudentProfileIcon({ size = 16, className }: SidebarIconProps) {
+  return <IdCard size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+function StudentGradeIcon({ size = 16, className }: SidebarIconProps) {
+  return <ClipboardList size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+function LeaveApprovalIcon({ size = 16, className }: SidebarIconProps) {
+  return <FileBadge size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+function SchoolCertificateIcon({ size = 16, className }: SidebarIconProps) {
+  return <FileCheck2 size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+function DormitoryIcon({ size = 16, className }: SidebarIconProps) {
+  return <BedDouble size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+function ClassTimetableIcon({ size = 16, className }: SidebarIconProps) {
+  return <CalendarDays size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+function KeyStudentIcon({ size = 16, className }: SidebarIconProps) {
+  return <Star size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+function InternshipIcon({ size = 16, className }: SidebarIconProps) {
+  return <Briefcase size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+
 type SidebarGroupSpec = {
   id: SidebarGroupId
   /** 文案键；导航标题只从词典取值，避免硬编码中文。 */
   label: keyof typeof import('./locales.ts').zh
   Icon: HostIcon
-  /** 二级条目所属位置：'empty' 占位、'general' 通用入口、'teacher' 教师工作子菜单。 */
-  items: 'empty' | 'general' | 'teacher'
+  /** 二级条目所属位置：'empty' 占位、'general' 通用入口、'teacher' 教师工作、'students' 学生工作。 */
+  items: 'empty' | 'general' | 'teacher' | 'students'
 }
 
 /**
@@ -108,7 +144,7 @@ function StudentWorkIcon({ size = 16, className }: { size?: number; className?: 
 
 const SIDEBAR_GROUPS: readonly SidebarGroupSpec[] = [
   { id: 'teacher', label: 'sidebar.teacherWork', Icon: TeacherWorkIcon, items: 'teacher' },
-  { id: 'students', label: 'sidebar.studentWork', Icon: StudentWorkIcon, items: 'empty' },
+  { id: 'students', label: 'sidebar.studentWork', Icon: StudentWorkIcon, items: 'students' },
   { id: 'general', label: 'sidebar.general', Icon: IconSlidersTwoOutlineMedium, items: 'general' },
 ]
 const SIDEBAR_GROUP_IDS = SIDEBAR_GROUPS.map(group => group.id)
@@ -539,11 +575,39 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     // 让它先弹账号密码框只会挡住本来能用的功能。
     { key: 'lesson-design', label: 'sidebar.lessonDesign', icon: <LessonDesignIcon size={16} />, run: () => { openWorkspaceTab({ id: 'lesson-design', labelKey: 'sidebar.lessonDesign', kind: 'builtin' }) } },
   ]
+  /**
+   * 打开学生工作下的某个标签页。
+   *
+   * 这些页面目前没有真实内容，统一走工作台的 builtin 标签，
+   * 由 WorkspacePanel 渲染「功能建设中」的说明页。
+   * 不做教务登录守卫：页面本身不读教务数据，先弹登录框只会挡住入口。
+   */
+  const openStudentTab = (id: string, labelKey: string): void => {
+    openWorkspaceTab({ id, labelKey, kind: 'builtin' })
+  }
+  /**
+   * 学生工作的子菜单。
+   *
+   * 目前只建入口，内容尚未实现：点开是工作台里的一个标签页，页面明确
+   * 显示「功能建设中」，而不是空白或假装能用的空表格。
+   * 后续实现时把 run 换成真实视图即可，菜单结构不用再动。
+   */
+  const STUDENT_MENU_ENTRIES: readonly MenuEntry[] = [
+    { key: 'student-profile', label: 'sidebar.studentProfile', icon: <StudentProfileIcon size={16} />, run: () => { openStudentTab('student-profile', 'sidebar.studentProfile') } },
+    { key: 'student-grade', label: 'sidebar.studentGrade', icon: <StudentGradeIcon size={16} />, run: () => { openStudentTab('student-grade', 'sidebar.studentGrade') } },
+    { key: 'leave-approval', label: 'sidebar.leaveApproval', icon: <LeaveApprovalIcon size={16} />, run: () => { openStudentTab('leave-approval', 'sidebar.leaveApproval') } },
+    { key: 'school-certificate', label: 'sidebar.schoolCertificate', icon: <SchoolCertificateIcon size={16} />, run: () => { openStudentTab('school-certificate', 'sidebar.schoolCertificate') } },
+    { key: 'dormitory', label: 'sidebar.dormitory', icon: <DormitoryIcon size={16} />, run: () => { openStudentTab('dormitory', 'sidebar.dormitory') } },
+    { key: 'class-timetable', label: 'sidebar.classTimetable', icon: <ClassTimetableIcon size={16} />, run: () => { openStudentTab('class-timetable', 'sidebar.classTimetable') } },
+    { key: 'key-student', label: 'sidebar.keyStudent', icon: <KeyStudentIcon size={16} />, run: () => { openStudentTab('key-student', 'sidebar.keyStudent') } },
+    { key: 'internship', label: 'sidebar.internship', icon: <InternshipIcon size={16} />, run: () => { openStudentTab('internship', 'sidebar.internship') } },
+  ]
   /** 分组 → 二级条目；新增分组只需在此登记，渲染保持数据驱动。 */
   const GROUP_ENTRIES: Readonly<Record<SidebarGroupSpec['items'], readonly MenuEntry[]>> = {
     empty: [],
     general: GENERAL_MENU_ENTRIES,
     teacher: TEACHER_MENU_ENTRIES,
+    students: STUDENT_MENU_ENTRIES,
   }
   useEffect(() => {
     let startX = 0

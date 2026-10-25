@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.55 (2026-10-25)
+
+- Add eight entries under Student work in the sidebar: Student profile, Student grades, Leave approval, Enrollment certificate, Dormitory, Class timetable, Key students, Internship & employment. The group was previously an empty placeholder showing "no entries yet".
+- Each entry gets its own icon (IdCard / ClipboardList / FileBadge / FileCheck2 / BedDouble / CalendarDays / Star / Briefcase) at stroke width 1.6, so they are distinguishable at a glance.
+- This round only builds the entries; the pages themselves are not implemented. Opening one shows a workspace tab that states "this feature is under construction" — no blank page and no fake empty table, since a blank page reads as a loading failure and a fake table reads as "there genuinely is no data".
+- The Student work entries deliberately skip the academic-system login guard: these pages do not read academic data, so prompting for credentials first would only block the entry. Login handling will be added inside the specific views once grades and class timetables are implemented.
+- "Class timetable" is a separate implementation as requested, independent of Teacher work → School timetable → Class timetable; its content will be filled in when it is wired to the academic system.
+- Tests: `tests/student-work.assert.ts` locks the eight entries, their order, labels, distinct icons, matching ids between sidebar and workspace, and the absence of an accidental login guard; `tests/student-work-view.spec.ts` clicks each entry in the real sidebar and asserts the tab opens, shows "under construction", and does not bleed into the others. All three of the latter failed before the change.
+
 ## 1.1.54 (2026-10-25)
 
 - Fix single-sheet export from the class and room timetables giving no feedback at all. Those two views have two levels (list / timetable); the export button sits in the "timetable" branch while the result dialog was mounted only in the "list" branch, so it never rendered while exporting — success or failure happened silently. The teacher view has a single branch and was unaffected. The dialog now lives in the same branch as the export button.
