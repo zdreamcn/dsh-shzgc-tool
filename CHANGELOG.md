@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.48 (2026-10-25)
+
+- Replace the enumerated peer range with an open lower bound: all eleven `@deepseek-ai/dsh-*` peers are now `>=0.2.1-rc.2` instead of a list of release candidates. Listing each RC meant the plugin was declared incompatible on every new host release until this file was edited again; the open range ends that. `satisfies()` runs with `includePrerelease`, so `>=0.2.1-rc.2` covers `0.2.1-rc.3` and later prereleases as well as plain releases.
+- This also raises the floor: `0.2.0-rc.1`, `0.2.0-rc.2`, and `0.2.1-rc.1` are no longer declared supported. The client API surface this plugin compiles against was only verified for rc.2 onward.
+- The range has no upper bound, so a future `0.3.0` also satisfies it. Adding `<0.3.0` would require editing the range again at the next minor release, which is the maintenance cost this change removes; the compatibility checker script exists to catch a real break when one arrives.
+- `devDependencies` stay pinned at `0.2.1-rc.2`, the version actually installed and compiled against here.
+
 ## 1.1.47 (2026-10-25)
 
 - Support DSH `0.2.1-rc.3`: add `0.2.1-rc.3` to the peer range of all eleven client packages. The range stopped at `rc.2`, so after the host upgraded to rc.3 the plugin manager reported an incompatibility warning; the cause was the narrow range, not a broken plugin.

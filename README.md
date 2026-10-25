@@ -55,7 +55,7 @@ Nothing outside the brand layer was intentionally changed.
 
 ## Host compatibility
 
-This plugin targets DSH `0.2.0-rc.1`, `0.2.0-rc.2`, `0.2.1-rc.1`, and `0.2.1-rc.2`. Development dependencies are pinned to `0.2.1-rc.2`. Compatibility declarations do not imply that every supported host received a fresh live test in this release.
+This plugin targets DSH `>=0.2.1-rc.2` (including `0.2.1-rc.2`, `0.2.1-rc.3`, and later). Development dependencies are pinned to `0.2.1-rc.2`. Compatibility declarations do not imply that every supported host received a fresh live test in this release.
 
 **Do not enable this plugin and `ds-bot` together.** Both redesign the sidebar and conversation interface, so their slot ownership and layout styles overlap. Disable or uninstall one before using the other.
 
