@@ -1,5 +1,56 @@
 # Changelog
 
+## 1.1.54 (2026-10-25)
+
+- Fix single-sheet export from the class and room timetables giving no feedback at all. Those two views have two levels (list / timetable); the export button sits in the "timetable" branch while the result dialog was mounted only in the "list" branch, so it never rendered while exporting — success or failure happened silently. The teacher view has a single branch and was unaffected. The dialog now lives in the same branch as the export button.
+- Failures also raise the dialog now, listing the failed items and reasons (for example "Chrome or Edge not found"), instead of only a small line next to the button.
+- Cancelling the folder picker shows no dialog and no error, returning to the previous state.
+- New view-level test `tests/timetable-export-view.spec.ts`: inside the real components it enters a timetable view, clicks "Export PDF", and asserts the result dialog appears with the destination folder; it also covers the failure dialog and the no-dialog-on-cancel case. All three failed before the fix and pass after it.
+- Lesson learned: earlier only the result-dialog component had unit tests, which never checked whether it was mounted on the branch users actually see; the view-level test closes that gap.
+
+## 1.1.53 (2026-10-25)
+
+- Fix clipped text in exported PDFs. The previous version forced a single page with a fixed row height plus `overflow:hidden`, which silently cut off whatever did not fit — invisible in the printout, worse than an extra page. It now lets cells grow naturally and scales the whole sheet down with a `transform`: an injected script measures how much the sheet overflows the usable height and scales it proportionally (0.70× in the worst case measured), keeping it strictly one page without losing a single character. All truncation rules (line-clamp, nowrap, ellipsis) are gone, and line heights were raised so multi-line details no longer touch.
+- Batch export gains an "Output" choice: **merge everything into one PDF** (default) or **one PDF per item**. When merged, all timetables go into one PDF with each teacher/class/room on its own page, page numbers "X / Y" in the footer, and a name like `教师课表-全部3份-2026-2027第1学期-20261025.pdf`; when separate, each item gets its own file named after it.
+- Measured: the worst case (all 70 cells filled, long course names, three classes) needs about 1000px against the 733px usable height of A4 landscape, so it scales to 0.70× and fits one page with zero clipped cells.
+- Tests: `tests/timetable-pdf.assert.ts` adds reverse assertions that no truncation rules exist, row-height constraints, and real PDF page counts for both modes (merged = one 3-page file, separate = three 1-page files); `tests/batch-export.spec.ts` covers the default and toggling of the output mode.
+
+## 1.1.52 (2026-10-25)
+
+- Fix batch export reporting "the timetable content is too large". The export route inherited the preferences endpoint's default **32 KB** body limit, while one timetable's print HTML is already 7–22 KB, so a few dozen inevitably exceeded it (40 sheets measured about 0.27 MB). The route now has its own 16 MB limit, enough for well over a hundred sheets.
+- Fix a single sheet being split across two pages. The course cell used `min-height:54px`, so on a full timetable (all 7 days × 10 periods occupied) each row grew with its text and ten rows plus the header overflowed one A4 landscape page. It now uses a fixed `--row:46px` with clipping: course names clamp to two lines and metadata truncates to one, keeping even a full timetable on one page (measured content height 544px against a 794px page).
+- Show a dialog after a successful export with the count, the destination folder (with an "Open folder" action), and the file list; on failure it lists the failed items and reasons. Previously only a small line next to the button appeared, easy to miss, leaving users unsure where the files went.
+- Tests: `tests/timetable-pdf.assert.ts` gains fixed-row-height constraints and real PDF page-count assertions (single and a full 70-cell sheet must both be one page); `tests/business-rest-auth.assert.ts` gains "the export route must not reject bodies over 32 KB", verified to fail against the previous code; new `tests/export-result.spec.ts` covers the result dialog.
+- Note: single and batch export share the same Host route, and both problems were on the Host side, so DSH must be restarted for them to take effect.
+
+## 1.1.51 (2026-10-25)
+
+- Fix batch export ignoring the filter: after choosing a college or building it still exported everything. The export range was computed from the whole selection set; because the dialog starts with everything selected, narrowing the college to one left the other colleges' entries selected, so all of them were exported. It now uses "visible under the current filter ∩ selected", and the count and Start button follow the filter.
+- Two regression tests lock this down: filtering by college must only fetch that college's teachers, and filtering by building must only export that building. Both were confirmed to fail against the previous code.
+- A 404 from the export service now explains itself: with the plugin mounted as a link, client artifacts refresh immediately, but Host routes load once at DSH startup, so DSH must be restarted. It used to say only "returned 404", which reads like a broken feature.
+- Note: single and batch export share the same Host route, so the 404 had one cause (the running DSH started before this build); restarting restores both buttons.
+
+## 1.1.50 (2026-10-25)
+
+- Add two buttons to the teacher, class, and room timetables: "Export PDF" exports the one currently open, and "Batch PDF" opens a dialog to filter and select several.
+- Batch filters: teacher by college → teacher (the college comes from the roster's `jgmc` field, grouped client-side with no extra request); class by college → class; room by campus → building (rooms are not divided by college, per the requirement).
+- The dialog selects every current match by default, with a master toggle, per-item checkboxes, and a local search box. Changing a parent filter clears its children so combinations like "campus A + a building on campus B" cannot be submitted.
+- Above 20 items it asks for confirmation with an estimated duration rather than imposing a hard limit. Export shows "n / N" progress; failed items are listed separately so one failure does not void the batch.
+- "Save as" uses the host's native folder picker (`uiWorkspace.pickDirectory`). File names are generated as `kind-subject-term-date.pdf`, and a duplicate name gets `(2)(3)` instead of overwriting.
+- PDFs are produced on the Host: the print HTML goes to a temp file and the local Chrome / Edge renders it via `--print-to-pdf` — about 1.1 s per sheet, with Chinese fonts embedded correctly. Playwright is not used, avoiding a ~150 MB Chromium for one feature.
+- Exported PDFs keep their colors (`print-color-adjust:exact`) matching the UI. Each sheet is A4 landscape with a header carrying the school name, timetable kind, subject, term, and export time; multi-page output numbers "page X / Y"; an empty timetable is labeled "no classes this academic year".
+- When no Chrome or Edge is installed, the plugin says so and falls back to opening the browser print dialog so the user can save as PDF themselves, rather than pretending to succeed.
+- Tests: new `tests/timetable-pdf.assert.ts` (print HTML structure, escaping, page numbering, naming, filename sanitizing, directory validation, and a real PDF whose header and duplicate-name suffix are checked) and `tests/batch-export.spec.ts` (default select-all, college filtering, search, over-threshold confirmation, two-level room filtering); `tests/timetable.assert.ts` now requires all three views to expose the export entries and per-item fetch functions.
+
+## 1.1.49 (2026-10-25)
+
+- Fix different courses sharing a background color in the teacher, class, and room timetables. The cause was hashing each course name and taking it modulo an 8-entry palette: with more than eight courses in one timetable, a collision is guaranteed by the pigeonhole principle, regardless of how different the names are. All three timetables render the same `TimetableGrid`, so one fix covers them.
+- Colors are now assigned per table. `assignCourseColors` gives each course its hashed preferred index and, if that is taken, probes forward to the next free one, so no two courses in one timetable share a color. Courses are sorted by name before placement, so the same set always yields the same assignment. Keeping the hash as the preference means adding one course only moves the few that collide, instead of reshuffling the whole table.
+- The color space no longer caps at eight. The first eight reuse the hand-tuned palette; beyond that, hues are generated along the golden angle (137.5°) with the same saturation and lightness as the base entries. Light background against dark text stays at 12.3–13.5 contrast (WCAG AA asks ≥4.5).
+- Tests: new `tests/timetable-colors.spec.ts` asserts the rendered output directly (16 courses → 16 distinct backgrounds, same course same color, empty timetable renders), and `tests/timetable.assert.ts` now locks 9/12/20/40/60 courses to that many distinct colors.
+- Fix a long-standing failing test: `tests/timetable-window.spec.ts` expected 5 days × 8 periods while the grid renders 7 × 10. It also depended on hard-coded sample data that no longer exists; it now injects a controlled academic-system response and asserts "12 courses must be 12 colors" instead of merely "more than 3 color variants".
+- `tests/vitest-setup.ts` sets `IS_REACT_ACT_ENVIRONMENT`, silencing the act-environment warning every spec printed.
+
 ## 1.1.48 (2026-10-25)
 
 - Replace the enumerated peer range with an open lower bound: all eleven `@deepseek-ai/dsh-*` peers are now `>=0.2.1-rc.2` instead of a list of release candidates. Listing each RC meant the plugin was declared incompatible on every new host release until this file was edited again; the open range ends that. `satisfies()` runs with `includePrerelease`, so `>=0.2.1-rc.2` covers `0.2.1-rc.3` and later prereleases as well as plain releases.

@@ -3,7 +3,11 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { TimetableGrid } from './TimetableGrid.tsx'
 import { countCourses, outOfRangeCells, TIMETABLE_SLOTS } from './timetable-data.ts'
-import { matchRoomName, useRoomTimetable, type RoomFilter, type RoomOption } from './room-timetable-source.ts'
+import { matchRoomName, useRoomTimetable, fetchRoomSheet, type RoomFilter, type RoomOption } from './room-timetable-source.ts'
+import { BatchExportDialog, EXPORT_STYLE, type ExportCandidate } from './BatchExportDialog.tsx'
+import { ExportResultDialog } from './ExportResultDialog.tsx'
+import { useTimetableExport } from './use-timetable-export.ts'
+import type { PrintSheet } from './timetable-print.ts'
 
 /**
  * 场地课表（N214515）。
@@ -15,17 +19,51 @@ import { matchRoomName, useRoomTimetable, type RoomFilter, type RoomOption } fro
  * 与班级课表一致的行为：下拉改动不立即查询，点「筛选」才生效；
  * 场地名支持本地模糊搜索（名称/楼栋/类别都可命中）。
  */
-export function RoomTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
+export function RoomTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof NS>; pickDirectory?: () => Promise<string | null> }) {
   const {
     status, filterOptions, rooms, selected, termLabel, weekLabel, timetable, courseCount,
     error, needsCredentials, filter, dirty, weekError, setFilter, applyFilter, selectRoom, back, reload,
   } = useRoomTimetable()
   const [search, setSearch] = useState('')
+  const exporter = useTimetableExport({ pickDirectory }, t)
+  const [batchOpen, setBatchOpen] = useState(false)
 
   const visible = useMemo(
     () => (search.trim() === '' ? rooms : rooms.filter(row => matchRoomName(row, search))),
     [rooms, search],
   )
+
+  /*
+   * 批量导出的候选：按校区分组、楼栋作二级筛选。
+   * 需求里场地只到「校区 → 楼宇」，不分学院。
+   */
+  const roomCandidates: ExportCandidate[] = rooms.map(row => ({
+    id: row.cdId,
+    label: row.name,
+    scope: [row.building, row.category].filter(text => text !== '').join(' · '),
+    group: row.campus,
+    subgroup: row.building,
+  }))
+
+  /** 批量导出时按场地逐个取课表。 */
+  const loadRoomSheet = async (candidate: ExportCandidate): Promise<PrintSheet | undefined> => {
+    const row = rooms.find(item => item.cdId === candidate.id)
+    if (row === undefined) return undefined
+    const sheet = await fetchRoomSheet(row, {
+      xnm: filter.xnm,
+      xqm: filter.xqm,
+      campuses: filter.campuses,
+      zcd: filter.zcd,
+    })
+    if (sheet === undefined) return undefined
+    return {
+      kind: t('school.timetable.room'),
+      subject: row.name,
+      scope: row.building,
+      term: `${sheet.termLabel === '' ? termLabel : sheet.termLabel}${sheet.weekLabel === '' ? '' : ` ${sheet.weekLabel}`}`,
+      timetable: sheet.timetable,
+    }
+  }
 
   if (needsCredentials) {
     return <div className="dcu-ttv-notice" role="alert" data-dcu-room-need-login="">
@@ -46,6 +84,7 @@ export function RoomTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   if (selected !== undefined) {
     const overflow = outOfRangeCells(timetable)
     return <div className="dcu-ttv-panel" data-dcu-room-panel="timetable">
+      <style>{EXPORT_STYLE}</style>
       <div className="dcu-ws-timetable-head">
         <span className="dcu-ws-timetable-title">{selected.name}</span>
         <span className="dcu-ws-timetable-sub" data-dcu-timetable-subtitle="" data-status={status}>
@@ -58,7 +97,26 @@ export function RoomTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
         <span className="dcu-ttv-spacer" />
         <button type="button" className="dcu-ttv-reload" onClick={back} data-dcu-room-back="">{t('school.timetable.back')}</button>
         <button type="button" className="dcu-ttv-reload" onClick={reload} title={t('timetable.reload')}>{t('timetable.reload')}</button>
+        <button
+          type="button"
+          className="dcu-exp-btn"
+          data-dcu-export-one=""
+          disabled={exporter.busy || status !== 'ready'}
+          onClick={() => {
+            void exporter.exportOne({
+              kind: t('school.timetable.room'),
+              subject: selected.name,
+              scope: selected.building,
+              term: `${termLabel}${weekLabel === '' ? '' : ` ${weekLabel}`}`,
+              timetable,
+            })
+          }}
+        >{t('timetable.export.pdf')}</button>
       </div>
+
+      {exporter.message !== '' && <p className="dcu-ttv-foot" role="status" data-dcu-export-msg="" data-ok={exporter.ok}>
+        {exporter.message}
+      </p>}
 
       {status === 'ready' && courseCount === 0 && <div className="dcu-ttv-notice" data-dcu-room-empty="">
         <strong>{t('timetable.emptyTitle')}</strong>
@@ -80,6 +138,15 @@ export function RoomTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
       {status === 'ready' && courseCount > 0 && <p className="dcu-ttv-foot">
         {t('timetable.footer').replace('{count}', String(countCourses(timetable)))}
       </p>}
+
+      {/* 结果弹窗必须与导出按钮同分支，否则导出后不会渲染（见班级课表同处注释） */}
+      {exporter.report !== undefined && <ExportResultDialog
+        t={t}
+        files={exporter.report.files}
+        failures={exporter.report.failures}
+        batch={exporter.report.batch}
+        onClose={exporter.dismissReport}
+      />}
     </div>
   }
 
@@ -93,6 +160,7 @@ export function RoomTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   ]
 
   return <div className="dcu-ttv-panel" data-dcu-room-panel="list">
+    <style>{EXPORT_STYLE}</style>
     <div className="dcu-cls-filters">
       {picks.map(pick => {
         const valid = pick.options.some(option => option.value === filter[pick.key])
@@ -142,7 +210,14 @@ export function RoomTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
         {t('school.timetable.apply')}
       </button>
       <button type="button" className="dcu-ttv-reload" onClick={reload} title={t('timetable.reload')}>{t('timetable.reload')}</button>
-      {/* 条件改动提示紧跟按钮，避免用户看不到而以为筛选没反应 */}
+      {/* 批量导出：可先筛校区/楼宇，再勾具体场地 */}
+      <button
+        type="button"
+        className="dcu-exp-btn"
+        data-dcu-export-batch=""
+        disabled={exporter.busy || rooms.length === 0}
+        onClick={() => setBatchOpen(true)}
+      >{t('timetable.export.batch')}</button>
       {dirty && <span className="dcu-ttv-dirty" role="status" data-dcu-room-dirty="">
         <span className="dcu-ttv-dirty-dot" aria-hidden="true" />
         {t('school.timetable.dirty')}
@@ -207,5 +282,25 @@ export function RoomTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
         </button>)}
       </div>}
     </>}
+
+    {batchOpen && <BatchExportDialog
+      t={t}
+      kind={t('school.timetable.room')}
+      term={`${termLabel}${weekLabel === '' ? '' : ` ${weekLabel}`}`}
+      groupLabel={t('timetable.export.groupCampus')}
+      subgroupLabel={t('timetable.export.groupBuilding')}
+      picker={{ pickDirectory }}
+      candidates={roomCandidates}
+      onClose={() => setBatchOpen(false)}
+      loadSheet={loadRoomSheet}
+    />}
+
+    {exporter.report !== undefined && <ExportResultDialog
+      t={t}
+      files={exporter.report.files}
+      failures={exporter.report.failures}
+      batch={exporter.report.batch}
+      onClose={exporter.dismissReport}
+    />}
   </div>
 }

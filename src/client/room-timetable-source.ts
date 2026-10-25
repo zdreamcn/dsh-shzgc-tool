@@ -273,6 +273,36 @@ export function useRoomTimetable(): RoomTimetableState & {
   return { ...state, selected, filter, dirty, weekError, setFilter, applyFilter, selectRoom, back, reload }
 }
 
+/**
+ * 单独取一个场地的课表（批量导出用）。
+ *
+ * 与班级课表同理：批量导出串行拉多个场地，走 hook 会引发多次重渲染。
+ * 取不到时返回 undefined，由调用方决定跳过还是标注。
+ */
+export async function fetchRoomSheet(
+  row: RoomRow,
+  term: { xnm: string; xqm: string; campuses: string; zcd: string },
+): Promise<{ timetable: Timetable; termLabel: string; weekLabel: string } | undefined> {
+  const params = new URLSearchParams()
+  if (term.xnm !== '') params.set('xnm', term.xnm)
+  if (term.xqm !== '') params.set('xqm', term.xqm)
+  if (term.campuses !== '') params.set('campuses', term.campuses)
+  if (term.zcd !== '') params.set('zcd', term.zcd)
+  params.set('cdId', row.cdId)
+  try {
+    const response = await fetch(`${CODEX_UI_API_ENDPOINTS.roomTimetable}?${params.toString()}`, { cache: 'no-store' })
+    if (!response.ok) return undefined
+    const data = await response.json() as Payload
+    return {
+      timetable: buildTimetable(data.cells ?? []),
+      termLabel: data.termLabel ?? '',
+      weekLabel: data.weekLabel ?? '',
+    }
+  } catch {
+    return undefined
+  }
+}
+
 /** 场地名模糊匹配：与班级名一致的关键词规则。 */
 export function matchRoomName(row: RoomRow, query: string): boolean {
   return matchClassName(`${row.name} ${row.building} ${row.category}`, query)

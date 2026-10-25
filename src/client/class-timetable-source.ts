@@ -338,3 +338,30 @@ export function useClassTimetable(): ClassTimetableState & {
     reload,
   }
 }
+
+/**
+ * 单独取一个班级的课表（批量导出用）。
+ *
+ * 与教师课表同理：批量导出要串行拉几十个班级，走 hook 会引发
+ * 几十次重渲染。取不到时返回 undefined，由调用方决定跳过还是标注。
+ */
+export async function fetchClassSheet(
+  row: ClassRow,
+  term: { xnm: string; xqm: string },
+): Promise<{ timetable: Timetable; termLabel: string } | undefined> {
+  const params = new URLSearchParams()
+  if (term.xnm !== '') params.set('xnm', term.xnm)
+  if (term.xqm !== '') params.set('xqm', term.xqm)
+  params.set('bhId', row.bhId)
+  try {
+    const response = await fetch(`${CODEX_UI_API_ENDPOINTS.classTimetable}?${params.toString()}`, { cache: 'no-store' })
+    if (!response.ok) return undefined
+    const data = await response.json() as Payload
+    return {
+      timetable: buildTimetable(data.cells ?? []),
+      termLabel: data.termLabel ?? '',
+    }
+  } catch {
+    return undefined
+  }
+}

@@ -23,6 +23,7 @@ const expectedPaths = [
   '/api/dsh-codex-ui/room-timetable',
   '/api/dsh-codex-ui/teacher-timetable',
   '/api/dsh-codex-ui/lesson-design-session',
+  '/api/dsh-codex-ui/timetable-pdf',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 
@@ -193,6 +194,34 @@ try {
         assert.equal(response.status, 403, `${path} 跨站请求必须被真实宿主契约拒绝`)
         assert.equal(bodyRead, false, '必须在读取表单及进入业务操作前拒绝')
       }
+    }
+
+    /*
+     * 课表导出必须能接收较大的请求体。
+     *
+     * 线上反馈：批量导出报「课表内容过大」。根因是这条路由沿用了
+     * 偏好接口默认的 32KB 上限，而一张课表的打印 HTML 就有 7~22KB，
+     * 几十张必然超出。这里用远超 32KB 的请求体证明上限已放宽：
+     * 只要不是 413，就说明读取阶段没被卡住（业务上会因为目录/HTML
+     * 非法而失败，那是另一回事，不影响本断言）。
+     */
+    {
+      const bigHtml = `<html><body>${'x'.repeat(300 * 1024)}</body></html>`
+      const bigBody = JSON.stringify({ directory: 'C:\\temp', jobs: [{ name: 'big', html: bigHtml }] })
+      assert.ok(bigBody.length > 32 * 1024, '测试数据必须超过旧的 32KB 上限')
+      const response: ResponseRecorder = {
+        writeHead(status) { response.status = status },
+        end(body) { response.body = body },
+      }
+      await routes.get(expectedPaths[expectedPaths.length - 1]!)!.handler({
+        ...createRequest('POST'),
+        method: 'POST',
+        url: expectedPaths[expectedPaths.length - 1]!,
+        headers: { ...createRequest('POST').headers, 'content-type': 'application/json' },
+        async *[Symbol.asyncIterator]() { yield bigBody },
+      }, response)
+      assert.notEqual(response.status, 413, '导出路由不得因请求体超过 32KB 而拒绝')
+      assert.doesNotMatch(response.body ?? '', /课表内容过大/, '不得再报「课表内容过大」')
     }
   } finally { await hostContext.fiber.dispose() }
 } finally {

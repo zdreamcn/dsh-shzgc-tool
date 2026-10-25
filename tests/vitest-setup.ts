@@ -1,4 +1,9 @@
 // vitest-setup.ts
+
+// React 18/19 在 act() 之外更新状态时会打印「environment not configured to support act」。
+// jsdom 下没有真实浏览器，需要显式声明这是 act 环境，否则每个 spec 都刷一片告警。
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
 if (typeof window !== 'undefined') {
   const store = new Map<string, string>()
   const mockStorage: Storage = {

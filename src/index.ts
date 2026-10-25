@@ -12,6 +12,7 @@ import { clearJwCredentials, parseJwCredentials, readJwCredentials, writeJwCrede
 import { parsePinnedWorkspaceIds, parseStoredWorkspaceGroups, readWorkspacePreferences, WORKSPACE_PREFERENCES_VERSION, writeWorkspacePreferences } from './workspace-preferences.ts'
 import { registerTeachingPlanSkill } from './teaching-plan-skill.ts'
 import { markLessonDesignSession } from './lesson-design-sessions.ts'
+import { PdfBrowserMissingError, exportTimetablePdfs, normalizeTargetDirectory, type PdfJob } from './timetable-pdf.ts'
 
 const connectorsEndpoint = CODEX_UI_API_ENDPOINTS.connectors
 const dependenciesEndpoint = CODEX_UI_API_ENDPOINTS.dependencies
@@ -27,7 +28,17 @@ const classCascadeEndpoint = CODEX_UI_API_ENDPOINTS.classCascade
 const roomTimetableEndpoint = CODEX_UI_API_ENDPOINTS.roomTimetable
 const teacherTimetableEndpoint = CODEX_UI_API_ENDPOINTS.teacherTimetable
 const lessonDesignSessionEndpoint = CODEX_UI_API_ENDPOINTS.lessonDesignSession
+const timetablePdfEndpoint = CODEX_UI_API_ENDPOINTS.timetablePdf
 const maxPreferencesBodyBytes = 32 * 1024
+/**
+ * 课表导出请求体上限。
+ *
+ * 每张课表的打印 HTML 约 8~22KB（满课时更大），一次批量导出几十张
+ * 很容易超过偏好接口的 32KB 上限，从而被误报成「课表内容过大」。
+ * 这里单独给一个更宽的上限：16MB 足够放上百张课表，又不至于让
+ * 恶意请求撑爆内存。
+ */
+const maxTimetablePdfBodyBytes = 16 * 1024 * 1024
 
 type HostRequest = {
   method?: string
@@ -724,6 +735,73 @@ export function apply(ctx: Context): void {
         }
       },
     })
+    /*
+     * 课表导出 PDF。
+     *
+     * 客户端把「打印用 HTML」和用户选定的目录发过来，Host 调本机
+     * Chrome/Edge 无头模式渲染成 PDF 落盘。之所以放在 Host 而不是
+     * 浏览器端：浏览器下载无法弹出「另存为」并指定目录，也无法保证
+     * 打印样式与配色。
+     *
+     * 安全边界：
+     *   - 目录必须是绝对路径且已存在（normalizeTargetDirectory 校验）
+     *   - 只写 .pdf，文件名由 Host 清洗，不接受客户端给完整路径
+     *   - 单次请求体上限沿用 readRequestBody 的既有上限
+     */
+    const disposeTimetablePdf = host.webServer.register({
+      kind: 'exact',
+      path: timetablePdfEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+        const sendJson = (status: number, body: unknown): void => {
+          response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify(body))
+        }
+        try {
+          const raw = JSON.parse(await readRequestBody(request, maxTimetablePdfBodyBytes)) as unknown
+          const record = raw !== null && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+          const directory = normalizeTargetDirectory(record.directory)
+          const jobsRaw = Array.isArray(record.jobs) ? record.jobs : []
+          const jobs: PdfJob[] = []
+          for (const item of jobsRaw) {
+            if (item === null || typeof item !== 'object') continue
+            const entry = item as Record<string, unknown>
+            const name = typeof entry.name === 'string' ? entry.name : ''
+            const html = typeof entry.html === 'string' ? entry.html : ''
+            if (html === '') continue
+            jobs.push({ name, html })
+          }
+          if (jobs.length === 0) {
+            sendJson(400, { ok: false, error: '没有要导出的课表。' })
+            return
+          }
+          const result = await exportTimetablePdfs(jobs, directory)
+          sendJson(200, { ok: true, files: result.files, failures: result.failures })
+        } catch (error) {
+          if (error instanceof RequestBodyTooLargeError) {
+            sendJson(413, { ok: false, error: '课表内容过大，请减少一次导出的数量。' })
+            return
+          }
+          if (error instanceof SyntaxError) {
+            sendJson(400, { ok: false, error: '请求格式无效。' })
+            return
+          }
+          if (error instanceof PdfBrowserMissingError) {
+            // 单独给一个码，界面据此提示「改用浏览器打印」
+            sendJson(200, { ok: false, code: 'browser-missing', error: error.message })
+            return
+          }
+          ctx.logger.warn('timetable pdf endpoint failed: %s', error)
+          sendJson(503, { ok: false, error: error instanceof Error ? error.message : '导出 PDF 失败。' })
+        }
+      },
+    })
+
     return () => {
       disposeDependencyInstaller()
       foregroundExplorer.dispose()
@@ -732,6 +810,7 @@ export function apply(ctx: Context): void {
       disposeExplorer()
       disposePreferences()
       disposeSessionMove()
+      disposeTimetablePdf()
       disposeTimetable()
       disposeTimetableTerms()
       disposeJwSession()

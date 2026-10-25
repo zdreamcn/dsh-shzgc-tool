@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  COURSE_PALETTE, TIMETABLE_DAYS, TIMETABLE_SLOTS, buildTimetable, cellKey, cellMeta, countCourses,
-  courseColorIndex, dayLabel, emptyTimetable, periodOf,
+  COURSE_PALETTE, TIMETABLE_DAYS, TIMETABLE_SLOTS, assignCourseColors, buildTimetable, cellKey, cellMeta,
+  collectCourseNames, countCourses, courseColorAt, courseColorIndex, dayLabel, emptyTimetable, periodOf,
 } from '../src/client/timetable-data.ts'
 import { clampPosition, defaultPosition, isDragMove, keyboardStep, parseStoredPosition } from '../src/client/timetable-geometry.ts'
 import { displayNameFrom, parseLocalDate, weekOfTerm } from '../src/client/timetable-header.ts'
@@ -86,16 +86,82 @@ assert.equal(
   '不得自己拼「2026-2027」，必须用服务端文字',
 )
 
-// ---- 课程配色：同名同色 ----
+// ---- 课程配色：同表内不同课程名必须不同色 ----
 assert.equal(courseColorIndex('Linux操作系统'), courseColorIndex('Linux操作系统'), '同一课程必须得到同一色号')
-assert.notEqual(courseColorIndex('Linux操作系统'), courseColorIndex('计算机网络基础'), '不同课程应得到不同色号')
 for (const name of ['Linux操作系统', '计算机网络基础', '劳动教育（班会）Ⅰ']) {
   const index = courseColorIndex(name)
   assert.ok(index >= 0 && index < COURSE_PALETTE.length, `${name} 的色号必须落在调色板范围内`)
-  const color = COURSE_PALETTE[index]!
+  const color = courseColorAt(index)
   assert.ok(color.bg.startsWith('#'), '浅色背景必须是具体色值')
   assert.ok(color.bgDark.length > 0, '深色背景必须存在')
   assert.ok(color.bar.length > 0, '左侧色条颜色必须存在')
+}
+
+/*
+ * 核心回归：老师/班级/场地课表里「课程名不同、底色却相同」。
+ * 根因是逐格用散列对 8 档调色板取模 —— 一门课有超过 8 门课时必然撞色（鸽笼原理）。
+ * 下面用真实的课程规模锁死：同表内所有课程必须拿到互不相同的底色。
+ */
+const REAL_COURSES = [
+  'Linux操作系统', '计算机网络基础', '劳动教育（班会）Ⅰ', '高等数学', '大学英语', '体育',
+  '思想道德与法治', '职业生涯规划', '信息技术基础', '程序设计基础', '数据库原理', 'Web前端开发',
+  'Python程序设计', '心理健康教育', '军事理论', '安全教育', '形势与政策', '就业指导',
+  '创新创业教育', '专业导论',
+]
+const assigned = assignCourseColors(REAL_COURSES)
+assert.equal(assigned.size, REAL_COURSES.length, '每门课都必须被分配颜色')
+const bgOf = (name: string): string => assigned.get(name)!.bg
+const distinctBg = new Set([...assigned.values()].map(color => color.bg))
+assert.equal(distinctBg.size, REAL_COURSES.length, `20 门课必须得到 20 种不同底色，实际只有 ${distinctBg.size} 种`)
+for (let i = 0; i < REAL_COURSES.length; i += 1) {
+  for (let j = i + 1; j < REAL_COURSES.length; j += 1) {
+    const a = REAL_COURSES[i]!
+    const b = REAL_COURSES[j]!
+    assert.notEqual(bgOf(a), bgOf(b), `「${a}」与「${b}」不得同色`)
+    assert.notEqual(assigned.get(a)!.bar, assigned.get(b)!.bar, `「${a}」与「${b}」的色条也不得同色`)
+  }
+}
+
+// 超过调色板档数（8）时也要保证唯一：这是原实现必然出错的地方
+for (const total of [9, 12, 20, 40, 60]) {
+  const many = Array.from({ length: total }, (_, index) => `课程${index}`)
+  const map = assignCourseColors(many)
+  const unique = new Set([...map.values()].map(color => color.bg))
+  assert.equal(unique.size, total, `${total} 门课必须得到 ${total} 种不同底色，实际 ${unique.size} 种`)
+}
+
+// 分配必须稳定：同样一组课程，无论传入顺序如何，结果一致
+const shuffled = [...REAL_COURSES].reverse()
+assert.deepEqual([...assignCourseColors(shuffled).entries()].sort(), [...assigned.entries()].sort(), '同一组课程必须得到同一套颜色，不受传入顺序影响')
+
+// 首选色号没被占用时保持不变：单独一门课的颜色与它在整表中的颜色一致，避免颜色无谓漂移
+for (const course of REAL_COURSES) {
+  const solo = assignCourseColors([course])
+  if (solo.get(course)!.bg === courseColorAt(courseColorIndex(course)).bg) continue
+  assert.fail(`单独出现时「${course}」必须使用其首选色号`)
+}
+
+// 单张课表里收集课程名，用于整表分配
+const sampleTable = buildTimetable([
+  { weekday: 1, section: 1, course: 'A课', room: 'R1', weeks: '1-8周', classes: 'C1' },
+  { weekday: 2, section: 3, course: 'B课', room: 'R2', weeks: '1-8周', classes: 'C2' },
+  { weekday: 2, section: 4, course: 'A课', room: 'R1', weeks: '1-8周', classes: 'C1' },
+])
+assert.deepEqual([...new Set(collectCourseNames(sampleTable))].sort(), ['A课', 'B课'], '必须收集到表内全部课程名，重复格也算在内（去重由 assignCourseColors 负责）')
+assert.equal(new Set([...assignCourseColors(collectCourseNames(sampleTable)).values()].map(c => c.bg)).size, 2, '两门课必须两色')
+
+// 生成的扩展色必须与基础色同样可读（浅底 + 深色文字，对比度充足）
+for (let index = 0; index < 40; index += 1) {
+  const color = courseColorAt(index)
+  assert.match(color.bg, /^#[0-9a-f]{6}$/, `第 ${index} 号底色必须是合法十六进制`)
+  assert.match(color.bar, /^#[0-9a-f]{6}$/, `第 ${index} 号色条必须是合法十六进制`)
+  assert.match(color.bgDark, /^rgba?\(|^hsla?\(/, `第 ${index} 号深色态必须是合法颜色`)
+  const value = Number.parseInt(color.bg.slice(1), 16)
+  const channel = (shift: number): number => (value >> shift) & 0xff
+  // 浅色底：三通道都要足够亮，否则深色文字会读不清
+  for (const shift of [16, 8, 0]) {
+    assert.ok(channel(shift) >= 200, `第 ${index} 号底色 ${color.bg} 过暗，深色文字将不可读`)
+  }
 }
 
 // ---- 表头 ----
@@ -187,6 +253,29 @@ for (const name of ['school.timetable.teacher', 'school.timetable.class', 'schoo
 assert.equal(zh['school.timetable.teacher'], '教师课表')
 assert.equal(zh['school.timetable.class'], '班级课表')
 assert.equal(zh['school.timetable.room'], '场地课表')
+
+// ---- 导出 PDF：三个视图都要有「导出」与「批量」两个入口 ----
+// 注意：classView / roomView 在本文件后段已有声明，这里复用，避免重复声明。
+const classViewSrc = readFileSync(new URL('../src/client/ClassTimetableView.tsx', import.meta.url), 'utf8')
+const roomViewSrcExport = readFileSync(new URL('../src/client/RoomTimetableView.tsx', import.meta.url), 'utf8')
+for (const [name, source] of [['教师课表', view], ['班级课表', classViewSrc], ['场地课表', roomViewSrcExport]] as const) {
+  assert.match(source, /data-dcu-export-one=/, `${name}必须有「导出 PDF」按钮`)
+  assert.match(source, /data-dcu-export-batch=/, `${name}必须有「批量 PDF」按钮`)
+  assert.match(source, /BatchExportDialog/, `${name}必须接入批量导出弹窗`)
+  assert.match(source, /EXPORT_STYLE/, `${name}必须带上导出按钮样式`)
+  assert.match(source, /pickDirectory/, `${name}必须支持选择导出目录`)
+}
+// 教师课表的学院筛选来自名册的 college 字段，不额外请求接口
+assert.match(view, /group: teacher\.college/, '教师批量导出必须按学院分组')
+// 班级按学院分组
+assert.match(classViewSrc, /group: row\.college/, '班级批量导出必须按学院分组')
+// 场地按校区分组、楼宇作二级筛选（需求明确场地不分学院）
+assert.match(roomViewSrcExport, /group: row\.campus/, '场地批量导出必须按校区分组')
+assert.match(roomViewSrcExport, /subgroup: row\.building/, '场地批量导出必须以楼宇作二级筛选')
+// 批量导出必须逐个取数，不能复用页面当前那一份
+assert.match(view, /fetchTeacherSheet/, '教师批量导出必须逐人取课表')
+assert.match(classViewSrc, /fetchClassSheet/, '班级批量导出必须逐班取课表')
+assert.match(roomViewSrcExport, /fetchRoomSheet/, '场地批量导出必须逐场地取课表')
 // 班级课表：必须走真实接口，且不能把班级行字段写死
 const classApi = readFileSync(new URL('../src/jw-class-timetable.ts', import.meta.url), 'utf8')
 assert.match(classApi, /bjkbdy_cxBjkbdyTjkbList/, '班级列表必须走 N214505 列表接口')

@@ -61,6 +61,7 @@ import { finishSessionMove, requestSessionMove, sessionMoveErrorKey, SessionMove
 import { hasArchiveSessionDelete } from './archive-session-delete.ts'
 import { HeroBrandMark } from './branding/HeroBrandMark.tsx'
 import { observeHeroCopy } from './branding/HeroCopyPaint.ts'
+import { directoryPickerAdapter, type DirectoryPicker } from './timetable-export.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
@@ -264,6 +265,11 @@ export function apply(ctx: ClientContext): void {
     startPromptSessionWith(ctx, t, prompt, LESSON_DESIGN_PROMPT_KEYS, sessionId => {
       void markLessonDesignSessionOnHost(sessionId)
     })
+  /**
+   * 课表导出 PDF 的「另存为」目录选择。
+   * 走宿主 uiWorkspace.pickDirectory（原生文件夹对话框）；宿主没提供时
+   * 返回 undefined，界面据此提示「当前环境不支持」，而不是静默失败。
+   */
   ctx.effect(() => observeHeroWidthHandles(t('home.resizeInput')), 'michengai-codex-ui: hero width handles')
   registerInputHistory(ctx)
   registerSettingsPage(ctx)
@@ -278,6 +284,8 @@ export function apply(ctx: ClientContext): void {
       resolvePanel: createPanelResolver(ctx.slots),
       // 教学设计等自有页面的「生成」动作：带提示词进新会话。
       startPromptSession: startLessonDesignPromptSession,
+      // 课表导出 PDF 的「另存为」：弹宿主原生目录选择框。
+      pickDirectory: directoryPickerAdapter(probeService(ctx, 'uiWorkspace') as DirectoryPicker | undefined),
       // 复用既有的 layout 适配函数，不自行绕过官方类型。
       selectPanel: id => { selectGlobalPanel(ctx.layout, id) },
     },

@@ -1,8 +1,8 @@
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import {
-  COURSE_PALETTE, SLOT_TIMES, TIMETABLE_DAYS, TIMETABLE_SLOTS, cellKey,
-  courseColorIndex, dayLabel, periodOf, type CourseCell, type Timetable,
+  SLOT_TIMES, TIMETABLE_DAYS, TIMETABLE_SLOTS, assignCourseColors, cellKey, collectCourseNames,
+  dayLabel, periodOf, type CourseCell, type CourseColor, type Timetable,
 } from './timetable-data.ts'
 
 /**
@@ -53,6 +53,11 @@ body[data-ds-dark-theme] .dcu-ttw-meta{color:rgba(255,255,255,.66)}
 `
 
 export function TimetableGrid({ timetable, t }: { timetable: Timetable; t: TranslateNS<typeof NS> }) {
+  /*
+   * 整表一次性分配颜色，而不是每格各自散列取模：
+   * 后者在课程数超过调色板档数时必然撞色，正是「不同课程名同色」的根因。
+   */
+  const colors = assignCourseColors(collectCourseNames(timetable))
   return <>
     <style>{GRID_STYLE}</style>
     {/* 容器比 7 列最小宽度还窄时整体横向滚动，避免把每一列压到放不下文字。 */}
@@ -78,7 +83,7 @@ export function TimetableGrid({ timetable, t }: { timetable: Timetable; t: Trans
           </div>,
           ...TIMETABLE_DAYS.map(day => {
             const cell = timetable[day]?.[slot]
-            return <CourseGridCell key={cellKey(day, slot)} day={day} slot={slot} cell={cell} />
+            return <CourseGridCell key={cellKey(day, slot)} day={day} slot={slot} cell={cell} color={cell === undefined ? undefined : colors.get(cell.course)} />
           }),
         ])}
       </div>
@@ -86,12 +91,11 @@ export function TimetableGrid({ timetable, t }: { timetable: Timetable; t: Trans
   </>
 }
 
-function CourseGridCell({ day, slot, cell }: { day: number; slot: number; cell: CourseCell | undefined }) {
+function CourseGridCell({ day, slot, cell, color }: { day: number; slot: number; cell: CourseCell | undefined; color: CourseColor | undefined }) {
   const key = cellKey(day, slot)
   if (cell === undefined) {
     return <div className="dcu-ttw-cell" role="cell" data-empty="true" data-dcu-cell={key} />
   }
-  const color = COURSE_PALETTE[courseColorIndex(cell.course)]!
   // 用 CSS 变量把该课程的颜色下发给样式，避免为每门课生成一条规则。
   return <div
     className="dcu-ttw-cell"
@@ -99,7 +103,7 @@ function CourseGridCell({ day, slot, cell }: { day: number; slot: number; cell: 
     data-empty="false"
     data-dcu-cell={key}
     data-course={cell.course}
-    style={{ '--kt-bg': color.bg, '--kt-bg-dark': color.bgDark, '--kt-bar': color.bar } as React.CSSProperties}
+    style={{ '--kt-bg': color?.bg ?? '#eef2f5', '--kt-bg-dark': color?.bgDark ?? 'rgba(64,132,222,.26)', '--kt-bar': color?.bar ?? '#4084de' } as React.CSSProperties}
     title={[cell.course, cell.room, cell.weeks, cell.classes, cell.teacher ?? ''].filter(text => text !== '').join(' · ')}
   >
     <span className="dcu-ttw-course">{cell.course}</span>

@@ -4,7 +4,11 @@ import { NS } from './locales.ts'
 import { TimetableGrid } from './TimetableGrid.tsx'
 import { countCourses, outOfRangeCells, TIMETABLE_SLOTS } from './timetable-data.ts'
 import { matchClassName } from './class-search.ts'
-import { useClassTimetable, type ClassFilter, type ClassOption } from './class-timetable-source.ts'
+import { useClassTimetable, fetchClassSheet, type ClassFilter, type ClassOption } from './class-timetable-source.ts'
+import { BatchExportDialog, EXPORT_STYLE, type ExportCandidate } from './BatchExportDialog.tsx'
+import { ExportResultDialog } from './ExportResultDialog.tsx'
+import { useTimetableExport } from './use-timetable-export.ts'
+import type { PrintSheet } from './timetable-print.ts'
 
 /**
  * 班级课表（N214505）。
@@ -16,11 +20,13 @@ import { useClassTimetable, type ClassFilter, type ClassOption } from './class-t
  * 筛选选项与班级清单都来自教务接口；选中班级后的课表参数由列表行原样透传
  * （少传或错配 njdm_id/zyh_id 会静默返回 0 条，这个坑在 Host 侧已处理）。
  */
-export function ClassTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
+export function ClassTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof NS>; pickDirectory?: () => Promise<string | null> }) {
   const {
     status, filterOptions, classes, selected, termLabel, timetable, courseCount,
     error, needsCredentials, filter, cascade, dirty, setFilter, applyFilter, selectClass, back, reload,
   } = useClassTimetable()
+  const exporter = useTimetableExport({ pickDirectory }, t)
+  const [batchOpen, setBatchOpen] = useState(false)
   /*
    * 搜索是纯本地过滤：班级已经在内存里（一次最多几百条），
    * 边输边筛即时生效，不用再打接口，也不会因为请求竞态闪烁。
@@ -31,6 +37,33 @@ export function ClassTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
     () => (query.trim() === '' ? classes : classes.filter(row => matchClassName(row.name, query))),
     [classes, query],
   )
+
+  /*
+   * 批量导出的候选：按学院分组，条目名用班级名，副标题给年级/专业，
+   * 方便在弹窗里一眼分辨同名班。
+   */
+  const classCandidates: ExportCandidate[] = classes.map(row => ({
+    id: row.bhId,
+    label: row.name,
+    scope: [row.grade, row.major].filter(text => text !== '').join(' · '),
+    group: row.college,
+    subgroup: '',
+  }))
+
+  /** 批量导出时按班级逐个取课表。 */
+  const loadClassSheet = async (candidate: ExportCandidate): Promise<PrintSheet | undefined> => {
+    const row = classes.find(item => item.bhId === candidate.id)
+    if (row === undefined) return undefined
+    const sheet = await fetchClassSheet(row, { xnm: filter.xnm, xqm: filter.xqm })
+    if (sheet === undefined) return undefined
+    return {
+      kind: t('school.timetable.class'),
+      subject: row.name,
+      scope: row.college,
+      term: sheet.termLabel === '' ? termLabel : sheet.termLabel,
+      timetable: sheet.timetable,
+    }
+  }
 
   if (needsCredentials) {
     return <div className="dcu-ttv-notice" role="alert" data-dcu-class-need-login="">
@@ -50,6 +83,7 @@ export function ClassTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   // 选中班级 → 课表视图
   if (selected !== undefined) {
     return <div className="dcu-ttv-panel" data-dcu-class-panel="timetable">
+      <style>{EXPORT_STYLE}</style>
       <div className="dcu-ws-timetable-head">
         <span className="dcu-ws-timetable-title">{selected.name}</span>
         <span className="dcu-ws-timetable-sub" data-dcu-timetable-subtitle="" data-status={status}>
@@ -60,7 +94,26 @@ export function ClassTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
         <span className="dcu-ttv-spacer" />
         <button type="button" className="dcu-ttv-reload" onClick={back} data-dcu-class-back="">{t('school.timetable.back')}</button>
         <button type="button" className="dcu-ttv-reload" onClick={reload} title={t('timetable.reload')}>{t('timetable.reload')}</button>
+        <button
+          type="button"
+          className="dcu-exp-btn"
+          data-dcu-export-one=""
+          disabled={exporter.busy || status !== 'ready'}
+          onClick={() => {
+            void exporter.exportOne({
+              kind: t('school.timetable.class'),
+              subject: selected.name,
+              scope: selected.college,
+              term: termLabel,
+              timetable,
+            })
+          }}
+        >{t('timetable.export.pdf')}</button>
       </div>
+
+      {exporter.message !== '' && <p className="dcu-ttv-foot" role="status" data-dcu-export-msg="" data-ok={exporter.ok}>
+        {exporter.message}
+      </p>}
 
       {status === 'ready' && courseCount === 0 && <div className="dcu-ttv-notice" data-dcu-class-empty="">
         <strong>{t('timetable.emptyTitle')}</strong>
@@ -86,6 +139,19 @@ export function ClassTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
       {status === 'ready' && courseCount > 0 && <p className="dcu-ttv-foot">
         {t('timetable.footer').replace('{count}', String(countCourses(timetable)))}
       </p>}
+
+      {/*
+        结果弹窗必须放在「课表视图」这个分支里。
+        导出按钮就在这个分支，若只把弹窗挂在列表分支，导出后当前分支
+        根本不渲染它 —— 单张导出成功后什么提示都没有（线上反馈）。
+      */}
+      {exporter.report !== undefined && <ExportResultDialog
+        t={t}
+        files={exporter.report.files}
+        failures={exporter.report.failures}
+        batch={exporter.report.batch}
+        onClose={exporter.dismissReport}
+      />}
     </div>
   }
 
@@ -102,6 +168,7 @@ export function ClassTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   ]
 
   return <div className="dcu-ttv-panel" data-dcu-class-panel="list">
+    <style>{EXPORT_STYLE}</style>
     <div className="dcu-cls-filters">
       {picks.map(pick => {
         // 年级依赖上级筛选结果，没有可选项时禁用，避免出现无意义组合
@@ -135,6 +202,14 @@ export function ClassTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
         title={dirty ? t('school.timetable.dirty') : undefined}
       >{t('school.timetable.apply')}</button>
       <button type="button" className="dcu-ttv-reload" onClick={reload} title={t('timetable.reload')}>{t('timetable.reload')}</button>
+      {/* 批量导出：可先筛学院，再勾具体班级 */}
+      <button
+        type="button"
+        className="dcu-exp-btn"
+        data-dcu-export-batch=""
+        disabled={exporter.busy || classes.length === 0}
+        onClick={() => setBatchOpen(true)}
+      >{t('timetable.export.batch')}</button>
       {/* 条件改动提示直接跟在按钮后面，与操作入口同一视线，不用去下面找小字 */}
       {dirty && <span className="dcu-ttv-dirty" role="status" data-dcu-class-dirty="">
         <span className="dcu-ttv-dirty-dot" aria-hidden="true" />
@@ -198,6 +273,26 @@ export function ClassTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
         </button>)}
       </div>}
     </>}
+
+    {batchOpen && <BatchExportDialog
+      t={t}
+      kind={t('school.timetable.class')}
+      term={termLabel}
+      groupLabel={t('timetable.export.groupCollege')}
+      subgroupLabel=""
+      picker={{ pickDirectory }}
+      candidates={classCandidates}
+      onClose={() => setBatchOpen(false)}
+      loadSheet={loadClassSheet}
+    />}
+
+    {exporter.report !== undefined && <ExportResultDialog
+      t={t}
+      files={exporter.report.files}
+      failures={exporter.report.failures}
+      batch={exporter.report.batch}
+      onClose={exporter.dismissReport}
+    />}
   </div>
 }
 

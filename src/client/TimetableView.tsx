@@ -5,8 +5,13 @@ import { TimetableGrid } from './TimetableGrid.tsx'
 import { ClassTimetableView } from './ClassTimetableView.tsx'
 import { RoomTimetableView } from './RoomTimetableView.tsx'
 import { countCourses, outOfRangeCells, TIMETABLE_SLOTS } from './timetable-data.ts'
-import { useTeacherTimetable } from './teacher-timetable-source.ts'
+import { useTeacherTimetable, fetchTeacherSheet } from './teacher-timetable-source.ts'
 import { TeacherPicker } from './TeacherPicker.tsx'
+import { BatchExportDialog, EXPORT_STYLE, type ExportCandidate } from './BatchExportDialog.tsx'
+import { ExportResultDialog } from './ExportResultDialog.tsx'
+import { useTimetableExport } from './use-timetable-export.ts'
+import type { DirectoryPicker } from './timetable-export.ts'
+import type { PrintSheet } from './timetable-print.ts'
 
 /**
  * 教师课表：默认本人 + 当前学年学期，可切换查看其他老师。
@@ -22,12 +27,14 @@ import { TeacherPicker } from './TeacherPicker.tsx'
  *
  * 本组件是「学校课表」左侧菜单里「教师课表」一项的内容，不再自带整页标题。
  */
-export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
+export function TeacherTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof NS>; pickDirectory?: () => Promise<string | null> }) {
   const {
     status, filterOptions, teachers, self, teacherLabel, isSelf, termLabel,
     timetable, courseCount, error, needsCredentials, filter, dirty,
     setFilter, view, backToSelf, reload,
   } = useTeacherTimetable()
+  const exporter = useTimetableExport({ pickDirectory } as DirectoryPicker, t)
+  const [batchOpen, setBatchOpen] = useState(false)
 
   // 选项原样来自接口。「全部」这类空值不参与选择，但保留给服务端语义。
   const yearOptions = (filterOptions?.years ?? []).filter(option => option.value !== '')
@@ -44,7 +51,44 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
         .replace('{term}', termLabel === '' ? '—' : termLabel)
         .replace('{count}', String(courseCount))
 
+  /** 当前正在看的那份课表，供「导出 PDF」用。 */
+  const currentSheet = (): PrintSheet => ({
+    kind: t('school.timetable.teacher'),
+    subject: teacherLabel !== '' ? teacherLabel : t('timetable.export.self'),
+    scope: '',
+    term: termLabel,
+    timetable,
+  })
+
+  /*
+   * 批量导出的候选：老师名册按学院分组。
+   * 名册本身已按当前学年学期取过，这里不再额外请求。
+   */
+  const teacherCandidates: ExportCandidate[] = teachers.map(teacher => ({
+    id: teacher.jgh,
+    label: teacher.name,
+    scope: teacher.college,
+    group: teacher.college,
+    subgroup: '',
+  }))
+
+  /** 批量导出时按老师逐个取课表；取不到返回 undefined 由弹窗跳过。 */
+  const loadTeacherSheet = async (candidate: ExportCandidate): Promise<PrintSheet | undefined> => {
+    const teacher = teachers.find(item => item.jgh === candidate.id)
+    if (teacher === undefined) return undefined
+    const sheet = await fetchTeacherSheet(teacher, { xnm: filter.xnm, xqm: filter.xqm })
+    if (sheet === undefined) return undefined
+    return {
+      kind: t('school.timetable.teacher'),
+      subject: teacher.name,
+      scope: teacher.college,
+      term: sheet.termLabel === '' ? termLabel : sheet.termLabel,
+      timetable: sheet.timetable,
+    }
+  }
+
   return <div className="dcu-ttv-panel" data-dcu-timetable-panel="teacher">
+    <style>{EXPORT_STYLE}</style>
     <div className="dcu-ws-timetable-head">
       <span className="dcu-ws-timetable-title">{t('school.timetable.teacher')}</span>
       <span className="dcu-ws-timetable-sub" data-dcu-timetable-subtitle="" data-status={status}>{subtitle}</span>
@@ -102,7 +146,26 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
       <button type="button" className="dcu-ttv-reload" onClick={reload} title={t('timetable.reload')}>
         {t('timetable.reload')}
       </button>
+      {/* 导出：只导当前这份；批量走弹窗，可先筛学院再勾老师 */}
+      <button
+        type="button"
+        className="dcu-exp-btn"
+        data-dcu-export-one=""
+        disabled={exporter.busy || status !== 'ready'}
+        onClick={() => { void exporter.exportOne(currentSheet()) }}
+      >{t('timetable.export.pdf')}</button>
+      <button
+        type="button"
+        className="dcu-exp-btn"
+        data-dcu-export-batch=""
+        disabled={exporter.busy || teachers.length === 0}
+        onClick={() => setBatchOpen(true)}
+      >{t('timetable.export.batch')}</button>
     </div>
+
+    {exporter.message !== '' && <p className="dcu-ttv-foot" role="status" data-dcu-export-msg="" data-ok={exporter.ok}>
+      {exporter.message}
+    </p>}
 
     {status === 'error' && <div className="dcu-ttv-notice" role="alert" data-dcu-timetable-error="">
       <strong>{t('timetable.errorTitle')}</strong>
@@ -138,6 +201,26 @@ export function TeacherTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
       {t('timetable.footer').replace('{count}', String(countCourses(timetable)))}
       {teacherLabel !== '' && <span data-dcu-teacher-label=""> · {teacherLabel}</span>}
     </p>}
+
+    {batchOpen && <BatchExportDialog
+      t={t}
+      kind={t('school.timetable.teacher')}
+      term={termLabel}
+      groupLabel={t('timetable.export.groupCollege')}
+      subgroupLabel=""
+      picker={{ pickDirectory }}
+      candidates={teacherCandidates}
+      onClose={() => setBatchOpen(false)}
+      loadSheet={loadTeacherSheet}
+    />}
+
+    {exporter.report !== undefined && <ExportResultDialog
+      t={t}
+      files={exporter.report.files}
+      failures={exporter.report.failures}
+      batch={exporter.report.batch}
+      onClose={exporter.dismissReport}
+    />}
   </div>
 }
 
@@ -282,7 +365,7 @@ const SCHOOL_TAB_KEYS = [
  * 「班级课表」走 N214505 的两级视图；「场地课表」待接入。
  * 切换只切右侧内容，不做整页跳转，保留各自的状态（如已选学年学期）。
  */
-export function TimetableView({ t }: { t: TranslateNS<typeof NS> }) {
+export function TimetableView({ t, pickDirectory }: { t: TranslateNS<typeof NS>; pickDirectory?: () => Promise<string | null> }) {
   const [tab, setTab] = useState<SchoolTimetableTab>('teacher')
   return <div className="dcu-ws-timetable" data-dcu-workspace-content="timetable">
     <style>{VIEW_STYLE}</style>
@@ -303,9 +386,9 @@ export function TimetableView({ t }: { t: TranslateNS<typeof NS> }) {
         </button>)}
       </nav>
       <div className="dcu-ttv-body" role="tabpanel">
-        {tab === 'teacher' && <TeacherTimetableView t={t} />}
-        {tab === 'class' && <ClassTimetableView t={t} />}
-        {tab === 'room' && <RoomTimetableView t={t} />}
+        {tab === 'teacher' && <TeacherTimetableView t={t} pickDirectory={pickDirectory} />}
+        {tab === 'class' && <ClassTimetableView t={t} pickDirectory={pickDirectory} />}
+        {tab === 'room' && <RoomTimetableView t={t} pickDirectory={pickDirectory} />}
       </div>
     </div>
   </div>

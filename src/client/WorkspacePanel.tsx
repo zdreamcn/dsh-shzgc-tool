@@ -24,6 +24,11 @@ export type SettingsSectionHost = {
    * 缺省时页面会明确提示不可用，而不是静默失败。
    */
   startPromptSession?: (prompt: string) => Promise<void>
+  /**
+   * 弹系统「选择文件夹」对话框（宿主 uiWorkspace.pickDirectory）。
+   * 课表导出 PDF 用它决定落盘位置；缺省时导出会明确提示不可用。
+   */
+  pickDirectory?: () => Promise<string | null>
 }
 
 /**
@@ -167,9 +172,8 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
      * 默认显示当前学年当前学期，学年学期可在页头切换。
      * 数据源不可达时 TimetableView 会明确报错，不会渲染成「没有课」。
      */
-    return <TimetableView t={t} />
-  }
-  if (tab.id === 'lesson-design') {
+    return <TimetableView t={t} pickDirectory={host?.pickDirectory} />
+  }  if (tab.id === 'lesson-design') {
     /*
      * 教学设计：只收集基础信息，再由「生成教学设计」把内容带进新会话，
      * 由教案技能按学校模板产出文档。这里不直接生成文件，

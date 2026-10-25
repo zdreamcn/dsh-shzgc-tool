@@ -24,4 +24,6 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
   teacherTimetable: `${CODEX_UI_API_BASE}/teacher-timetable`,
   /** 教学设计会话登记：POST { sessionId }，用于强制该会话的教案生成走内置技能 */
   lessonDesignSession: `${CODEX_UI_API_BASE}/lesson-design-session`,
+  /** 课表导出 PDF：POST { directory, jobs:[{name,html}] } */
+  timetablePdf: `${CODEX_UI_API_BASE}/timetable-pdf`,
 })

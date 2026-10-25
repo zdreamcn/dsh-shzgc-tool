@@ -278,3 +278,31 @@ export function useTeacherTimetable(): TeacherTimetableState & {
 
   return { ...state, dirty, filter, setFilter, view, backToSelf, reload }
 }
+
+/**
+ * 单独取一位老师的课表（批量导出用）。
+ *
+ * 不放进 hook：批量导出要串行拉几十位老师，用 hook 会触发几十次
+ * 重渲染，而且导出过程与页面当前展示的那份课表无关。
+ *
+ * 取不到数据时返回 undefined，由调用方决定「跳过」还是「标注无课」。
+ */
+export async function fetchTeacherSheet(
+  teacher: { jgh: string; name: string },
+  term: { xnm: string; xqm: string },
+): Promise<{ timetable: Timetable; termLabel: string } | undefined> {
+  const query = new URLSearchParams({ jgh: teacher.jgh })
+  if (term.xnm !== '') query.set('xnm', term.xnm)
+  if (term.xqm !== '') query.set('xqm', term.xqm)
+  try {
+    const response = await fetch(`${CODEX_UI_API_ENDPOINTS.teacherTimetable}?${query.toString()}`, { cache: 'no-store' })
+    if (!response.ok) return undefined
+    const data = await response.json() as Payload
+    return {
+      timetable: buildTimetable(data.cells ?? []),
+      termLabel: data.termLabel ?? '',
+    }
+  } catch {
+    return undefined
+  }
+}
