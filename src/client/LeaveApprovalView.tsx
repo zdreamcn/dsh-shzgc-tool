@@ -18,8 +18,13 @@ import { EXPORT_STYLE } from './BatchExportDialog.tsx'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import {
   EMPTY_LEAVE_FILTER, fetchLeaveDetail, LeaveSessionExpiredError, useDeptCascade, useLeaveList,
-  useStatusDict, type LeaveDetail, type LeaveFilter, type LeaveRow,
+  useStatusDict, type LeaveAttachment, type LeaveDetail, type LeaveFilter, type LeaveRow,
 } from './yiban-leave-source.ts'
+import { buildPageList, clampPageInput } from './leave-pager.ts'
+import { shouldLoadThumbnail } from './leave-attachment-policy.ts'
+import {
+  daysLevel, formatDays, leaveTypeIcon, leaveTypeTone, travelIcon, travelTone,
+} from './leave-list-style.ts'
 
 /** 出行类型：学校给的是固定三项（1/2/3），照抄即可。 */
 const TRAVEL_OPTIONS: readonly { value: string; label: string }[] = [
@@ -30,6 +35,41 @@ const TRAVEL_OPTIONS: readonly { value: string; label: string }[] = [
 ]
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100] as const
+
+/**
+ * 请假类型徽章。
+ *
+ * 事假/病假/考试面试/其他 → 白字 + 彩底 + 图标。
+ * 不在清单里的取值（实测有「课程冲突」）→ 不加背景、不加图标，
+ * 直接用正文色输出，避免给未知类型套一个误导性的颜色。
+ */
+function TypeBadge({ type }: { type: string }) {
+  const tone = leaveTypeTone(type)
+  if (tone === 'plain') {
+    // 未知类型：纯文字，无背景无图标
+    return <span className="dcu-leave-type-plain" data-dcu-leave-type-plain="">{type}</span>
+  }
+  return <span className="dcu-leave-chip" data-chip="type" data-tone={tone} data-dcu-leave-type={tone}>
+    <span className="dcu-leave-chip-icon" aria-hidden="true">{leaveTypeIcon(type)}</span>
+    <span>{type}</span>
+  </span>
+}
+
+/**
+ * 出行类型徽章。
+ *
+ * 市内/省内/省外 → 白字 + 彩底 + 图标；其它取值 → 纯文字。
+ */
+function TravelBadge({ travel }: { travel: string }) {
+  const tone = travelTone(travel)
+  if (tone === 'plain') {
+    return <span className="dcu-leave-type-plain" data-dcu-leave-travel-plain="">{travel}</span>
+  }
+  return <span className="dcu-leave-chip" data-chip="travel" data-tone={tone} data-dcu-leave-travel={tone}>
+    <span className="dcu-leave-chip-icon" aria-hidden="true">{travelIcon(travel)}</span>
+    <span>{travel}</span>
+  </span>
+}
 
 /**
  * 状态徽章的色调。
@@ -86,11 +126,58 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
   const [detail, setDetail] = useState<LeaveDetail | undefined>(undefined)
   const [detailError, setDetailError] = useState('')
   const [detailLoading, setDetailLoading] = useState(false)
+  /**
+   * 当前详情对应记录的状态 key。
+   *
+   * 用来决定附件要不要真的加载缩略图：已办结的记录只看标记，
+   * 流转中的才加载图（见 shouldLoadThumbnail）。
+   */
+  const [detailStatusKey, setDetailStatusKey] = useState('')
+
+  /**
+   * 已办结记录的附件是否被用户手动展开。
+   *
+   * 默认不展开 = 不加载任何图；点「📷 图片 ×N」标记才展开。
+   * 每次打开新详情都重置。
+   */
+  const [expandSettled, setExpandSettled] = useState(false)
+
+  /** 已办结状态只显示标记、不加载缩略图。 */
+  const loadThumbs = shouldLoadThumbnail(detailStatusKey)
+  /** 已办结记录的展开态（只有手动点开才为 true）。 */
+  const expanded = expandSettled
+
+  /** 附件里图片与其它文件各几个，用于「📷 图片 ×2」标记。 */
+  const attachments = detail?.attachments ?? []
+  const imageCount = attachments.filter(item => item.isImage).length
+  const fileCount = attachments.length
+
+  /**
+   * 正在应用内预览的图片附件。
+   *
+   * 用灯箱在页面内放大看，不跳浏览器 —— 附件是公开静态地址，
+   * 直接 `<img src>` 就能显示，没必要把用户踢出应用。
+   */
+  const [preview, setPreview] = useState<LeaveAttachment | undefined>(undefined)
 
   useEffect(() => {
     alive.current = true
     return () => { alive.current = false }
   }, [])
+
+  /*
+   * 灯箱打开时按 Esc 关闭。
+   * 只挂一个 window 监听、且在 preview 有值时才处理，
+   * 避免常驻监听影响其它页面。
+   */
+  useEffect(() => {
+    if (preview === undefined) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setPreview(undefined)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => { window.removeEventListener('keydown', onKeyDown) }
+  }, [preview])
 
   const reload = useCallback(async () => {
     try {
@@ -134,6 +221,9 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
   /** 打开详情。 */
   const openDetail = useCallback(async (row: LeaveRow) => {
     setDetailId(row.id)
+    setDetailStatusKey(row.statusKey)
+    // 换记录时收起上一份的展开态，避免串到新记录上
+    setExpandSettled(false)
     setDetail(undefined)
     setDetailError('')
     setDetailLoading(true)
@@ -158,11 +248,41 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
     setDetailId('')
     setDetail(undefined)
     setDetailError('')
+    setDetailStatusKey('')
+    setExpandSettled(false)
+    // 关详情时一并收掉图片预览，避免留下一个孤立的灯箱
+    setPreview(undefined)
   }, [])
 
   const loggedIn = status?.loggedIn === true
 
   const totalPages = Math.max(1, list.totalPage)
+
+  /**
+   * 跳转输入框的草稿值。
+   *
+   * 不直接绑到 pageNum：用户输「12」的过程中会经过「1」，若边输边跳，
+   * 每敲一个数字就发一次请求，还会把输入框重置。所以先存草稿，
+   * 按回车或点「跳转」才真正生效。
+   */
+  const [jumpText, setJumpText] = useState('')
+
+  const submitJump = useCallback(() => {
+    const target = clampPageInput(jumpText, totalPages)
+    if (target === undefined) {
+      // 输入无效就还原成当前页，不跳也不报错
+      setJumpText('')
+      return
+    }
+    list.goPage(target)
+    setJumpText('')
+  }, [jumpText, totalPages, list])
+
+  /*
+   * 翻页成功后清掉草稿，避免输入框里留着上一次的页码
+   * 让人误以为还要再跳一次。
+   */
+  useEffect(() => { setJumpText('') }, [list.pageNum])
 
   return <div className="dcu-yiban-page" data-dcu-yiban-page="">
     <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{YIBAN_STYLE}</style>
@@ -299,11 +419,12 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
             onChange={event => list.setFilter({ fifteenDays: event.target.value })}
           >
             {/*
-              默认 N（不限时间）。上游不传这个参数时默认只给近 15 天，
-              所以这里必须始终有明确取值，不能出现「全部」这种空串选项。
+              默认 Y（只看 15 天内）。上游不传这个参数时虽然也按近 15 天过滤，
+              但那是隐式行为，必须显式传值；所以这里不设空串选项，
+              两个取值都写清楚。
             */}
-            <option value="N">{t('yiban.fifteenNo')}</option>
             <option value="Y">{t('yiban.fifteenYes')}</option>
+            <option value="N">{t('yiban.fifteenNo')}</option>
           </select>
         </label>
 
@@ -335,38 +456,67 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
       </div>}
 
       {/* ---- 表格 ---- */}
+      {/*
+        列顺序按需求对齐学校表格：
+        姓名 | 班级 | 请假类型 | 出行类型 | 请假原因 | 请假去向 |
+        请假时间范围 | 附件内容 | 审核状态 | 提交时间 | 操作
+        共 11 列，表头与数据行严格一一对应（单行表头）。
+      */}
       {list.status === 'ready' && list.rows.length > 0 && <div className="dcu-leave-table-wrap" data-dcu-leave-table="">
         <table className="dcu-leave-table">
           <thead>
             <tr>
-              <th>{t('yiban.colStudentNo')}</th>
               <th>{t('yiban.colName')}</th>
               <th>{t('yiban.colClass')}</th>
               <th>{t('yiban.colLeaveType')}</th>
-              <th>{t('yiban.colDays')}</th>
-              <th>{t('yiban.colStatus')}</th>
-              <th>{t('yiban.colStart')}</th>
-              <th>{t('yiban.colEnd')}</th>
               <th>{t('yiban.colTravel')}</th>
+              <th>{t('yiban.colReason')}</th>
+              <th>{t('yiban.colDestination')}</th>
+              {/*
+                「请假时间范围」是**单列单行**表头。
+                「开始时间-结束时间（xx天）」是单元格的数据格式样例，不是表头，
+                所以不做第二行 —— 之前误做成两行表头，导致表头 12 列、
+                数据 11 列，列对不上而错位。
+              */}
+              <th>{t('yiban.colTimeRange')}</th>
+              <th>{t('yiban.colAttachment')}</th>
+              <th>{t('yiban.colStatus')}</th>
               <th>{t('yiban.colCreated')}</th>
               <th>{t('yiban.colAction')}</th>
             </tr>
           </thead>
           <tbody>
             {list.rows.map(row => <tr key={row.id} data-dcu-leave-row={row.id}>
-              <td>{row.studentNo}</td>
               <td>{row.name}</td>
               <td title={[row.college, row.major, row.className].filter(text => text !== '').join(' / ')}>
                 {row.className}
               </td>
-              <td>{row.type}</td>
-              <td>{row.days}</td>
+              <td>
+                {/* 事假/病假/考试面试/其他 → 白字彩底；其它取值（如「课程冲突」）→ 纯文字 */}
+                <TypeBadge type={row.type} />
+              </td>
+              <td>
+                {/* 市内/省内/省外 → 白字彩底；其它取值 → 纯文字 */}
+                <TravelBadge travel={row.travelType} />
+              </td>
+              <td className="dcu-leave-reason" title={row.reason}>{row.reason}</td>
+              <td className="dcu-leave-dest" title={row.destination}>{row.destination}</td>
+              <td className="dcu-leave-time" data-days-level={daysLevel(row.days)}>
+                <span className="dcu-leave-time-range">{row.startTime} - {row.endTime}</span>
+                <span className="dcu-leave-days">（{formatDays(row.days)}）</span>
+              </td>
+              <td>
+                {/* 列表接口拿不到附件，只能引导去详情看 */}
+                <button
+                  type="button"
+                  className="dcu-leave-attach-link"
+                  data-dcu-leave-attach-link={row.id}
+                  onClick={() => { void openDetail(row) }}
+                >{t('yiban.viewAttachment')}</button>
+              </td>
               <td>
                 <span className="dcu-leave-badge" data-tone={statusTone(row.statusKey)}>{row.status}</span>
               </td>
-              <td>{row.startTime}</td>
-              <td>{row.endTime}</td>
-              <td>{row.travelType}</td>
               <td>{row.createdAt}</td>
               <td>
                 <button
@@ -384,25 +534,73 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
       {/* ---- 分页 ---- */}
       {list.status === 'ready' && list.total > 0 && <div className="dcu-leave-pager" data-dcu-leave-pager="">
         <span className="dcu-leave-total">{t('yiban.totalRows').replace('{count}', String(list.total))}</span>
+
         <button
           type="button"
-          className="dcu-ttv-reload"
+          className="dcu-leave-pagebtn"
+          data-dcu-leave-first=""
+          disabled={list.pageNum <= 1}
+          onClick={() => list.goPage(1)}
+          title={t('yiban.firstPage')}
+        >«</button>
+        <button
+          type="button"
+          className="dcu-leave-pagebtn"
           data-dcu-leave-prev=""
           disabled={list.pageNum <= 1}
           onClick={() => list.goPage(list.pageNum - 1)}
         >{t('yiban.prevPage')}</button>
-        <span className="dcu-leave-pageinfo">
-          {t('yiban.pageInfo')
-            .replace('{page}', String(safeNumber(list.pageNum, 1)))
-            .replace('{pages}', String(totalPages))}
-        </span>
+
+        {/* 页码按钮：当前页高亮，被省略的区间显示「…」 */}
+        {buildPageList({ pageNum: list.pageNum, totalPages }).map((page, index) => page === null
+          ? <span key={`gap-${index}`} className="dcu-leave-pagegap" aria-hidden="true">…</span>
+          : <button
+            key={page}
+            type="button"
+            className="dcu-leave-pagebtn"
+            data-dcu-leave-page={page}
+            data-current={page === list.pageNum ? 'true' : 'false'}
+            aria-current={page === list.pageNum ? 'page' : undefined}
+            onClick={() => list.goPage(page)}
+          >{page}</button>)}
+
         <button
           type="button"
-          className="dcu-ttv-reload"
+          className="dcu-leave-pagebtn"
           data-dcu-leave-next=""
           disabled={list.pageNum >= totalPages}
           onClick={() => list.goPage(list.pageNum + 1)}
         >{t('yiban.nextPage')}</button>
+        <button
+          type="button"
+          className="dcu-leave-pagebtn"
+          data-dcu-leave-last=""
+          disabled={list.pageNum >= totalPages}
+          onClick={() => list.goPage(totalPages)}
+          title={t('yiban.lastPage')}
+        >»</button>
+
+        {/* 跳转到指定页：输入框 + 按钮，回车也可 */}
+        <label className="dcu-leave-jump">
+          <span>{t('yiban.jumpTo')}</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={jumpText}
+            data-dcu-leave-jump=""
+            placeholder={String(list.pageNum)}
+            onChange={event => setJumpText(event.target.value)}
+            onKeyDown={event => { if (event.key === 'Enter') submitJump() }}
+          />
+          <span>{t('yiban.pageUnit')}</span>
+        </label>
+        <button
+          type="button"
+          className="dcu-ttv-reload"
+          data-dcu-leave-jump-go=""
+          onClick={submitJump}
+        >{t('yiban.jumpGo')}</button>
+
         <label className="dcu-leave-pagesize">
           <span>{t('yiban.pageSize')}</span>
           <select
@@ -443,6 +641,108 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
               </div>)}
             </dl>
 
+            {/* ---- 附件：学生上传的图片截图 / PDF ---- */}
+            <h4 className="dcu-leave-history-title">{t('yiban.attachmentsTitle')}</h4>
+            {detail.attachments.length === 0
+              ? <p className="dcu-yiban-pending" data-dcu-leave-no-attachment="">{t('yiban.attachmentsEmpty')}</p>
+              : loadThumbs
+                /*
+                 * 流转中的记录：加载缩略图（lazy，滚到可见才下载）。
+                 * 这些是待处理的事，看一眼截图有助于判断。
+                 */
+                ? <div className="dcu-leave-attachments" data-dcu-leave-attachments="">
+                  {detail.attachments.map(item => <div className="dcu-leave-attachment" key={item.id} data-dcu-leave-attachment={item.id}>
+                    {item.isImage
+                      ? <button
+                        type="button"
+                        className="dcu-leave-attachment-thumb"
+                        data-dcu-leave-preview={item.id}
+                        title={`${item.name}（点击放大）`}
+                        onClick={() => setPreview(item)}
+                      >
+                        {/* 实测附件是公开静态路径，不需要 Cookie，可以直接当图片引用 */}
+                        <img src={item.url} alt={item.name} loading="lazy" />
+                      </button>
+                      : <span className="dcu-leave-attachment-icon" aria-hidden="true">📄</span>}
+                    <div className="dcu-leave-attachment-meta">
+                      {item.isImage
+                        ? <button
+                          type="button"
+                          className="dcu-leave-attachment-name dcu-leave-attachment-name-btn"
+                          onClick={() => setPreview(item)}
+                        >{item.name}</button>
+                        /* 非图片（PDF 等）浏览器里没法预览，保留外链打开 */
+                        : <a className="dcu-leave-attachment-name" href={item.url} target="_blank" rel="noreferrer">
+                          {item.name}
+                        </a>}
+                      <span className="dcu-leave-attachment-sub">
+                        {item.mime === '' ? item.ext : item.mime}
+                        {item.uploadedAt === '' ? '' : ` · ${item.uploadedAt}`}
+                      </span>
+                    </div>
+                  </div>)}
+                </div>
+                /*
+                 * 已办结的记录（已拒绝/终审通过/已销假/学生撤销/老师通过后撤销）：
+                 * 只给一个「📷 图片 ×2」标记，**不加载任何图**。
+                 * 一张图平均 168KB，翻页时这部分流量直接省掉；
+                 * 想看再点标记，才逐张拉取。
+                 *
+                 * 注意 imageCount 可能是 0（只有 PDF 之类），
+                 * 那种情况不能显示「图片 ×0」，要换成按文件数描述。
+                 */
+                : <div className="dcu-leave-attachments-collapsed" data-dcu-leave-attachments-collapsed="">
+                  <button
+                    type="button"
+                    className="dcu-leave-attach-badge"
+                    data-dcu-leave-attach-badge=""
+                    title={t('yiban.attachmentBadgeHint')}
+                    onClick={() => setExpandSettled(true)}
+                  >
+                    {imageCount > 0
+                      ? t('yiban.attachmentBadge').replace('{count}', String(imageCount))
+                      : t('yiban.attachmentFilesBadge').replace('{count}', String(fileCount))}
+                  </button>
+                  {imageCount > 0 && fileCount > imageCount && <span className="dcu-leave-attachment-sub">
+                    {t('yiban.attachmentOtherFiles').replace('{count}', String(fileCount - imageCount))}
+                  </span>}
+                </div>}
+
+            {/*
+              已办结记录点开标记后的展开态：这时才逐张加载，
+              并且仍是 lazy —— 用户明确要看，才付这份流量。
+            */}
+            {!loadThumbs && expanded && detail.attachments.length > 0 && <div className="dcu-leave-attachments" data-dcu-leave-attachments="">
+              {detail.attachments.map(item => <div className="dcu-leave-attachment" key={item.id} data-dcu-leave-attachment={item.id}>
+                {item.isImage
+                  ? <button
+                    type="button"
+                    className="dcu-leave-attachment-thumb"
+                    data-dcu-leave-preview={item.id}
+                    title={`${item.name}（点击放大）`}
+                    onClick={() => setPreview(item)}
+                  >
+                    <img src={item.url} alt={item.name} loading="lazy" />
+                  </button>
+                  : <span className="dcu-leave-attachment-icon" aria-hidden="true">📄</span>}
+                <div className="dcu-leave-attachment-meta">
+                  {item.isImage
+                    ? <button
+                      type="button"
+                      className="dcu-leave-attachment-name dcu-leave-attachment-name-btn"
+                      onClick={() => setPreview(item)}
+                    >{item.name}</button>
+                    : <a className="dcu-leave-attachment-name" href={item.url} target="_blank" rel="noreferrer">
+                      {item.name}
+                    </a>}
+                  <span className="dcu-leave-attachment-sub">
+                    {item.mime === '' ? item.ext : item.mime}
+                    {item.uploadedAt === '' ? '' : ` · ${item.uploadedAt}`}
+                  </span>
+                </div>
+              </div>)}
+            </div>}
+
             <h4 className="dcu-leave-history-title">{t('yiban.historyTitle')}</h4>
             {detail.history.length === 0
               ? <p className="dcu-yiban-pending">{t('yiban.historyEmpty')}</p>
@@ -473,6 +773,44 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
           <span className="dcu-exp-gap" />
           <button type="button" className="dcu-exp-cancel" onClick={closeDetail}>{t('timetable.export.close')}</button>
         </div>
+      </div>
+    </div>}
+
+    {/*
+      图片灯箱：在应用内放大看，不跳浏览器。
+      层级要高于详情弹窗（dcu-exp-mask 是 z-index 80），所以给 120。
+      点遮罩或按 Esc 关闭，图片本身点击不关闭（避免误触）。
+    */}
+    {preview !== undefined && <div
+      className="dcu-leave-lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label={preview.name}
+      data-dcu-leave-lightbox=""
+      onClick={() => setPreview(undefined)}
+    >
+      <div className="dcu-leave-lightbox-inner" onClick={event => event.stopPropagation()}>
+        <div className="dcu-leave-lightbox-head">
+          <strong data-dcu-leave-lightbox-name="">{preview.name}</strong>
+          <div className="dcu-leave-lightbox-actions">
+            {/* 想存原图时仍可开新页，但不是唯一途径 */}
+            <a
+              className="dcu-leave-lightbox-open"
+              data-dcu-leave-lightbox-open=""
+              href={preview.url}
+              target="_blank"
+              rel="noreferrer"
+            >{t('yiban.openOriginal')}</a>
+            <button
+              type="button"
+              className="dcu-exp-close"
+              data-dcu-leave-lightbox-close=""
+              aria-label={t('timetable.export.close')}
+              onClick={() => setPreview(undefined)}
+            >×</button>
+          </div>
+        </div>
+        <img className="dcu-leave-lightbox-img" src={preview.url} alt={preview.name} data-dcu-leave-lightbox-img="" />
       </div>
     </div>}
 
@@ -524,7 +862,7 @@ body[data-ds-dark-theme] .dcu-leave-table-wrap{border-color:rgba(255,255,255,.1)
 .dcu-leave-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
 .dcu-leave-table th,.dcu-leave-table td{padding:7px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid rgba(0,0,0,.06)}
 body[data-ds-dark-theme] .dcu-leave-table th,body[data-ds-dark-theme] .dcu-leave-table td{border-color:rgba(255,255,255,.08)}
-.dcu-leave-table th{position:sticky;top:0;z-index:2;font-weight:600;font-size:11.5px;color:var(--dcu-ttw-head,#41524a);background:var(--dcu-ttw-empty,#fbfdfb)}
+.dcu-leave-table th{position:sticky;top:0;z-index:2;font-weight:600;font-size:11.5px;color:var(--dcu-ttw-head,#41524a);background:var(--dcu-ttw-empty,#fbfdfb);text-align:center;vertical-align:middle}
 body[data-ds-dark-theme] .dcu-leave-table th{background:#1b211d;color:#c3cec7}
 .dcu-leave-table tbody tr:hover{background:rgba(21,169,60,.05)}
 body[data-ds-dark-theme] .dcu-leave-table tbody tr:hover{background:rgba(21,169,60,.1)}
@@ -540,14 +878,86 @@ body[data-ds-dark-theme] .dcu-leave-table tbody tr:hover{background:rgba(21,169,
 .dcu-leave-badge[data-tone=plain]{color:var(--dcu-ttw-slot,#5b6961);background:rgba(0,0,0,.04)}
 body[data-ds-dark-theme] .dcu-leave-badge[data-tone=revoked]{color:#b8c0bb;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
 
+/* ---- 请假类型 / 出行类型：白字 + 半圆矩形彩底 + 图标 ---- */
+.dcu-leave-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:15px;padding:2px 9px;border-radius:999px;color:#fff;font-weight:600;white-space:nowrap}
+.dcu-leave-chip-icon{font-size:11px;line-height:1}
+/*
+ * 请假类型四档：事假=蓝、病假=红、考试面试=紫、其他=灰蓝。
+ * 都用较深的底色，保证白字对比度足够。
+ */
+.dcu-leave-chip[data-chip=type][data-tone=personal]{background:#3b7dd8}
+.dcu-leave-chip[data-chip=type][data-tone=sick]{background:#d9534f}
+.dcu-leave-chip[data-chip=type][data-tone=exam]{background:#8a5cd6}
+.dcu-leave-chip[data-chip=type][data-tone=other]{background:#5b7c8d}
+/*
+ * 出行类型三档，配色与请假类型对齐（需求明确）：
+ *   市内 = 事假的蓝、省外 = 病假的红、省内 = 浅红（介于两者之间的轻一档）。
+ * 省外与病假、市内与事假必须**完全同色**，改动时两边要一起改。
+ */
+.dcu-leave-chip[data-chip=travel][data-tone=city]{background:#3b7dd8}
+.dcu-leave-chip[data-chip=travel][data-tone=province]{background:#ee7d78}
+.dcu-leave-chip[data-chip=travel][data-tone=country]{background:#d9534f}
+/* 深色主题下略微提亮，避免糊在背景里（同色关系保持不变） */
+body[data-ds-dark-theme] .dcu-leave-chip[data-chip=type][data-tone=personal]{background:#4a8fe8}
+body[data-ds-dark-theme] .dcu-leave-chip[data-chip=type][data-tone=sick]{background:#e0645f}
+body[data-ds-dark-theme] .dcu-leave-chip[data-chip=type][data-tone=exam]{background:#9b6ee6}
+body[data-ds-dark-theme] .dcu-leave-chip[data-chip=type][data-tone=other]{background:#6c8fa1}
+body[data-ds-dark-theme] .dcu-leave-chip[data-chip=travel][data-tone=city]{background:#4a8fe8}
+body[data-ds-dark-theme] .dcu-leave-chip[data-chip=travel][data-tone=province]{background:#f08e88}
+body[data-ds-dark-theme] .dcu-leave-chip[data-chip=travel][data-tone=country]{background:#e0645f}
+/* 清单之外的取值：不加背景、不加图标，直接用正文色 */
+.dcu-leave-type-plain{font-size:12px;color:var(--dsw-alias-label-primary,#23292b);white-space:nowrap}
+body[data-ds-dark-theme] .dcu-leave-type-plain{color:#e6ebe8}
+
+/* ---- 请假时间范围：按天数分级着色 ---- */
+.dcu-leave-time{display:flex;flex-direction:column;gap:1px;font-size:11.5px;line-height:15px;white-space:nowrap}
+.dcu-leave-time-range{color:var(--dcu-ttw-slot,#5b6961)}
+.dcu-leave-days{font-size:11px;font-weight:600}
+/* ≤1 天：绿色 */
+.dcu-leave-time[data-days-level=green] .dcu-leave-days{color:#127a2e}
+/* >1 且 ≤3 天：加粗橙色 */
+.dcu-leave-time[data-days-level=orange] .dcu-leave-days{color:#c47a00;font-weight:800}
+/* >3 且 ≤7 天：加粗红色 */
+.dcu-leave-time[data-days-level=red] .dcu-leave-days{color:#c9302c;font-weight:800}
+/* >7 天：加粗紫色 */
+.dcu-leave-time[data-days-level=purple] .dcu-leave-days{color:#7a3fb8;font-weight:800}
+body[data-ds-dark-theme] .dcu-leave-time[data-days-level=green] .dcu-leave-days{color:#7fd79a}
+body[data-ds-dark-theme] .dcu-leave-time[data-days-level=orange] .dcu-leave-days{color:#f0b455}
+body[data-ds-dark-theme] .dcu-leave-time[data-days-level=red] .dcu-leave-days{color:#f08a86}
+body[data-ds-dark-theme] .dcu-leave-time[data-days-level=purple] .dcu-leave-days{color:#c49be8}
+
+/* 长文本列：限宽 + 省略号，避免把表格撑得无法阅读 */
+.dcu-leave-reason,.dcu-leave-dest{max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.dcu-leave-attach-link{font:inherit;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:transparent;color:var(--dcu-ttw-slot,#5b6961);cursor:pointer;white-space:nowrap}
+.dcu-leave-attach-link:hover{border-color:#15a93c;color:#127a2e;background:rgba(21,169,60,.08)}
+body[data-ds-dark-theme] .dcu-leave-attach-link{border-color:rgba(255,255,255,.18);color:#94a29a}
+body[data-ds-dark-theme] .dcu-leave-attach-link:hover{color:#7fd79a;border-color:rgba(21,169,60,.5)}
+
 .dcu-leave-view{font:inherit;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid rgba(21,169,60,.4);background:transparent;color:#127a2e;cursor:pointer}
 .dcu-leave-view:hover{background:rgba(21,169,60,.1)}
 body[data-ds-dark-theme] .dcu-leave-view{color:#7fd79a;border-color:rgba(21,169,60,.5)}
 
 /* 分页 */
-.dcu-leave-pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--dcu-ttw-slot,#5b6961)}
+.dcu-leave-pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--dcu-ttw-slot,#5b6961)}
 .dcu-leave-total{margin-right:auto}
 .dcu-leave-pager button[disabled]{opacity:.45;cursor:not-allowed}
+/*
+ * 页码按钮：等宽方形，当前页用品牌绿实心，
+ * 与「上一页/下一页」区分开，扫一眼就知道自己在第几页。
+ */
+.dcu-leave-pagebtn{font:inherit;font-size:12px;min-width:28px;height:26px;padding:0 7px;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:var(--dsw-alias-bg-base,#fff);color:var(--dcu-ttw-head,#41524a);cursor:pointer;line-height:1;transition:border-color .14s ease,background .14s ease,color .14s ease}
+.dcu-leave-pagebtn:hover:not([disabled]){border-color:#15a93c;color:#127a2e;background:rgba(21,169,60,.06)}
+.dcu-leave-pagebtn[data-current=true]{border-color:#15a93c;background:#15a93c;color:#fff;font-weight:600}
+.dcu-leave-pagebtn[data-current=true]:hover{background:#127a2e;color:#fff}
+body[data-ds-dark-theme] .dcu-leave-pagebtn{background:#242827;border-color:rgba(255,255,255,.18);color:#c3cec7}
+body[data-ds-dark-theme] .dcu-leave-pagebtn[data-current=true]{background:#15a93c;border-color:#15a93c;color:#fff}
+/* 被省略的页码区间 */
+.dcu-leave-pagegap{min-width:16px;text-align:center;color:var(--dcu-ttw-slot,#78857e);user-select:none}
+/* 跳转到指定页 */
+.dcu-leave-jump{display:flex;align-items:center;gap:5px;margin-left:4px}
+.dcu-leave-jump input[type=text]{font:inherit;font-size:12px;width:52px;height:26px;padding:0 6px;box-sizing:border-box;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:var(--dsw-alias-bg-base,#fff);color:inherit;outline:none;text-align:center}
+.dcu-leave-jump input[type=text]:focus{border-color:#15a93c;box-shadow:0 0 0 3px rgba(21,169,60,.16)}
+body[data-ds-dark-theme] .dcu-leave-jump input[type=text]{background:#242827;border-color:rgba(255,255,255,.18);color:#e6ebe8}
 .dcu-leave-pagesize{display:flex;align-items:center;gap:5px}
 .dcu-leave-pagesize select{font:inherit;font-size:12px;padding:3px 6px;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:var(--dsw-alias-bg-base,#fff);color:inherit}
 body[data-ds-dark-theme] .dcu-leave-pagesize select{background:#242827;border-color:rgba(255,255,255,.18);color:#e6ebe8}
@@ -562,6 +972,60 @@ body[data-ds-dark-theme] .dcu-leave-pagesize select{background:#242827;border-co
 body[data-ds-dark-theme] .dcu-leave-fields dd{color:#e6ebe8}
 body[data-ds-dark-theme] .dcu-leave-fields dt{color:#94a29a}
 .dcu-leave-history-title{margin:6px 0 8px;font-size:13px;font-weight:600;padding-top:10px;border-top:1px dashed rgba(0,0,0,.08)}
+
+/* ---- 附件：图片缩略图 + 文件名 ---- */
+.dcu-leave-attachments{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.dcu-leave-attachment{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,.08);background:var(--dsw-alias-bg-base,#fff)}
+body[data-ds-dark-theme] .dcu-leave-attachment{background:#1e2222;border-color:rgba(255,255,255,.1)}
+/*
+ * 缩略图：固定 88×88 且 object-fit:cover，
+ * 学生截图通常很高，用固定高度 + 裁切保证列表不被撑开；
+ * 点开在应用内灯箱看完整内容。
+ *
+ * 用 button 而不是 a：这里不导航，只是放大。所以要显式清掉
+ * 浏览器给 button 的默认边框/内边距，否则会多出一圈灰框。
+ */
+.dcu-leave-attachment-thumb{flex:none;display:block;width:88px;height:88px;padding:0;border-radius:6px;overflow:hidden;border:1px solid rgba(0,0,0,.1);background:#f4f7f5;cursor:zoom-in;appearance:none;-webkit-appearance:none}
+.dcu-leave-attachment-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.dcu-leave-attachment-thumb:hover{border-color:#15a93c}
+body[data-ds-dark-theme] .dcu-leave-attachment-thumb{background:#242827;border-color:rgba(255,255,255,.16)}
+.dcu-leave-attachment-icon{flex:none;display:grid;place-items:center;width:88px;height:88px;border-radius:6px;border:1px solid rgba(0,0,0,.1);background:#f4f7f5;font-size:28px}
+body[data-ds-dark-theme] .dcu-leave-attachment-icon{background:#242827;border-color:rgba(255,255,255,.16)}
+.dcu-leave-attachment-meta{display:flex;flex-direction:column;gap:3px;min-width:0}
+.dcu-leave-attachment-name{font-size:12.5px;color:#127a2e;text-decoration:none;overflow-wrap:anywhere}
+.dcu-leave-attachment-name:hover{text-decoration:underline}
+/* 文件名也做成按钮（点它同样打开灯箱），要清掉 button 默认样式 */
+.dcu-leave-attachment-name-btn{appearance:none;-webkit-appearance:none;padding:0;border:0;background:transparent;font:inherit;font-size:12.5px;color:#127a2e;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.dcu-leave-attachment-name-btn:hover{text-decoration:underline}
+body[data-ds-dark-theme] .dcu-leave-attachment-name{color:#7fd79a}
+body[data-ds-dark-theme] .dcu-leave-attachment-name-btn{color:#7fd79a}
+.dcu-leave-attachment-sub{font-size:11px;color:var(--dcu-ttw-slot,#78857e)}
+
+/*
+ * 已办结记录的附件标记：只有一个「📷 图片 ×N」胶囊，
+ * 不加载任何图。点它才展开缩略图。
+ */
+.dcu-leave-attachments-collapsed{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.dcu-leave-attach-badge{appearance:none;-webkit-appearance:none;font:inherit;font-size:12px;line-height:18px;padding:4px 11px;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:var(--dsw-alias-bg-base,#fff);color:var(--dcu-ttw-head,#41524a);cursor:pointer;transition:border-color .14s ease,background .14s ease,color .14s ease}
+.dcu-leave-attach-badge:hover{border-color:#15a93c;color:#127a2e;background:rgba(21,169,60,.06)}
+body[data-ds-dark-theme] .dcu-leave-attach-badge{background:#242827;border-color:rgba(255,255,255,.18);color:#c3cec7}
+body[data-ds-dark-theme] .dcu-leave-attach-badge:hover{color:#7fd79a;border-color:rgba(21,169,60,.5)}
+
+/* ---- 图片灯箱（应用内预览，不跳浏览器） ---- */
+.dcu-leave-lightbox{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:32px;background:rgba(8,12,10,.82);cursor:zoom-out}
+.dcu-leave-lightbox-inner{display:flex;flex-direction:column;gap:8px;max-width:100%;max-height:100%;cursor:default}
+.dcu-leave-lightbox-head{display:flex;align-items:center;gap:12px;min-width:0}
+.dcu-leave-lightbox-head strong{font-size:12.5px;font-weight:600;color:#e8efeb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dcu-leave-lightbox-actions{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
+.dcu-leave-lightbox-open{font-size:11.5px;color:#a8d8b8;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid rgba(168,216,184,.4);white-space:nowrap}
+.dcu-leave-lightbox-open:hover{background:rgba(168,216,184,.14)}
+.dcu-leave-lightbox .dcu-exp-close{color:#e8efeb;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
+.dcu-leave-lightbox .dcu-exp-close:hover{background:rgba(255,255,255,.2)}
+/*
+ * 图片本身：限制在视口内并保持比例，不裁切 ——
+ * 灯箱的目的就是看完整内容。
+ */
+.dcu-leave-lightbox-img{max-width:100%;max-height:calc(100vh - 140px);object-fit:contain;border-radius:8px;background:#fff;display:block}
 body[data-ds-dark-theme] .dcu-leave-history-title{border-color:rgba(255,255,255,.1)}
 .dcu-leave-history{width:100%;border-collapse:collapse;font-size:12px}
 .dcu-leave-history th,.dcu-leave-history td{padding:6px 8px;text-align:left;border-bottom:1px solid rgba(0,0,0,.06)}

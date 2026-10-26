@@ -1057,10 +1057,11 @@ export function apply(ctx: Context): void {
             filter.status = allStatusValue(await fetchStatusOptions())
           }
           /*
-           * 时间窗口必须显式：不传 fifteenDays 上游默认按近 15 天过滤。
-           * 空串时补 N（不限时间），否则「全部」又被砍掉一半。
+           * 时间窗口必须显式：不传 fifteenDays 上游默认按近 15 天过滤，
+           * 空串等于把口径交给上游，行为不可控。
+           * 空串时补 Y（只看 15 天内），与界面默认保持一致。
            */
-          if (filter.fifteenDays === '') filter.fifteenDays = 'N'
+          if (filter.fifteenDays === '') filter.fifteenDays = 'Y'
           const pageNum = Number(url.searchParams.get('pageNum') ?? '1')
           const pageSize = Number(url.searchParams.get('pageSize') ?? '20')
           const result = await fetchLeaveList({

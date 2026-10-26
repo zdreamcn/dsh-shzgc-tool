@@ -13,8 +13,8 @@
  */
 import { expect, test } from 'vitest'
 import {
-  allStatusValue, EMPTY_LEAVE_FILTER, LEAVE_STATUS_OPTIONS, LEAVE_TRAVEL_OPTIONS,
-  leaveFilterParams, parseLeaveDetail, toLeaveRow, type LeaveOption,
+  allStatusValue, decodeHtmlEntities, EMPTY_LEAVE_FILTER, LEAVE_STATUS_OPTIONS, LEAVE_TRAVEL_OPTIONS,
+  leaveFilterParams, parseAttachments, parseLeaveDetail, toLeaveRow, type LeaveOption,
 } from '../src/yiban-leave.ts'
 
 // ---- 筛选参数 ----
@@ -33,17 +33,17 @@ test('筛选参数：必须带 gxqtQingJia. 前缀，空值不发送', () => {
   expect(params.get('gxqtQingJia.deptid')).toBeNull()
   expect(params.get('gxqtQingJia.gxqt_qingjia_xy')).toBeNull()
   /*
-   * 默认筛选里 fifteenDays 是 'N'（不限时间），所以会多发这一个参数 ——
-   * 这是**必须**的：不传它上游默认只给近 15 天。
+   * 默认筛选里 fifteenDays 是 'Y'（只看 15 天内），所以会多发这一个参数 ——
+   * 这是**必须**的：不传它上游会走隐式的「近 15 天」过滤，行为不可控。
    */
-  expect(params.get('gxqtQingJia.fifteenDays')).toBe('N')
+  expect(params.get('gxqtQingJia.fifteenDays')).toBe('Y')
   expect([...params.keys()]).toHaveLength(4)
 })
 
-test('默认筛选：不限时间（fifteenDays=N），状态为「全部」', () => {
-  // 这两个默认值是实测出来的：不传 fifteenDays 会被上游砍到近 15 天，
+test('默认筛选：只看 15 天内（fifteenDays=Y），状态为「全部」', () => {
+  // 这两个默认值都是实测出来的：fifteenDays 必须显式传（不传走上游隐式默认），
   // 不传 status 会退化成「只查终审通过」。
-  expect(EMPTY_LEAVE_FILTER.fifteenDays).toBe('N')
+  expect(EMPTY_LEAVE_FILTER.fifteenDays).toBe('Y')
   expect(EMPTY_LEAVE_FILTER.status).toBe('')
 })
 
@@ -257,4 +257,90 @@ test('详情解析：HTML 实体与标签要被清掉', () => {
     'x',
   )
   expect(detail.fields[0]!.value).toBe('腰伤 到了 & 发烧')
+})
+
+// ---- 附件 ----
+
+/**
+ * 详情页把附件 JSON 塞在 gxqt-value 属性里，引号被编码成 &#034;。
+ * 这是实测出来的真实形态 —— 只处理 &quot; 是解不开的。
+ */
+const ATTACH_HTML = `<div id="gxqtupload" gxqt-value="[{&#034;id&#034;:&#034;52cdcf82bd74475ba3285c45b0efbdf7&#034;,&#034;dataid&#034;:&#034;0b69f7223d254c7785d6c88b550743de&#034;,&#034;uploadtype&#034;:&#034;&#034;,&#034;gxqtcsfileid&#034;:&#034;c13cae855b734b399aa93d8a2fc24cd4&#034;,&#034;filehttpurl&#034;:&#034;https://yiban.shzvce.cn/gxqtcs/filedump/c13cae855b734b399aa93d8a2fc24cd4.gnd&#034;,&#034;filetype&#034;:&#034;image/jpeg&#034;,&#034;fileext&#034;:&#034;.jpg&#034;,&#034;filename&#034;:&#034;Screenshot_20261026_134506.jpg&#034;,&#034;addtime&#034;:&#034;2026-10-26 23:40:03&#034;,&#034;edittime&#034;:&#034;&#034;}]"></div>`
+
+test('HTML 实体：&#034; 这类数字实体必须能解码', () => {
+  // 学校用的是 &#034;，不是 &quot; —— 只处理命名实体会解不开
+  expect(decodeHtmlEntities('[{&#034;a&#034;:&#034;b&#034;}]')).toBe('[{"a":"b"}]')
+  expect(decodeHtmlEntities('&quot;x&quot;')).toBe('"x"')
+  expect(decodeHtmlEntities('a&amp;b')).toBe('a&b')
+  expect(decodeHtmlEntities('&#x4e2d;&#25991;')).toBe('中文')
+  expect(decodeHtmlEntities('&#25991;')).toBe('文')
+})
+
+test('附件解析：图片附件要被识别出来', () => {
+  const list = parseAttachments(ATTACH_HTML)
+  expect(list).toHaveLength(1)
+  expect(list[0]).toEqual({
+    id: '52cdcf82bd74475ba3285c45b0efbdf7',
+    name: 'Screenshot_20261026_134506.jpg',
+    mime: 'image/jpeg',
+    ext: '.jpg',
+    url: 'https://yiban.shzvce.cn/gxqtcs/filedump/c13cae855b734b399aa93d8a2fc24cd4.gnd',
+    isImage: true,
+    uploadedAt: '2026-10-26 23:40:03',
+  })
+})
+
+test('附件解析：没有附件时返回空数组，不抛错', () => {
+  expect(parseAttachments('<div id="gxqtupload" gxqt-value="[]"></div>')).toEqual([])
+  // 属性缺失
+  expect(parseAttachments('<div id="gxqtupload"></div>')).toEqual([])
+  // 属性为空
+  expect(parseAttachments('<div id="gxqtupload" gxqt-value=""></div>')).toEqual([])
+  // 内容损坏（解析失败要吞掉，不能让整个详情页挂掉）
+  expect(parseAttachments('<div id="gxqtupload" gxqt-value="[{bad json"></div>')).toEqual([])
+  // 不是数组
+  expect(parseAttachments('<div id="gxqtupload" gxqt-value="{}"></div>')).toEqual([])
+})
+
+test('附件解析：非图片附件（PDF）的 isImage 为 false', () => {
+  const html = '<div id="gxqtupload" gxqt-value="[{&#034;id&#034;:&#034;a&#034;,&#034;filehttpurl&#034;:&#034;https://x/y.gnd&#034;,&#034;filetype&#034;:&#034;application/pdf&#034;,&#034;fileext&#034;:&#034;.pdf&#034;,&#034;filename&#034;:&#034;证明.pdf&#034;}]"></div>'
+  const list = parseAttachments(html)
+  expect(list).toHaveLength(1)
+  expect(list[0]!.isImage).toBe(false)
+  expect(list[0]!.name).toBe('证明.pdf')
+})
+
+test('附件解析：没有 MIME 时靠扩展名判断图片', () => {
+  const html = '<div id="gxqtupload" gxqt-value="[{&#034;id&#034;:&#034;a&#034;,&#034;filehttpurl&#034;:&#034;https://x/y.gnd&#034;,&#034;filetype&#034;:&#034;&#034;,&#034;fileext&#034;:&#034;.PNG&#034;,&#034;filename&#034;:&#034;图.PNG&#034;}]"></div>'
+  const list = parseAttachments(html)
+  expect(list[0]!.isImage).toBe(true)
+})
+
+test('附件解析：缺 url 的条目被丢弃，文件名缺失时给占位', () => {
+  const html = '<div id="gxqtupload" gxqt-value="[{&#034;id&#034;:&#034;a&#034;,&#034;filehttpurl&#034;:&#034;&#034;},{&#034;id&#034;:&#034;b&#034;,&#034;filehttpurl&#034;:&#034;https://x/y.gnd&#034;,&#034;filetype&#034;:&#034;image/png&#034;}]"></div>'
+  const list = parseAttachments(html)
+  // 第一条没有 url，丢弃
+  expect(list).toHaveLength(1)
+  expect(list[0]!.id).toBe('b')
+  // 没给文件名时用占位，不能显示空白
+  expect(list[0]!.name).toBe('未命名文件')
+})
+
+test('详情解析：附件要一起返回（attachments 挂在 detail 上）', () => {
+  const detail = parseLeaveDetail(
+    `${ATTACH_HTML}<div class="layui-form-item"><label class="layui-form-label">审核状态:</label><div class="layui-form-mid">首次提交</div></div>`,
+    'x',
+  )
+  expect(detail.attachments).toHaveLength(1)
+  expect(detail.fields).toHaveLength(1)
+})
+
+test('列表行：列表接口的 frameGxqtUploads 恒为 null，hasUploads 不能当依据', () => {
+  /*
+   * 实测 525 条的 frameGxqtUploads 全是 null，附件只在详情页。
+   * 这条测试是为了说明「hasUploads=false 不代表没有附件」，
+   * 防止以后有人拿它去决定要不要显示附件区。
+   */
+  const row = toLeaveRow({ gxqt_qingjia_id: 'x', frameGxqtUploads: null })
+  expect(row!.hasUploads).toBe(false)
 })

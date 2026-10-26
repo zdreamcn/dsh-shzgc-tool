@@ -11,6 +11,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, test, beforeEach } from 'vitest'
 import { LeaveApprovalView } from '../src/client/LeaveApprovalView.tsx'
+import { shouldLoadThumbnail } from '../src/client/leave-attachment-policy.ts'
 import { zh } from '../src/client/locales.ts'
 
 const t = ((key: string) => (zh as Record<string, string>)[key] ?? key) as never
@@ -47,6 +48,20 @@ function installFetch(options: {
   empty?: boolean
   sessionExpired?: boolean
   statusOptions?: { value: string; label: string }[]
+  /** 总条数（分页用例用），默认 2。 */
+  total?: number
+  /** 总页数（分页用例用），默认 1。 */
+  totalPage?: number
+  /** 详情里返回的附件。 */
+  attachments?: {
+    id: string
+    name: string
+    mime: string
+    ext: string
+    url: string
+    isImage: boolean
+    uploadedAt: string
+  }[]
 } = {}): () => void {
   const original = globalThis.fetch
   calls = []
@@ -98,6 +113,7 @@ function installFetch(options: {
         }), { status: 200, headers: { 'content-type': 'application/json' } })
       }
       if (mode === 'detail') {
+        const attachments = options.attachments ?? []
         return new Response(JSON.stringify({
           ok: true,
           detail: {
@@ -110,12 +126,17 @@ function installFetch(options: {
             history: [
               { step: '普通学生岗位', handler: '张航宇', memo: '', status: '首次提交', time: '2026-10-26 15:27:09' },
             ],
+            attachments,
           },
         }), { status: 200, headers: { 'content-type': 'application/json' } })
       }
       const rows = options.empty === true ? [] : ROWS
+      // 分页用例通过 total/totalPage 覆盖，默认只有 1 页
+      const total = options.empty === true ? 0 : (options.total ?? 2)
+      const totalPage = options.empty === true ? 0 : (options.totalPage ?? 1)
+      const pageNum = Number(parsed.searchParams.get('pageNum') ?? '1') || 1
       return new Response(JSON.stringify({
-        ok: true, rows, total: options.empty === true ? 0 : 2, pageNum: 1, pageSize: 20, totalPage: 1,
+        ok: true, rows, total, pageNum, pageSize: 20, totalPage,
       }), { status: 200, headers: { 'content-type': 'application/json' } })
     }
 
@@ -148,7 +169,11 @@ test('列表：登录后显示请假记录，状态徽章按 key 上色', async 
     const rows = [...view.container.querySelectorAll('[data-dcu-leave-row]')]
     expect(rows).toHaveLength(2)
     expect(rows[0]!.textContent).toContain('张航宇')
-    expect(rows[0]!.textContent).toContain('202510856')
+    /*
+     * 学号不再单独成列（按需求给的表头，第一列是姓名）。
+     * 学号仍保留在数据里，详情页可见，只是列表不展示。
+     */
+    expect(rows[0]!.textContent).not.toContain('202510856')
     expect(rows[1]!.textContent).toContain('穆塔力普')
 
     // 首次提交 → pending；终审通过 → approved
@@ -178,6 +203,169 @@ test('列表：空结果要显示空态而不是错误', async () => {
   }
 })
 
+// ---- 表格列顺序与样式（对齐需求给的表头图） ----
+
+test('表格：列顺序与表头完全按需求排列', async () => {
+  /*
+   * 需求给的表头顺序（共 11 列）：
+   * 姓名 | 班级 | 请假类型 | 出行类型 | 请假原因 | 请假去向 |
+   * 请假时间范围 | 附件内容 | 审核状态 | 提交时间 | 操作
+   *
+   * 注意：「开始时间-结束时间（xx天）」是**单元格的数据格式样例**，
+   * 不是表头。曾经误做成两行表头，导致表头 12 列、数据 11 列而错位。
+   */
+  const restore = installFetch()
+  const view = render()
+  try {
+    await settle()
+    const headRows = [...view.container.querySelectorAll('.dcu-leave-table thead tr')]
+    // 必须只有一行表头
+    expect(headRows).toHaveLength(1)
+
+    const headers = [...headRows[0]!.querySelectorAll('th')].map(node => node.textContent)
+    expect(headers).toEqual([
+      '姓名', '班级', '请假类型', '出行类型', '请假原因', '请假去向',
+      '请假时间范围', '附件内容', '审核状态', '提交时间', '操作',
+    ])
+    // 表头不能出现「开始时间-结束时间」这种数据格式样例
+    expect(headers.some(text => text !== null && text.includes('开始时间-结束时间'))).toBe(false)
+
+    // 表头列数必须等于数据行的单元格数，否则会错位
+    const firstRowCells = view.container.querySelectorAll('[data-dcu-leave-row="a1"] td')
+    expect(firstRowCells.length).toBe(headers.length)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('表格：单元格内容与列顺序一致', async () => {
+  const restore = installFetch()
+  const view = render()
+  try {
+    await settle()
+    const cells = [...view.container.querySelectorAll('[data-dcu-leave-row="a1"] td')]
+    expect(cells).toHaveLength(11)
+    expect(cells[0]!.textContent).toBe('张航宇')
+    expect(cells[1]!.textContent).toBe('大数据高25(黄冈教育)班')
+    // 请假类型走徽章，文字仍是「病假」
+    expect(cells[2]!.textContent).toContain('病假')
+    expect(cells[3]!.textContent).toContain('市内')
+    expect(cells[4]!.textContent).toBe('腰伤到了')
+    expect(cells[5]!.textContent).toBe('在校内')
+    // 时间范围：起止 + 天数
+    expect(cells[6]!.textContent).toContain('2026-10-26 15:30')
+    expect(cells[6]!.textContent).toContain('2026-10-26 23:59')
+    expect(cells[6]!.textContent).toContain('（1天）')
+    expect(cells[7]!.textContent).toContain('查看附件')
+    expect(cells[8]!.textContent).toBe('首次提交')
+    expect(cells[9]!.textContent).toBe('2026-10-26 15:27:09')
+    expect(cells[10]!.textContent).toBe('查看')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('表格：请假类型按清单配色，清单外的不加背景', async () => {
+  const restore = installFetch()
+  const view = render()
+  try {
+    await settle()
+    // a1 是病假 → sick 档
+    const sick = view.container.querySelector('[data-dcu-leave-type="sick"]')
+    expect(sick).not.toBeNull()
+    expect(sick!.textContent).toContain('病假')
+    // 有图标
+    expect(sick!.querySelector('.dcu-leave-chip-icon')!.textContent).not.toBe('')
+
+    // a2 是「其他」→ other 档（仍在清单内）
+    const other = view.container.querySelector('[data-dcu-leave-type="other"]')
+    expect(other).not.toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('表格：出行类型按清单配色', async () => {
+  const restore = installFetch()
+  const view = render()
+  try {
+    await settle()
+    const city = view.container.querySelector('[data-dcu-leave-travel="city"]')
+    expect(city).not.toBeNull()
+    expect(city!.textContent).toContain('市内')
+    expect(city!.querySelector('.dcu-leave-chip-icon')!.textContent).not.toBe('')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('配色：市内与事假同色、省外与病假同色、省内更浅', async () => {
+  /*
+   * 需求明确要求出行类型与请假类型配色对齐：
+   *   市内 = 事假（蓝）、省外 = 病假（红）、省内 = 浅红。
+   * 同色关系是硬要求，改动任一侧都必须同步，否则会不一致。
+   *
+   * 这里直接从渲染出的 <style> 里取 CSS 文本比对，而不是硬编码色值 ——
+   * 这样即使以后调整具体色号，只要关系还对，测试依然成立。
+   */
+  const restore = installFetch()
+  const view = render()
+  try {
+    await settle()
+    const css = [...view.container.querySelectorAll('style')].map(node => node.textContent ?? '').join('\n')
+
+    const bgOf = (selector: string): string | undefined => {
+      const match = new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\{background:(#[0-9a-fA-F]{3,8})`).exec(css)
+      return match?.[1]
+    }
+
+    const personal = bgOf('.dcu-leave-chip[data-chip=type][data-tone=personal]')
+    const sick = bgOf('.dcu-leave-chip[data-chip=type][data-tone=sick]')
+    const city = bgOf('.dcu-leave-chip[data-chip=travel][data-tone=city]')
+    const country = bgOf('.dcu-leave-chip[data-chip=travel][data-tone=country]')
+    const province = bgOf('.dcu-leave-chip[data-chip=travel][data-tone=province]')
+
+    expect(personal).toBeDefined()
+    expect(sick).toBeDefined()
+    expect(city).toBeDefined()
+    expect(country).toBeDefined()
+    expect(province).toBeDefined()
+
+    // 市内 = 事假
+    expect(city).toBe(personal)
+    // 省外 = 病假
+    expect(country).toBe(sick)
+    // 省内不能与省外相同（否则区分不出「浅红」）
+    expect(province).not.toBe(country)
+    // 三个出行类型互不相同
+    expect(new Set([city, province, country]).size).toBe(3)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('表格：请假时间范围按天数分级着色', async () => {
+  const restore = installFetch()
+  const view = render()
+  try {
+    await settle()
+    // 两条都是 1 天 → green
+    const timeCells = [...view.container.querySelectorAll('.dcu-leave-time')]
+    expect(timeCells).toHaveLength(2)
+    for (const cell of timeCells) {
+      expect(cell.getAttribute('data-days-level')).toBe('green')
+    }
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
 test('列表：分页信息与总数', async () => {
   const restore = installFetch()
   const view = render()
@@ -186,10 +374,186 @@ test('列表：分页信息与总数', async () => {
     const pager = view.container.querySelector('[data-dcu-leave-pager]')
     expect(pager).not.toBeNull()
     expect(pager!.textContent).toContain('共 2 条')
-    expect(pager!.textContent).toContain('第 1 / 1 页')
-    // 只有一页时前后翻页都该禁用
+    // 只有一页时前后翻页、首末页都该禁用
     expect((view.container.querySelector('[data-dcu-leave-prev]') as HTMLButtonElement).disabled).toBe(true)
     expect((view.container.querySelector('[data-dcu-leave-next]') as HTMLButtonElement).disabled).toBe(true)
+    expect((view.container.querySelector('[data-dcu-leave-first]') as HTMLButtonElement).disabled).toBe(true)
+    expect((view.container.querySelector('[data-dcu-leave-last]') as HTMLButtonElement).disabled).toBe(true)
+    // 单页时只有一个页码按钮且为当前页
+    const pageButtons = [...view.container.querySelectorAll('[data-dcu-leave-page]')]
+    expect(pageButtons).toHaveLength(1)
+    expect(pageButtons[0]!.getAttribute('data-current')).toBe('true')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+// ---- 分页：页码按钮与跳转 ----
+
+test('分页：多页时渲染页码按钮，当前页高亮', async () => {
+  const restore = installFetch({ total: 200, totalPage: 10 })
+  const view = render()
+  try {
+    await settle()
+    const pageButtons = [...view.container.querySelectorAll('[data-dcu-leave-page]')]
+    // 10 页超过默认上限（7），会收窄成「首末 + 当前页附近 + 省略号」
+    expect(pageButtons.length).toBeGreaterThan(3)
+    expect(pageButtons.length).toBeLessThan(10)
+    // 首末页必须在
+    expect(view.container.querySelector('[data-dcu-leave-page="1"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-dcu-leave-page="10"]')).not.toBeNull()
+    // 第 1 页高亮，且 aria-current 正确
+    const current = view.container.querySelector('[data-dcu-leave-page="1"]')!
+    expect(current.getAttribute('data-current')).toBe('true')
+    expect(current.getAttribute('aria-current')).toBe('page')
+    // 非当前页不该被标成当前
+    for (const node of pageButtons) {
+      if (node.textContent !== '1') expect(node.getAttribute('data-current')).toBe('false')
+    }
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('分页：页数不多时全部页码都显示', async () => {
+  const restore = installFetch({ total: 100, totalPage: 5 })
+  const view = render()
+  try {
+    await settle()
+    const pageButtons = [...view.container.querySelectorAll('[data-dcu-leave-page]')]
+    expect(pageButtons.map(node => node.textContent)).toEqual(['1', '2', '3', '4', '5'])
+    // 没有省略号
+    expect(view.container.querySelectorAll('.dcu-leave-pagegap')).toHaveLength(0)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('分页：点页码按钮跳转到该页', async () => {
+  const restore = installFetch({ total: 200, totalPage: 10 })
+  const view = render()
+  try {
+    await settle()
+    calls = []
+    act(() => { (view.container.querySelector('[data-dcu-leave-page="4"]') as HTMLButtonElement).click() })
+    await settle()
+    const listCall = calls.filter(call => call.url.includes('mode=list')).at(-1)
+    expect(listCall).toBeDefined()
+    expect(listCall!.url).toContain('pageNum=4')
+    // 第 4 页按钮变成当前页
+    expect(view.container.querySelector('[data-dcu-leave-page="4"]')!.getAttribute('data-current')).toBe('true')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('分页：页数很多时用省略号收窄，首末页仍可点', async () => {
+  const restore = installFetch({ total: 4000, totalPage: 200 })
+  const view = render()
+  try {
+    await settle()
+    // 首末页必须在
+    expect(view.container.querySelector('[data-dcu-leave-page="1"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-dcu-leave-page="200"]')).not.toBeNull()
+    // 中间的页码不会全渲染出来
+    const pageButtons = [...view.container.querySelectorAll('[data-dcu-leave-page]')]
+    expect(pageButtons.length).toBeLessThan(20)
+    // 有省略号占位
+    expect(view.container.querySelectorAll('.dcu-leave-pagegap').length).toBeGreaterThan(0)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('分页：首末页按钮可用，跳到底再回顶', async () => {
+  const restore = installFetch({ total: 200, totalPage: 10 })
+  const view = render()
+  try {
+    await settle()
+    calls = []
+    act(() => { (view.container.querySelector('[data-dcu-leave-last]') as HTMLButtonElement).click() })
+    await settle()
+    expect(calls.filter(call => call.url.includes('mode=list')).at(-1)!.url).toContain('pageNum=10')
+
+    calls = []
+    act(() => { (view.container.querySelector('[data-dcu-leave-first]') as HTMLButtonElement).click() })
+    await settle()
+    expect(calls.filter(call => call.url.includes('mode=list')).at(-1)!.url).toContain('pageNum=1')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('分页：跳转输入框回车跳到指定页', async () => {
+  const restore = installFetch({ total: 200, totalPage: 10 })
+  const view = render()
+  try {
+    await settle()
+    const input = view.container.querySelector('[data-dcu-leave-jump]') as HTMLInputElement
+    expect(input).not.toBeNull()
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    setter?.call(input, '7')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle()
+
+    calls = []
+    act(() => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
+    await settle()
+    expect(calls.filter(call => call.url.includes('mode=list')).at(-1)!.url).toContain('pageNum=7')
+    // 跳完清空输入框
+    expect((view.container.querySelector('[data-dcu-leave-jump]') as HTMLInputElement).value).toBe('')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('分页：跳转按钮同样生效，越界值被夹到合法页', async () => {
+  const restore = installFetch({ total: 200, totalPage: 10 })
+  const view = render()
+  try {
+    await settle()
+    const input = view.container.querySelector('[data-dcu-leave-jump]') as HTMLInputElement
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    setter?.call(input, '999')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle()
+
+    calls = []
+    act(() => { (view.container.querySelector('[data-dcu-leave-jump-go]') as HTMLButtonElement).click() })
+    await settle()
+    // 999 被夹到最后一页 10
+    expect(calls.filter(call => call.url.includes('mode=list')).at(-1)!.url).toContain('pageNum=10')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('分页：跳转输入非法内容不跳页', async () => {
+  const restore = installFetch({ total: 200, totalPage: 10 })
+  const view = render()
+  try {
+    await settle()
+    const input = view.container.querySelector('[data-dcu-leave-jump]') as HTMLInputElement
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    setter?.call(input, 'abc')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle()
+
+    calls = []
+    act(() => { (view.container.querySelector('[data-dcu-leave-jump-go]') as HTMLButtonElement).click() })
+    await settle()
+    // 没有发起新的列表请求
+    expect(calls.filter(call => call.url.includes('mode=list'))).toHaveLength(0)
+    // 输入框被清空
+    expect((view.container.querySelector('[data-dcu-leave-jump]') as HTMLInputElement).value).toBe('')
   } finally {
     view.unmount()
     restore()
@@ -230,10 +594,10 @@ test('筛选：查询条件要带进请求参数', async () => {
 
 // ---- 时间范围默认值（踩过的坑） ----
 
-test('时间范围：默认必须是不限时间（fifteenDays=N），不能留空', async () => {
+test('时间范围：默认选中「仅看15天内」（fifteenDays=Y），且不能留空', async () => {
   /*
-   * 上游不传 fifteenDays 时默认只给近 15 天，所以列表请求里
-   * 必须**始终**带 fifteenDays=N，否则「全部」会被悄悄砍掉一半。
+   * 默认是「仅看15天内」。但列表请求里仍必须**显式**带 fifteenDays=Y ——
+   * 不传这个参数上游也会按近 15 天过滤，但那是隐式行为，不能依赖。
    */
   const restore = installFetch()
   const view = render()
@@ -241,11 +605,13 @@ test('时间范围：默认必须是不限时间（fifteenDays=N），不能留�
     await settle()
     const listCalls = calls.filter(call => call.url.includes('mode=list'))
     expect(listCalls.length).toBeGreaterThan(0)
-    expect(listCalls[0]!.url).toContain('fifteenDays=N')
+    expect(listCalls[0]!.url).toContain('fifteenDays=Y')
 
-    // 下拉框默认选中「不限时间」
+    // 下拉框默认选中「仅看15天内」
     const select = view.container.querySelector('[data-dcu-leave-fifteen]') as HTMLSelectElement
-    expect(select.value).toBe('N')
+    expect(select.value).toBe('Y')
+    // 第一个选项就是「仅看15天内」，用户一眼看到默认值
+    expect(select.options[0]!.value).toBe('Y')
     // 不能出现「全部」这种空值选项 —— 空值等于把时间口径交给上游默认
     const values = [...select.options].map(option => option.value)
     expect(values).not.toContain('')
@@ -255,21 +621,21 @@ test('时间范围：默认必须是不限时间（fifteenDays=N），不能留�
   }
 })
 
-test('时间范围：选「仅看15天内」后请求带 fifteenDays=Y', async () => {
+test('时间范围：切到「不限时间」后请求带 fifteenDays=N', async () => {
   const restore = installFetch()
   const view = render()
   try {
     await settle()
     const select = view.container.querySelector('[data-dcu-leave-fifteen]') as HTMLSelectElement
     const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set
-    setter?.call(select, 'Y')
+    setter?.call(select, 'N')
     select.dispatchEvent(new Event('change', { bubbles: true }))
     await settle()
 
     calls = []
     act(() => { (view.container.querySelector('[data-dcu-leave-search]') as HTMLButtonElement).click() })
     await settle()
-    expect(calls.filter(call => call.url.includes('mode=list')).at(-1)!.url).toContain('fifteenDays=Y')
+    expect(calls.filter(call => call.url.includes('mode=list')).at(-1)!.url).toContain('fifteenDays=N')
   } finally {
     view.unmount()
     restore()
@@ -409,6 +775,420 @@ test('详情：关闭后弹窗消失', async () => {
     act(() => { close.click() })
     await settle()
     expect(view.container.querySelector('[data-dcu-leave-detail]')).toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+// ---- 附件（学生上传的图片截图） ----
+
+/** 一条图片附件，字段与 Host 解析结果一致。 */
+const IMAGE_ATTACHMENT = {
+  id: 'att-1',
+  name: 'Screenshot_20261026_134506.jpg',
+  mime: 'image/jpeg',
+  ext: '.jpg',
+  url: 'https://yiban.shzvce.cn/gxqtcs/filedump/c13cae855b734b399aa93d8a2fc24cd4.gnd',
+  isImage: true,
+  uploadedAt: '2026-10-26 23:40:03',
+}
+
+test('附件：图片要显示成缩略图，可点开原图', async () => {
+  const restore = installFetch({ attachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a1"]') as HTMLButtonElement).click() })
+    await settle()
+
+    const box = view.container.querySelector('[data-dcu-leave-attachments]')
+    expect(box).not.toBeNull()
+
+    // 必须有 img，且 src 指向附件地址 —— 这是「为什么没显示图片」的核心
+    const img = box!.querySelector('img')
+    expect(img).not.toBeNull()
+    expect(img!.getAttribute('src')).toBe(IMAGE_ATTACHMENT.url)
+    expect(img!.getAttribute('alt')).toBe(IMAGE_ATTACHMENT.name)
+
+    // 缩略图是 button（应用内放大），不是跳转链接
+    const thumb = img!.closest('button')
+    expect(thumb).not.toBeNull()
+    expect(thumb!.getAttribute('data-dcu-leave-preview')).toBe(IMAGE_ATTACHMENT.id)
+    // 不该是外链 —— 点开不跳浏览器
+    expect(img!.closest('a')).toBeNull()
+
+    // 文件名也要显示出来
+    expect(box!.textContent).toContain(IMAGE_ATTACHMENT.name)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件：点缩略图在应用内放大，不跳浏览器', async () => {
+  const restore = installFetch({ attachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a1"]') as HTMLButtonElement).click() })
+    await settle()
+
+    // 一开始没有灯箱
+    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).toBeNull()
+
+    const thumb = view.container.querySelector('[data-dcu-leave-preview]') as HTMLButtonElement
+    act(() => { thumb.click() })
+    await settle()
+
+    // 灯箱出现，大图 src 指向附件
+    const box = view.container.querySelector('[data-dcu-leave-lightbox]')
+    expect(box).not.toBeNull()
+    const big = view.container.querySelector('[data-dcu-leave-lightbox-img]') as HTMLImageElement
+    expect(big).not.toBeNull()
+    expect(big.getAttribute('src')).toBe(IMAGE_ATTACHMENT.url)
+    // 标题显示文件名
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-name]')!.textContent).toBe(IMAGE_ATTACHMENT.name)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件：灯箱可以关闭（按钮 / 遮罩 / Esc）', async () => {
+  const restore = installFetch({ attachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a1"]') as HTMLButtonElement).click() })
+    await settle()
+
+    const open = (): void => {
+      act(() => { (view.container.querySelector('[data-dcu-leave-preview]') as HTMLButtonElement).click() })
+    }
+    // 关闭按钮
+    open()
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-close]') as HTMLButtonElement).click() })
+    await settle()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).toBeNull()
+
+    // 点遮罩关闭
+    open()
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox]') as HTMLElement).click() })
+    await settle()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).toBeNull()
+
+    // Esc 关闭
+    open()
+    await settle()
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    await settle()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件：关详情弹窗时一并收掉灯箱，不留孤立浮层', async () => {
+  const restore = installFetch({ attachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a1"]') as HTMLButtonElement).click() })
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-preview]') as HTMLButtonElement).click() })
+    await settle()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).not.toBeNull()
+
+    // 关详情
+    act(() => { (view.container.querySelector('[data-dcu-leave-detail] .dcu-exp-close') as HTMLButtonElement).click() })
+    await settle()
+    expect(view.container.querySelector('[data-dcu-leave-detail]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+// ---- 附件按状态区分：已办结只给标记，不加载图 ----
+
+/**
+ * 已办结的 5 类状态只显示「📷 图片 ×N」标记，**不加载任何 <img>**。
+ * 这是省流量的关键：一张图平均 168KB，翻页时这部分直接省掉。
+ *
+ * 判定逻辑本身是纯函数，这里直接测它覆盖全部 5 类 + 流转中的情况；
+ * 完整的「标记 → 展开 → 加载」链路在下面用 statusKey='5' 的记录验证。
+ */
+const SETTLED = [
+  ['9', '已拒绝'],
+  ['5', '终审通过'],
+  ['6', '已销假'],
+  ['8', '学生撤销'],
+  ['99', '老师通过后撤销'],
+] as const
+
+for (const [key, label] of SETTLED) {
+  test(`判定：状态「${label}」属于已办结，不加载缩略图`, () => {
+    expect(shouldLoadThumbnail(key)).toBe(false)
+  })
+}
+
+for (const [key, label] of [['0', '首次提交'], ['1', '重新提交'], ['2', '待系部审核'], ['3', '待学生处审核'], ['4', '待校领导审核']] as const) {
+  test(`判定：状态「${label}」属于流转中，加载缩略图`, () => {
+    expect(shouldLoadThumbnail(key)).toBe(true)
+  })
+}
+
+test('判定：状态 key 为空时保守加载（不让用户以为没附件）', () => {
+  expect(shouldLoadThumbnail('')).toBe(true)
+})
+
+test('附件：已办结记录只显示标记，不加载图片', async () => {
+  const restore = installFetch({ attachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    // a2 是终审通过（statusKey='5'）
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a2"]') as HTMLButtonElement).click() })
+    await settle()
+
+    const badge = view.container.querySelector('[data-dcu-leave-attach-badge]')
+    expect(badge).not.toBeNull()
+    expect(badge!.textContent).toContain('图片 ×1')
+    // 关键：一张图都不该加载
+    expect(view.container.querySelectorAll('[data-dcu-leave-attachments] img')).toHaveLength(0)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件：已办结记录点标记后才加载图片', async () => {
+  const restore = installFetch({ attachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    // a2 是终审通过（statusKey='5'）
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a2"]') as HTMLButtonElement).click() })
+    await settle()
+
+    // 展开前：没有 img
+    expect(view.container.querySelectorAll('[data-dcu-leave-attachments] img')).toHaveLength(0)
+
+    // 点标记展开
+    act(() => { (view.container.querySelector('[data-dcu-leave-attach-badge]') as HTMLButtonElement).click() })
+    await settle()
+
+    // 展开后才有 img，且 src 指向附件
+    const imgs = [...view.container.querySelectorAll('[data-dcu-leave-attachments] img')]
+    expect(imgs).toHaveLength(1)
+    expect(imgs[0]!.getAttribute('src')).toBe(IMAGE_ATTACHMENT.url)
+    // lazy 必须保留，滚到可见才真正下载
+    expect(imgs[0]!.getAttribute('loading')).toBe('lazy')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件：流转中的记录（首次提交）直接加载缩略图', async () => {
+  const restore = installFetch({ attachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    // a1 是首次提交（statusKey='0'），属于要处理的，直接给缩略图
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a1"]') as HTMLButtonElement).click() })
+    await settle()
+
+    const imgs = [...view.container.querySelectorAll('[data-dcu-leave-attachments] img')]
+    expect(imgs).toHaveLength(1)
+    expect(imgs[0]!.getAttribute('loading')).toBe('lazy')
+    // 不该出现折叠标记
+    expect(view.container.querySelector('[data-dcu-leave-attach-badge]')).toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+// ---- 附件构成差异：不是每条都有图 ----
+
+test('附件：完全没有附件的记录显示说明，不出标记也不出图', async () => {
+  /*
+   * 实测 525 条里 37%（192 条）完全没有附件。
+   * 这类记录不能出现「📷 图片 ×0」，也不能出空的附件区。
+   */
+  const restore = installFetch({ attachments: [] })
+  const view = render()
+  try {
+    await settle()
+    // 用已办结的 a2 验证（这条走「只显示标记」分支）
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a2"]') as HTMLButtonElement).click() })
+    await settle()
+
+    expect(view.container.querySelector('[data-dcu-leave-no-attachment]')).not.toBeNull()
+    expect(view.container.querySelector('[data-dcu-leave-attach-badge]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-leave-attachments]')).toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件：只有非图片附件时标记显示「附件 ×N」，不能是「图片 ×0」', async () => {
+  /*
+   * 数据里目前没有纯 PDF 的记录，但一旦有，
+   * 绝不能显示「📷 图片 ×0」这种自相矛盾的文案。
+   */
+  const pdf = {
+    id: 'att-pdf',
+    name: '诊断证明.pdf',
+    mime: 'application/pdf',
+    ext: '.pdf',
+    url: 'https://yiban.shzvce.cn/gxqtcs/filedump/pdf.gnd',
+    isImage: false,
+    uploadedAt: '2026-10-26 23:41:00',
+  }
+  const restore = installFetch({ attachments: [pdf] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a2"]') as HTMLButtonElement).click() })
+    await settle()
+
+    const badge = view.container.querySelector('[data-dcu-leave-attach-badge]')
+    expect(badge).not.toBeNull()
+    expect(badge!.textContent).toContain('附件 ×1')
+    // 关键：不能出现「图片 ×0」
+    expect(badge!.textContent).not.toContain('图片')
+    expect(badge!.textContent).not.toContain('×0')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件：图片与其它文件混合时，标记给图片数并补充其它文件数', async () => {
+  const pdf = {
+    id: 'att-pdf2',
+    name: '证明.pdf',
+    mime: 'application/pdf',
+    ext: '.pdf',
+    url: 'https://yiban.shzvce.cn/gxqtcs/filedump/pdf2.gnd',
+    isImage: false,
+    uploadedAt: '2026-10-26 23:42:00',
+  }
+  const restore = installFetch({ attachments: [IMAGE_ATTACHMENT, pdf] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a2"]') as HTMLButtonElement).click() })
+    await settle()
+
+    const collapsed = view.container.querySelector('[data-dcu-leave-attachments-collapsed]')
+    expect(collapsed).not.toBeNull()
+    expect(collapsed!.textContent).toContain('图片 ×1')
+    expect(collapsed!.textContent).toContain('另有 1 个其它文件')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件：切换记录时展开态要重置，不能串到下一条', async () => {
+  const restore = installFetch({ attachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    // 打开已办结的 a2 并展开
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a2"]') as HTMLButtonElement).click() })
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-attach-badge]') as HTMLButtonElement).click() })
+    await settle()
+    expect(view.container.querySelectorAll('[data-dcu-leave-attachments] img')).toHaveLength(1)
+
+    // 关掉再开另一条已办结记录，应回到未展开状态
+    act(() => { (view.container.querySelector('[data-dcu-leave-detail] .dcu-exp-close') as HTMLButtonElement).click() })
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a2"]') as HTMLButtonElement).click() })
+    await settle()
+    expect(view.container.querySelectorAll('[data-dcu-leave-attachments] img')).toHaveLength(0)
+    expect(view.container.querySelector('[data-dcu-leave-attach-badge]')).not.toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件：非图片显示文件名与下载链接，不渲染 img', async () => {
+  const pdf = {
+    id: 'att-2',
+    name: '诊断证明.pdf',
+    mime: 'application/pdf',
+    ext: '.pdf',
+    url: 'https://yiban.shzvce.cn/gxqtcs/filedump/abc.gnd',
+    isImage: false,
+    uploadedAt: '2026-10-26 23:41:00',
+  }
+  const restore = installFetch({ attachments: [pdf] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a1"]') as HTMLButtonElement).click() })
+    await settle()
+
+    const box = view.container.querySelector('[data-dcu-leave-attachments]')
+    expect(box).not.toBeNull()
+    // 非图片不渲染 img
+    expect(box!.querySelector('img')).toBeNull()
+    expect(box!.textContent).toContain('诊断证明.pdf')
+
+    const link = box!.querySelector('.dcu-leave-attachment-name')
+    expect(link).not.toBeNull()
+    expect(link!.getAttribute('href')).toBe(pdf.url)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件：多个附件全部列出', async () => {
+  const restore = installFetch({
+    attachments: [
+      IMAGE_ATTACHMENT,
+      { ...IMAGE_ATTACHMENT, id: 'att-3', name: 'Screenshot_2.png', url: 'https://x/2.gnd' },
+    ],
+  })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a1"]') as HTMLButtonElement).click() })
+    await settle()
+    const items = [...view.container.querySelectorAll('[data-dcu-leave-attachment]')]
+    expect(items).toHaveLength(2)
+    expect(view.container.querySelectorAll('.dcu-leave-attachments img')).toHaveLength(2)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件：没有附件时明确说明，不留空白区', async () => {
+  const restore = installFetch({ attachments: [] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-view="a1"]') as HTMLButtonElement).click() })
+    await settle()
+    // 不能什么都不显示，要告诉用户「没有附件」
+    expect(view.container.querySelector('[data-dcu-leave-no-attachment]')).not.toBeNull()
+    expect(view.container.querySelector('[data-dcu-leave-attachments]')).toBeNull()
   } finally {
     view.unmount()
     restore()

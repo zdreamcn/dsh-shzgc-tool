@@ -53,16 +53,17 @@ export type LeaveFilter = {
 }
 
 /**
- * 默认筛选：**不限时间**（fifteenDays=N）、状态为「全部」。
+ * 默认筛选：**只看 15 天内**（fifteenDays=Y）、状态为「全部」。
  *
  * 两处都是实测踩过的坑：
- *   - `fifteenDays` 不传 → 上游默认只给近 15 天，必须显式传 N
+ *   - `fifteenDays` 不传 → 上游默认按近 15 天过滤，行为不可控，
+ *     所以必须显式传值（这里默认 Y，用户可切到 N 看全部历史）
  *   - `status` 传空串 → Host 会补成「字典里全部 key」，
  *     因为上游不传 status 等价于只查「终审通过」，不是全部
  */
 export const EMPTY_LEAVE_FILTER: LeaveFilter = {
   studentNo: '', name: '', college: '', major: '', className: '',
-  days: '', travelType: '', phone: '', status: '', fifteenDays: 'N',
+  days: '', travelType: '', phone: '', status: '', fifteenDays: 'Y',
 }
 
 export type LeaveHistoryEntry = {
@@ -73,10 +74,23 @@ export type LeaveHistoryEntry = {
   time: string
 }
 
+/** 学生上传的附件（图片截图、PDF 等）。 */
+export type LeaveAttachment = {
+  id: string
+  name: string
+  mime: string
+  ext: string
+  url: string
+  isImage: boolean
+  uploadedAt: string
+}
+
 export type LeaveDetail = {
   id: string
   fields: { label: string; value: string }[]
   history: LeaveHistoryEntry[]
+  /** 附件；列表接口拿不到，只有详情里有。 */
+  attachments: LeaveAttachment[]
 }
 
 export type DeptOption = { value: string; label: string }

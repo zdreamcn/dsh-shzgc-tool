@@ -113,7 +113,14 @@ export type LeaveRow = {
   statusStyle: string
   /** 审核状态 key（0/1/2/3/4/5/6/8/9/99），筛选用。 */
   statusKey: string
-  /** 该条是否有附件。 */
+  /**
+   * 该条是否有附件。
+   *
+   * **列表接口拿不到这个信息**：实测 525 条的 `frameGxqtUploads` 全是 null，
+   * 附件只存在于详情页。所以这个字段在列表里恒为 false，不能用来判断
+   * 「这条有没有附件」；真正可靠的来源是详情里的 `attachments`。
+   * 保留字段只是为了兼容既有类型，界面不要依赖它。
+   */
   hasUploads: boolean
 }
 
@@ -146,19 +153,22 @@ export type LeaveFilter = {
   /** 审核状态 key；多个用逗号分隔，「全部」= 字典里所有 key。 */
   status: string
   /**
-   * 只看 15 天内：Y / N。
+   * 时间范围：Y = 只看 15 天内，N = 不限时间。
    *
-   * **必须显式传 N 才是不限时间。** 实测不传这个参数时上游默认按
-   * 「近 15 天」过滤（不传 20 条，传 N 37 条），所以默认值给 N，
-   * 否则「全部」又被悄悄砍掉一半。
+   * **必须显式传值。** 实测不传这个参数时上游默认按「近 15 天」过滤
+   * （不传 20 条，传 N 37 条），所以不能让空串漏下去 —— 空串等于
+   * 把时间口径交给上游默认，行为不可控。
+   *
+   * 默认给 Y（15 天内）：这是日常巡课/审批最常用的窗口，
+   * 也能避免 318 条「已销假」把首屏灌满。
    */
   fifteenDays: string
 }
 
-/** 默认筛选：不限时间（fifteenDays=N）。 */
+/** 默认筛选：只看 15 天内（fifteenDays=Y）。 */
 export const EMPTY_LEAVE_FILTER: LeaveFilter = {
   studentNo: '', name: '', college: '', major: '', className: '',
-  days: '', travelType: '', phone: '', status: '', fifteenDays: 'N',
+  days: '', travelType: '', phone: '', status: '', fifteenDays: 'Y',
 }
 
 /** 筛选项 → 表单参数。服务端要求 `gxqtQingJia.` 前缀，空值会被忽略。 */
@@ -447,12 +457,94 @@ export type LeaveHistoryEntry = {
   time: string
 }
 
+/** 一条请假记录的附件。 */
+export type LeaveAttachment = {
+  id: string
+  /** 文件名，如 Screenshot_20261026_134506.jpg。 */
+  name: string
+  /** MIME 类型，如 image/jpeg。 */
+  mime: string
+  /** 扩展名，如 .jpg。 */
+  ext: string
+  /** 可直接访问的地址（实测无需 Cookie，是公开静态路径）。 */
+  url: string
+  /** 是否图片：界面据此决定直接预览还是给下载链接。 */
+  isImage: boolean
+  /** 上传时间。 */
+  uploadedAt: string
+}
+
 export type LeaveDetail = {
   id: string
   /** 详情页的「标签: 值」字段，按页面顺序保留。 */
   fields: { label: string; value: string }[]
   /** 审核历史。 */
   history: LeaveHistoryEntry[]
+  /** 学生上传的附件（图片截图、PDF 等）。 */
+  attachments: LeaveAttachment[]
+}
+
+/**
+ * 解码 HTML 实体。
+ *
+ * 详情页把附件 JSON 塞在 `gxqt-value` 属性里，里面的引号被编码成
+ * `&#034;`（十进制实体），不能只处理 `&quot;`。实测学校用的是
+ * `&#034;`，所以这里以数字实体为主，同时兼容命名实体。
+ */
+export function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+}
+
+/**
+ * 从详情页 HTML 里解析附件列表。
+ *
+ * 结构：`<div id="gxqtupload" gxqt-value="[{&quot;id&quot;:...}]"></div>`
+ * 没有附件时该属性是 `[]`。
+ *
+ * 注意：列表接口的 `frameGxqtUploads` 恒为 null（实测 525 条全是 null），
+ * 附件只存在于详情页，所以只能在详情里取。
+ */
+export function parseAttachments(html: string): LeaveAttachment[] {
+  const match = /id="gxqtupload"[^>]*gxqt-value="([^"]*)"/.exec(html)
+  if (match === null) return []
+  const decoded = decodeHtmlEntities(match[1]!)
+  if (decoded.trim() === '' || decoded.trim() === '[]') return []
+
+  let list: unknown
+  try {
+    list = JSON.parse(decoded)
+  } catch {
+    // 格式异常就当没有附件，不让整个详情页失败
+    return []
+  }
+  if (!Array.isArray(list)) return []
+
+  const attachments: LeaveAttachment[] = []
+  for (const item of list) {
+    if (item === null || typeof item !== 'object') continue
+    const entry = item as Record<string, unknown>
+    const url = pickText(entry.filehttpurl)
+    if (url === '') continue
+    const mime = pickText(entry.filetype)
+    attachments.push({
+      id: pickText(entry.id),
+      name: pickText(entry.filename) || '未命名文件',
+      mime,
+      ext: pickText(entry.fileext),
+      url,
+      // 图片靠 MIME 判断；拿不到 MIME 时退回看扩展名
+      isImage: mime.startsWith('image/') || /\.(jpe?g|png|gif|bmp|webp)$/i.test(pickText(entry.fileext)),
+      uploadedAt: pickText(entry.addtime),
+    })
+  }
+  return attachments
 }
 
 /**
@@ -496,7 +588,7 @@ export function parseLeaveDetail(html: string, id: string): LeaveDetail {
     fields.push({ label, value: textOf(valueMatch[1]!) })
   }
 
-  return { id, fields, history }
+  return { id, fields, history, attachments: parseAttachments(html) }
 }
 
 /**

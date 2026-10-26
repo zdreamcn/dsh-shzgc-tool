@@ -1,5 +1,116 @@
 # Changelog
 
+## 1.1.80 (2026-10-27)
+
+- Travel-type colours now align with the leave-type colours, as specified:
+  - City (市内) = the personal-leave blue (`#3b7dd8`)
+  - Out-of-province (省外) = the sick-leave red (`#d9534f`)
+  - Within-province (省内) = a lighter red (`#ee7d78`), one step softer than out-of-province
+- The three still differ from each other: within-province (light red) → out-of-province (red) form a depth ramp, while city stays a separate blue, so they are distinguishable at a glance.
+- Because the shared-colour relationship is a hard requirement, a **relationship assertion** was added: it reads the rendered `<style>` CSS and checks "city === personal", "out-of-province === sick", "within-province ≠ out-of-province", and "all three differ". Adjusting the actual hex values later still passes as long as the relationship holds; if someone changes only one side, it fails immediately.
+- The relationship is preserved in dark theme too (city/personal and out-of-province/sick brighten together).
+- Note: client-only, so a page refresh is enough.
+
+## 1.1.79 (2026-10-27)
+
+- Fixed the misaligned header. The previous release mistook "Start - End (days)" for a header label and turned it into a two-row header (with the first row spanning two columns), which left the header at 12 columns while data rows had 11 — so every column was off by one.
+- That string is actually a **cell data-format sample**, not a header. "Leave period" is back to a single column with a single-row header, and the format sample is conveyed by the cell content itself (`2026-10-27 15:30 - 2026-10-27 18:30` plus a second line `(1 day)`).
+- Removed the two sticky offset rules that the two-row header needed (`thead tr:first-child` / `tr:last-child`); a single-row header only needs `top:0`.
+- Added a regression guard: **the header column count must equal the number of cells in a data row**, so any future column-structure change fails immediately instead of waiting for someone to notice visually.
+- Cleanup: removed the now-unused `yiban.colTimeRangeSub` string.
+- Note: client-only, so a page refresh is enough.
+
+## 1.1.78 (2026-10-27)
+
+- The leave list now follows the requested header layout, 11 columns: Name | Class | Leave type | Travel type | Reason | Destination | Leave period | Attachments | Status | Submitted | Action. "Leave period" uses a **two-row header** (the first row spans two columns, the second reads "Start - End (days)"), with both rows sticky so neither covers the other while scrolling. The student number is no longer its own column; it remains in the data and on the detail page.
+- The leave period is colour-coded by day count, with the thresholds exactly as specified:
+  - ≤1 day → green
+  - >1 and ≤3 days → bold orange
+  - >3 and ≤7 days → bold red
+  - >7 days → bold purple
+  The unit "days" is appended automatically, rendering as "(3 days)".
+- Travel type renders as white text on a rounded coloured pill with an icon: city = teal 🏙️, within-province = orange 🚌, out-of-province = deep purple ✈️. **Values outside that list get no background and no icon**, rendered in the normal text colour.
+- Leave type works the same way: personal = blue 📝, sick = red 🏥, exam/interview = purple 🎓, other = slate 📌, with out-of-list values rendered in the normal text colour. The real data contains one "课程冲突" (course conflict) record, which falls into that case and is covered by a test.
+- The "Attachments" column: the list endpoint cannot provide attachment info (`frameGxqtUploads` is always null), so the column offers a "View" entry that opens the detail page.
+- New `src/client/leave-list-style.ts` turns the day tiers and both badge colour/icon decisions into pure functions. Keeping them in a separate module makes the boundary values (1/3/7 days) directly testable — those are the easiest to get wrong.
+- Writing the tests surfaced a real defect: `Number('')` returns `0`, not `NaN`, so an empty day count was classified as "≤1 day" and wrongly shown in green. `daysLevel` now rejects the empty string first.
+- Tests: new `tests/leave-list-style.spec.ts` with 14 cases (each day tier, the 1/1.1/3/3.1/7/7.1 boundaries, invalid counts staying uncoloured, the day unit, three distinct travel icons, out-of-list values getting no colour, and the real "课程冲突" case); `tests/yiban-leave-view.spec.ts` grew to 55 cases, adding header order with row/col spans, cell content order, both badges, and the day-tier colouring.
+- Cleanup: removed the now-unused `yiban.colStudentNo` / `colDays` / `colStart` / `colEnd` strings (the assertion suite checks for unused locale keys).
+- Note: client-only, so a page refresh is enough.
+
+## 1.1.77 (2026-10-27)
+
+- Fixed a wording defect in the attachment badge: **not every leave request has attachment images**. Measured across 525 records, 37% (192) have no attachments at all, 63% have images, and there are currently no PDF-only records. The badge previously always read "📷 N image(s)", so a record with only non-image attachments would have shown the self-contradictory "0 image(s)".
+- It now picks one of three labels based on what is actually there:
+  - Has images → "📷 N image(s)" (when mixed with other files, an extra "{count} other file(s)" line is shown)
+  - Only non-images → "📎 N attachment(s)"
+  - No attachments at all → an explicit "No attachments were uploaded for this request", with neither a badge nor an empty attachment area
+- The badge also gained a `title` of "Click to expand and view attachments" so it is not mistaken for a link that opens an image directly.
+- Tests: `tests/yiban-leave-view.spec.ts` grew to 50 cases, adding "a record with no attachments shows no badge and no images", "a non-image-only record shows 'N attachment(s)' and never '0 image(s)'", and "a mixed record shows the image count plus the other-file count".
+- Note: client-only, so a page refresh is enough.
+
+## 1.1.76 (2026-10-27)
+
+- Attachment thumbnails are now handled differently by **approval status**, to reduce load on the school's server:
+  - **The 5 settled statuses** (rejected, final-approved, checked-in, student-cancelled, cancelled-after-teacher-approval) → show only a "📷 N image(s)" badge and load **no images at all**. Clicking the badge expands them.
+  - **In-flight statuses** (first submission, resubmission, awaiting each approval level) → load thumbnails directly, still with `loading="lazy"`, so they download only when scrolled into view. These are the items that need action, and a glance at the screenshot helps.
+- Measured effect: on the default first page of 20 rows, **only 1 needs a thumbnail**; the other 19 show just the badge. At roughly 168KB per image, image traffic per page drops from about 3MB to nearly zero — the cost is paid only when someone actually opens one.
+- The decision logic lives in its own module, `src/client/leave-attachment-policy.ts` (`shouldLoadThumbnail` / `SETTLED_STATUS_KEYS`), rather than inside rendering code, so it is directly testable and easy to adjust later. When the status key is empty (no dictionary match) it **loads conservatively** — better to load one extra image than to make the user think there are no attachments.
+- Interaction details: the expanded state resets when switching records so it does not leak onto a different row; closing the detail also closes the lightbox.
+- Tests: `tests/yiban-leave-view.spec.ts` grew to 47 cases, covering all 5 settled statuses deciding not to load, all 5 in-flight statuses deciding to load, conservative loading for an empty key, the settled badge with zero `img` elements, images appearing only after clicking the badge with `lazy` preserved, in-flight rows rendering thumbnails with no badge, and the expanded state resetting when switching records.
+- Note: client-only, so a page refresh is enough.
+
+## 1.1.75 (2026-10-27)
+
+- Attachment images now preview **in-app** instead of jumping to the browser. The previous release opened a new tab on thumbnail click, kicking the user out of the app and forcing them to navigate back and find the same record again.
+- Interaction: clicking the thumbnail or file name opens a lightbox; the full image scales to fit the viewport (`object-fit:contain`, no cropping, so tall screenshots stay complete). Three ways to close — the × in the corner, clicking the backdrop, or pressing Esc. The lightbox still offers "Open original in a new tab" for when you want to save the file.
+- Implementation notes:
+  - Thumbnail and file name changed from `<a>` to `<button>`. This does not navigate, only zooms, and a link would suggest a new page while also being treated as a link by middle-click and the context menu; the cost is explicitly resetting the button's default border and padding, otherwise an extra grey frame appears (handled).
+  - The lightbox uses `z-index:120`, above the detail dialog's 80, so it is never hidden behind it.
+  - Closing the detail dialog also closes the lightbox, leaving no orphan overlay.
+  - The Esc listener mounts only while the lightbox is open and unmounts with it, so nothing lingers on other pages.
+  - Clicking the image itself does not close the lightbox (`stopPropagation`); only the backdrop does, to avoid accidental dismissal.
+- Non-image attachments (PDF and so on) cannot be previewed in the browser, so they still open externally — the only remaining case that leaves the app.
+- Tests: `tests/yiban-leave-view.spec.ts` grew to 32 cases, adding "clicking the thumbnail opens a lightbox without leaving the app (asserting the thumbnail is a button and not inside an `a`)", "the lightbox image src points at the attachment", "all three ways to close", and "closing the detail also closes the lightbox"; the earlier "thumbnail is an external link" assertion now asserts it is a button.
+- Note: client-only, so a page refresh is enough.
+
+## 1.1.74 (2026-10-27)
+
+- Fixed "the screenshots students uploaded do not show in the detail view". This was an oversight from 1.1.69: the detail view parsed the "label: value" fields and the approval-history table, but never touched the attachment section.
+- Attachments live in the detail page's `<div id="gxqtupload" gxqt-value="[...]">` attribute, and its quotes are encoded as **`&#034;`** (a decimal numeric entity), not the usual `&quot;`. Handling only named entities cannot decode it, so `decodeHtmlEntities` now covers numeric, hex, and named entities.
+- The detail endpoint now returns an `attachments` array with file name, MIME, extension, URL, image flag, and upload time. The detail dialog gained an "Attachments" section: images render as 88×88 thumbnails (`object-fit:cover`, so tall screenshots cannot stretch the dialog) that open the original in a new tab; non-images (PDF and so on) show an icon, file name, and download link. With no attachments it says so explicitly rather than leaving a blank area.
+- Also verified and documented a counter-intuitive fact: **the list endpoint's `frameGxqtUploads` is always null** (measured across all 525 rows), so attachments exist only in the detail page. The `hasUploads` field therefore cannot be used to decide whether a request has attachments; the type comment says so and the UI does not rely on it.
+- Verified that attachment URLs are **public static paths** (`/gxqtcs/filedump/xxx.gnd`) reachable without a cookie, so `<img src>` can render them directly and no Host-side proxy is needed. A spot check returned 200 / 107KB with a valid JPEG header (`FF D8 FF`).
+- Full measurement: scanned 300 detail pages — **225 have attachments, 374 files total, all images**, zero parse failures.
+- Tests: `tests/yiban-leave.spec.ts` grew to 22 cases, adding numeric-entity decoding, image/PDF detection, tolerance for empty attributes and corrupt JSON, dropping entries without a URL, a placeholder for a missing file name, attachments carried on the detail, and "hasUploads is not a reliable signal"; `tests/yiban-leave-view.spec.ts` grew to 29 cases, adding the thumbnail `src` pointing at the attachment URL, the original opening via an external link, no `img` for non-images, all attachments listed, and an explicit note when there are none.
+- Note: includes a Host-side parsing change, so DSH needs a restart.
+
+## 1.1.73 (2026-10-27)
+
+- Added tests that pin down whether the in-flight statuses render correctly once an account with broader permissions signs in. Background: in the current account's visible scope, `1 重新提交` (resubmitted), `2 班主任/辅导员通过，系部分管领导待审核`, `3 系部分管领导已审核，学生处待审核`, and `4 学生处已审核，校领导待审核` all have zero rows (the server does not expose them to this role), so they cannot be verified from real data — the rendering path is exercised with constructed data instead.
+- Conclusion: all four display correctly; no code change was needed. New `tests/leave-status-middle.spec.ts` with 4 cases covering: records render as rows, badge text shows verbatim (the long 2/3/4 labels are not truncated), badges get distinct tones (1 → pending, 2/3/4 → progress, never the grey `plain` fallback), and the dropdown contains all four options and sends `status=3` when selected.
+- Also verified that the `statusKey` back-fill is reliable on the real path: badge colouring depends on "status text → key", which the Host resolves by exact match against the live dictionary. Measured 104 rows with zero misses, and a character-level check of the dictionary labels found no hidden characters (the full-width comma `ff0c` is consistent, no leading/trailing spaces), so long labels containing punctuation like 2/3/4 cannot fail to match.
+- Note: tests and version only — no business logic changed; a page refresh is enough.
+
+## 1.1.72 (2026-10-26)
+
+- The leave-approval pager went from "previous/next only" to a full pager: numbered page buttons (current page highlighted), first/last page, **jump to page** (input plus a Go button, Enter also works), page-size selector, and the total count.
+- Page numbers collapse automatically: 7 pages or fewer show all; beyond that the first and last pages always show, the current page expands two siblings each side, and gaps become "…". Near either end the window shifts inward so layouts like "1 … 2 3 4 5 … 20" (an empty left side) cannot occur.
+- The page-number algorithm is a pure module, `src/client/leave-pager.ts` (`buildPageList` / `clampPageInput`), so its edges are directly testable. `buildPageList` returns `(number | null)[]`, where `null` is the ellipsis slot.
+- The jump input keeps a draft value instead of binding the page number directly: typing "12" passes through "1", and jumping on every keystroke would fire a request per digit and reset the field. Now it applies on Enter or Go; out-of-range values (like 999) clamp to the last page, invalid input (letters, decimals, negatives) does not navigate and clears the field, and the draft clears after any successful page change.
+- Removed the now-unused `yiban.pageInfo` string ("Page X of Y"), since the numbered buttons and the total count cover it.
+- Tests: new `tests/leave-pager.spec.ts` with 9 cases (all pages shown when few, first/last kept when many, no empty gap when the current page is at either end, ascending and unique, invalid input clamped, button-count cap, jump input valid/invalid); `tests/yiban-leave-view.spec.ts` grew to 25 cases, adding page rendering and highlight, clicking a page, ellipsis collapse with many pages, first/last buttons, jump on Enter, jump clamping, and invalid input not navigating.
+- Note: client-only, so a page refresh is enough — no DSH restart needed.
+
+## 1.1.71 (2026-10-26)
+
+- The leave-approval time range now defaults to "last 15 days" (`fifteenDays=Y`). The previous release defaulted to all time, so the first screen pulled 525 rows at once — over 300 of them already checked in ("已销假") — pushing the records that actually matter far down the list. With the 15-day window the first screen is 113 rows, which matches day-to-day invigilation and approval work.
+- All three places that define the default were changed together, so the UI and the request cannot disagree: the client's `EMPTY_LEAVE_FILTER`, the Host fallback (an empty value becomes `Y`), and the dropdown order ("Last 15 days" first).
+- Values are still always sent explicitly: even though omitting `fifteenDays` makes the server filter to the last 15 days, that is implicit behaviour and must not be relied on, so requests always carry a concrete value and the dropdown has no empty option. Switching to "All time" shows the full history at any point.
+- Tests: the 31 cases across `tests/yiban-leave.spec.ts` and `tests/yiban-leave-view.spec.ts` were updated for the new default — asserting the default request carries `fifteenDays=Y`, the dropdown defaults to `Y`, its first option is "Last 15 days", and switching to "All time" sends `N`.
+- Measured: the default returns 113 rows (earliest 2026-10-24); all time returns 525 (earliest 2026-10-01).
+- Note: includes a Host-side fallback change, so DSH needs a restart.
+
 ## 1.1.70 (2026-10-26)
 
 - Fixed a "the filter says All but is not actually all" defect. The root cause is two **implicit server-side defaults** that apply when a parameter is omitted:

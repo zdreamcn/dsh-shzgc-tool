@@ -1,0 +1,114 @@
+/**
+ * 请假列表的视觉规则：天数配色、出行类型徽章、请假类型徽章。
+ *
+ * 全部是纯函数，独立成文件的原因：
+ *   - 阈值和配色是业务规则，会调整，不该埋在 JSX 里
+ *   - 可以直接单测边界值（1/3/7 天这些临界点最容易错）
+ */
+
+// ---------------------------------------------------------------------------
+// 请假时间范围：天数配色
+// ---------------------------------------------------------------------------
+
+/**
+ * 天数的强调等级。
+ *
+ * 阈值（需求明确）：
+ *   ≤1 天  → green
+ *   >1 且 ≤3 天 → orange（加粗）
+ *   >3 且 ≤7 天 → red（加粗）
+ *   >7 天  → purple（加粗）
+ */
+export type DaysLevel = 'green' | 'orange' | 'red' | 'purple' | 'plain'
+
+export function daysLevel(days: string | number): DaysLevel {
+  /*
+   * 注意 `Number('')` 是 0，不是 NaN —— 若直接转数字，
+   * 空天数会被判成「≤1 天」而错误地显示绿色。
+   * 所以空串要先拦掉。
+   */
+  const raw = typeof days === 'number' ? days : String(days).trim()
+  if (raw === '') return 'plain'
+  const value = typeof raw === 'number' ? raw : Number(raw)
+  // 拿不到有效天数就不上色，原样输出
+  if (!Number.isFinite(value) || value < 0) return 'plain'
+  if (value <= 1) return 'green'
+  if (value <= 3) return 'orange'
+  if (value <= 7) return 'red'
+  return 'purple'
+}
+
+/** 天数文案：`1` → `1天`；非法值原样返回。 */
+export function formatDays(days: string): string {
+  const text = String(days).trim()
+  if (text === '') return ''
+  const value = Number(text)
+  if (!Number.isFinite(value)) return text
+  // 去掉多余小数位（接口给的是整数，但保险起见）
+  const shown = Number.isInteger(value) ? String(value) : value.toFixed(1)
+  return `${shown}天`
+}
+
+// ---------------------------------------------------------------------------
+// 出行类型
+// ---------------------------------------------------------------------------
+
+/**
+ * 出行类型徽章。
+ *
+ * 需求：市内/省内/省外 三种用白色文字 + 不同背景色 + 图标；
+ * **不在清单内的取值不加背景、直接用正文色**（学校以后可能加新类型）。
+ */
+export type TravelTone = 'city' | 'province' | 'country' | 'plain'
+
+export function travelTone(travel: string): TravelTone {
+  switch (travel.trim()) {
+    case '市内': return 'city'
+    case '省内': return 'province'
+    case '省外': return 'country'
+    default: return 'plain'
+  }
+}
+
+/** 出行类型对应的图标（用系统 emoji，避免额外字体依赖）。 */
+export function travelIcon(travel: string): string {
+  switch (travelTone(travel)) {
+    case 'city': return '🏙️'
+    case 'province': return '🚌'
+    case 'country': return '✈️'
+    default: return ''
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 请假类型
+// ---------------------------------------------------------------------------
+
+/**
+ * 请假类型徽章。
+ *
+ * 需求：事假/病假/考试面试/其他 四种用白色文字 + 不同背景色 + 图标；
+ * 不在清单内的（实测有「课程冲突」）不加背景、直接用正文色。
+ */
+export type LeaveTypeTone = 'personal' | 'sick' | 'exam' | 'other' | 'plain'
+
+export function leaveTypeTone(type: string): LeaveTypeTone {
+  switch (type.trim()) {
+    case '事假': return 'personal'
+    case '病假': return 'sick'
+    case '考试面试': return 'exam'
+    case '其他': return 'other'
+    default: return 'plain'
+  }
+}
+
+/** 请假类型对应的图标。 */
+export function leaveTypeIcon(type: string): string {
+  switch (leaveTypeTone(type)) {
+    case 'personal': return '📝'
+    case 'sick': return '🏥'
+    case 'exam': return '🎓'
+    case 'other': return '📌'
+    default: return ''
+  }
+}
