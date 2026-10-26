@@ -17,9 +17,7 @@ import { NS } from './locales.ts'
 import {
   TIMETABLE_SLOTS, assignCourseColors, collectCourseNames, periodOf, type Timetable,
 } from './timetable-data.ts'
-import {
-  conflictingRoomKeys, courseColorKey, isRoomConflict, roomsOf,
-} from './my-classes-colors.ts'
+import { courseColorKey } from './my-classes-colors.ts'
 import { useDragScroll } from './use-drag-scroll.ts'
 import { useClassTimetable, type ClassRow } from './class-timetable-source.ts'
 import { filterMyClasses, missingClassCount, readMyClassIds, writeMyClassIds } from './my-classes.ts'
@@ -91,16 +89,6 @@ export function MyClassesTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
     }
     return assignCourseColors(colorKeys)
   }, [week.weeks])
-
-  /*
-   * 同课同师但教室不同的键：这些格子要加醒目标记。
-   * 跨所有班级一起判：同一门课在 A 班在 301、B 班在 302，对辅导员
-   * 来说就是「要跑两个地方」，必须提示。
-   */
-  const roomConflicts = useMemo(
-    () => conflictingRoomKeys(week.weeks.map(item => item.timetable)),
-    [week.weeks],
-  )
 
   /*
    * 左键按住可拖动课表（抓手效果）。
@@ -265,24 +253,18 @@ export function MyClassesTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
             }
             // 配色键是「课程+教师」，同课不同师会得到不同颜色
             const color = colors.get(courseColorKey(cell.course, cell.teacher))
-            // 同课同师但教室不同 → 加醒目标记，防止跑错教室
-            const conflict = isRoomConflict(roomConflicts, cell.course, cell.teacher)
-            const rooms = conflict ? roomsOf(week.weeks.map(entry => entry.timetable), cell.course, cell.teacher) : []
             return <div
               key={`${item.row.bhId}-${slot}`}
               className="dcu-my-cell"
               role="cell"
               data-empty="false"
               data-course={cell.course}
-              data-room-conflict={conflict ? 'true' : 'false'}
               title={[
                 cell.course,
                 cell.teacher ?? '',
                 cell.room,
                 cell.weeks,
                 cell.classes,
-                // 冲突时把该课用到的全部教室列进提示，直接告诉他要去哪
-                conflict ? `该课教室不统一：${rooms.join(' / ')}` : '',
               ].filter(text => text !== '').join(' · ')}
               style={color === undefined
                 ? undefined
@@ -290,10 +272,7 @@ export function MyClassesTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
             >
               <span className="dcu-my-course">{cell.course}</span>
               {(cell.teacher ?? '') !== '' && <span className="dcu-my-meta dcu-my-teacher">{cell.teacher}</span>}
-              <span className="dcu-my-meta dcu-my-room">
-                {cell.room}
-                {conflict && <em className="dcu-my-room-flag" data-dcu-room-flag="">教室不一</em>}
-              </span>
+              <span className="dcu-my-meta dcu-my-room">{cell.room}</span>
               <span className="dcu-my-meta">{cell.weeks}</span>
             </div>
           }),
@@ -394,17 +373,6 @@ body[data-ds-dark-theme] .dcu-my-cell[data-empty=false]{background:var(--kt-bg-d
 body[data-ds-dark-theme] .dcu-my-cell[data-empty=false] .dcu-my-course{color:#fff;filter:none}
 .dcu-my-meta{font-size:10.5px;line-height:14px;overflow-wrap:anywhere;word-break:break-word;text-wrap:pretty;color:var(--dcu-ttw-head)}
 .dcu-my-teacher{font-weight:600}
-/*
- * 教室冲突标记：同课同师但教室不同。
- *
- * 只在这种情况出现，平时不打扰；用橙红底白字的小标签，
- * 在浅色课程底上依然醒目，且不依赖课程配色（课程色是随机的）。
- */
-.dcu-my-room{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
-.dcu-my-room-flag{font-style:normal;font-size:9.5px;line-height:13px;padding:0 4px;border-radius:3px;background:#d9534f;color:#fff;font-weight:600;white-space:nowrap}
-body[data-ds-dark-theme] .dcu-my-room-flag{background:#e06c68;color:#1b201d}
-/* 冲突格子左侧色条换成橙红，即使不看文字也能注意到 */
-.dcu-my-cell[data-room-conflict=true]{box-shadow:inset 3px 0 0 #d9534f}
 body[data-ds-dark-theme] .dcu-my-meta{color:rgba(255,255,255,.66)}
 body[data-ds-dark-theme] .dcu-my-teacher{color:rgba(255,255,255,.86)}
 `

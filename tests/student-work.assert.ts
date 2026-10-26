@@ -165,13 +165,30 @@ assert.match(myView, /\{EXPORT_STYLE\}/, '必须把弹窗样式渲染进 DOM')
 
 /*
  * 请假审批已实现：必须接真组件，不能再落到「建设中」兜底。
- * 目前只做到登录，业务功能在页面里明确说明「待对接」。
+ * 现在是「只读列表 + 筛选 + 详情」，所以断言换成列表区与只读标记，
+ * 并反查不能再留「待对接」的占位说明。
  */
 assert.match(panel, /tab\.id === 'leave-approval'[\s\S]{0,200}<LeaveApprovalView/, '请假审批必须渲染 LeaveApprovalView')
 const leaveView = readFileSync(new URL('../src/client/LeaveApprovalView.tsx', import.meta.url), 'utf8')
 assert.match(leaveView, /data-dcu-yiban-open/, '未登录时必须能打开登录弹窗')
 assert.match(leaveView, /data-dcu-yiban-logout/, '已登录时必须能退出')
-assert.match(leaveView, /data-dcu-yiban-pending/, '业务未实现必须明确说明')
+assert.match(leaveView, /data-dcu-leave-table/, '必须渲染请假列表表格')
+assert.match(leaveView, /data-dcu-leave-view/, '必须能打开请假详情')
+assert.match(leaveView, /data-dcu-yiban-readonly/, '必须标注「只读」')
+assert.doesNotMatch(leaveView, /data-dcu-yiban-pending/, '业务已接上，不能再留「待对接」占位说明')
+/*
+ * 只读约束（需求明确：目前全是读取数据，且不得点「教师撤销」）：
+ * 组件里不得出现任何审核/退回/撤销的入口，也不得引用审核提交接口。
+ *
+ * 注意：先剥掉注释再查。源码注释里特意写了「详情走不带 approveFlag 的
+ * 只读页」这类说明，那是解释为什么不用，属于要保留的文档，不能当成违规。
+ */
+const leaveCode = leaveView
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/^\s*\/\/.*$/gm, '')
+for (const forbidden of ['saveapprove', 'batchApprove', 'approveFlag', '教师撤销', '审核通过', '批量审核']) {
+  assert.doesNotMatch(leaveCode, new RegExp(forbidden), `只读页面不得出现 ${forbidden}`)
+}
 
 /*
  * 易班账号必须挂在「设置 → 本校账号」下，作为独立分区：

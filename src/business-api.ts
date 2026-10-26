@@ -32,4 +32,12 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
    *   POST { action:'captcha' | 'refresh' | 'login' | 'logout', ... }
    */
   yibanLogin: `${CODEX_UI_API_BASE}/yiban-login`,
+  /**
+   * 请假审批业务（**只读**）：
+   *   GET  ?mode=list&pageNum=&pageSize=&筛选…  请假列表
+   *   GET  ?mode=detail&id=                    请假详情（含审核历史）
+   *   GET  ?mode=dept&parent=                  学院/专业/班级级联
+   * 不含任何审核、退回、撤销动作。
+   */
+  yibanLeave: `${CODEX_UI_API_BASE}/yiban-leave`,
 })

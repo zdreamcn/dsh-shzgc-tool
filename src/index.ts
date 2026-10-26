@@ -17,6 +17,10 @@ import { TimetableCache, cacheKeyFrom } from './timetable-cache.ts'
 import { scheduleTimetablePreload } from './timetable-preload.ts'
 import { refreshCaptcha, startLogin, submitLogin } from './yiban-login.ts'
 import {
+  allStatusValue, EMPTY_LEAVE_FILTER, fetchDeptOptions, fetchLeaveDetail, fetchLeaveList,
+  fetchStatusOptions, YibanEmptyResultError, YibanSessionExpiredError, type LeaveFilter,
+} from './yiban-leave.ts'
+import {
   clearYibanCredentials, clearYibanSession, readYibanCredentials, readYibanSession,
   writeYibanCredentials, writeYibanSession,
 } from './yiban-credentials.ts'
@@ -37,6 +41,7 @@ const teacherTimetableEndpoint = CODEX_UI_API_ENDPOINTS.teacherTimetable
 const lessonDesignSessionEndpoint = CODEX_UI_API_ENDPOINTS.lessonDesignSession
 const timetablePdfEndpoint = CODEX_UI_API_ENDPOINTS.timetablePdf
 const yibanLoginEndpoint = CODEX_UI_API_ENDPOINTS.yibanLogin
+const yibanLeaveEndpoint = CODEX_UI_API_ENDPOINTS.yibanLeave
 const maxPreferencesBodyBytes = 32 * 1024
 /**
  * 课表导出请求体上限。
@@ -972,6 +977,115 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 请假审批业务（**只读**）。
+     *
+     * 三个查询入口，全部 GET：
+     *   ?mode=list&pageNum=&pageSize=&…筛选   请假列表
+     *   ?mode=detail&id=                      请假详情（含审核历史）
+     *   ?mode=dept&parent=                    学院/专业/班级级联
+     *
+     * 刻意不提供任何写接口：审核通过/退回、批量审核、教师撤销、附件上传
+     * 都没有对应路由，从代码层面保证「只读」这条约束不会被界面误用。
+     *
+     * 会话过期单独给 code=session-expired，界面据此弹重新登录，
+     * 而不是显示成「没有数据」。
+     */
+    const disposeYibanLeave = registerRouteSafely(ctx, host, 'yiban-leave', {
+      kind: 'exact',
+      path: yibanLeaveEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        const sendJson = (status: number, body: unknown): void => {
+          response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify(body))
+        }
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          response.writeHead(405, { allow: 'GET' })
+          response.end()
+          return
+        }
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const mode = url.searchParams.get('mode') ?? 'list'
+        try {
+          if (mode === 'dept') {
+            const parent = url.searchParams.get('parent') ?? ''
+            const options = await fetchDeptOptions(parent === '' ? undefined : parent)
+            sendJson(200, { ok: true, options })
+            return
+          }
+
+          /*
+           * 审核状态字典 + 「全部状态」的筛选值。
+           *
+           * 界面靠它渲染状态下拉、也靠它拼「全部」——
+           * 这样学校以后加状态会自动跟上，不用改代码。
+           */
+          if (mode === 'status') {
+            const options = await fetchStatusOptions()
+            sendJson(200, { ok: true, options, allValue: allStatusValue(options) })
+            return
+          }
+
+          if (mode === 'detail') {
+            const id = url.searchParams.get('id') ?? ''
+            if (id === '') {
+              sendJson(400, { ok: false, error: '缺少请假记录标识。' })
+              return
+            }
+            const detail = await fetchLeaveDetail(id)
+            sendJson(200, { ok: true, detail })
+            return
+          }
+
+          if (mode !== 'list') {
+            sendJson(400, { ok: false, error: '未知的查询类型。' })
+            return
+          }
+
+          const filter: LeaveFilter = { ...EMPTY_LEAVE_FILTER }
+          for (const key of Object.keys(EMPTY_LEAVE_FILTER) as (keyof LeaveFilter)[]) {
+            filter[key] = url.searchParams.get(key) ?? ''
+          }
+          /*
+           * 状态「全部」= 显式列出字典里所有 key。
+           *
+           * 不能靠「不传 status」表达全部：实测上游不传等价于只查
+           * status=5（终审通过），界面写「全部」实际只有一类。
+           * 所以界面传空串时，这里补成完整列表。
+           */
+          if (filter.status === '') {
+            filter.status = allStatusValue(await fetchStatusOptions())
+          }
+          /*
+           * 时间窗口必须显式：不传 fifteenDays 上游默认按近 15 天过滤。
+           * 空串时补 N（不限时间），否则「全部」又被砍掉一半。
+           */
+          if (filter.fifteenDays === '') filter.fifteenDays = 'N'
+          const pageNum = Number(url.searchParams.get('pageNum') ?? '1')
+          const pageSize = Number(url.searchParams.get('pageSize') ?? '20')
+          const result = await fetchLeaveList({
+            pageNum: Number.isFinite(pageNum) ? pageNum : 1,
+            pageSize: Number.isFinite(pageSize) ? pageSize : 20,
+            filter,
+          })
+          sendJson(200, { ok: true, ...result })
+        } catch (error) {
+          if (error instanceof YibanSessionExpiredError) {
+            sendJson(200, { ok: false, code: 'session-expired', error: error.message })
+            return
+          }
+          if (error instanceof YibanEmptyResultError) {
+            // 查询无结果不是错误：给空列表，界面显示空态
+            sendJson(200, { ok: true, rows: [], total: 0, pageNum: 1, pageSize: 20, totalPage: 0 })
+            return
+          }
+          ctx.logger.warn('yiban leave endpoint failed: %s', error)
+          sendJson(503, { ok: false, error: error instanceof Error ? error.message : '请假审批服务暂不可用。' })
+        }
+      },
+    })
+
+    /*
      * 课表预加载：启动 8 秒后在后台把名册/班级列表/场地列表各预热一次，
      * 让用户点进课表时直接命中缓存。
      *
@@ -996,6 +1110,7 @@ export function apply(ctx: Context): void {
       disposePreferences()
       disposeSessionMove()
       disposeYibanLogin()
+      disposeYibanLeave()
       disposeTimetablePdf()
       disposeTimetable()
       disposeTimetableTerms()

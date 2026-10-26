@@ -282,14 +282,20 @@ test('登录页：未登录显示登录入口，已登录显示账号与退出',
   }
 })
 
-test('登录页：业务未实现必须明确说明，不能显示空列表', async () => {
+/*
+ * 这条原来断言「业务未实现，必须说明待对接」。
+ * 现在请假列表已经接上（只读），那句话自然不该再出现 ——
+ * 改成反向断言：不能再留「待对接」的占位说明，而且必须真的渲染出列表区。
+ */
+test('登录页：业务已接上，不得再留「待对接」占位说明', async () => {
   const restore = installFetch({ status: { loggedIn: true, username: '张老师', hasSavedPassword: true } })
   const view = render(createElement(LeaveApprovalView, { t }))
   try {
     await settle()
-    const pending = view.container.querySelector('[data-dcu-yiban-pending]')
-    expect(pending, '必须说明业务功能尚未实现').not.toBeNull()
-    expect(pending!.textContent).toContain('对接')
+    expect(view.container.querySelector('[data-dcu-yiban-pending]'), '占位说明应已移除').toBeNull()
+    expect(view.container.textContent ?? '').not.toContain('待对接')
+    // 已登录就要有请假列表区
+    expect(view.container.querySelector('[data-dcu-leave]')).not.toBeNull()
   } finally {
     view.unmount()
     restore()

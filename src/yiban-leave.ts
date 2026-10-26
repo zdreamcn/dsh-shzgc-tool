@@ -1,0 +1,523 @@
+/**
+ * 请假审批系统（易班 yiban.shzvce.cn）业务取数。
+ *
+ * **本模块只读。** 只调用两个查询接口：
+ *   - POST /rcsw/listjsonGxqtQingJia.do   请假列表（分页 + 筛选）
+ *   - GET  /rcsw/viewGxqtQingJia.do       请假详情（HTML，含审核历史）
+ *
+ * 明确不碰的写操作（按需求：目前只读，且不得点「教师撤销」）：
+ *   - POST /rcsw/saveapproveGxqtQingJia.do?approvestatus=Y|N  审核通过 / 退回
+ *   - POST /rcsw/batchApproveGxqtQingJia.do                   批量审核
+ *   - 附件上传 / 删除、销假等
+ *
+ * 详情页有两条 URL，差别很关键：
+ *   - 不带 approveFlag → 纯只读页，页脚只有「关闭」          ← 只用这条
+ *   - 带 approveFlag=Y → 多出「审核备注」输入框与「审核通过 / 退回」按钮
+ *     列表里「教师撤销」按钮指向的也是这条（服务端按状态换了文案而已）。
+ */
+import { readYibanSession } from './yiban-credentials.ts'
+
+/** 学工系统基址。 */
+const BASE = 'https://yiban.shzvce.cn/gxqtxiaoyingyong'
+
+/** 与学校前端一致的请求头。服务端会看 X-Requested-With 与 Referer。 */
+const BASE_HEADERS: Readonly<Record<string, string>> = {
+  Accept: 'application/json, text/javascript, */*; q=0.01',
+  'X-Requested-With': 'XMLHttpRequest',
+  Referer: `${BASE}/rcsw/listGxqtQingJia.do`,
+  Origin: 'https://yiban.shzvce.cn',
+}
+
+/** 会话失效时抛这个，让上层提示「重新登录」而不是当成空列表。 */
+export class YibanSessionExpiredError extends Error {
+  constructor(message = '易班会话已过期，请重新登录请假审批系统。') {
+    super(message)
+    this.name = 'YibanSessionExpiredError'
+  }
+}
+
+/** 服务端明确说「没有数据」（code 9999），不是错误。 */
+export class YibanEmptyResultError extends Error {
+  constructor(message = '没有查找到任何数据！') {
+    super(message)
+    this.name = 'YibanEmptyResultError'
+  }
+}
+
+async function sessionCookie(): Promise<string> {
+  const session = await readYibanSession()
+  if (session === undefined) throw new YibanSessionExpiredError()
+  return session.cookie
+}
+
+/**
+ * 判断响应是不是「登录已超时」。
+ *
+ * 实测：列表接口在会话过期时仍返回 HTTP 200，body 是
+ * `{"code":"301","data":"<SSO 登录页 URL>","msg":"登陆已超时..."}`；
+ * 详情接口则直接吐 SSO 登录页 HTML。两种都要识别出来。
+ */
+function looksExpiredJson(payload: unknown): boolean {
+  if (payload === null || typeof payload !== 'object') return false
+  const record = payload as Record<string, unknown>
+  return String(record.code) === '301'
+}
+
+function looksExpiredHtml(html: string): boolean {
+  return /统一身份认证登录/.test(html) || /loginssopage/.test(html)
+}
+
+/** 去掉 HTML 标签与多余空白，把详情页的 value 单元格变成纯文本。 */
+function textOf(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+// ---------------------------------------------------------------------------
+// 列表
+// ---------------------------------------------------------------------------
+
+/** 一个下拉选项（key + 显示文案）。 */
+export type LeaveOption = { value: string; label: string }
+
+/** 一条请假记录（只保留界面要用的字段）。 */
+export type LeaveRow = {
+  id: string
+  studentNo: string
+  name: string
+  college: string
+  major: string
+  className: string
+  type: string
+  reason: string
+  destination: string
+  startTime: string
+  endTime: string
+  days: string
+  travelType: string
+  phone: string
+  familyName: string
+  familyRelation: string
+  familyPhone: string
+  createdAt: string
+  /** 服务端给的状态文案，例如「首次提交」「终审通过」。 */
+  status: string
+  /** 服务端给的状态配色样式串（如 `color:#fd8008;font-weight:bold`），原样透传。 */
+  statusStyle: string
+  /** 审核状态 key（0/1/2/3/4/5/6/8/9/99），筛选用。 */
+  statusKey: string
+  /** 该条是否有附件。 */
+  hasUploads: boolean
+}
+
+export type LeaveListResult = {
+  rows: LeaveRow[]
+  total: number
+  pageNum: number
+  pageSize: number
+  totalPage: number
+}
+
+/** 列表请求可用的筛选项（全部对应学校前端的查询条件）。 */
+export type LeaveFilter = {
+  /** 学号，精确匹配。 */
+  studentNo: string
+  /** 姓名，精确匹配（学校接口本身不支持模糊）。 */
+  name: string
+  /** 学院 key（UUID），不是名称。 */
+  college: string
+  /** 专业 key（UUID）。 */
+  major: string
+  /** 班级 key（UUID）。 */
+  className: string
+  /** 天数，精确匹配。 */
+  days: string
+  /** 出行类型 key：1=市内、2=省内(出市)、3=省外(出省)。 */
+  travelType: string
+  /** 个人联系方式。 */
+  phone: string
+  /** 审核状态 key；多个用逗号分隔，「全部」= 字典里所有 key。 */
+  status: string
+  /**
+   * 只看 15 天内：Y / N。
+   *
+   * **必须显式传 N 才是不限时间。** 实测不传这个参数时上游默认按
+   * 「近 15 天」过滤（不传 20 条，传 N 37 条），所以默认值给 N，
+   * 否则「全部」又被悄悄砍掉一半。
+   */
+  fifteenDays: string
+}
+
+/** 默认筛选：不限时间（fifteenDays=N）。 */
+export const EMPTY_LEAVE_FILTER: LeaveFilter = {
+  studentNo: '', name: '', college: '', major: '', className: '',
+  days: '', travelType: '', phone: '', status: '', fifteenDays: 'N',
+}
+
+/** 筛选项 → 表单参数。服务端要求 `gxqtQingJia.` 前缀，空值会被忽略。 */
+export function leaveFilterParams(filter: LeaveFilter): URLSearchParams {
+  const params = new URLSearchParams()
+  const mapping: [keyof LeaveFilter, string][] = [
+    ['studentNo', 'gxqt_qingjia_xh'],
+    ['name', 'gxqt_qingjia_xm'],
+    ['college', 'gxqt_qingjia_xy'],
+    ['major', 'gxqt_qingjia_zy'],
+    ['className', 'deptid'],
+    ['days', 'gxqt_qingjia_days'],
+    ['travelType', 'gxqt_qingjia_chuxingtype'],
+    ['phone', 'gxqt_qingjia_lxdh'],
+    ['status', 'status'],
+    ['fifteenDays', 'fifteenDays'],
+  ]
+  for (const [key, field] of mapping) {
+    const value = filter[key]
+    // 空值不发：服务端对空串是忽略的，但少发能少一次解析
+    if (value !== '') params.set(`gxqtQingJia.${field}`, value)
+  }
+  return params
+}
+
+function pickText(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+/** 把接口返回的一行转成界面用的结构。 */
+export function toLeaveRow(raw: unknown): LeaveRow | undefined {
+  if (raw === null || typeof raw !== 'object') return undefined
+  const record = raw as Record<string, unknown>
+  const id = pickText(record.gxqt_qingjia_id)
+  if (id === '') return undefined
+  const uploads = record.frameGxqtUploads
+  return {
+    id,
+    studentNo: pickText(record.gxqt_qingjia_xh),
+    name: pickText(record.gxqt_qingjia_xm),
+    college: pickText(record.gxqt_qingjia_xy),
+    major: pickText(record.gxqt_qingjia_zy),
+    className: pickText(record.deptid),
+    type: pickText(record.gxqt_qingjia_leixing),
+    reason: pickText(record.gxqt_qingjia_yuanyin),
+    destination: pickText(record.gxqt_qingjia_qjqx),
+    startTime: pickText(record.gxqt_qingjia_starttime),
+    endTime: pickText(record.gxqt_qingjia_endtime),
+    days: pickText(record.gxqt_qingjia_days),
+    travelType: pickText(record.gxqt_qingjia_chuxingtype),
+    phone: pickText(record.gxqt_qingjia_lxdh),
+    familyName: pickText(record.gxqt_qingjia_jtcy_xm),
+    familyRelation: pickText(record.gxqt_qingjia_jtcy_cw),
+    familyPhone: pickText(record.gxqt_qingjia_jtcy_lxdh),
+    createdAt: pickText(record.addtime),
+    status: pickText(record.status),
+    statusStyle: pickText(record.samplewfstyle),
+    statusKey: '',
+    hasUploads: Array.isArray(uploads) && uploads.length > 0,
+  }
+}
+
+/**
+ * 审核状态字典的**兜底值**。
+ *
+ * 正常情况下用 `fetchStatusOptions()` 从上游实时取（见该函数说明），
+ * 这份常量只在接口临时不可用时顶上，避免下拉框整个空掉。
+ *
+ * 实测这 10 项与上游一致，但**不要把它当成唯一事实来源** ——
+ * 学校以后加状态（比如「已延期」）时，实时取的那条路会自动跟上。
+ */
+export const LEAVE_STATUS_OPTIONS: readonly LeaveOption[] = Object.freeze([
+  { value: '0', label: '首次提交' },
+  { value: '1', label: '重新提交' },
+  { value: '2', label: '班主任/辅导员通过，系部分管领导待审核' },
+  { value: '3', label: '系部分管领导已审核，学生处待审核' },
+  { value: '4', label: '学生处已审核，校领导待审核' },
+  { value: '5', label: '终审通过' },
+  { value: '6', label: '已销假' },
+  { value: '8', label: '学生撤销' },
+  { value: '9', label: '已拒绝' },
+  { value: '99', label: '老师通过后撤销' },
+])
+
+/** 出行类型：学校前端 selectopt 给的是 1/2/3，数据里存的是 市内/省内/省外。 */
+export const LEAVE_TRAVEL_OPTIONS: readonly LeaveOption[] = Object.freeze([
+  { value: '1', label: '市内' },
+  { value: '2', label: '省内（出市）' },
+  { value: '3', label: '省外（出省）' },
+])
+
+/**
+ * 「全部状态」的筛选值 = 把字典里所有 key 用逗号连起来。
+ *
+ * 为什么不能「不传 status」：实测上游**不传 status 等价于只查 status=5**
+ * （终审通过）——不传时返回 37 条全是终审通过，传 `status=5` 也是 37 条，
+ * 而显式列出全部 10 个 key 能拿到 524 条。所以「全部」必须显式列全，
+ * 否则界面上写「全部」、实际只有终审通过一类。
+ */
+export function allStatusValue(options: readonly LeaveOption[] = LEAVE_STATUS_OPTIONS): string {
+  return options.map(option => option.value).join(',')
+}
+
+/** 状态字典缓存：10 分钟。状态是低频变动数据，不值得每次列表都取一遍。 */
+const STATUS_CACHE_TTL_MS = 10 * 60 * 1000
+let statusCache: { options: LeaveOption[]; at: number } | undefined
+
+/**
+ * 实时取审核状态字典。
+ *
+ * 走上游 `getGxqtSampleWfStatus.do?menuobject=GxqtQingJia`（**必须 POST**，
+ * 用 GET 会 405）。这样学校以后新增状态，筛选下拉和「全部」都会自动跟上，
+ * 不需要改代码。
+ *
+ * 取不到时回落到 `LEAVE_STATUS_OPTIONS`：宁可选项旧一点，也不能让
+ * 「全部」变成空串 —— 空串会被上游当成「只查终审通过」，正是要修的那个 bug。
+ */
+export async function fetchStatusOptions(): Promise<LeaveOption[]> {
+  const now = Date.now()
+  if (statusCache !== undefined && now - statusCache.at < STATUS_CACHE_TTL_MS) {
+    return statusCache.options
+  }
+  try {
+    const cookie = await sessionCookie()
+    const response = await fetch(`${BASE}/gxqtsmplwf/getGxqtSampleWfStatus.do?menuobject=GxqtQingJia`, {
+      method: 'POST',
+      headers: {
+        ...BASE_HEADERS,
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        Cookie: cookie,
+      },
+      body: '',
+    })
+    if (!response.ok) throw new Error(`状态字典接口返回 ${response.status}。`)
+    const text = await response.text()
+    const payload = JSON.parse(text) as { code?: unknown; data?: unknown }
+    if (String(payload.code) !== '0') throw new Error('状态字典返回非成功状态。')
+    const list = Array.isArray(payload.data) ? payload.data : []
+    const options: LeaveOption[] = []
+    for (const item of list) {
+      if (item === null || typeof item !== 'object') continue
+      const entry = item as Record<string, unknown>
+      const value = pickText(entry.key)
+      const label = pickText(entry.value)
+      if (value === '' || label === '') continue
+      options.push({ value, label })
+    }
+    if (options.length === 0) throw new Error('状态字典为空。')
+    statusCache = { options, at: now }
+    return options
+  } catch {
+    // 保留兜底值；不把缓存写成 fallback，下次还会重试真实接口
+    return [...LEAVE_STATUS_OPTIONS]
+  }
+}
+
+/** 测试用：清掉状态字典缓存。 */
+export function clearStatusCache(): void {
+  statusCache = undefined
+}
+
+/** 拉一页请假列表。 */
+export async function fetchLeaveList(input: {
+  pageNum: number
+  pageSize: number
+  filter?: LeaveFilter
+}): Promise<LeaveListResult> {
+  const cookie = await sessionCookie()
+  const params = new URLSearchParams()
+  params.set('pageNum', String(Math.max(1, Math.trunc(input.pageNum))))
+  params.set('pageSize', String(Math.max(1, Math.trunc(input.pageSize))))
+  if (input.filter !== undefined) {
+    for (const [key, value] of leaveFilterParams(input.filter)) params.set(key, value)
+  }
+  const response = await fetch(`${BASE}/rcsw/listjsonGxqtQingJia.do`, {
+    method: 'POST',
+    headers: {
+      ...BASE_HEADERS,
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      Cookie: cookie,
+    },
+    body: params.toString(),
+  })
+  if (!response.ok) throw new Error(`请假列表接口返回 ${response.status}。`)
+  const text = await response.text()
+  let payload: unknown
+  try {
+    payload = JSON.parse(text)
+  } catch {
+    // 会话过期时详情会吐登录页；列表这里保险起见也判一次
+    if (looksExpiredHtml(text)) throw new YibanSessionExpiredError()
+    throw new Error('请假列表返回格式异常。')
+  }
+  if (looksExpiredJson(payload)) throw new YibanSessionExpiredError()
+  const record = payload as { code?: unknown; msg?: unknown; data?: unknown }
+  if (String(record.code) === '9999') throw new YibanEmptyResultError()
+  if (String(record.code) !== '0') {
+    throw new Error(typeof record.msg === 'string' && record.msg !== '' ? record.msg : '请假列表查询失败。')
+  }
+  const data = (record.data ?? {}) as Record<string, unknown>
+  const list = Array.isArray(data.datalist) ? data.datalist : []
+  /*
+   * 列表接口只回状态文案，不回 key，所以这里用**实时字典**反查 key。
+   * 用实时字典而不是固化表，是为了学校新增状态时徽章配色/筛选仍能对上。
+   */
+  const statusOptions = await fetchStatusOptions()
+  const keyByLabel = new Map(statusOptions.map(item => [item.label, item.value]))
+  const rows = list
+    .map(toLeaveRow)
+    .filter((row): row is LeaveRow => row !== undefined)
+    .map(row => ({ ...row, statusKey: keyByLabel.get(row.status) ?? '' }))
+  return {
+    rows,
+    total: Number(data.totalCount) || 0,
+    pageNum: Number(data.pageNum) || input.pageNum,
+    pageSize: Number(data.pageSize) || input.pageSize,
+    totalPage: Number(data.totalPage) || 0,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 学院 / 专业 / 班级 级联
+// ---------------------------------------------------------------------------
+
+export type DeptOption = { value: string; label: string }
+
+/**
+ * 取院系字典。
+ *
+ * 不传 parent 得到学院列表；传 `fuid=<上级 key>` 得到其下的专业，
+ * 再往下得到班级。学校前端就是这么级联的。
+ */
+export async function fetchDeptOptions(parent?: string): Promise<DeptOption[]> {
+  const cookie = await sessionCookie()
+  const body = parent === undefined || parent === ''
+    ? new URLSearchParams()
+    : new URLSearchParams({ fuid: parent })
+  const response = await fetch(`${BASE}/framegxqt/getGxqtDeptAllForStu.do`, {
+    method: 'POST',
+    headers: {
+      ...BASE_HEADERS,
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      Cookie: cookie,
+    },
+    body: body.toString(),
+  })
+  if (!response.ok) throw new Error(`院系字典接口返回 ${response.status}。`)
+  const text = await response.text()
+  let payload: unknown
+  try {
+    payload = JSON.parse(text)
+  } catch {
+    if (looksExpiredHtml(text)) throw new YibanSessionExpiredError()
+    throw new Error('院系字典返回格式异常。')
+  }
+  if (looksExpiredJson(payload)) throw new YibanSessionExpiredError()
+  const record = payload as { code?: unknown; data?: unknown }
+  if (String(record.code) !== '0') return []
+  const list = Array.isArray(record.data) ? record.data : []
+  const options: DeptOption[] = []
+  for (const item of list) {
+    if (item === null || typeof item !== 'object') continue
+    const entry = item as Record<string, unknown>
+    const value = pickText(entry.key)
+    const label = pickText(entry.value)
+    if (value === '' || label === '') continue
+    options.push({ value, label })
+  }
+  return options
+}
+
+// ---------------------------------------------------------------------------
+// 详情
+// ---------------------------------------------------------------------------
+
+export type LeaveHistoryEntry = {
+  /** 环节名称，如「班主任,辅导员」。 */
+  step: string
+  /** 办理人。 */
+  handler: string
+  /** 审核内容（备注）。 */
+  memo: string
+  /** 该环节的状态，如「通过」「首次提交」。 */
+  status: string
+  /** 操作时间。 */
+  time: string
+}
+
+export type LeaveDetail = {
+  id: string
+  /** 详情页的「标签: 值」字段，按页面顺序保留。 */
+  fields: { label: string; value: string }[]
+  /** 审核历史。 */
+  history: LeaveHistoryEntry[]
+}
+
+/**
+ * 解析详情页 HTML。
+ *
+ * 页面结构非常规整：每个字段是
+ *   <label class="layui-form-label">标签:</label>
+ *   <div class="layui-form-mid">值</div>
+ * 「审核历史」那一项的值是整张表格，单独解析成 history。
+ */
+export function parseLeaveDetail(html: string, id: string): LeaveDetail {
+  const fields: { label: string; value: string }[] = []
+  const history: LeaveHistoryEntry[] = []
+
+  // 逐个 form-item 切开，避免跨字段误配
+  const items = html.split('<div class="layui-form-item"')
+  for (const item of items) {
+    const labelMatch = /<label class="layui-form-label"[^>]*>([\s\S]*?)<\/label>/.exec(item)
+    if (labelMatch === null) continue
+    const label = textOf(labelMatch[1]!).replace(/[:：]$/, '').trim()
+    if (label === '') continue
+
+    if (label === '审核历史') {
+      for (const row of item.matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
+        const cells = [...row[1]!.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(match => textOf(match[1]!))
+        // 表头行是 <th>，不会命中；正文行固定 5 列
+        if (cells.length < 5) continue
+        history.push({
+          step: cells[0]!,
+          handler: cells[1]!,
+          memo: cells[2]!,
+          status: cells[3]!,
+          time: cells[4]!,
+        })
+      }
+      continue
+    }
+
+    const valueMatch = /<div class="layui-form-mid"[^>]*>([\s\S]*?)<\/div>/.exec(item)
+    if (valueMatch === null) continue
+    fields.push({ label, value: textOf(valueMatch[1]!) })
+  }
+
+  return { id, fields, history }
+}
+
+/**
+ * 取一条请假详情。
+ *
+ * 用**不带 approveFlag** 的地址，拿到的是纯只读页：
+ * 页脚只有「关闭」，没有「审核通过 / 退回」按钮。
+ * 这样即使解析逻辑出问题，也不可能误触审核或撤销。
+ */
+export async function fetchLeaveDetail(id: string): Promise<LeaveDetail> {
+  const cookie = await sessionCookie()
+  const url = `${BASE}/rcsw/viewGxqtQingJia.do?gxqt_qingjia_id=${encodeURIComponent(id)}`
+  const response = await fetch(url, {
+    headers: {
+      Accept: 'text/html,application/xhtml+xml',
+      Referer: `${BASE}/rcsw/listGxqtQingJia.do`,
+      Cookie: cookie,
+    },
+  })
+  if (!response.ok) throw new Error(`请假详情接口返回 ${response.status}。`)
+  const html = await response.text()
+  if (looksExpiredHtml(html)) throw new YibanSessionExpiredError()
+  return parseLeaveDetail(html, id)
+}
