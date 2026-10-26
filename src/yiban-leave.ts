@@ -266,27 +266,27 @@ export function toLeaveRow(raw: unknown): LeaveRow | undefined {
 const ATTACHMENT_CONCURRENCY = 3
 
 /**
- * 批量取附件：为每一行读详情页并解析附件。
+ * 批量取附件：为每个 id 读详情页并解析附件。
  *
  * 为什么必须这样：列表接口的 `frameGxqtUploads` 恒为 null（实测 525 条全 null），
- * 附件只存在于详情页 HTML 里。要让列表直接显示附件内容，只能逐条读。
+ * 附件只存在于详情页 HTML 里。要让列表显示附件数量，只能逐条读。
  *
- * 单条失败不影响其它行 —— 返回空数组即可，列表照常显示。
+ * 单条失败不影响其它条目 —— 结果里没有那个 id 即可，界面当作「未知」。
  */
-async function fetchAttachmentsForRows(
-  rows: readonly LeaveRow[],
-  cookie: string,
+export async function fetchAttachmentsByIds(
+  ids: readonly string[],
 ): Promise<Map<string, LeaveAttachment[]>> {
   const result = new Map<string, LeaveAttachment[]>()
-  if (rows.length === 0) return result
+  if (ids.length === 0) return result
+  const cookie = await sessionCookie()
 
   let cursor = 0
   const worker = async (): Promise<void> => {
-    while (cursor < rows.length) {
-      const row = rows[cursor]!
+    while (cursor < ids.length) {
+      const id = ids[cursor]!
       cursor += 1
       try {
-        const url = `${BASE}/rcsw/viewGxqtQingJia.do?gxqt_qingjia_id=${encodeURIComponent(row.id)}`
+        const url = `${BASE}/rcsw/viewGxqtQingJia.do?gxqt_qingjia_id=${encodeURIComponent(id)}`
         const response = await fetch(url, {
           headers: {
             Accept: 'text/html,application/xhtml+xml',
@@ -298,17 +298,25 @@ async function fetchAttachmentsForRows(
         const html = await response.text()
         // 会话过期交给外层处理：这里静默跳过，避免整页报错
         if (looksExpiredHtml(html)) continue
-        result.set(row.id, parseAttachments(html))
+        result.set(id, parseAttachments(html))
       } catch {
-        // 单条取不到就当没有附件，不影响列表
+        // 单条取不到就当未知，不影响其它条目
       }
     }
   }
 
   await Promise.all(
-    Array.from({ length: Math.min(ATTACHMENT_CONCURRENCY, rows.length) }, () => worker()),
+    Array.from({ length: Math.min(ATTACHMENT_CONCURRENCY, ids.length) }, () => worker()),
   )
   return result
+}
+
+/** 内部用：给列表行补附件（列表接口本身不带附件）。 */
+async function fetchAttachmentsForRows(
+  rows: readonly LeaveRow[],
+  _cookie: string,
+): Promise<Map<string, LeaveAttachment[]>> {
+  return fetchAttachmentsByIds(rows.map(row => row.id))
 }
 
 /**
@@ -415,6 +423,14 @@ export async function fetchLeaveList(input: {
   pageNum: number
   pageSize: number
   filter?: LeaveFilter
+  /**
+   * 是否在返回列表前就把附件信息填好。
+   *
+   * 默认 **false**：附件要逐条读详情页，一页 20 条会让首屏多等 0.6~0.8s。
+   * 界面现在改成「先出列表、附件标记随后补」，所以默认不等。
+   * 只有确实需要一次拿全（例如测试或导出）时才传 true。
+   */
+  withAttachments?: boolean
 }): Promise<LeaveListResult> {
   const cookie = await sessionCookie()
   const params = new URLSearchParams()
@@ -461,12 +477,16 @@ export async function fetchLeaveList(input: {
     .filter((row): row is LeaveRow => row !== undefined)
     .map(row => ({ ...row, statusKey: keyByLabel.get(row.status) ?? '' }))
   /*
-   * 附件内容要直接显示在列表里，但列表接口的 frameGxqtUploads 恒为 null，
-   * 只能逐条读详情页解析。实测并发 3 时 20 条约 0.8s / 109KB，
-   * 可以接受；取不到就留空，不能因为附件失败把整个列表拖垮。
+   * 附件信息默认**不在这里取**。
+   *
+   * 列表接口的 frameGxqtUploads 恒为 null，附件只能逐条读详情页 ——
+   * 一页 20 条会让首屏多等 0.6~0.8s。所以界面改成「先出列表，
+   * 附件标记随后由 mode=attachments 补上」，翻页恢复秒开。
    */
-  const attachmentsByRow = await fetchAttachmentsForRows(rows, cookie)
-  for (const row of rows) row.attachments = attachmentsByRow.get(row.id) ?? []
+  if (input.withAttachments === true) {
+    const attachmentsByRow = await fetchAttachmentsForRows(rows, cookie)
+    for (const row of rows) row.attachments = attachmentsByRow.get(row.id) ?? []
+  }
   return {
     rows,
     total: Number(data.totalCount) || 0,

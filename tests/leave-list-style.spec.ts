@@ -1,13 +1,67 @@
 /**
- * 请假列表视觉规则：天数分级、出行类型、请假类型。
+ * 请假列表视觉规则：天数分级、出行类型、请假类型，
+ * 以及图片灯箱的缩放/旋转范围。
  *
  * 阈值边界（1/3/7 天）和「未知取值」是这里最容易错的两处，
  * 所以单独覆盖。规则都是纯函数，不用渲染就能测。
  */
 import { expect, test } from 'vitest'
 import {
-  daysLevel, formatDays, leaveTypeIcon, leaveTypeTone, travelIcon, travelTone,
+  clampZoom, daysLevel, formatDays, leaveTypeIcon, leaveTypeTone,
+  normalizeAngle, ROTATE_STEP, travelIcon, travelTone, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP,
 } from '../src/client/leave-list-style.ts'
+
+// ---- 灯箱缩放 ----
+
+test('缩放：夹在上下限之间', () => {
+  expect(clampZoom(1)).toBe(1)
+  expect(clampZoom(2)).toBe(2)
+  // 超上限夹到最大
+  expect(clampZoom(100)).toBe(ZOOM_MAX)
+  // 低于下限夹到最小
+  expect(clampZoom(0.01)).toBe(ZOOM_MIN)
+  expect(clampZoom(-5)).toBe(ZOOM_MIN)
+})
+
+test('缩放：非法值回落到 1，不抛错', () => {
+  expect(clampZoom(Number.NaN)).toBe(1)
+  expect(clampZoom(Number.POSITIVE_INFINITY)).toBe(1)
+})
+
+test('缩放：连续放大到上限后不再增长', () => {
+  let zoom = 1
+  for (let i = 0; i < 30; i += 1) zoom = clampZoom(zoom * ZOOM_STEP)
+  expect(zoom).toBe(ZOOM_MAX)
+})
+
+test('缩放：连续缩小到下限后不再减小', () => {
+  let zoom = 1
+  for (let i = 0; i < 30; i += 1) zoom = clampZoom(zoom / ZOOM_STEP)
+  expect(zoom).toBe(ZOOM_MIN)
+})
+
+// ---- 灯箱旋转 ----
+
+test('旋转：角度归一到 0~359，不会无限增长', () => {
+  expect(normalizeAngle(0)).toBe(0)
+  expect(normalizeAngle(90)).toBe(90)
+  expect(normalizeAngle(360)).toBe(0)
+  expect(normalizeAngle(450)).toBe(90)
+  // 负数要转成正角度
+  expect(normalizeAngle(-90)).toBe(270)
+  expect(normalizeAngle(-450)).toBe(270)
+})
+
+test('旋转：连点四次回到原位', () => {
+  let angle = 0
+  for (let i = 0; i < 4; i += 1) angle = normalizeAngle(angle + ROTATE_STEP)
+  expect(angle).toBe(0)
+})
+
+test('旋转：非法值回落到 0', () => {
+  expect(normalizeAngle(Number.NaN)).toBe(0)
+  expect(normalizeAngle(Number.POSITIVE_INFINITY)).toBe(0)
+})
 
 // ---- 天数分级 ----
 

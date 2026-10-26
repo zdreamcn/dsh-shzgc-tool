@@ -1,5 +1,76 @@
 # Changelog
 
+## 1.1.87 (2026-10-27)
+
+- Fixed "the Attachments column shows — for everything". The root cause was **conflated semantics**: when the `mode=attachments` request failed (most commonly because the Host had not been restarted and the route did not exist), the result was treated as "no attachments", so the whole column read "—" and looked like data loss.
+- Three states are now distinguished: `…` = loading, `?` = **failed to load** (orange, tooltip "the plugin backend may not have been restarted"), `—` = genuinely no attachments. A failure no longer masquerades as "no attachments".
+- The default page size is back to **20** (`[20, 50, 100]`, with the Host fallback matching at 20).
+- The list gained a **visibly larger vertical scrollbar**: 14px wide, brand-green thumb, track always visible (not only on hover), plus Firefox's `scrollbar-color`. The default scrollbar is thin and only obvious on hover, so users often could not tell there was more content below and assumed the list ended there.
+- Tests: `tests/yiban-leave-view.spec.ts` grew to 82 cases, adding "a failed attachment request shows '?' rather than '—'" (directly covering this production issue), "the container must have a custom-width scrollbar with clearly coloured thumb and track", and "the default page size is 20".
+- Note: includes a Host-side change, so **DSH must be restarted**; otherwise the Attachments column will show "?" instead of real counts.
+
+## 1.1.86 (2026-10-27)
+
+- The leave list now **lazy-loads attachment counts** (option B) and **defaults to 10 rows per page**.
+- Previously, to show "📷 ×1" in the Attachments column, the Host had to read 20 extra detail pages on every page turn, adding 0.6–0.8s to the first screen — that was the real cause of the perceived slowness (nothing to do with images; the list never loaded any).
+- It is now split in two steps: the list returns and **renders immediately**; attachment counts are filled in by the background `mode=attachments` request. While pending the column shows "…", then becomes "📷 ×N" or "—".
+- Measured speedup: with the default 10 rows the first screen appears in **113ms** (down from 653ms), about **83%** faster. Attachments fill in roughly 540ms later, which users barely notice.
+- 10 rows per page: `PAGE_SIZE_OPTIONS` is now `[10, 20, 50, 100]`, and the Host fallback default matches at 10, keeping the first screen light.
+- Also fixed a latent issue: the server-returned `pageSize` could override the user's choice. The test stub now echoes the requested value, which is what the real endpoint does anyway.
+- Attachments remain a nice-to-have: if `mode=attachments` fails the list still renders, the column falls back to "—", and no error is shown.
+- Tests: `tests/yiban-leave-view.spec.ts` grew to 81 cases, adding "the list request does not wait for attachments and they are fetched separately (asserting list → attachments ordering)", "a '…' placeholder appears before they arrive instead of falsely reporting no attachments", "badges appear once filled in", "an attachment endpoint failure does not break the list", and "the default page size is 10".
+- Note: includes a Host-side change (new `mode=attachments`), so DSH needs a restart.
+
+## 1.1.85 (2026-10-27)
+
+- Fixed "after zooming in you cannot reach the image's corners". The previous release only applied `transform: scale()`, and scale **only enlarges visually without changing the element's layout size**, so the outer `overflow:auto` never produced a scrollable area — anything beyond the viewport was simply clipped, with no way to see or drag it.
+- **Drag-to-pan** is now supported: once zoomed in, press and drag the image to reach any corner.
+  - Panning is only enabled when zoomed in; at 100% the image is fully visible, so dragging would be meaningless and would make the image seem to drift
+  - The pointer is captured while dragging, so it keeps tracking even outside the image area
+  - The cursor switches from `grab` to `grabbing` and the transition is disabled while dragging, avoiding lag behind the pointer
+  - Dragging never closes the lightbox by accident (the image area stops event propagation)
+- Also added **wheel zoom**: scroll up to zoom in, down to zoom out. When inspecting a detail, the wheel is far handier than repeatedly clicking "＋"; zooming back to 100% or below resets the pan so the image cannot drift out of view.
+- The reset button and the `0` key both clear the pan too; switching images resets zoom, rotation, and pan together.
+- Tests: `tests/yiban-leave-view.spec.ts` grew to 76 cases, adding "dragging works when zoomed in and the pan matches the pointer delta", "dragging is ignored when not zoomed in", "reset also clears the pan", "switching images clears the pan", and "wheel zoom".
+- Note: client-only, so a page refresh is enough.
+
+## 1.1.84 (2026-10-27)
+
+- The image lightbox now supports **zooming** and **rotating**. Screenshots students upload are often crooked or have tiny text, and previously you could only view them at original size.
+- The toolbar offers: zoom in (×1.25 per step), zoom out, a live percentage readout, rotate 90° left, rotate 90° right, and reset.
+- Keyboard works too: `+` / `=` zooms in, `-` / `_` zooms out, `R` rotates, `0` resets (the existing `←`/`→` paging and `Esc` close are unchanged).
+- Implementation notes:
+  - Uses CSS `transform: scale() rotate()`, so the original image is untouched and no extra requests are made.
+  - Zoom is bounded to 0.25×–8× and clamped; angles are normalized to 0–359° so repeated clicks cannot accumulate negatives or grow unbounded.
+  - Once zoomed in, the image area scrolls, so nothing is hidden.
+  - **Switching images resets** the view to 100% / 0°, so one image's framing never carries over to the next.
+- The decision helpers (`clampZoom` / `normalizeAngle` and the bounds constants) live in `leave-list-style.ts` so their edges are directly testable.
+- Tests: `tests/leave-list-style.spec.ts` grew to 21 cases, adding zoom clamping, invalid values falling back, repeated clicks stopping at the bounds, angle normalization including negatives, and four rotations returning to zero; `tests/yiban-leave-view.spec.ts` grew to 71 cases, adding zoom in/out with the percentage synced, left/right rotation accumulating, left rotation showing 270° rather than -90°, reset after combined zoom and rotation, reset on image switch, and keyboard control.
+- Note: client-only, so a page refresh is enough.
+
+## 1.1.83 (2026-10-27)
+
+- The leave list now **never loads images in the list itself**. Previously in-flight records (first submission, awaiting approval) rendered thumbnails directly while settled ones showed only a badge; now every row shows just a "📷 ×N" badge, and the image is loaded only when the lightbox opens.
+- The list page therefore makes **zero image requests**: a page of 20 rows has about ten with attachments at roughly 168KB each, so paging could previously pull several MB — now it is 0, and the cost is paid only when someone actually opens one.
+- Simplified along the way: the list no longer needs the "first two thumbnails + N" expansion, so multiple images just show a total count and the lightbox lets you page through all of them.
+- Cleanup: removed the now-unused thumbnail and "+N" styles in the list (`.dcu-leave-row-thumb` / `.dcu-leave-row-more` / `.dcu-leave-row-thumbs`).
+- The detail dialog's attachment area is unchanged: in-flight records still render thumbnails, settled ones load only after clicking "📷 N image(s)".
+- Tests: `tests/yiban-leave-view.spec.ts` adjusted to 65 cases, adding "the list never loads images, only a count badge", "the image loads only after clicking the badge (zero img in the whole table beforehand)", "multiple images show one total badge and open at 1 / 3", and "mixed image and file attachments show both badges and still no images".
+- Note: client-only, so a page refresh is enough.
+
+## 1.1.82 (2026-10-27)
+
+- Fixed "the collapsed attachment badge is not clickable". For settled records the "📷 ×1" badge was a plain `<span>` styled with `cursor:default`, so clicking did nothing and it looked broken.
+- The badge is now a **button**: clicking it opens the in-app lightbox at the first image, and it supports **paging through all of them**:
+  - The lightbox gained "‹ / ›" navigation buttons and shows a group index like "2 / 3" in the corner
+  - The ←/→ arrow keys also switch, and Esc closes
+  - With only one image the navigation buttons and index are hidden, avoiding needless controls
+- The list's "+N" (shown when more than two images are collapsed) also changed from plain text to a button; clicking it jumps straight to image N+1 and the rest remain browsable in the lightbox.
+- The lightbox needs to know which images belong to the row, so the preview callback now also takes an image group; opening records the whole group and switching cycles within it. Both the list and the detail use the same logic.
+- The file badge (📎 ×N) stays display-only with no clickable affordance — PDFs cannot be previewed in-app, so clicking would achieve nothing.
+- Tests: `tests/yiban-leave-view.spec.ts` grew to 66 cases, adding "the collapsed badge must be a button and opens the lightbox", "multiple images can be browsed and wrap around", "a single image shows no navigation buttons or index", and "+N is a button that jumps to the corresponding image".
+- Note: client-only, so a page refresh is enough.
+
 ## 1.1.81 (2026-10-27)
 
 - The "Attachments" column now **shows the attachments themselves** instead of being a "View" link. Previously the column was just a button, so you had to open the detail to see the screenshots students uploaded, which did not match what the column is supposed to mean.

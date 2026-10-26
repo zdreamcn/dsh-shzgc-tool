@@ -17,8 +17,9 @@ import { TimetableCache, cacheKeyFrom } from './timetable-cache.ts'
 import { scheduleTimetablePreload } from './timetable-preload.ts'
 import { refreshCaptcha, startLogin, submitLogin } from './yiban-login.ts'
 import {
-  allStatusValue, EMPTY_LEAVE_FILTER, fetchDeptOptions, fetchLeaveDetail, fetchLeaveList,
-  fetchStatusOptions, YibanEmptyResultError, YibanSessionExpiredError, type LeaveFilter,
+  allStatusValue, EMPTY_LEAVE_FILTER, fetchAttachmentsByIds, fetchDeptOptions,
+  fetchLeaveDetail, fetchLeaveList, fetchStatusOptions,
+  YibanEmptyResultError, YibanSessionExpiredError, type LeaveFilter,
 } from './yiban-leave.ts'
 import {
   clearYibanCredentials, clearYibanSession, readYibanCredentials, readYibanSession,
@@ -1026,6 +1027,27 @@ export function apply(ctx: Context): void {
             return
           }
 
+          /*
+           * 批量补附件。
+           *
+           * 界面先拿列表（秒开），再单独请求这个接口把每行的附件数量补上。
+           * 参数 ids 是逗号分隔的记录 id；返回 { [id]: LeaveAttachment[] }。
+           * 这样翻页不再为附件多等 0.6~0.8s，附件标记稍后浮现。
+           */
+          if (mode === 'attachments') {
+            const raw = url.searchParams.get('ids') ?? ''
+            const ids = raw.split(',').map(text => text.trim()).filter(text => text !== '')
+            if (ids.length === 0) {
+              sendJson(200, { ok: true, attachments: {} })
+              return
+            }
+            const map = await fetchAttachmentsByIds(ids)
+            const attachments: Record<string, unknown> = {}
+            for (const [id, list] of map) attachments[id] = list
+            sendJson(200, { ok: true, attachments })
+            return
+          }
+
           if (mode === 'detail') {
             const id = url.searchParams.get('id') ?? ''
             if (id === '') {
@@ -1063,6 +1085,7 @@ export function apply(ctx: Context): void {
            */
           if (filter.fifteenDays === '') filter.fifteenDays = 'Y'
           const pageNum = Number(url.searchParams.get('pageNum') ?? '1')
+          // 默认每页 20 条（与界面默认一致）
           const pageSize = Number(url.searchParams.get('pageSize') ?? '20')
           const result = await fetchLeaveList({
             pageNum: Number.isFinite(pageNum) ? pageNum : 1,

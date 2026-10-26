@@ -162,6 +162,36 @@ export async function fetchLeavePage(input: {
   }
 }
 
+/**
+ * 批量补附件。
+ *
+ * 列表先秒开，这个请求在后台跑，回来后再把「📷 ×N」标记填上。
+ *
+ * 返回 `undefined` 表示**取失败**（接口不存在、网络问题等），
+ * 与「取到了但确实没有附件」（空对象）必须区分开 ——
+ * 否则界面会把「没取到」误显示成「没有附件」。
+ */
+export async function fetchRowAttachments(
+  ids: readonly string[],
+  signal?: AbortSignal,
+): Promise<Record<string, LeaveAttachment[]> | undefined> {
+  if (ids.length === 0) return {}
+  let response: Response
+  try {
+    response = await fetch(
+      `${CODEX_UI_API_ENDPOINTS.yibanLeave}${queryString({ mode: 'attachments', ids: ids.join(',') })}`,
+      { cache: 'no-store', signal },
+    )
+  } catch {
+    // 网络层失败（含请求被中断之外的情况）
+    return undefined
+  }
+  if (!response.ok) return undefined
+  const data = await response.json() as { ok?: boolean; attachments?: Record<string, LeaveAttachment[]> }
+  if (data.ok !== true) return undefined
+  return data.attachments ?? {}
+}
+
 /** 拉一条详情。 */
 export async function fetchLeaveDetail(id: string, signal?: AbortSignal): Promise<LeaveDetail> {
   const response = await fetch(
@@ -215,6 +245,12 @@ export async function fetchStatusDict(signal?: AbortSignal): Promise<LeaveStatus
   }
 }
 
+/** 默认每页条数。 */
+export const DEFAULT_PAGE_SIZE = 20
+
+/** 可选每页条数。 */
+export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
+
 export type LeaveListState = {
   status: 'loading' | 'ready' | 'error'
   rows: LeaveRow[]
@@ -225,6 +261,20 @@ export type LeaveListState = {
   error: string | undefined
   /** 会话过期：界面要弹重新登录。 */
   needsLogin: boolean
+  /**
+   * 附件是否仍在后台补。
+   *
+   * true 时附件列先显示「…」，等 mode=attachments 回来再填上数量。
+   * 这样列表本身秒开，不用为附件多等。
+   */
+  attachmentsPending: boolean
+  /**
+   * 附件信息是否**取失败**（不是「没有附件」）。
+   *
+   * 常见于 Host 端未重启、`mode=attachments` 路由不存在。
+   * 这时附件列显示「?」并在表头提示，避免误显示成「—」。
+   */
+  attachmentsUnknown: boolean
 }
 
 export type LeaveListController = LeaveListState & {
@@ -256,17 +306,21 @@ export function useLeaveList(enabled = true): LeaveListController {
   const [filter, setFilterState] = useState<LeaveFilter>(EMPTY_LEAVE_FILTER)
   const [applied, setApplied] = useState<LeaveFilter>(EMPTY_LEAVE_FILTER)
   const [pageNum, setPageNum] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [nonce, setNonce] = useState(0)
   const [state, setState] = useState<LeaveListState>({
     status: 'loading',
     rows: [],
     total: 0,
     pageNum: 1,
-    pageSize: 20,
+    pageSize: DEFAULT_PAGE_SIZE,
     totalPage: 0,
     error: undefined,
     needsLogin: false,
+    /** 附件是否还在后台补（true 时附件列显示「…」）。 */
+    attachmentsPending: false,
+    /** 附件取失败（不是「没有附件」）。 */
+    attachmentsUnknown: false,
   })
   const alive = useRef(true)
 
@@ -282,6 +336,11 @@ export function useLeaveList(enabled = true): LeaveListController {
     void fetchLeavePage({ pageNum, pageSize, filter: applied, signal: controller.signal })
       .then(result => {
         if (controller.signal.aborted || !alive.current) return
+        /*
+         * 列表一到就先渲染出来（附件列显示「…」），
+         * 附件信息另外在后台补 —— 这是「B 方案」的核心：
+         * 不再让翻页为首屏之外的数据多等 0.6~0.8s。
+         */
         setState({
           status: 'ready',
           rows: result.rows,
@@ -291,7 +350,42 @@ export function useLeaveList(enabled = true): LeaveListController {
           totalPage: result.totalPage,
           error: undefined,
           needsLogin: false,
+          attachmentsPending: result.rows.length > 0,
+          // 新一轮请求，先把上一次的「未知」清掉
+          attachmentsUnknown: false,
         })
+        return result.rows.map(row => row.id)
+      })
+      .then(async (ids) => {
+        if (ids === undefined || controller.signal.aborted || !alive.current) return
+        /*
+         * 后台补附件。
+         *
+         * 注意区分两种情况：
+         *   - 返回对象：拿到了数据，没出现的 id 就是「确实没有附件」→ 显示「—」
+         *   - 返回 undefined：请求失败（常见于 Host 未重启、路由不存在）
+         *     → 保持「未知」，附件列显示「?」并提示，绝不能显示「—」，
+         *       否则用户会以为这些记录真的没有附件。
+         */
+        const map = await fetchRowAttachments(ids, controller.signal)
+        if (controller.signal.aborted || !alive.current) return
+        if (map === undefined) {
+          setState(previous => ({
+            ...previous,
+            attachmentsPending: false,
+            attachmentsUnknown: true,
+          }))
+          return
+        }
+        setState(previous => ({
+          ...previous,
+          attachmentsPending: false,
+          attachmentsUnknown: false,
+          rows: previous.rows.map(row => ({
+            ...row,
+            attachments: map[row.id] ?? [],
+          })),
+        }))
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted || !alive.current) return
@@ -305,6 +399,8 @@ export function useLeaveList(enabled = true): LeaveListController {
           totalPage: 0,
           error: error instanceof Error ? error.message : '请假列表加载失败。',
           needsLogin,
+          attachmentsPending: false,
+          attachmentsUnknown: false,
         }))
       })
     return () => { controller.abort() }

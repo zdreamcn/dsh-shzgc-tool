@@ -1,10 +1,36 @@
 /**
- * 请假列表的视觉规则：天数配色、出行类型徽章、请假类型徽章。
+ * 请假列表的视觉规则：天数配色、出行类型徽章、请假类型徽章，
+ * 以及图片灯箱的缩放/旋转范围。
  *
  * 全部是纯函数，独立成文件的原因：
  *   - 阈值和配色是业务规则，会调整，不该埋在 JSX 里
  *   - 可以直接单测边界值（1/3/7 天这些临界点最容易错）
  */
+
+// ---------------------------------------------------------------------------
+// 图片灯箱：缩放与旋转
+// ---------------------------------------------------------------------------
+
+/** 每次缩放的倍率。 */
+export const ZOOM_STEP = 1.25
+/** 缩放上下限：太小看不清、太大会糊成一片。 */
+export const ZOOM_MIN = 0.25
+export const ZOOM_MAX = 8
+/** 每次旋转的角度。 */
+export const ROTATE_STEP = 90
+
+/** 把缩放值夹到合法范围。非有限值回落到 1。 */
+export function clampZoom(value: number): number {
+  if (!Number.isFinite(value)) return 1
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value))
+}
+
+/** 把角度归一到 [0, 360)，避免连点旋转后数值无限增长。 */
+export function normalizeAngle(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  const wrapped = value % 360
+  return wrapped < 0 ? wrapped + 360 : wrapped
+}
 
 // ---------------------------------------------------------------------------
 // 请假时间范围：天数配色

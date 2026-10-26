@@ -90,6 +90,8 @@ function installFetch(options: {
     isImage: boolean
     uploadedAt: string
   }[]
+  /** 让附件懒加载接口失败，验证列表不受影响。 */
+  attachmentsFail?: boolean
 } = {}): () => void {
   const original = globalThis.fetch
   calls = []
@@ -140,6 +142,26 @@ function installFetch(options: {
           allValue: statusList.map(item => item.value).join(','),
         }), { status: 200, headers: { 'content-type': 'application/json' } })
       }
+      /*
+       * 附件懒加载接口。
+       *
+       * 列表现在先秒开、附件随后补，所以每个用例都要能响应 mode=attachments，
+       * 否则附件列会一直停在「…」。rowAttachments 就是补回来的内容。
+       */
+      if (mode === 'attachments') {
+        if (options.attachmentsFail === true) {
+          return new Response(JSON.stringify({ ok: false, error: '模拟失败' }), {
+            status: 200, headers: { 'content-type': 'application/json' },
+          })
+        }
+        const ids = (parsed.searchParams.get('ids') ?? '').split(',').filter(text => text !== '')
+        const list = options.rowAttachments ?? []
+        const attachments: Record<string, unknown> = {}
+        for (const id of ids) attachments[id] = list
+        return new Response(JSON.stringify({ ok: true, attachments }), {
+          status: 200, headers: { 'content-type': 'application/json' },
+        })
+      }
       if (mode === 'detail') {
         const attachments = options.attachments ?? []
         return new Response(JSON.stringify({
@@ -167,8 +189,10 @@ function installFetch(options: {
       const rowsWithAttach = options.empty === true
         ? []
         : ROWS.map(row => ({ ...row, attachments: options.rowAttachments ?? row.attachments }))
+      // 照实回显客户端请求的 pageSize（真实接口就是这么做的）
+      const reqPageSize = Number(parsed.searchParams.get('pageSize') ?? '10') || 10
       return new Response(JSON.stringify({
-        ok: true, rows: rowsWithAttach, total, pageNum, pageSize: 20, totalPage,
+        ok: true, rows: rowsWithAttach, total, pageNum, pageSize: reqPageSize, totalPage,
       }), { status: 200, headers: { 'content-type': 'application/json' } })
     }
 
@@ -265,6 +289,30 @@ test('表格：列顺序与表头完全按需求排列', async () => {
     // 表头列数必须等于数据行的单元格数，否则会错位
     const firstRowCells = view.container.querySelectorAll('[data-dcu-leave-row="a1"] td')
     expect(firstRowCells.length).toBe(headers.length)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('表格：容器要有明显的垂直滚动条，让用户知道还有内容', async () => {
+  /*
+   * 默认滚动条太细、又只在悬停时才明显，用户常看不出「下面还有」，
+   * 以为列表就这么几条。这里把滚动条加宽并用品牌绿做滑块。
+   */
+  const restore = installFetch()
+  const view = render()
+  try {
+    await settle()
+    const css = [...view.container.querySelectorAll('style')].map(node => node.textContent ?? '').join('\n')
+    // 必须自定义滚动条宽度（默认太细）
+    expect(css).toMatch(/\.dcu-leave-table-wrap::-webkit-scrollbar\{width:1[0-9]px/)
+    // 滑块要有明显颜色
+    expect(css).toMatch(/\.dcu-leave-table-wrap::-webkit-scrollbar-thumb\{[^}]*background:#15a93c/)
+    // 轨道也要可见，否则空轨道上看不出还有内容
+    expect(css).toMatch(/\.dcu-leave-table-wrap::-webkit-scrollbar-track\{background:/)
+    // Firefox 也要覆盖
+    expect(css).toMatch(/\.dcu-leave-table-wrap\{[^}]*scrollbar-color:#15a93c/)
   } finally {
     view.unmount()
     restore()
@@ -401,10 +449,12 @@ test('表格：请假时间范围按天数分级着色', async () => {
 
 // ---- 「附件内容」列：直接展示附件本身 ----
 
-test('附件列：流转中的记录直接显示缩略图', async () => {
+test('附件列：列表里一律不加载图片，只给数量标记', async () => {
   /*
-   * a1 是首次提交（statusKey='0'）→ 属于要处理的，直接出缩略图。
-   * 这列要显示附件本身，不是一个「查看附件」的跳转按钮。
+   * 需求明确：所有记录都不在列表里加载图，点开才加载。
+   * 一张图平均 168KB，一页十来条有附件，翻页就会拉几 MB。
+   *
+   * 这条用流转中的 a1（statusKey='0'）验证 —— 连它也不该出图。
    */
   const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
   const view = render()
@@ -412,14 +462,40 @@ test('附件列：流转中的记录直接显示缩略图', async () => {
     await settle()
     const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(8)')
     expect(cell).not.toBeNull()
-    const thumb = cell!.querySelector('[data-dcu-leave-row-thumb]')
-    expect(thumb).not.toBeNull()
-    const img = thumb!.querySelector('img')!
-    expect(img.getAttribute('src')).toBe(IMAGE_ATTACHMENT.url)
-    // lazy 必须保留
-    expect(img.getAttribute('loading')).toBe('lazy')
-    // 不能再是跳转按钮
+    // 整列不该出现任何 <img>
+    expect(cell!.querySelectorAll('img')).toHaveLength(0)
+    // 但要有数量标记
+    const badge = cell!.querySelector('[data-dcu-leave-row-badge]')
+    expect(badge).not.toBeNull()
+    expect(badge!.textContent).toContain('📷 ×1')
+    // 也不再是「查看附件」跳转按钮
     expect(cell!.textContent).not.toContain('查看附件')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件列：点数量标记才真正加载图片', async () => {
+  /*
+   * 列表里没有 <img>；点了标记，灯箱里才出现 <img> 去请求。
+   */
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    // 点之前：全表零 img
+    expect(view.container.querySelectorAll('[data-dcu-leave-row] img')).toHaveLength(0)
+
+    act(() => {
+      (view.container.querySelector('[data-dcu-leave-row="a1"] [data-dcu-leave-row-badge]') as HTMLButtonElement).click()
+    })
+    await settle()
+
+    // 点之后：灯箱里出现 img，src 指向附件
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')
+    expect(img).not.toBeNull()
+    expect(img!.getAttribute('src')).toBe(IMAGE_ATTACHMENT.url)
   } finally {
     view.unmount()
     restore()
@@ -446,6 +522,475 @@ test('附件列：已办结记录只显示数量标记，不加载图', async ()
   }
 })
 
+test('附件列：折叠的数量标记必须可点，点了打开灯箱', async () => {
+  /*
+   * 之前这个标记是个 cursor:default 的纯 span，用户看到「📷 ×1」
+   * 却点不动，以为是坏的。现在必须是按钮，且能打开灯箱。
+   */
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    const badge = view.container.querySelector('[data-dcu-leave-row="a2"] [data-dcu-leave-row-badge]')
+    expect(badge).not.toBeNull()
+    // 必须是 button，不能是 span
+    expect(badge!.tagName).toBe('BUTTON')
+
+    act(() => { (badge as HTMLButtonElement).click() })
+    await settle()
+
+    const lightbox = view.container.querySelector('[data-dcu-leave-lightbox]')
+    expect(lightbox).not.toBeNull()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src'))
+      .toBe(IMAGE_ATTACHMENT.url)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件列：多张时点标记能左右翻看全部', async () => {
+  const images = [1, 2, 3].map(index => ({
+    ...IMAGE_ATTACHMENT,
+    id: `att-${index}`,
+    name: `shot-${index}.jpg`,
+    url: `https://yiban.shzvce.cn/gxqtcs/filedump/${index}.gnd`,
+  }))
+  const restore = installFetch({ rowAttachments: images })
+  const view = render()
+  try {
+    await settle()
+    // 已办结（a2）→ 标记可点
+    act(() => {
+      (view.container.querySelector('[data-dcu-leave-row="a2"] [data-dcu-leave-row-badge]') as HTMLButtonElement).click()
+    })
+    await settle()
+
+    // 打开的是第一张，并显示 1 / 3
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src')).toBe(images[0]!.url)
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-count]')!.textContent).toContain('1 / 3')
+
+    // 点「下一张」切到第二张
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-next]') as HTMLButtonElement).click() })
+    await settle()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src')).toBe(images[1]!.url)
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-count]')!.textContent).toContain('2 / 3')
+
+    // 点「上一张」回到第一张
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-prev]') as HTMLButtonElement).click() })
+    await settle()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src')).toBe(images[0]!.url)
+
+    // 末张再「下一张」应循环回第一张
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-prev]') as HTMLButtonElement).click() })
+    await settle()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src')).toBe(images[2]!.url)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+// ---- 灯箱：缩放与旋转 ----
+
+/** 打开 a2（已办结）的灯箱，返回容器。 */
+async function openLightbox(view: { container: HTMLDivElement }): Promise<void> {
+  act(() => {
+    (view.container.querySelector('[data-dcu-leave-row="a2"] [data-dcu-leave-row-badge]') as HTMLButtonElement).click()
+  })
+  await settle()
+}
+
+test('灯箱：可以放大和缩小，百分比同步显示', async () => {
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    await openLightbox(view)
+
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    const zoomVal = view.container.querySelector('[data-dcu-leave-lightbox-zoomval]')!
+    // 初始 100%
+    expect(zoomVal.textContent).toBe('100%')
+
+    // 放大一次
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    await settle()
+    expect(zoomVal.textContent).toBe('125%')
+    expect(img.getAttribute('data-zoom')).toBe('1.25')
+    expect(img.getAttribute('style')).toContain('scale(1.25)')
+
+    // 缩小两次回到 80%
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-out]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-out]') as HTMLButtonElement).click() })
+    await settle()
+    expect(zoomVal.textContent).toBe('80%')
+    expect(img.getAttribute('data-zoom')).toBe('0.8')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('灯箱：可以左右旋转，角度累加到 transform', async () => {
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    await openLightbox(view)
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+
+    // 右转一次 90°
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-right]') as HTMLButtonElement).click() })
+    await settle()
+    expect(img.getAttribute('data-rotate')).toBe('90')
+    expect(img.getAttribute('style')).toContain('rotate(90deg)')
+
+    // 再右转一次 180°
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-right]') as HTMLButtonElement).click() })
+    await settle()
+    expect(img.getAttribute('data-rotate')).toBe('180')
+
+    // 左转回到 90°
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-left]') as HTMLButtonElement).click() })
+    await settle()
+    expect(img.getAttribute('data-rotate')).toBe('90')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('灯箱：左转一次等价于 270°，不会出现负角度', async () => {
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    await openLightbox(view)
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-left]') as HTMLButtonElement).click() })
+    await settle()
+    // 归一化到 270，而不是 -90
+    expect(img.getAttribute('data-rotate')).toBe('270')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('灯箱：缩放与旋转可以叠加，复位按钮一次还原', async () => {
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    await openLightbox(view)
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+
+    // 放大 + 旋转
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-right]') as HTMLButtonElement).click() })
+    await settle()
+    expect(img.getAttribute('data-zoom')).toBe('1.25')
+    expect(img.getAttribute('data-rotate')).toBe('90')
+
+    // 复位
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-reset]') as HTMLButtonElement).click() })
+    await settle()
+    expect(img.getAttribute('data-zoom')).toBe('1')
+    expect(img.getAttribute('data-rotate')).toBe('0')
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-zoomval]')!.textContent).toBe('100%')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('灯箱：切换图片时缩放和旋转要复位，不带到下一张', async () => {
+  const images = [1, 2].map(index => ({
+    ...IMAGE_ATTACHMENT,
+    id: `att-${index}`,
+    name: `shot-${index}.jpg`,
+    url: `https://yiban.shzvce.cn/gxqtcs/filedump/${index}.gnd`,
+  }))
+  const restore = installFetch({ rowAttachments: images })
+  const view = render()
+  try {
+    await settle()
+    await openLightbox(view)
+
+    // 放大 + 旋转
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-right]') as HTMLButtonElement).click() })
+    await settle()
+
+    // 切到下一张
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-next]') as HTMLButtonElement).click() })
+    await settle()
+
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    expect(img.getAttribute('data-zoom')).toBe('1')
+    expect(img.getAttribute('data-rotate')).toBe('0')
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-zoomval]')!.textContent).toBe('100%')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('灯箱：放大后可以拖动查看任意角落', async () => {
+  /*
+   * 核心问题：transform: scale() 只做视觉放大，不改变布局尺寸，
+   * 所以外层 overflow:auto 不会产生可滚动区域 —— 放大后超出视口的部分
+   * 直接被裁掉，看不到也拖不动。必须用 translate 手动平移。
+   */
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    await openLightbox(view)
+    const stage = view.container.querySelector('[data-dcu-leave-lightbox-stage]') as HTMLElement
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+
+    // 先放大
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    await settle()
+    expect(img.getAttribute('data-pan-x')).toBe('0')
+
+    // 模拟按住拖动
+    act(() => {
+      stage.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true, pointerId: 1 }))
+    })
+    act(() => {
+      stage.dispatchEvent(new PointerEvent('pointermove', { clientX: 160, clientY: 130, bubbles: true, pointerId: 1 }))
+    })
+    await settle()
+
+    // 平移量 = 指针位移
+    expect(img.getAttribute('data-pan-x')).toBe('60')
+    expect(img.getAttribute('data-pan-y')).toBe('30')
+    expect(img.getAttribute('style')).toContain('translate(60px, 30px)')
+    // 拖动中要标记出来（用于切换 cursor / 关掉过渡）
+    expect(stage.getAttribute('data-panning')).toBe('true')
+
+    // 松手结束拖动
+    act(() => {
+      stage.dispatchEvent(new PointerEvent('pointerup', { clientX: 160, clientY: 130, bubbles: true, pointerId: 1 }))
+    })
+    await settle()
+    expect(stage.getAttribute('data-panning')).toBe('false')
+    // 平移量保留
+    expect(img.getAttribute('data-pan-x')).toBe('60')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('灯箱：未放大时不响应拖动（图片本来完整可见）', async () => {
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    await openLightbox(view)
+    const stage = view.container.querySelector('[data-dcu-leave-lightbox-stage]') as HTMLElement
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+
+    // 100% 时拖动应该没有效果
+    act(() => {
+      stage.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true, pointerId: 1 }))
+    })
+    act(() => {
+      stage.dispatchEvent(new PointerEvent('pointermove', { clientX: 200, clientY: 200, bubbles: true, pointerId: 1 }))
+    })
+    await settle()
+    expect(img.getAttribute('data-pan-x')).toBe('0')
+    expect(img.getAttribute('data-pan-y')).toBe('0')
+    expect(stage.getAttribute('data-panning')).toBe('false')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('灯箱：复位要同时清除平移', async () => {
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    await openLightbox(view)
+    const stage = view.container.querySelector('[data-dcu-leave-lightbox-stage]') as HTMLElement
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+
+    // 放大 + 拖动
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    await settle()
+    act(() => {
+      stage.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true, pointerId: 1 }))
+    })
+    act(() => {
+      stage.dispatchEvent(new PointerEvent('pointermove', { clientX: 150, clientY: 120, bubbles: true, pointerId: 1 }))
+    })
+    await settle()
+    expect(img.getAttribute('data-pan-x')).toBe('50')
+
+    // 复位
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-reset]') as HTMLButtonElement).click() })
+    await settle()
+    expect(img.getAttribute('data-pan-x')).toBe('0')
+    expect(img.getAttribute('data-pan-y')).toBe('0')
+    expect(img.getAttribute('data-zoom')).toBe('1')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('灯箱：切换图片要清除平移', async () => {
+  const images = [1, 2].map(index => ({
+    ...IMAGE_ATTACHMENT,
+    id: `att-${index}`,
+    name: `shot-${index}.jpg`,
+    url: `https://yiban.shzvce.cn/gxqtcs/filedump/${index}.gnd`,
+  }))
+  const restore = installFetch({ rowAttachments: images })
+  const view = render()
+  try {
+    await settle()
+    await openLightbox(view)
+    const stage = view.container.querySelector('[data-dcu-leave-lightbox-stage]') as HTMLElement
+
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    await settle()
+    act(() => {
+      stage.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true, pointerId: 1 }))
+    })
+    act(() => {
+      stage.dispatchEvent(new PointerEvent('pointermove', { clientX: 180, clientY: 140, bubbles: true, pointerId: 1 }))
+    })
+    await settle()
+
+    // 切到下一张
+    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-next]') as HTMLButtonElement).click() })
+    await settle()
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    expect(img.getAttribute('data-pan-x')).toBe('0')
+    expect(img.getAttribute('data-pan-y')).toBe('0')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('灯箱：滚轮可以缩放', async () => {
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    await openLightbox(view)
+    const stage = view.container.querySelector('[data-dcu-leave-lightbox-stage]') as HTMLElement
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+
+    // 向上滚 → 放大
+    act(() => { stage.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true })) })
+    await settle()
+    expect(img.getAttribute('data-zoom')).toBe('1.25')
+
+    // 向下滚 → 缩小
+    act(() => { stage.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true })) })
+    await settle()
+    expect(img.getAttribute('data-zoom')).toBe('1')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('灯箱：键盘也能缩放和旋转', async () => {
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    await openLightbox(view)
+    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+
+    // + 放大
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true })) })
+    await settle()
+    expect(img.getAttribute('data-zoom')).toBe('1.25')
+
+    // - 缩小
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true })) })
+    await settle()
+    expect(img.getAttribute('data-zoom')).toBe('1')
+
+    // r 旋转
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true })) })
+    await settle()
+    expect(img.getAttribute('data-rotate')).toBe('90')
+
+    // 0 复位
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '0', bubbles: true })) })
+    await settle()
+    expect(img.getAttribute('data-rotate')).toBe('0')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件列：单张时不出左右切换按钮', async () => {
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    act(() => {
+      (view.container.querySelector('[data-dcu-leave-row="a2"] [data-dcu-leave-row-badge]') as HTMLButtonElement).click()
+    })
+    await settle()
+    // 只有一张，不该出现导航按钮和序号
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-next]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-prev]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-count]')).toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件列：多张图片只给一个总数标记，不在列表出图', async () => {
+  /*
+   * 列表里不再出「前两张缩略图 + N」，统一只给一个「📷 ×3」，
+   * 点开后在灯箱里翻看全部。这样列表零图片请求。
+   */
+  const images = [1, 2, 3].map(index => ({
+    ...IMAGE_ATTACHMENT,
+    id: `att-${index}`,
+    name: `shot-${index}.jpg`,
+    url: `https://yiban.shzvce.cn/gxqtcs/filedump/${index}.gnd`,
+  }))
+  const restore = installFetch({ rowAttachments: images })
+  const view = render()
+  try {
+    await settle()
+    const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(8)')
+    // 零 img、零缩略图
+    expect(cell!.querySelectorAll('img')).toHaveLength(0)
+    expect(cell!.querySelectorAll('[data-dcu-leave-row-thumb]')).toHaveLength(0)
+    // 一个总数标记
+    const badge = cell!.querySelector('[data-dcu-leave-row-badge]')
+    expect(badge).not.toBeNull()
+    expect(badge!.textContent).toContain('📷 ×3')
+
+    // 点开能看到全部三张
+    act(() => { (badge as HTMLButtonElement).click() })
+    await settle()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-count]')!.textContent).toContain('1 / 3')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
 test('附件列：没有附件时给占位符，不留空白', async () => {
   const restore = installFetch()
   const view = render()
@@ -460,28 +1005,7 @@ test('附件列：没有附件时给占位符，不留空白', async () => {
   }
 })
 
-test('附件列：图片超过两张时收起为 +N', async () => {
-  const many = [1, 2, 3].map(index => ({
-    ...IMAGE_ATTACHMENT,
-    id: `att-${index}`,
-    name: `shot-${index}.jpg`,
-    url: `https://yiban.shzvce.cn/gxqtcs/filedump/${index}.gnd`,
-  }))
-  const restore = installFetch({ rowAttachments: many })
-  const view = render()
-  try {
-    await settle()
-    const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(8)')
-    // 只出两张缩略图 + 一个 +1
-    expect(cell!.querySelectorAll('[data-dcu-leave-row-thumb]')).toHaveLength(2)
-    expect(cell!.textContent).toContain('+1')
-  } finally {
-    view.unmount()
-    restore()
-  }
-})
-
-test('附件列：非图片显示文件标记，不影响图片缩略图', async () => {
+test('附件列：图片与文件混合时两种标记都在，仍不出图', async () => {
   const pdf = {
     id: 'pdf-1', name: '证明.pdf', mime: 'application/pdf', ext: '.pdf',
     url: 'https://yiban.shzvce.cn/gxqtcs/filedump/p.gnd', isImage: false,
@@ -492,9 +1016,11 @@ test('附件列：非图片显示文件标记，不影响图片缩略图', async
   try {
     await settle()
     const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(8)')
-    // 图片缩略图 + 文件标记都在
-    expect(cell!.querySelectorAll('[data-dcu-leave-row-thumb]')).toHaveLength(1)
+    // 图片标记 + 文件标记都在，但依然零 img
+    expect(cell!.querySelectorAll('img')).toHaveLength(0)
+    expect(cell!.querySelector('[data-dcu-leave-row-badge]')).not.toBeNull()
     expect(cell!.querySelector('[data-dcu-leave-row-file-badge]')).not.toBeNull()
+    expect(cell!.textContent).toContain('📷 ×1')
     expect(cell!.textContent).toContain('📎 ×1')
   } finally {
     view.unmount()
@@ -502,20 +1028,118 @@ test('附件列：非图片显示文件标记，不影响图片缩略图', async
   }
 })
 
-test('附件列：点缩略图在应用内放大，不跳浏览器', async () => {
+// ---- 附件懒加载（B 方案） ----
+
+test('懒加载：列表请求本身不等待附件，随后单独补上', async () => {
+  /*
+   * B 方案的核心：列表一到就渲染，附件由 mode=attachments 另发一次。
+   * 这样翻页不再为首屏之外的数据多等 0.6~0.8s。
+   *
+   * 断言方式：调用序列里必须先有 mode=list，再有 mode=attachments。
+   */
   const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
   const view = render()
   try {
     await settle()
-    const thumb = view.container.querySelector('[data-dcu-leave-row="a1"] [data-dcu-leave-row-thumb]') as HTMLButtonElement
-    expect(thumb.closest('a')).toBeNull()
-    act(() => { thumb.click() })
-    await settle()
+    const modes = calls
+      .filter(call => call.url.includes('yiban-leave'))
+      .map(call => new URL(call.url, 'http://localhost').searchParams.get('mode'))
+      .filter(mode => mode !== null)
+    const listIndex = modes.indexOf('list')
+    const attachIndex = modes.indexOf('attachments')
+    expect(listIndex).toBeGreaterThanOrEqual(0)
+    expect(attachIndex).toBeGreaterThan(listIndex)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
 
-    const lightbox = view.container.querySelector('[data-dcu-leave-lightbox]')
-    expect(lightbox).not.toBeNull()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src'))
-      .toBe(IMAGE_ATTACHMENT.url)
+test('懒加载：补上之前显示省略号，不误报「没有附件」', async () => {
+  /*
+   * 还没拿到附件信息时，不能显示「—」（那是「确实没有附件」的意思），
+   * 要显示「…」表示还在读。
+   */
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    // 只推进到列表返回、附件请求尚未完成的那一刻
+    for (let i = 0; i < 6; i += 1) await act(async () => { await Promise.resolve() })
+
+    // 此刻应该有「…」占位；若已经补完则跳过这条断言
+    const pending = view.container.querySelectorAll('[data-dcu-leave-attach-pending]')
+    const badges = view.container.querySelectorAll('[data-dcu-leave-row-badge]')
+    if (pending.length > 0) {
+      expect(badges).toHaveLength(0)
+    }
+    // 无论快慢，都不该在拿到数据前显示「—」
+    if (badges.length === 0) {
+      expect(view.container.querySelectorAll('[data-dcu-leave-attach-none]')).toHaveLength(0)
+    }
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('懒加载：附件补完后标记正确出现', async () => {
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    // 补完之后不该再有「…」
+    expect(view.container.querySelectorAll('[data-dcu-leave-attach-pending]')).toHaveLength(0)
+    // 两行都拿到 1 张图
+    const badges = [...view.container.querySelectorAll('[data-dcu-leave-row-badge]')]
+    expect(badges).toHaveLength(2)
+    expect(badges[0]!.textContent).toContain('📷 ×1')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('懒加载：附件接口失败时列表照常显示，附件列显示「?」而不是「—」', async () => {
+  /*
+   * 附件只是锦上添花，取不到也必须让列表正常显示。
+   *
+   * 关键：「取失败」与「确实没有附件」语义不同。
+   * 失败时必须显示「?」，显示「—」会让用户以为这些记录真的没上传附件。
+   * 这个场景真实发生过 —— Host 未重启时 mode=attachments 路由不存在，
+   * 附件列全变成了「—」。
+   */
+  const restore = installFetch({ attachmentsFail: true })
+  const view = render()
+  try {
+    await settle()
+    // 列表照常渲染两行
+    expect(view.container.querySelectorAll('[data-dcu-leave-row]')).toHaveLength(2)
+    // 附件列显示「?」表示未知
+    const unknown = view.container.querySelectorAll('[data-dcu-leave-attach-unknown]')
+    expect(unknown.length).toBeGreaterThan(0)
+    expect(unknown[0]!.textContent).toBe('?')
+    // 不能显示成「没有附件」
+    expect(view.container.querySelectorAll('[data-dcu-leave-attach-none]')).toHaveLength(0)
+    // 不该出现错误提示
+    expect(view.container.querySelector('[data-dcu-leave-error]')).toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('分页：默认每页 20 条', async () => {
+  const restore = installFetch()
+  const view = render()
+  try {
+    await settle()
+    const select = view.container.querySelector('[data-dcu-leave-pagesize]') as HTMLSelectElement
+    expect(select.value).toBe('20')
+    // 首选项也是 20
+    expect(select.options[0]!.value).toBe('20')
+    // 列表请求里要带 pageSize=20
+    const listCall = calls.filter(call => call.url.includes('mode=list')).at(-1)
+    expect(listCall!.url).toContain('pageSize=20')
   } finally {
     view.unmount()
     restore()

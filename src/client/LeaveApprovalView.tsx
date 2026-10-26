@@ -23,7 +23,8 @@ import {
 import { buildPageList, clampPageInput } from './leave-pager.ts'
 import { shouldLoadThumbnail } from './leave-attachment-policy.ts'
 import {
-  daysLevel, formatDays, leaveTypeIcon, leaveTypeTone, travelIcon, travelTone,
+  clampZoom, daysLevel, formatDays, leaveTypeIcon, leaveTypeTone,
+  normalizeAngle, ROTATE_STEP, travelIcon, travelTone, ZOOM_STEP,
 } from './leave-list-style.ts'
 
 /** 出行类型：学校给的是固定三项（1/2/3），照抄即可。 */
@@ -74,54 +75,72 @@ function TravelBadge({ travel }: { travel: string }) {
 /**
  * 列表里「附件内容」列的渲染。
  *
- * 与详情里同一套策略：
- *   - 已办结状态（已拒绝/终审通过/已销假/学生撤销/老师通过后撤销）→ 只给
- *     「📷 图片 ×N」标记，不加载任何图；点标记在灯箱里看。
- *   - 流转中的状态 → 直接出缩略图（lazy），这些是要处理的事。
- *   - 完全没有附件 → 给一个淡淡的「无」，不留空白。
+ * **列表里一律不加载任何图片**，只显示「📷 ×N」标记；点标记才在灯箱里
+ * 加载那一张。理由：一张图平均 168KB，一页 20 条里十来条有附件，
+ * 翻页就会拉几 MB，对学校服务器不友好。
  *
- * 图片点击走应用内灯箱，不跳浏览器。
+ * 文件（PDF 等）无法在应用内预览，只给「📎 ×N」标记，点击无动作。
  */
 function RowAttachments({
-  row, onPreview,
+  row, onPreview, pending, unknown,
 }: {
   row: LeaveRow
-  onPreview: (item: LeaveAttachment) => void
+  /**
+   * 打开预览回调。
+   *
+   * 第二个参数是这一行的全部图片：点「📷 ×3」时只看第一张不够，
+   * 灯箱要能左右翻看。不传则只预览这一张。
+   */
+  onPreview: (item: LeaveAttachment, group?: readonly LeaveAttachment[]) => void
+  /**
+   * 附件信息是否还在后台补。
+   *
+   * 为 true 时先显示「…」，不要显示「—」——「—」的意思是「确实没有附件」，
+   * 在还没拿到数据时用它会造成误导。
+   */
+  pending: boolean
+  /**
+   * 附件信息是否**取失败**（不是没有附件）。
+   *
+   * 常见于 Host 端未重启、`mode=attachments` 路由不存在。
+   * 这时显示「?」，绝不能显示「—」，否则用户会以为真的没有附件。
+   */
+  unknown: boolean
 }) {
   // 防御：旧数据或异常响应可能没有 attachments 字段，当成没有附件处理
   const all = row.attachments ?? []
+  // 还在补的时候，先给一个占位，别急着下「没有附件」的结论
+  if (pending && all.length === 0) {
+    return <span className="dcu-leave-attach-pending" data-dcu-leave-attach-pending="" title="正在读取附件…">…</span>
+  }
+  // 取失败：明确表示「不知道」，而不是「没有」
+  if (unknown && all.length === 0) {
+    return <span className="dcu-leave-attach-unknown" data-dcu-leave-attach-unknown="" title="附件信息读取失败（可能是插件后端未重启）">?</span>
+  }
   const images = all.filter(item => item.isImage)
   const files = all.filter(item => !item.isImage)
   if (all.length === 0) {
     return <span className="dcu-leave-attach-none" data-dcu-leave-attach-none="">—</span>
   }
 
-  const showThumbs = shouldLoadThumbnail(row.statusKey)
-
   return <div className="dcu-leave-row-attach" data-dcu-leave-row-attach={row.id}>
-    {showThumbs && images.length > 0 && <div className="dcu-leave-row-thumbs">
-      {/* 列表里只出前两张缩略图，多的用 +N 收起来，避免行高被撑爆 */}
-      {images.slice(0, 2).map(item => <button
-        key={item.id}
-        type="button"
-        className="dcu-leave-row-thumb"
-        data-dcu-leave-row-thumb={item.id}
-        title={`${item.name}（点击放大）`}
-        onClick={() => onPreview(item)}
-      >
-        <img src={item.url} alt={item.name} loading="lazy" />
-      </button>)}
-      {images.length > 2 && <span className="dcu-leave-row-more">+{images.length - 2}</span>}
-    </div>}
-
-    {/* 已办结、或图片被收起时，用标记说明数量 */}
-    {(!showThumbs || images.length === 0) && images.length > 0 && <span
+    {/*
+      图片：只给数量标记，不渲染任何 <img>。
+      点它打开灯箱，那时才真正去加载图片。
+    */}
+    {images.length > 0 && <button
+      type="button"
       className="dcu-leave-row-badge"
       data-dcu-leave-row-badge=""
-    >{`📷 ×${images.length}`}</span>}
+      title={images.length === 1
+        ? `${images[0]!.name}（点击查看）`
+        : `共 ${images.length} 张（点击查看，可左右切换）`}
+      onClick={() => onPreview(images[0]!, images)}
+    >{`📷 ×${images.length}`}</button>}
 
+    {/* 文件标记是纯展示：PDF 不在应用内预览，点了也没意义 */}
     {files.length > 0 && <span
-      className="dcu-leave-row-badge"
+      className="dcu-leave-row-badge dcu-leave-row-badge-static"
       data-dcu-leave-row-file-badge=""
       title={files.map(item => item.name).join('\n')}
     >{`📎 ×${files.length}`}</span>}
@@ -217,24 +236,162 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
    */
   const [preview, setPreview] = useState<LeaveAttachment | undefined>(undefined)
 
+  /**
+   * 预览时同一组图片的完整列表。
+   *
+   * 点「📷 ×3」标记只看第一张显然不够，灯箱要能左右翻看全部。
+   * 所以打开预览时把这一行的所有图片一起记下来。
+   */
+  const [previewGroup, setPreviewGroup] = useState<LeaveAttachment[]>([])
+
+  /** 打开预览：同时记录这一行的图片组，供左右切换。 */
+  const openPreview = useCallback((item: LeaveAttachment, group?: readonly LeaveAttachment[]) => {
+    const images = (group ?? []).filter(entry => entry.isImage)
+    setPreviewGroup(images.length > 0 ? [...images] : [item])
+    setPreview(item)
+  }, [])
+
+  /** 在图片组内切换（dir=1 下一张，-1 上一张），循环。 */
+  const stepPreview = useCallback((dir: number) => {
+    setPreview(current => {
+      if (current === undefined || previewGroup.length < 2) return current
+      const index = previewGroup.findIndex(entry => entry.id === current.id)
+      if (index < 0) return current
+      const next = (index + dir + previewGroup.length) % previewGroup.length
+      return previewGroup[next]!
+    })
+  }, [previewGroup])
+
+  /**
+   * 图片的缩放倍率与旋转角度。
+   *
+   * 学生截图常是歪的、或字太小，需要放大看清、转正再读。
+   * 用 CSS transform 做，不动原图；换图片或重新打开时复位到 1 / 0。
+   */
+  const [zoom, setZoom] = useState(1)
+  const [rotate, setRotate] = useState(0)
+
+  /**
+   * 图片的平移偏移（像素）。
+   *
+   * 为什么需要它：`transform: scale()` 只做视觉放大，**不改变元素布局尺寸**，
+   * 所以外层 `overflow:auto` 不会产生可滚动区域 —— 放大后超出视口的部分
+   * 直接被裁掉，看不到也拖不动。改成手动平移，用户才能拖到任意角落。
+   */
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  /** 是否正在拖动（用于切换 cursor）。 */
+  const [panning, setPanning] = useState(false)
+  /** 拖动起点：指针位置与当时的偏移，用 ref 避免每次移动都触发渲染。 */
+  const panOrigin = useRef({ pointerX: 0, pointerY: 0, panX: 0, panY: 0 })
+
+  /** 切换图片时复位视图，避免上一张的缩放/角度/位置带到下一张。 */
+  useEffect(() => {
+    setZoom(1)
+    setRotate(0)
+    setPan({ x: 0, y: 0 })
+  }, [preview?.id])
+
+  /**
+   * 开始拖动。
+   *
+   * 只有放大后才允许拖 —— 100% 时图片本来就完整可见，
+   * 拖动没有意义，还会让人误以为图在乱跑。
+   */
+  const startPan = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (zoom <= 1) return
+    event.preventDefault()
+    setPanning(true)
+    panOrigin.current = {
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      panX: pan.x,
+      panY: pan.y,
+    }
+    // 捕获指针：拖出图片区域也能继续跟手
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }, [zoom, pan.x, pan.y])
+
+  const movePan = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (!panning) return
+    event.preventDefault()
+    const origin = panOrigin.current
+    setPan({
+      x: origin.panX + (event.clientX - origin.pointerX),
+      y: origin.panY + (event.clientY - origin.pointerY),
+    })
+  }, [panning])
+
+  const endPan = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (!panning) return
+    setPanning(false)
+    event.currentTarget.releasePointerCapture?.(event.pointerId)
+  }, [panning])
+
+  /** 滚轮缩放：向上放大、向下缩小。 */
+  const wheelZoom = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    const factor = event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP
+    setZoom(current => {
+      const next = clampZoom(current * factor)
+      // 缩回 100% 以内时把平移也归零，避免图片跑出视野
+      if (next <= 1) setPan({ x: 0, y: 0 })
+      return next
+    })
+  }, [])
+
   useEffect(() => {
     alive.current = true
     return () => { alive.current = false }
   }, [])
 
   /*
-   * 灯箱打开时按 Esc 关闭。
+   * 灯箱键盘操作：
+   *   Esc 关闭、←/→ 切换图片、+/- 缩放、R 旋转 90°、0 复位。
    * 只挂一个 window 监听、且在 preview 有值时才处理，
    * 避免常驻监听影响其它页面。
    */
   useEffect(() => {
     if (preview === undefined) return
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setPreview(undefined)
+      if (event.key === 'Escape') {
+        setPreview(undefined)
+        return
+      }
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        stepPreview(-1)
+        return
+      }
+      if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        stepPreview(1)
+        return
+      }
+      if (event.key === '+' || event.key === '=') {
+        event.preventDefault()
+        setZoom(current => clampZoom(current * ZOOM_STEP))
+        return
+      }
+      if (event.key === '-' || event.key === '_') {
+        event.preventDefault()
+        setZoom(current => clampZoom(current / ZOOM_STEP))
+        return
+      }
+      if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault()
+        setRotate(current => normalizeAngle(current + ROTATE_STEP))
+        return
+      }
+      if (event.key === '0') {
+        event.preventDefault()
+        setZoom(1)
+        setRotate(0)
+        setPan({ x: 0, y: 0 })
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => { window.removeEventListener('keydown', onKeyDown) }
-  }, [preview])
+  }, [preview, stepPreview])
 
   const reload = useCallback(async () => {
     try {
@@ -569,7 +726,12 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
                   流转中的才出缩略图 —— 与详情里的策略保持一致，
                   否则翻一页就要拉几十张图。
                 */}
-                <RowAttachments row={row} onPreview={setPreview} />
+                <RowAttachments
+                row={row}
+                onPreview={openPreview}
+                pending={list.attachmentsPending}
+                unknown={list.attachmentsUnknown}
+              />
               </td>
               <td>
                 <span className="dcu-leave-badge" data-tone={statusTone(row.statusKey)}>{row.status}</span>
@@ -715,7 +877,7 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
                         className="dcu-leave-attachment-thumb"
                         data-dcu-leave-preview={item.id}
                         title={`${item.name}（点击放大）`}
-                        onClick={() => setPreview(item)}
+                        onClick={() => openPreview(item, detail.attachments)}
                       >
                         {/* 实测附件是公开静态路径，不需要 Cookie，可以直接当图片引用 */}
                         <img src={item.url} alt={item.name} loading="lazy" />
@@ -726,7 +888,7 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
                         ? <button
                           type="button"
                           className="dcu-leave-attachment-name dcu-leave-attachment-name-btn"
-                          onClick={() => setPreview(item)}
+                          onClick={() => openPreview(item, detail.attachments)}
                         >{item.name}</button>
                         /* 非图片（PDF 等）浏览器里没法预览，保留外链打开 */
                         : <a className="dcu-leave-attachment-name" href={item.url} target="_blank" rel="noreferrer">
@@ -777,7 +939,7 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
                     className="dcu-leave-attachment-thumb"
                     data-dcu-leave-preview={item.id}
                     title={`${item.name}（点击放大）`}
-                    onClick={() => setPreview(item)}
+                    onClick={() => openPreview(item, detail.attachments)}
                   >
                     <img src={item.url} alt={item.name} loading="lazy" />
                   </button>
@@ -787,7 +949,7 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
                     ? <button
                       type="button"
                       className="dcu-leave-attachment-name dcu-leave-attachment-name-btn"
-                      onClick={() => setPreview(item)}
+                      onClick={() => openPreview(item, detail.attachments)}
                     >{item.name}</button>
                     : <a className="dcu-leave-attachment-name" href={item.url} target="_blank" rel="noreferrer">
                       {item.name}
@@ -849,6 +1011,10 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
       <div className="dcu-leave-lightbox-inner" onClick={event => event.stopPropagation()}>
         <div className="dcu-leave-lightbox-head">
           <strong data-dcu-leave-lightbox-name="">{preview.name}</strong>
+          {/* 组内序号：告诉用户这是第几张、一共几张 */}
+          {previewGroup.length > 1 && <span className="dcu-leave-lightbox-count" data-dcu-leave-lightbox-count="">
+            {`${previewGroup.findIndex(entry => entry.id === preview.id) + 1} / ${previewGroup.length}`}
+          </span>}
           <div className="dcu-leave-lightbox-actions">
             {/* 想存原图时仍可开新页，但不是唯一途径 */}
             <a
@@ -867,7 +1033,107 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
             >×</button>
           </div>
         </div>
-        <img className="dcu-leave-lightbox-img" src={preview.url} alt={preview.name} data-dcu-leave-lightbox-img="" />
+        <div className="dcu-leave-lightbox-body">
+          {/* 多张时给左右按钮，配合方向键切换 */}
+          {previewGroup.length > 1 && <button
+            type="button"
+            className="dcu-leave-lightbox-nav"
+            data-dcu-leave-lightbox-prev=""
+            aria-label={t('yiban.prevImage')}
+            onClick={() => stepPreview(-1)}
+          >‹</button>}
+          {/*
+            缩放 + 旋转 + 平移：
+            学生截图常是歪的或字很小，需要放大看清、转正再读。
+            用 transform 做，不改动原图；切换图片时自动复位。
+
+            关键：`transform: scale()` **不改变元素布局尺寸**，
+            所以单靠外层 overflow:auto 滚不动 —— 放大后超出视口的部分
+            会被直接裁掉、看不到。因此额外用 translate 做拖动平移，
+            让用户可以拖到任意角落看细节。
+          */}
+          <div
+            className="dcu-leave-lightbox-stage"
+            data-dcu-leave-lightbox-stage=""
+            data-panning={panning ? 'true' : 'false'}
+            onPointerDown={startPan}
+            onPointerMove={movePan}
+            onPointerUp={endPan}
+            onPointerCancel={endPan}
+            /*
+             * 滚轮缩放：放大后想细看某个角落时，滚轮比反复点「＋」更顺手。
+             * 必须 preventDefault，否则页面/遮罩会跟着滚。
+             */
+            onWheel={wheelZoom}
+          >
+            <img
+              className="dcu-leave-lightbox-img"
+              src={preview.url}
+              alt={preview.name}
+              data-dcu-leave-lightbox-img=""
+              style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom}) rotate(${rotate}deg)` }}
+              data-zoom={zoom}
+              data-rotate={rotate}
+              data-pan-x={Math.round(pan.x)}
+              data-pan-y={Math.round(pan.y)}
+              draggable={false}
+            />
+          </div>
+          {previewGroup.length > 1 && <button
+            type="button"
+            className="dcu-leave-lightbox-nav"
+            data-dcu-leave-lightbox-next=""
+            aria-label={t('yiban.nextImage')}
+            onClick={() => stepPreview(1)}
+          >›</button>}
+        </div>
+
+        {/* 缩放 / 旋转工具栏 */}
+        <div className="dcu-leave-lightbox-tools" data-dcu-leave-lightbox-tools="">
+          <button
+            type="button"
+            className="dcu-leave-lightbox-tool"
+            data-dcu-leave-lightbox-zoom-out=""
+            title={t('yiban.zoomOut')}
+            aria-label={t('yiban.zoomOut')}
+            onClick={() => setZoom(current => clampZoom(current / ZOOM_STEP))}
+          >−</button>
+          <span className="dcu-leave-lightbox-zoomval" data-dcu-leave-lightbox-zoomval="">
+            {`${Math.round(zoom * 100)}%`}
+          </span>
+          <button
+            type="button"
+            className="dcu-leave-lightbox-tool"
+            data-dcu-leave-lightbox-zoom-in=""
+            title={t('yiban.zoomIn')}
+            aria-label={t('yiban.zoomIn')}
+            onClick={() => setZoom(current => clampZoom(current * ZOOM_STEP))}
+          >＋</button>
+          <button
+            type="button"
+            className="dcu-leave-lightbox-tool"
+            data-dcu-leave-lightbox-rotate-left=""
+            title={t('yiban.rotateLeft')}
+            aria-label={t('yiban.rotateLeft')}
+            onClick={() => setRotate(current => normalizeAngle(current - ROTATE_STEP))}
+          >↺</button>
+          <button
+            type="button"
+            className="dcu-leave-lightbox-tool"
+            data-dcu-leave-lightbox-rotate-right=""
+            title={t('yiban.rotateRight')}
+            aria-label={t('yiban.rotateRight')}
+            onClick={() => setRotate(current => normalizeAngle(current + ROTATE_STEP))}
+          >↻</button>
+          <button
+            type="button"
+            className="dcu-leave-lightbox-tool"
+            data-dcu-leave-lightbox-reset=""
+            title={t('yiban.resetView')}
+            aria-label={t('yiban.resetView')}
+            onClick={() => { setZoom(1); setRotate(0); setPan({ x: 0, y: 0 }) }}
+          >{t('yiban.resetView')}</button>
+        </div>
       </div>
     </div>}
 
@@ -916,6 +1182,23 @@ body[data-ds-dark-theme] .dcu-leave-dirty{color:#e08aa0}
 /* 表格：外层滚动，表头冻结 */
 .dcu-leave-table-wrap{flex:1;min-height:0;overflow:auto;border-radius:10px;border:1px solid rgba(0,0,0,.08)}
 body[data-ds-dark-theme] .dcu-leave-table-wrap{border-color:rgba(255,255,255,.1)}
+/*
+ * 明显一点的垂直滚动条。
+ *
+ * 默认滚动条太细、又只在悬停时才明显，用户常常看不出「下面还有内容」，
+ * 以为列表就只有这么多。这里把滚动条加宽、用品牌绿做滑块，
+ * 并让轨道始终可见（不用 hover 才显示），滚动条本身就成了一种提示。
+ */
+.dcu-leave-table-wrap{scrollbar-width:auto;scrollbar-color:#15a93c rgba(0,0,0,.06)}
+.dcu-leave-table-wrap::-webkit-scrollbar{width:14px;height:14px}
+.dcu-leave-table-wrap::-webkit-scrollbar-track{background:rgba(0,0,0,.05);border-radius:7px}
+.dcu-leave-table-wrap::-webkit-scrollbar-thumb{background:#15a93c;border-radius:7px;border:3px solid transparent;background-clip:content-box;min-height:40px}
+.dcu-leave-table-wrap::-webkit-scrollbar-thumb:hover{background:#127a2e;background-clip:content-box}
+.dcu-leave-table-wrap::-webkit-scrollbar-corner{background:transparent}
+body[data-ds-dark-theme] .dcu-leave-table-wrap{scrollbar-color:#19ab7b rgba(255,255,255,.08)}
+body[data-ds-dark-theme] .dcu-leave-table-wrap::-webkit-scrollbar-track{background:rgba(255,255,255,.07)}
+body[data-ds-dark-theme] .dcu-leave-table-wrap::-webkit-scrollbar-thumb{background:#19ab7b;background-clip:content-box}
+body[data-ds-dark-theme] .dcu-leave-table-wrap::-webkit-scrollbar-thumb:hover{background:#7fd79a;background-clip:content-box}
 .dcu-leave-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
 .dcu-leave-table th,.dcu-leave-table td{padding:7px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid rgba(0,0,0,.06)}
 body[data-ds-dark-theme] .dcu-leave-table th,body[data-ds-dark-theme] .dcu-leave-table td{border-color:rgba(255,255,255,.08)}
@@ -987,22 +1270,35 @@ body[data-ds-dark-theme] .dcu-leave-time[data-days-level=purple] .dcu-leave-days
 .dcu-leave-reason,.dcu-leave-dest{max-width:180px;overflow:hidden;text-overflow:ellipsis}
 
 /* ---- 列表里的「附件内容」列 ---- */
-.dcu-leave-row-attach{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
-.dcu-leave-row-thumbs{display:flex;align-items:center;gap:4px}
 /*
- * 列表缩略图比详情里更小（40×40），只用来快速辨认有没有截图；
- * 看清内容点开灯箱。固定尺寸避免行高被不同截图拉高。
+ * 列表里**不加载任何图片**，只放「📷 ×N」「📎 ×N」标记，
+ * 点标记才在灯箱里加载。所以这里没有任何缩略图样式。
  */
-.dcu-leave-row-thumb{flex:none;display:block;width:40px;height:40px;padding:0;border-radius:5px;overflow:hidden;border:1px solid rgba(0,0,0,.12);background:#f4f7f5;cursor:zoom-in;appearance:none;-webkit-appearance:none}
-.dcu-leave-row-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.dcu-leave-row-thumb:hover{border-color:#15a93c}
-body[data-ds-dark-theme] .dcu-leave-row-thumb{background:#242827;border-color:rgba(255,255,255,.18)}
-.dcu-leave-row-more{font-size:10.5px;color:var(--dcu-ttw-slot,#78857e);white-space:nowrap}
-/* 数量标记：已办结记录、或图片超过两张被收起时用 */
-.dcu-leave-row-badge{font-size:11px;line-height:15px;padding:1px 7px;border-radius:999px;border:1px solid rgba(0,0,0,.12);color:var(--dcu-ttw-head,#41524a);background:rgba(0,0,0,.03);white-space:nowrap;cursor:default}
+.dcu-leave-row-attach{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+/*
+ * 数量标记。
+ * **必须看起来可点** —— 之前写成 cursor:default 的纯 span，
+ * 用户看到「📷 ×1」却点不动，以为是坏的。
+ */
+.dcu-leave-row-badge{appearance:none;-webkit-appearance:none;font:inherit;font-size:11px;line-height:15px;padding:1px 7px;border-radius:999px;border:1px solid rgba(0,0,0,.12);color:var(--dcu-ttw-head,#41524a);background:rgba(0,0,0,.03);white-space:nowrap;cursor:zoom-in;transition:border-color .14s ease,background .14s ease,color .14s ease}
+.dcu-leave-row-badge:hover{border-color:#15a93c;color:#127a2e;background:rgba(21,169,60,.1)}
 body[data-ds-dark-theme] .dcu-leave-row-badge{border-color:rgba(255,255,255,.16);color:#c3cec7;background:rgba(255,255,255,.06)}
+body[data-ds-dark-theme] .dcu-leave-row-badge:hover{color:#7fd79a;border-color:rgba(21,169,60,.5)}
+/* 文件标记是纯展示（PDF 不在应用内预览），不要给可点的暗示 */
+.dcu-leave-row-badge-static{cursor:default}
+.dcu-leave-row-badge-static:hover{border-color:rgba(0,0,0,.12);color:var(--dcu-ttw-head,#41524a);background:rgba(0,0,0,.03)}
+body[data-ds-dark-theme] .dcu-leave-row-badge-static:hover{border-color:rgba(255,255,255,.16);color:#c3cec7;background:rgba(255,255,255,.06)}
 /* 完全没有附件时给一个淡淡的占位，比空白更清楚 */
 .dcu-leave-attach-none{font-size:11.5px;color:var(--dcu-ttw-slot,#a8b3ad)}
+/* 附件还在后台读取：给一个淡淡的省略号，避免误显示成「没有附件」 */
+.dcu-leave-attach-pending{font-size:11.5px;color:var(--dcu-ttw-slot,#a8b3ad);cursor:progress}
+/*
+ * 附件取失败：显示「?」而不是「—」。
+ * 「—」= 确实没有附件；「?」= 不知道（多为 Host 未重启、路由不存在）。
+ * 两者语义不同，混用会让用户以为数据真的没有。
+ */
+.dcu-leave-attach-unknown{font-size:11.5px;font-weight:700;color:#c47a00;cursor:help}
+body[data-ds-dark-theme] .dcu-leave-attach-unknown{color:#f0b455}
 
 .dcu-leave-view{font:inherit;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid rgba(21,169,60,.4);background:transparent;color:#127a2e;cursor:pointer}
 .dcu-leave-view:hover{background:rgba(21,169,60,.1)}
@@ -1093,10 +1389,40 @@ body[data-ds-dark-theme] .dcu-leave-attach-badge:hover{color:#7fd79a;border-colo
 .dcu-leave-lightbox .dcu-exp-close{color:#e8efeb;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
 .dcu-leave-lightbox .dcu-exp-close:hover{background:rgba(255,255,255,.2)}
 /*
- * 图片本身：限制在视口内并保持比例，不裁切 ——
- * 灯箱的目的就是看完整内容。
+ * 图片舞台。
+ *
+ * 注意不能靠 overflow:auto 来滚 —— transform: scale() 只做视觉放大，
+ * 不改变元素布局尺寸，所以不会产生可滚动区域，超出部分会被直接裁掉。
+ * 这里用「拖动平移」（translate）来解决，见 startPan/movePan。
+ *
+ * overflow:hidden 是为了放大后不让图片溢出到工具栏上；
+ * 平移由 JS 控制，所以不需要原生滚动条。
  */
-.dcu-leave-lightbox-img{max-width:100%;max-height:calc(100vh - 140px);object-fit:contain;border-radius:8px;background:#fff;display:block}
+.dcu-leave-lightbox-stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;min-height:0;max-width:100%;max-height:calc(100vh - 190px);cursor:grab;touch-action:none}
+/* 放大后切换成抓手，提示可以拖动 */
+.dcu-leave-lightbox-stage[data-panning=true]{cursor:grabbing}
+/* 拖动中不要选中文字或触发图片原生拖拽 */
+.dcu-leave-lightbox-stage[data-panning=true] *{user-select:none}
+/*
+ * 图片本身：默认限制在视口内并保持比例，不裁切 ——
+ * 灯箱的目的就是看完整内容。放大/旋转/平移由内联 transform 控制。
+ *
+ * 拖动时关掉过渡，否则会跟手迟滞；不拖时保留短过渡让缩放更顺滑。
+ */
+.dcu-leave-lightbox-img{max-width:100%;max-height:calc(100vh - 190px);object-fit:contain;border-radius:8px;background:#fff;display:block;transform-origin:center center;transition:transform .12s ease;user-select:none;-webkit-user-drag:none}
+.dcu-leave-lightbox-stage[data-panning=true] .dcu-leave-lightbox-img{transition:none}
+/* 组内序号，如「2 / 3」 */
+.dcu-leave-lightbox-count{font-size:11.5px;color:#a8b8ae;flex:none}
+/* 图片区：左右导航按钮夹着图片 */
+.dcu-leave-lightbox-body{display:flex;align-items:center;gap:10px;min-height:0;max-width:100%}
+.dcu-leave-lightbox-nav{flex:none;width:36px;height:56px;display:grid;place-items:center;font-size:26px;line-height:1;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#e8efeb;cursor:pointer;transition:background .14s ease,border-color .14s ease}
+.dcu-leave-lightbox-nav:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.4)}
+
+/* ---- 灯箱工具栏：缩放 / 旋转 ---- */
+.dcu-leave-lightbox-tools{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.dcu-leave-lightbox-tool{font:inherit;font-size:12px;line-height:18px;min-width:30px;height:26px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#e8efeb;cursor:pointer;transition:background .14s ease,border-color .14s ease}
+.dcu-leave-lightbox-tool:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.4)}
+.dcu-leave-lightbox-zoomval{font-size:11.5px;color:#c3cec7;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
 body[data-ds-dark-theme] .dcu-leave-history-title{border-color:rgba(255,255,255,.1)}
 .dcu-leave-history{width:100%;border-collapse:collapse;font-size:12px}
 .dcu-leave-history th,.dcu-leave-history td{padding:6px 8px;text-align:left;border-bottom:1px solid rgba(0,0,0,.06)}
