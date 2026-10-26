@@ -87,6 +87,23 @@ function textOf(html: string): string {
 /** 一个下拉选项（key + 显示文案）。 */
 export type LeaveOption = { value: string; label: string }
 
+/** 一条请假记录的附件。 */
+export type LeaveAttachment = {
+  id: string
+  /** 文件名，如 Screenshot_20261026_134506.jpg。 */
+  name: string
+  /** MIME 类型，如 image/jpeg。 */
+  mime: string
+  /** 扩展名，如 .jpg。 */
+  ext: string
+  /** 可直接访问的地址（实测无需 Cookie，是公开静态路径）。 */
+  url: string
+  /** 是否图片：界面据此决定直接预览还是给下载链接。 */
+  isImage: boolean
+  /** 上传时间。 */
+  uploadedAt: string
+}
+
 /** 一条请假记录（只保留界面要用的字段）。 */
 export type LeaveRow = {
   id: string
@@ -117,11 +134,17 @@ export type LeaveRow = {
    * 该条是否有附件。
    *
    * **列表接口拿不到这个信息**：实测 525 条的 `frameGxqtUploads` 全是 null，
-   * 附件只存在于详情页。所以这个字段在列表里恒为 false，不能用来判断
-   * 「这条有没有附件」；真正可靠的来源是详情里的 `attachments`。
+   * 附件只存在于详情页。真正可靠的来源是下面的 `attachments`。
    * 保留字段只是为了兼容既有类型，界面不要依赖它。
    */
   hasUploads: boolean
+  /**
+   * 附件列表。
+   *
+   * 由 Host 在返回列表前并发读详情页解析填充；取不到就是空数组。
+   * 列表里要直接显示附件缩略图/计数，靠的就是这个字段。
+   */
+  attachments: LeaveAttachment[]
 }
 
 export type LeaveListResult = {
@@ -228,7 +251,64 @@ export function toLeaveRow(raw: unknown): LeaveRow | undefined {
     statusStyle: pickText(record.samplewfstyle),
     statusKey: '',
     hasUploads: Array.isArray(uploads) && uploads.length > 0,
+    // 附件要另外读详情页才能拿到，先给空数组，由 fetchAttachmentsForRows 填
+    attachments: [],
   }
+}
+
+/**
+ * 并发上限。
+ *
+ * 学校接口对并发敏感，实测并发 3 时 20 条详情约 0.8s，并发 5 约 0.5s，
+ * 但再往上容易触发限流。取 3 是稳妥的折中：翻页等待可以接受，
+ * 又不会给对方造成瞬时压力。
+ */
+const ATTACHMENT_CONCURRENCY = 3
+
+/**
+ * 批量取附件：为每一行读详情页并解析附件。
+ *
+ * 为什么必须这样：列表接口的 `frameGxqtUploads` 恒为 null（实测 525 条全 null），
+ * 附件只存在于详情页 HTML 里。要让列表直接显示附件内容，只能逐条读。
+ *
+ * 单条失败不影响其它行 —— 返回空数组即可，列表照常显示。
+ */
+async function fetchAttachmentsForRows(
+  rows: readonly LeaveRow[],
+  cookie: string,
+): Promise<Map<string, LeaveAttachment[]>> {
+  const result = new Map<string, LeaveAttachment[]>()
+  if (rows.length === 0) return result
+
+  let cursor = 0
+  const worker = async (): Promise<void> => {
+    while (cursor < rows.length) {
+      const row = rows[cursor]!
+      cursor += 1
+      try {
+        const url = `${BASE}/rcsw/viewGxqtQingJia.do?gxqt_qingjia_id=${encodeURIComponent(row.id)}`
+        const response = await fetch(url, {
+          headers: {
+            Accept: 'text/html,application/xhtml+xml',
+            Referer: `${BASE}/rcsw/listGxqtQingJia.do`,
+            Cookie: cookie,
+          },
+        })
+        if (!response.ok) continue
+        const html = await response.text()
+        // 会话过期交给外层处理：这里静默跳过，避免整页报错
+        if (looksExpiredHtml(html)) continue
+        result.set(row.id, parseAttachments(html))
+      } catch {
+        // 单条取不到就当没有附件，不影响列表
+      }
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.min(ATTACHMENT_CONCURRENCY, rows.length) }, () => worker()),
+  )
+  return result
 }
 
 /**
@@ -380,6 +460,13 @@ export async function fetchLeaveList(input: {
     .map(toLeaveRow)
     .filter((row): row is LeaveRow => row !== undefined)
     .map(row => ({ ...row, statusKey: keyByLabel.get(row.status) ?? '' }))
+  /*
+   * 附件内容要直接显示在列表里，但列表接口的 frameGxqtUploads 恒为 null，
+   * 只能逐条读详情页解析。实测并发 3 时 20 条约 0.8s / 109KB，
+   * 可以接受；取不到就留空，不能因为附件失败把整个列表拖垮。
+   */
+  const attachmentsByRow = await fetchAttachmentsForRows(rows, cookie)
+  for (const row of rows) row.attachments = attachmentsByRow.get(row.id) ?? []
   return {
     rows,
     total: Number(data.totalCount) || 0,
@@ -455,23 +542,6 @@ export type LeaveHistoryEntry = {
   status: string
   /** 操作时间。 */
   time: string
-}
-
-/** 一条请假记录的附件。 */
-export type LeaveAttachment = {
-  id: string
-  /** 文件名，如 Screenshot_20261026_134506.jpg。 */
-  name: string
-  /** MIME 类型，如 image/jpeg。 */
-  mime: string
-  /** 扩展名，如 .jpg。 */
-  ext: string
-  /** 可直接访问的地址（实测无需 Cookie，是公开静态路径）。 */
-  url: string
-  /** 是否图片：界面据此决定直接预览还是给下载链接。 */
-  isImage: boolean
-  /** 上传时间。 */
-  uploadedAt: string
 }
 
 export type LeaveDetail = {

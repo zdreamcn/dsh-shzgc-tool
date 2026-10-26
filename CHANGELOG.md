@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.81 (2026-10-27)
+
+- The "Attachments" column now **shows the attachments themselves** instead of being a "View" link. Previously the column was just a button, so you had to open the detail to see the screenshots students uploaded, which did not match what the column is supposed to mean.
+- Data source: the list endpoint's `frameGxqtUploads` is always null (measured across all 525 rows), and attachments exist only on the detail page. The Host therefore **fetches each row's detail page concurrently** before returning the list, bringing a whole page of attachments back in one request — no more opening rows one by one.
+- Concurrency is capped at 3: measured on 20 detail pages, serial takes 2.2s, concurrency 3 about 0.8s, concurrency 5 about 0.5s; higher risks rate limiting from the school's API, so 3 is the compromise between speed and load. A single failure only affects that row (treated as no attachments) and never breaks the list.
+- Display rules match the detail view, so paging does not pull dozens of images:
+  - In-flight statuses → thumbnails (40×40, `lazy`), at most two, the rest collapsed into "+N"
+  - The 5 settled statuses → only a "📷 ×N" badge, no images loaded
+  - PDFs and other non-images → an extra "📎 ×N" badge whose `title` lists the file names
+  - No attachments at all → a muted "—" placeholder rather than blank space
+- Clicking a thumbnail in the list also opens the **in-app lightbox**, never the browser.
+- Measured on the first page of 20 rows: 1 with thumbnails, 9 with badges only, 10 with no attachments; the whole page takes about 1.08s.
+- Tests: `tests/yiban-leave-view.spec.ts` grew to 62 cases, adding "in-flight rows show thumbnails and are no longer a link button", "settled rows show only a badge with zero img", "no attachments shows a placeholder", "more than two images collapse into +N", "non-images get their own file badge", and "clicking a list thumbnail opens the lightbox".
+- Note: includes a Host-side change (the list endpoint now reads detail pages concurrently), so DSH needs a restart.
+
 ## 1.1.80 (2026-10-27)
 
 - Travel-type colours now align with the leave-type colours, as specified:

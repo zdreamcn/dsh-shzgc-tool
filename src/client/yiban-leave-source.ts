@@ -37,6 +37,8 @@ export type LeaveRow = {
   statusStyle: string
   statusKey: string
   hasUploads: boolean
+  /** 附件列表；Host 已并发读详情页填充，列表里直接展示。 */
+  attachments: LeaveAttachment[]
 }
 
 export type LeaveFilter = {

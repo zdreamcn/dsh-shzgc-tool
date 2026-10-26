@@ -20,6 +20,13 @@ type FetchCall = { url: string; method: string; body: string }
 
 let calls: FetchCall[] = []
 
+/**
+ * 列表行数据。
+ *
+ * `attachments` 由 Host 在返回列表前并发读详情页填好，
+ * 所以列表渲染依赖它 —— 这里默认给空数组（大多数记录本来就没有附件），
+ * 需要附件的用例通过 installFetch 的 rowAttachments 覆盖。
+ */
 const ROWS = [
   {
     id: 'a1', studentNo: '202510856', name: '张航宇', college: '人工智能学院',
@@ -30,6 +37,10 @@ const ROWS = [
     familyName: '张铁峰', familyRelation: '父亲', familyPhone: '18241069366',
     createdAt: '2026-10-26 15:27:09', status: '首次提交',
     statusStyle: 'color:#fd8008;font-weight:bold', statusKey: '0', hasUploads: false,
+    attachments: [] as {
+      id: string; name: string; mime: string; ext: string
+      url: string; isImage: boolean; uploadedAt: string
+    }[],
   },
   {
     id: 'a2', studentNo: '202510494', name: '穆塔力普', college: '人工智能学院',
@@ -40,6 +51,10 @@ const ROWS = [
     familyName: '苏力坦', familyRelation: '父亲', familyPhone: '13579133758',
     createdAt: '2026-10-24 10:53:43', status: '终审通过',
     statusStyle: 'color:#1f9d55;font-weight:bold', statusKey: '5', hasUploads: false,
+    attachments: [] as {
+      id: string; name: string; mime: string; ext: string
+      url: string; isImage: boolean; uploadedAt: string
+    }[],
   },
 ]
 
@@ -54,6 +69,19 @@ function installFetch(options: {
   totalPage?: number
   /** 详情里返回的附件。 */
   attachments?: {
+    id: string
+    name: string
+    mime: string
+    ext: string
+    url: string
+    isImage: boolean
+    uploadedAt: string
+  }[]
+  /**
+   * 列表行里的附件（Host 已并发读详情填好）。
+   * 不传则沿用 ROWS 里的空数组。
+   */
+  rowAttachments?: {
     id: string
     name: string
     mime: string
@@ -135,8 +163,12 @@ function installFetch(options: {
       const total = options.empty === true ? 0 : (options.total ?? 2)
       const totalPage = options.empty === true ? 0 : (options.totalPage ?? 1)
       const pageNum = Number(parsed.searchParams.get('pageNum') ?? '1') || 1
+      // Host 会在返回列表前把每行的附件填好，这里照做
+      const rowsWithAttach = options.empty === true
+        ? []
+        : ROWS.map(row => ({ ...row, attachments: options.rowAttachments ?? row.attachments }))
       return new Response(JSON.stringify({
-        ok: true, rows, total, pageNum, pageSize: 20, totalPage,
+        ok: true, rows: rowsWithAttach, total, pageNum, pageSize: 20, totalPage,
       }), { status: 200, headers: { 'content-type': 'application/json' } })
     }
 
@@ -257,7 +289,8 @@ test('表格：单元格内容与列顺序一致', async () => {
     expect(cells[6]!.textContent).toContain('2026-10-26 15:30')
     expect(cells[6]!.textContent).toContain('2026-10-26 23:59')
     expect(cells[6]!.textContent).toContain('（1天）')
-    expect(cells[7]!.textContent).toContain('查看附件')
+    // 「附件内容」列直接展示附件本身（这条没有附件 → 给占位符）
+    expect(cells[7]!.querySelector('[data-dcu-leave-attach-none]')).not.toBeNull()
     expect(cells[8]!.textContent).toBe('首次提交')
     expect(cells[9]!.textContent).toBe('2026-10-26 15:27:09')
     expect(cells[10]!.textContent).toBe('查看')
@@ -360,6 +393,129 @@ test('表格：请假时间范围按天数分级着色', async () => {
     for (const cell of timeCells) {
       expect(cell.getAttribute('data-days-level')).toBe('green')
     }
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+// ---- 「附件内容」列：直接展示附件本身 ----
+
+test('附件列：流转中的记录直接显示缩略图', async () => {
+  /*
+   * a1 是首次提交（statusKey='0'）→ 属于要处理的，直接出缩略图。
+   * 这列要显示附件本身，不是一个「查看附件」的跳转按钮。
+   */
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(8)')
+    expect(cell).not.toBeNull()
+    const thumb = cell!.querySelector('[data-dcu-leave-row-thumb]')
+    expect(thumb).not.toBeNull()
+    const img = thumb!.querySelector('img')!
+    expect(img.getAttribute('src')).toBe(IMAGE_ATTACHMENT.url)
+    // lazy 必须保留
+    expect(img.getAttribute('loading')).toBe('lazy')
+    // 不能再是跳转按钮
+    expect(cell!.textContent).not.toContain('查看附件')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件列：已办结记录只显示数量标记，不加载图', async () => {
+  /*
+   * a2 是终审通过（statusKey='5'）→ 只给「📷 ×N」，一张图都不加载。
+   * 与详情的策略一致，否则翻一页要拉几十张图。
+   */
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    const cell = view.container.querySelector('[data-dcu-leave-row="a2"] td:nth-child(8)')
+    expect(cell).not.toBeNull()
+    expect(cell!.querySelectorAll('img')).toHaveLength(0)
+    expect(cell!.querySelector('[data-dcu-leave-row-badge]')).not.toBeNull()
+    expect(cell!.textContent).toContain('📷 ×1')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件列：没有附件时给占位符，不留空白', async () => {
+  const restore = installFetch()
+  const view = render()
+  try {
+    await settle()
+    const cells = [...view.container.querySelectorAll('[data-dcu-leave-attach-none]')]
+    expect(cells).toHaveLength(2)
+    expect(cells[0]!.textContent).toBe('—')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件列：图片超过两张时收起为 +N', async () => {
+  const many = [1, 2, 3].map(index => ({
+    ...IMAGE_ATTACHMENT,
+    id: `att-${index}`,
+    name: `shot-${index}.jpg`,
+    url: `https://yiban.shzvce.cn/gxqtcs/filedump/${index}.gnd`,
+  }))
+  const restore = installFetch({ rowAttachments: many })
+  const view = render()
+  try {
+    await settle()
+    const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(8)')
+    // 只出两张缩略图 + 一个 +1
+    expect(cell!.querySelectorAll('[data-dcu-leave-row-thumb]')).toHaveLength(2)
+    expect(cell!.textContent).toContain('+1')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件列：非图片显示文件标记，不影响图片缩略图', async () => {
+  const pdf = {
+    id: 'pdf-1', name: '证明.pdf', mime: 'application/pdf', ext: '.pdf',
+    url: 'https://yiban.shzvce.cn/gxqtcs/filedump/p.gnd', isImage: false,
+    uploadedAt: '2026-10-26 23:41:00',
+  }
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT, pdf] })
+  const view = render()
+  try {
+    await settle()
+    const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(8)')
+    // 图片缩略图 + 文件标记都在
+    expect(cell!.querySelectorAll('[data-dcu-leave-row-thumb]')).toHaveLength(1)
+    expect(cell!.querySelector('[data-dcu-leave-row-file-badge]')).not.toBeNull()
+    expect(cell!.textContent).toContain('📎 ×1')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('附件列：点缩略图在应用内放大，不跳浏览器', async () => {
+  const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
+  const view = render()
+  try {
+    await settle()
+    const thumb = view.container.querySelector('[data-dcu-leave-row="a1"] [data-dcu-leave-row-thumb]') as HTMLButtonElement
+    expect(thumb.closest('a')).toBeNull()
+    act(() => { thumb.click() })
+    await settle()
+
+    const lightbox = view.container.querySelector('[data-dcu-leave-lightbox]')
+    expect(lightbox).not.toBeNull()
+    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src'))
+      .toBe(IMAGE_ATTACHMENT.url)
   } finally {
     view.unmount()
     restore()

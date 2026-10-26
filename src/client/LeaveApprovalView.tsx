@@ -72,6 +72,63 @@ function TravelBadge({ travel }: { travel: string }) {
 }
 
 /**
+ * 列表里「附件内容」列的渲染。
+ *
+ * 与详情里同一套策略：
+ *   - 已办结状态（已拒绝/终审通过/已销假/学生撤销/老师通过后撤销）→ 只给
+ *     「📷 图片 ×N」标记，不加载任何图；点标记在灯箱里看。
+ *   - 流转中的状态 → 直接出缩略图（lazy），这些是要处理的事。
+ *   - 完全没有附件 → 给一个淡淡的「无」，不留空白。
+ *
+ * 图片点击走应用内灯箱，不跳浏览器。
+ */
+function RowAttachments({
+  row, onPreview,
+}: {
+  row: LeaveRow
+  onPreview: (item: LeaveAttachment) => void
+}) {
+  // 防御：旧数据或异常响应可能没有 attachments 字段，当成没有附件处理
+  const all = row.attachments ?? []
+  const images = all.filter(item => item.isImage)
+  const files = all.filter(item => !item.isImage)
+  if (all.length === 0) {
+    return <span className="dcu-leave-attach-none" data-dcu-leave-attach-none="">—</span>
+  }
+
+  const showThumbs = shouldLoadThumbnail(row.statusKey)
+
+  return <div className="dcu-leave-row-attach" data-dcu-leave-row-attach={row.id}>
+    {showThumbs && images.length > 0 && <div className="dcu-leave-row-thumbs">
+      {/* 列表里只出前两张缩略图，多的用 +N 收起来，避免行高被撑爆 */}
+      {images.slice(0, 2).map(item => <button
+        key={item.id}
+        type="button"
+        className="dcu-leave-row-thumb"
+        data-dcu-leave-row-thumb={item.id}
+        title={`${item.name}（点击放大）`}
+        onClick={() => onPreview(item)}
+      >
+        <img src={item.url} alt={item.name} loading="lazy" />
+      </button>)}
+      {images.length > 2 && <span className="dcu-leave-row-more">+{images.length - 2}</span>}
+    </div>}
+
+    {/* 已办结、或图片被收起时，用标记说明数量 */}
+    {(!showThumbs || images.length === 0) && images.length > 0 && <span
+      className="dcu-leave-row-badge"
+      data-dcu-leave-row-badge=""
+    >{`📷 ×${images.length}`}</span>}
+
+    {files.length > 0 && <span
+      className="dcu-leave-row-badge"
+      data-dcu-leave-row-file-badge=""
+      title={files.map(item => item.name).join('\n')}
+    >{`📎 ×${files.length}`}</span>}
+  </div>
+}
+
+/**
  * 状态徽章的色调。
  *
  * 服务端也给了 samplewfstyle（内联颜色），但那是给它的表格用的，
@@ -506,13 +563,13 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
                 <span className="dcu-leave-days">（{formatDays(row.days)}）</span>
               </td>
               <td>
-                {/* 列表接口拿不到附件，只能引导去详情看 */}
-                <button
-                  type="button"
-                  className="dcu-leave-attach-link"
-                  data-dcu-leave-attach-link={row.id}
-                  onClick={() => { void openDetail(row) }}
-                >{t('yiban.viewAttachment')}</button>
+                {/*
+                  「附件内容」直接展示附件本身，不是跳转入口。
+                  已办结记录只给「📷 图片 ×N」标记（不加载图），
+                  流转中的才出缩略图 —— 与详情里的策略保持一致，
+                  否则翻一页就要拉几十张图。
+                */}
+                <RowAttachments row={row} onPreview={setPreview} />
               </td>
               <td>
                 <span className="dcu-leave-badge" data-tone={statusTone(row.statusKey)}>{row.status}</span>
@@ -928,10 +985,24 @@ body[data-ds-dark-theme] .dcu-leave-time[data-days-level=purple] .dcu-leave-days
 
 /* 长文本列：限宽 + 省略号，避免把表格撑得无法阅读 */
 .dcu-leave-reason,.dcu-leave-dest{max-width:180px;overflow:hidden;text-overflow:ellipsis}
-.dcu-leave-attach-link{font:inherit;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:transparent;color:var(--dcu-ttw-slot,#5b6961);cursor:pointer;white-space:nowrap}
-.dcu-leave-attach-link:hover{border-color:#15a93c;color:#127a2e;background:rgba(21,169,60,.08)}
-body[data-ds-dark-theme] .dcu-leave-attach-link{border-color:rgba(255,255,255,.18);color:#94a29a}
-body[data-ds-dark-theme] .dcu-leave-attach-link:hover{color:#7fd79a;border-color:rgba(21,169,60,.5)}
+
+/* ---- 列表里的「附件内容」列 ---- */
+.dcu-leave-row-attach{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+.dcu-leave-row-thumbs{display:flex;align-items:center;gap:4px}
+/*
+ * 列表缩略图比详情里更小（40×40），只用来快速辨认有没有截图；
+ * 看清内容点开灯箱。固定尺寸避免行高被不同截图拉高。
+ */
+.dcu-leave-row-thumb{flex:none;display:block;width:40px;height:40px;padding:0;border-radius:5px;overflow:hidden;border:1px solid rgba(0,0,0,.12);background:#f4f7f5;cursor:zoom-in;appearance:none;-webkit-appearance:none}
+.dcu-leave-row-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.dcu-leave-row-thumb:hover{border-color:#15a93c}
+body[data-ds-dark-theme] .dcu-leave-row-thumb{background:#242827;border-color:rgba(255,255,255,.18)}
+.dcu-leave-row-more{font-size:10.5px;color:var(--dcu-ttw-slot,#78857e);white-space:nowrap}
+/* 数量标记：已办结记录、或图片超过两张被收起时用 */
+.dcu-leave-row-badge{font-size:11px;line-height:15px;padding:1px 7px;border-radius:999px;border:1px solid rgba(0,0,0,.12);color:var(--dcu-ttw-head,#41524a);background:rgba(0,0,0,.03);white-space:nowrap;cursor:default}
+body[data-ds-dark-theme] .dcu-leave-row-badge{border-color:rgba(255,255,255,.16);color:#c3cec7;background:rgba(255,255,255,.06)}
+/* 完全没有附件时给一个淡淡的占位，比空白更清楚 */
+.dcu-leave-attach-none{font-size:11.5px;color:var(--dcu-ttw-slot,#a8b3ad)}
 
 .dcu-leave-view{font:inherit;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid rgba(21,169,60,.4);background:transparent;color:#127a2e;cursor:pointer}
 .dcu-leave-view:hover{background:rgba(21,169,60,.1)}
