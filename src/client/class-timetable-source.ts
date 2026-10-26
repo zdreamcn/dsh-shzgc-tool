@@ -189,7 +189,9 @@ export function useClassTimetable(): ClassTimetableState & {
     const controller = new AbortController()
     setState(previous => ({ ...previous, status: 'loading', error: undefined }))
     // 用 applied（已提交的条件）发起查询，而不是表单值 filter。
-    void fetch(`${CODEX_UI_API_ENDPOINTS.classTimetable}${query(applied, selectedId)}`, {
+    // 点「刷新」时带 bypass=1，绕过 Host 缓存去教务拿最新
+    const bypass = nonce === 0 ? '' : `${query(applied, selectedId) === '' ? '?' : '&'}bypass=1`
+    void fetch(`${CODEX_UI_API_ENDPOINTS.classTimetable}${query(applied, selectedId)}${bypass}`, {
       cache: 'no-store',
       signal: controller.signal,
     })

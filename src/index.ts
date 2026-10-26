@@ -13,6 +13,8 @@ import { parsePinnedWorkspaceIds, parseStoredWorkspaceGroups, readWorkspacePrefe
 import { registerTeachingPlanSkill } from './teaching-plan-skill.ts'
 import { markLessonDesignSession } from './lesson-design-sessions.ts'
 import { PdfBrowserMissingError, exportTimetablePdfs, normalizeTargetDirectory, type PdfJob } from './timetable-pdf.ts'
+import { TimetableCache, cacheKeyFrom } from './timetable-cache.ts'
+import { scheduleTimetablePreload } from './timetable-preload.ts'
 import { refreshCaptcha, startLogin, submitLogin } from './yiban-login.ts'
 import {
   clearYibanCredentials, clearYibanSession, readYibanCredentials, readYibanSession,
@@ -166,8 +168,65 @@ function sessionMoveAuthenticationError(status: AuthenticationStatus, error: str
 }
 
 /**
- * 注册一条业务路由，失败时只记日志、不抛错。
+ * 课表数据缓存：四个课表视图共用。
  *
+ * 进程内、5 分钟 TTL、LRU 上限 400 条。用户点「刷新」时带 bypass=1 绕过。
+ */
+const timetableCache = new TimetableCache()
+
+/**
+ * 带缓存地读取课表并写响应。
+ *
+ * 抽出来是因为教师/班级/场地三条路由的取数、缓存、错误处理完全同构，
+ * 复制三遍容易改漏一处。
+ *
+ * 只缓存成功结果：失败若也缓存，一次网络抖动会让错误停留 5 分钟。
+ */
+async function respondWithCachedTimetable(
+  ctx: Context,
+  request: HostRequest,
+  response: HostResponse,
+  scope: string,
+  url: URL,
+  load: () => Promise<unknown>,
+  label: string,
+): Promise<void> {
+  const bypass = url.searchParams.get('bypass') === '1'
+  // bypass 本身不参与键：否则每次刷新都会产生新键，缓存白存
+  const key = cacheKeyFrom(scope, url.searchParams, ['bypass', 't'])
+  if (!bypass) {
+    const cached = timetableCache.get(key)
+    if (cached !== undefined) {
+      response.writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-dcu-cache': 'hit',
+      })
+      response.end(request.method === 'HEAD' ? undefined : JSON.stringify(cached))
+      return
+    }
+  }
+  try {
+    const payload = await load()
+    // 只缓存成功的
+    timetableCache.set(key, payload)
+    response.writeHead(200, {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-dcu-cache': bypass ? 'bypass' : 'miss',
+    })
+    response.end(request.method === 'HEAD' ? undefined : JSON.stringify(payload))
+  } catch (error) {
+    const missing = error instanceof JwCredentialsMissingError
+    const message = error instanceof Error ? error.message : `${label}暂不可用。`
+    if (!missing) ctx.logger.warn(`${label} endpoint failed: %s`, message)
+    response.writeHead(missing ? 428 : 503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+    response.end(JSON.stringify({ ok: false, needsCredentials: missing, error: message }))
+  }
+}
+
+/**
+ * 注册一条业务路由，失败时只记日志、不抛错。 *
  * 为什么需要：路由注册发生在插件 apply() 阶段，一旦这里抛出，
  * 会连带影响宿主启动。曾经出现过一次「启动失败、卸载重装才恢复」，
  * 虽然最终判断与插件无关（报错是 Web authentication failed，
@@ -586,8 +645,9 @@ export function apply(ctx: Context): void {
           const value = url.searchParams.get(key)
           return value === null || value === '' ? undefined : value
         }
-        try {
-          const payload = await jwSession.classTimetable(undefined, {
+        await respondWithCachedTimetable(
+          ctx, request, response, 'class', url,
+          () => jwSession.classTimetable(undefined, {
             xnm: pick('xnm'),
             xqm: pick('xqm'),
             grades: pick('grades'),
@@ -595,18 +655,10 @@ export function apply(ctx: Context): void {
             majors: pick('majors'),
             campuses: pick('campuses'),
             bhId: pick('bhId'),
-          })
-          response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-          response.end(request.method === 'HEAD' ? undefined : JSON.stringify(payload))
-        } catch (error) {
-          const missing = error instanceof JwCredentialsMissingError
-          const message = error instanceof Error ? error.message : '班级课表暂不可用。'
-          if (!missing) ctx.logger.warn('class timetable endpoint failed: %s', message)
-          response.writeHead(missing ? 428 : 503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-          response.end(JSON.stringify({ ok: false, needsCredentials: missing, error: message }))
-        }
-      },
-    })
+          }),
+          '班级课表',
+        )
+      },    })
     /*
      * 级联选项：校区 → 学院 → 专业 → 年级。
      * 改学院或专业时前端重新调这里，选项由服务端按上级过滤得出。
@@ -661,24 +713,18 @@ export function apply(ctx: Context): void {
           const value = url.searchParams.get(key)
           return value === null || value === '' ? undefined : value
         }
-        try {
-          const payload = await jwSession.roomTimetable(undefined, {
+        await respondWithCachedTimetable(
+          ctx, request, response, 'room', url,
+          () => jwSession.roomTimetable(undefined, {
             xnm: pick('xnm'),
             xqm: pick('xqm'),
             campuses: pick('campuses'),
             buildings: pick('buildings'),
             zcd: pick('zcd'),
             cdId: pick('cdId'),
-          })
-          response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-          response.end(request.method === 'HEAD' ? undefined : JSON.stringify(payload))
-        } catch (error) {
-          const missing = error instanceof JwCredentialsMissingError
-          const message = error instanceof Error ? error.message : '场地课表暂不可用。'
-          if (!missing) ctx.logger.warn('room timetable endpoint failed: %s', message)
-          response.writeHead(missing ? 428 : 503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-          response.end(JSON.stringify({ ok: false, needsCredentials: missing, error: message }))
-        }
+          }),
+          '场地课表',
+        )
       },
     })
     /**
@@ -702,21 +748,15 @@ export function apply(ctx: Context): void {
           const value = url.searchParams.get(key)
           return value === null || value === '' ? undefined : value
         }
-        try {
-          const payload = await jwSession.teacherTimetable(undefined, {
+        await respondWithCachedTimetable(
+          ctx, request, response, 'teacher', url,
+          () => jwSession.teacherTimetable(undefined, {
             xnm: pick('xnm'),
             xqm: pick('xqm'),
             jgh: pick('jgh'),
-          })
-          response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-          response.end(request.method === 'HEAD' ? undefined : JSON.stringify(payload))
-        } catch (error) {
-          const missing = error instanceof JwCredentialsMissingError
-          const message = error instanceof Error ? error.message : '教师课表暂不可用。'
-          if (!missing) ctx.logger.warn('teacher timetable endpoint failed: %s', message)
-          response.writeHead(missing ? 428 : 503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-          response.end(JSON.stringify({ ok: false, needsCredentials: missing, error: message }))
-        }
+          }),
+          '教师课表',
+        )
       },
     })
     /**
@@ -931,8 +971,24 @@ export function apply(ctx: Context): void {
       },
     })
 
+    /*
+     * 课表预加载：启动 8 秒后在后台把名册/班级列表/场地列表各预热一次，
+     * 让用户点进课表时直接命中缓存。
+     *
+     * 直接在进程内调 jwSession（不走 HTTP 路由）：路由的认证依赖宿主请求头，
+     * 进程内伪造既脆弱又可能被拒；而预热只是灌缓存，内部调用更直接。
+     *
+     * 失败静默（只记 debug）：用户没请求过这些数据，不该看到错误。
+     */
+    const disposePreload = scheduleTimetablePreload(ctx, timetableCache, {
+      teacherRoster: () => jwSession.teacherTimetable(undefined, {}),
+      classList: () => jwSession.classTimetable(undefined, {}),
+      roomList: () => jwSession.roomTimetable(undefined, {}),
+    })
+
     return () => {
       disposeDependencyInstaller()
+      disposePreload()
       foregroundExplorer.dispose()
       disposeConnectors()
       disposeDependencies()

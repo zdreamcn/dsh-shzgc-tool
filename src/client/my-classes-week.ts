@@ -41,11 +41,14 @@ async function fetchOneClassWeek(
   row: ClassRow,
   term: { xnm: string; xqm: string },
   signal: AbortSignal,
+  bypass: boolean,
 ): Promise<{ timetable: Timetable; termLabel: string } | undefined> {
   const params = new URLSearchParams()
   if (term.xnm !== '') params.set('xnm', term.xnm)
   if (term.xqm !== '') params.set('xqm', term.xqm)
   params.set('bhId', row.bhId)
+  // 点「刷新」时带 bypass=1，绕过 Host 缓存；平时用缓存，多个班也能秒开
+  if (bypass) params.set('bypass', '1')
   try {
     const response = await fetch(`${CODEX_UI_API_ENDPOINTS.classTimetable}?${params.toString()}`, { cache: 'no-store', signal })
     if (!response.ok) return undefined
@@ -93,7 +96,7 @@ export function useMyClassesWeek(
       let needsCredentials = false
       for (const row of rows) {
         if (controller.signal.aborted || !alive.current) return
-        const result = await fetchOneClassWeek(row, term, controller.signal)
+        const result = await fetchOneClassWeek(row, term, controller.signal, nonce !== 0)
         if (result === undefined) {
           failed.push(row.name)
           continue

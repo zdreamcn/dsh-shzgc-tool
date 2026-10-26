@@ -111,7 +111,7 @@ export function useTeacherTimetable(): TeacherTimetableState & {
   // 首屏：只取选项与当前学期名册，然后自动查看本人课表。
   useEffect(() => {
     const controller = new AbortController()
-    void fetch(CODEX_UI_API_ENDPOINTS.teacherTimetable, { cache: 'no-store', signal: controller.signal })
+    void fetch(`${CODEX_UI_API_ENDPOINTS.teacherTimetable}${nonce === 0 ? '' : '?bypass=1'}`, { cache: 'no-store', signal: controller.signal })
       .then(async response => {
         if (controller.signal.aborted || !alive.current) return
         if (!response.ok) {
@@ -167,6 +167,7 @@ export function useTeacherTimetable(): TeacherTimetableState & {
     const query = new URLSearchParams()
     if (term.xnm !== '') query.set('xnm', term.xnm)
     if (term.xqm !== '') query.set('xqm', term.xqm)
+    if (nonce !== 0) query.set('bypass', '1')
     void fetch(`${CODEX_UI_API_ENDPOINTS.teacherTimetable}?${query.toString()}`, {
       cache: 'no-store',
       signal: controller.signal,

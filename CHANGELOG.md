@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.67 (2026-10-26)
+
+- Faster timetables: all four views (teacher / class / room / my classes) used to re-query the academic system on every entry, and the my-classes view issued "2 + number of classes" sequential requests. The Host now keeps an in-process cache, so reopening is effectively instant.
+- Cache policy (as agreed): **5-minute** TTL, memory only with **no disk persistence** (timetables change through rescheduling and room swaps, and a persisted copy could show yesterday's arrangement), LRU capped at 400 entries to bound memory, and **only successful results are cached** (caching failures would let one network hiccup pin an error for five minutes).
+- The "Refresh" button now sends `bypass=1`, skipping the cache to fetch fresh data; `bypass` and timestamp parameters are excluded from the cache key, otherwise every refresh would create a new key and defeat the cache.
+- Cache keys are "view + parameters" with parameters sorted, so the same conditions in a different order hit the same entry, while different views stay isolated.
+- Preload: eight seconds after startup the plugin warms the teacher roster, class list, and room list sequentially in the background, so opening a view hits the cache. It deliberately does **not** preload per-class weekly timetables — which classes a teacher has lives in the browser, the Host cannot know, and preloading each class would hammer the academic API. Preload failures log at debug level only.
+- The my-classes view still fetches sequentially rather than concurrently: the academic API is sensitive to concurrency and gets rate-limited, and with the cache the sequential cost is acceptable.
+- Tests: new `tests/timetable-cache.spec.ts` with 8 cases covering TTL boundaries, expiry cleanup, LRU eviction, the capacity range, key normalization (order-independent, view-isolated, bypass excluded), hit statistics, clearing, and an end-to-end replay of the route's decision order (second call hits without loading, bypass forces a refetch, different parameters load separately).
+
 ## 1.1.66 (2026-10-26)
 
 - Move the Yiban sign-in entry to Settings → Campus account → Yiban account, as its own section right after the campus account. The leave approval system and the academic system have separate credentials, so keeping them in separate sections avoids interference; the section shows status and allows signing in and out.
