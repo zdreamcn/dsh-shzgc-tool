@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.66 (2026-10-26)
+
+- Move the Yiban sign-in entry to Settings → Campus account → Yiban account, as its own section right after the campus account. The leave approval system and the academic system have separate credentials, so keeping them in separate sections avoids interference; the section shows status and allows signing in and out.
+- The leave approval page now checks the sign-in state on entry: when signed out it opens the login modal immediately, because everything on that page depends on being signed in and showing an empty shell first would only cost an extra click. After the user closes it manually it does not reopen automatically, including on refresh, so it does not behave like a dialog that cannot be dismissed; an explicit sign-out re-arms the automatic prompt.
+- The page notes where account management lives, so the entry is easy to find.
+- Tests: `tests/yiban-login-view.spec.ts` gains 4 cases covering the automatic modal when signed out, no modal when signed in, no reopening after closing (including a refresh), and the on-page note; `tests/student-work.assert.ts` gains settings-section assertions (the `yiban-account` section exists, renders `YibanAccountSection`, the original `jw-account` is preserved, and ordering follows it). Verified that removing the auto-open logic makes 2 tests fail immediately.
+
+## 1.1.65 (2026-10-26)
+
+- Add a startup safety net around the Yiban login route: if registration fails, it only logs a warning and leaves that endpoint unavailable instead of letting the exception bubble into the host's startup path. The other 15 existing routes are untouched.
+- Background: there was one incident where "DSH failed to start and only a reinstall recovered it". The reported error was `desktop welcome: Web authentication failed`, which is the host's own web-authentication stage rather than a plugin load failure, and the same code started normally afterwards — so it was judged unrelated to the plugin. But a startup failure is too costly to leave unguarded, and the crash log was removed by the uninstall, so the stack could not be inspected to confirm. Hence a safety net rather than a conclusion.
+- Tests: `tests/route-registration-safety.spec.ts` makes `webServer.register` throw for one route and asserts that `apply()` does not throw, the remaining routes still register, and the failure is logged; it also asserts that a missing `webServer` fails loudly rather than silently succeeding. Verified the test fails immediately if the route reverts to a bare registration.
+
+## 1.1.64 (2026-10-26)
+
+- Student work → "Leave approval" can now sign in to the school's leave approval system (Yiban, yiban.shzvce.cn) and keep the session. The approval features themselves (inbox, submitting requests) are not implemented yet; the page says so explicitly rather than showing an empty list.
+- The flow mirrors the school's own `loginsso.js`: fetch the RSA public key → fetch the image captcha → post the encrypted username/password plus the captcha in plain text.
+- **The captcha is entered by the user.** Testing confirmed validation happens server-side (posting without a `captcha` field still returns "captcha incorrect"), so commenting out the frontend format check cannot bypass it. There is no auto-recognition; instead the captcha image is shown in the UI. The original is only 75×30, so it is scaled to 260×104 with `pixelated` rendering to stay legible, and a "New image" button refetches within the same session (invalidating the previous code).
+- The username and password can be remembered, using the same profile-directory mechanism as the academic-system credentials with 0600 permissions; nothing is uploaded or synced. The session (`JSESSIONID`) is stored in its own file, and an expired session requires signing in again.
+- Fix a critical implementation error: **the RSA encryption initially did not match the school's frontend**, so the server could not decrypt the credentials. The school uses chunked raw RSA (`chunkSize = 2 × biHighIndex(modulus)`, which is 127 for a 1024-bit modulus): the plaintext is split into UTF-16 low bytes, zero-padded to a multiple of the chunk size, each chunk is `powMod`-ed and joined with spaces. After adding the chunking, the output is byte-for-byte identical to the browser's `encryptedString`, including a 200-byte string spanning two chunks.
+- Also fix an interaction bug: after a failed sign-in the automatic captcha refresh also wiped the server's failure reason (e.g. "captcha incorrect"), leaving the user unable to see why it failed.
+- Tests: `tests/yiban-login.assert.ts` covers RSA determinism/length/chunking, a **byte-for-byte comparison against 4 browser ciphertext vectors captured from the real site**, credential parsing and storage, session storage, and corrupt-data tolerance; `tests/yiban-login-view.spec.ts` covers the dialog fetching a captcha on open, refreshing within the same session, required-field validation, submitted fields, showing the failure reason plus auto-refresh, status switching, and the not-yet-implemented notice. Verified that reverting RSA to the unchunked version makes all 4 real vectors mismatch and the tests fail immediately.
+- Note: this change includes Host-side code, so DSH must be restarted.
+
 ## 1.1.63 (2026-10-25)
 
 - The My class timetables container is taller: the `max-height:min(72vh,760px)` cap is gone, replaced by `height:100%` on the panel plus `flex:1; min-height:0` on the scroll container, so the grid fills the remaining height of the workspace content area and ends exactly 20px above the window bottom (measured in a 900px-tall window: container 824px, bottom gap 20px).

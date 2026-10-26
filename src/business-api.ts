@@ -26,4 +26,10 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
   lessonDesignSession: `${CODEX_UI_API_BASE}/lesson-design-session`,
   /** 课表导出 PDF：POST { directory, jobs:[{name,html}] } */
   timetablePdf: `${CODEX_UI_API_BASE}/timetable-pdf`,
+  /**
+   * 请假审批系统（易班）登录：
+   *   GET  查登录状态与已存用户名
+   *   POST { action:'captcha' | 'refresh' | 'login' | 'logout', ... }
+   */
+  yibanLogin: `${CODEX_UI_API_BASE}/yiban-login`,
 })

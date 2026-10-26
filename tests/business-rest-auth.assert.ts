@@ -24,6 +24,7 @@ const expectedPaths = [
   '/api/dsh-codex-ui/teacher-timetable',
   '/api/dsh-codex-ui/lesson-design-session',
   '/api/dsh-codex-ui/timetable-pdf',
+  '/api/dsh-codex-ui/yiban-login',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 
@@ -213,10 +214,11 @@ try {
         writeHead(status) { response.status = status },
         end(body) { response.body = body },
       }
-      await routes.get(expectedPaths[expectedPaths.length - 1]!)!.handler({
+      const pdfPath = '/api/dsh-codex-ui/timetable-pdf'
+      await routes.get(pdfPath)!.handler({
         ...createRequest('POST'),
         method: 'POST',
-        url: expectedPaths[expectedPaths.length - 1]!,
+        url: pdfPath,
         headers: { ...createRequest('POST').headers, 'content-type': 'application/json' },
         async *[Symbol.asyncIterator]() { yield bigBody },
       }, response)

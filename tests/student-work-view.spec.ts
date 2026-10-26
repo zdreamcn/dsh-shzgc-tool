@@ -98,7 +98,7 @@ test('未实现的入口点开后显示「功能建设中」', async () => {
   try {
     const group = view.sidebar.querySelector('.dcu-extensions-group[data-group="students"]')!
     // 班级课表已实现，不在本用例范围内
-    for (const [label, id] of ENTRIES.filter(([, key]) => key !== 'class-timetable')) {
+    for (const [label, id] of ENTRIES.filter(([, key]) => key !== 'class-timetable' && key !== 'leave-approval')) {
       const entry = [...group.querySelectorAll('button')].find(node => node.textContent?.trim() === label)
       expect(entry, `缺少入口「${label}」`).toBeDefined()
 
@@ -120,7 +120,7 @@ test('八个入口各自打开独立的标签页，互不串台', async () => {
   const view = await mountSidebar()
   try {
     const group = view.sidebar.querySelector('.dcu-extensions-group[data-group="students"]')!
-    for (const [label, id] of ENTRIES.filter(([, key]) => key !== 'class-timetable')) {
+    for (const [label, id] of ENTRIES.filter(([, key]) => key !== 'class-timetable' && key !== 'leave-approval')) {
       const entry = [...group.querySelectorAll('button')].find(node => node.textContent?.trim() === label)!
       await act(async () => { entry.click() })
       await act(async () => { await Promise.resolve() })

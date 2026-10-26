@@ -4,6 +4,7 @@ import type { WorkspaceTab } from './workspace-tabs.ts'
 import { WorkspaceContainer } from './WorkspaceContainer.tsx'
 import { TimetableView } from './TimetableView.tsx'
 import { MyClassesTimetableView } from './MyClassesTimetableView.tsx'
+import { LeaveApprovalView } from './LeaveApprovalView.tsx'
 import { LessonDesignView } from './LessonDesignView.tsx'
 import { workspaceStore } from './workspace-store.ts'
 import { DelegatedOfficialSlot, type PluginConfigLocale, type PluginConfigSlots } from './PluginConfigSection.tsx'
@@ -227,6 +228,13 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
    */
   if (tab.id === 'class-timetable') {
     return <MyClassesTimetableView t={t} />
+  }
+  /*
+   * 请假审批：目前只做到登录与保持会话。
+   * 审批业务依赖学校侧接口，确认后再补，不臆造空列表。
+   */
+  if (tab.id === 'leave-approval') {
+    return <LeaveApprovalView t={t} />
   }
   if (STUDENT_WORK_TAB_IDS.has(tab.id)) {
     return <UnderConstructionView t={t} tabId={tab.id} labelKey={tab.labelKey} />

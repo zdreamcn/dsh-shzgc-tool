@@ -13,6 +13,11 @@ import { parsePinnedWorkspaceIds, parseStoredWorkspaceGroups, readWorkspacePrefe
 import { registerTeachingPlanSkill } from './teaching-plan-skill.ts'
 import { markLessonDesignSession } from './lesson-design-sessions.ts'
 import { PdfBrowserMissingError, exportTimetablePdfs, normalizeTargetDirectory, type PdfJob } from './timetable-pdf.ts'
+import { refreshCaptcha, startLogin, submitLogin } from './yiban-login.ts'
+import {
+  clearYibanCredentials, clearYibanSession, readYibanCredentials, readYibanSession,
+  writeYibanCredentials, writeYibanSession,
+} from './yiban-credentials.ts'
 
 const connectorsEndpoint = CODEX_UI_API_ENDPOINTS.connectors
 const dependenciesEndpoint = CODEX_UI_API_ENDPOINTS.dependencies
@@ -29,6 +34,7 @@ const roomTimetableEndpoint = CODEX_UI_API_ENDPOINTS.roomTimetable
 const teacherTimetableEndpoint = CODEX_UI_API_ENDPOINTS.teacherTimetable
 const lessonDesignSessionEndpoint = CODEX_UI_API_ENDPOINTS.lessonDesignSession
 const timetablePdfEndpoint = CODEX_UI_API_ENDPOINTS.timetablePdf
+const yibanLoginEndpoint = CODEX_UI_API_ENDPOINTS.yibanLogin
 const maxPreferencesBodyBytes = 32 * 1024
 /**
  * 课表导出请求体上限。
@@ -157,6 +163,30 @@ function sessionMoveAuthenticationError(status: AuthenticationStatus, error: str
     ? 'session-move/unauthorized'
     : status === 403 ? 'session-move/forbidden' : 'session-move/service-unavailable'
   return { ok: false, code, error }
+}
+
+/**
+ * 注册一条业务路由，失败时只记日志、不抛错。
+ *
+ * 为什么需要：路由注册发生在插件 apply() 阶段，一旦这里抛出，
+ * 会连带影响宿主启动。曾经出现过一次「启动失败、卸载重装才恢复」，
+ * 虽然最终判断与插件无关（报错是 Web authentication failed，
+ * 且同一份代码随后能正常启动），但启动失败的代价太大，
+ * 因此给新增路由加一层保险：注册失败时插件其余部分照常工作，
+ * 只是这条接口返回 503，界面上能看到「服务不可用」而不是整个应用起不来。
+ */
+function registerRouteSafely(
+  ctx: Context,
+  host: ReturnType<typeof hostServices>,
+  label: string,
+  route: Parameters<ReturnType<typeof hostServices>['webServer']['register']>[0],
+): () => void {
+  try {
+    return host.webServer.register(route)
+  } catch (error) {
+    ctx.logger.warn(`业务路由注册失败（${label}），该接口将不可用：%s`, error)
+    return () => { /* 没注册成功，无需释放 */ }
+  }
 }
 
 /** 提供不泄露地址、命令和凭证的连接器目录。 */
@@ -802,6 +832,105 @@ export function apply(ctx: Context): void {
       },
     })
 
+    /*
+     * 请假审批系统（易班）登录。
+     *
+     * 验证码判定在服务端（实测：不带 captcha 字段也返回「验证码错误」），
+     * 因此这里不做任何「自动识别」，而是把验证码图片交给界面，
+     * 由用户亲眼看清后输入 —— 这是唯一可靠且不会误锁账号的做法。
+     *
+     * GET  ：查当前登录状态与已保存的用户名（不返回密码）
+     * POST ：action = captcha | refresh | login | logout
+     *
+     * 用 registerRouteSafely：注册失败不能让宿主启动失败。
+     */
+    const disposeYibanLogin = registerRouteSafely(ctx, host, 'yiban-login', {
+      kind: 'exact',
+      path: yibanLoginEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        const sendJson = (status: number, body: unknown): void => {
+          response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify(body))
+        }
+        if (request.method === 'GET' || request.method === 'HEAD') {
+          const [session, saved] = await Promise.all([readYibanSession(), readYibanCredentials()])
+          sendJson(200, {
+            ok: true,
+            loggedIn: session !== undefined,
+            username: session?.username ?? saved?.credentials.username ?? '',
+            loggedInAt: session?.loggedInAt ?? '',
+            hasSavedPassword: saved !== undefined,
+          })
+          return
+        }
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'GET, POST' })
+          response.end()
+          return
+        }
+        try {
+          const raw = JSON.parse(await readRequestBody(request, maxPreferencesBodyBytes)) as unknown
+          const record = raw !== null && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+          const action = typeof record.action === 'string' ? record.action : ''
+
+          if (action === 'captcha' || action === 'refresh') {
+            const sessionId = typeof record.sessionId === 'string' ? record.sessionId : ''
+            const result = action === 'refresh' && sessionId !== ''
+              ? await refreshCaptcha(sessionId)
+              : await startLogin()
+            sendJson(200, { ok: true, sessionId: result.sessionId, image: result.image })
+            return
+          }
+
+          if (action === 'login') {
+            const sessionId = typeof record.sessionId === 'string' ? record.sessionId : ''
+            const username = typeof record.username === 'string' ? record.username : ''
+            const password = typeof record.password === 'string' ? record.password : ''
+            const captcha = typeof record.captcha === 'string' ? record.captcha : ''
+            const remember = record.remember === true
+            const result = await submitLogin(sessionId, username, password, captcha)
+            if (!result.ok) {
+              sendJson(200, { ok: false, error: result.error })
+              return
+            }
+            await writeYibanSession({
+              cookie: result.cookie,
+              username: username.trim(),
+              loggedInAt: new Date().toISOString(),
+            })
+            // 用户勾了「记住密码」才保存，否则清掉旧的，避免与界面预期不符
+            if (remember) {
+              await writeYibanCredentials({ username: username.trim(), password })
+            } else {
+              await clearYibanCredentials()
+            }
+            sendJson(200, { ok: true, username: username.trim() })
+            return
+          }
+
+          if (action === 'logout') {
+            await clearYibanSession()
+            sendJson(200, { ok: true })
+            return
+          }
+
+          sendJson(400, { ok: false, error: '未知操作。' })
+        } catch (error) {
+          if (error instanceof RequestBodyTooLargeError) {
+            sendJson(413, { ok: false, error: '请求体过大。' })
+            return
+          }
+          if (error instanceof SyntaxError) {
+            sendJson(400, { ok: false, error: '请求格式无效。' })
+            return
+          }
+          ctx.logger.warn('yiban login endpoint failed: %s', error)
+          sendJson(503, { ok: false, error: error instanceof Error ? error.message : '请假审批登录服务暂不可用。' })
+        }
+      },
+    })
+
     return () => {
       disposeDependencyInstaller()
       foregroundExplorer.dispose()
@@ -810,6 +939,7 @@ export function apply(ctx: Context): void {
       disposeExplorer()
       disposePreferences()
       disposeSessionMove()
+      disposeYibanLogin()
       disposeTimetablePdf()
       disposeTimetable()
       disposeTimetableTerms()

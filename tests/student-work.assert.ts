@@ -163,6 +163,29 @@ assert.match(sharedStyle, /body\[data-ds-dark-theme\]/, '按钮必须有深色�
 assert.match(myView, /EXPORT_STYLE/, '必须引入弹窗样式，否则勾选框没有遮罩与面板')
 assert.match(myView, /\{EXPORT_STYLE\}/, '必须把弹窗样式渲染进 DOM')
 
+/*
+ * 请假审批已实现：必须接真组件，不能再落到「建设中」兜底。
+ * 目前只做到登录，业务功能在页面里明确说明「待对接」。
+ */
+assert.match(panel, /tab\.id === 'leave-approval'[\s\S]{0,200}<LeaveApprovalView/, '请假审批必须渲染 LeaveApprovalView')
+const leaveView = readFileSync(new URL('../src/client/LeaveApprovalView.tsx', import.meta.url), 'utf8')
+assert.match(leaveView, /data-dcu-yiban-open/, '未登录时必须能打开登录弹窗')
+assert.match(leaveView, /data-dcu-yiban-logout/, '已登录时必须能退出')
+assert.match(leaveView, /data-dcu-yiban-pending/, '业务未实现必须明确说明')
+
+/*
+ * 易班账号必须挂在「设置 → 本校账号」下，作为独立分区：
+ * 请假审批系统的凭据与教务账号是两套，不能混在一起。
+ */
+const clientIndex = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+assert.match(clientIndex, /id: 'yiban-account'/, '设置里必须有「易班账号」分区')
+assert.match(clientIndex, /YibanAccountSection/, '该分区必须渲染 YibanAccountSection')
+assert.match(clientIndex, /id: 'jw-account'/, '原「本校账号」分区必须保留')
+// 分区顺序：易班账号紧跟在本校账号之后
+const jwPos = clientIndex.indexOf("id: 'jw-account'")
+const yibanPos = clientIndex.indexOf("id: 'yiban-account'")
+assert.ok(yibanPos > jwPos, '易班账号分区应排在本校账号之后')
+
 const myClasses = readFileSync(new URL('../src/client/my-classes.ts', import.meta.url), 'utf8')
 assert.match(myClasses, /MY_CLASSES_STORAGE_KEY = 'dsh-codex-ui\.my-classes\.v1'/, '存储键必须带版本号')
 assert.match(myClasses, /return undefined/, '未设置过必须返回 undefined，与「设置过但为空」区分')

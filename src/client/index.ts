@@ -47,6 +47,7 @@ import { observeSettingsNavIcons } from './settings-nav-icons.ts'
 import { registerPluginConfigSection } from './plugin-config.ts'
 import { registerSettingsPage } from './settings-page-registration.ts'
 import { JwAccountSection } from './JwAccountSection.tsx'
+import { YibanAccountSection } from './YibanAccountSection.tsx'
 import { observeSlimSidebar } from './sidebar-width.ts'
 import { observeConversationHeader } from './conversation-header.ts'
 import { observeOfficialTurnNavigators } from './official-turn-navigator.ts'
@@ -527,4 +528,14 @@ export function apply(ctx: ClientContext): void {
     name: 'settings.section', id: 'jw-account', order: 31, label: () => t('jw.account.nav'), locale: NS,
     inject: () => ({ t }),
   }, JwAccountSection))
+  /*
+   * 设置 → 本校账号 → 易班账号。
+   *
+   * 请假审批系统是独立于教务的系统，凭据与登录态都单独管理，
+   * 因此放在同一菜单下但作为独立分区，避免与教务账号混在一起。
+   */
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section', id: 'yiban-account', order: 32, label: () => t('yiban.accountNav'), locale: NS,
+    inject: () => ({ t }),
+  }, YibanAccountSection))
 }
