@@ -713,8 +713,21 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
                 {/* 市内/省内/省外 → 白字彩底；其它取值 → 纯文字 */}
                 <TravelBadge travel={row.travelType} />
               </td>
-              <td className="dcu-leave-reason" title={row.reason}>{row.reason}</td>
-              <td className="dcu-leave-dest" title={row.destination}>{row.destination}</td>
+              {/*
+                长文本列（请假原因 / 请假去向）统一最多显示两行，超出用省略号，
+                鼠标悬停通过 title 看全文。
+
+                「请假去向」必须是 省 + 市 + 区县 + 详细地址。
+                学校把去向拆成四个字段，只取详细地址（qjqx）会把省市县丢掉，
+                列表里就只剩「红庙子路天海小区…」这种门牌号。
+                Host 已用 composeDestination 拼好放在 row.destination 里。
+              */}
+              <td className="dcu-leave-reason" title={row.reason}>
+                <span className="dcu-leave-clamp">{row.reason}</span>
+              </td>
+              <td className="dcu-leave-dest" title={row.destination}>
+                <span className="dcu-leave-clamp">{row.destination}</span>
+              </td>
               <td className="dcu-leave-time" data-days-level={daysLevel(row.days)}>
                 <span className="dcu-leave-time-range">{row.startTime} - {row.endTime}</span>
                 <span className="dcu-leave-days">（{formatDays(row.days)}）</span>
@@ -1266,8 +1279,37 @@ body[data-ds-dark-theme] .dcu-leave-time[data-days-level=orange] .dcu-leave-days
 body[data-ds-dark-theme] .dcu-leave-time[data-days-level=red] .dcu-leave-days{color:#f08a86}
 body[data-ds-dark-theme] .dcu-leave-time[data-days-level=purple] .dcu-leave-days{color:#c49be8}
 
-/* 长文本列：限宽 + 省略号，避免把表格撑得无法阅读 */
-.dcu-leave-reason,.dcu-leave-dest{max-width:180px;overflow:hidden;text-overflow:ellipsis}
+/*
+ * 长文本列（请假原因 / 请假去向）：最多两行，超出显示「…」，悬停看全文。
+ *
+ * 为什么不做成单行省略号：去向是「省 市 区县 + 详细地址」，单行根本放不下，
+ * 一截就只剩门牌号，省市县又白丢了。给两行既能看清是哪儿的、又不至于把行高撑爆。
+ *
+ * 为什么不用 text-overflow:ellipsis：那个只在单行（nowrap）下生效。
+ * 两行必须靠 -webkit-line-clamp（Chromium / Electron 都支持，DSH 界面就是）。
+ * 同时给 max-height 兜底：万一某个环境不认 line-clamp，也不会无限撑高，
+ * 只是尾部不会出现「…」而已。
+ *
+ * 选择器要写成 .dcu-leave-table td.dcu-leave-x：
+ * 表格基样式 .dcu-leave-table td{white-space:nowrap} 是「类+元素」，
+ * 单独一个 .dcu-leave-dest 的优先级压不过它，换行不会生效。
+ *
+ * 宽度写在**内层 span** 上而不是 td 上：auto 表格布局里 td 的 max-width
+ * 基本被浏览器忽略（列宽由内容决定），只有换成块级盒子才管用。
+ */
+.dcu-leave-table td.dcu-leave-reason,.dcu-leave-table td.dcu-leave-dest{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.dcu-leave-table td.dcu-leave-reason .dcu-leave-clamp{max-width:180px}
+.dcu-leave-table td.dcu-leave-dest .dcu-leave-clamp{max-width:260px}
+.dcu-leave-clamp{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  overflow:hidden;
+  line-height:1.45;
+  /* 两行 = 2 × 1.45em，兜底用，防止不认 line-clamp 时无限撑高 */
+  max-height:2.9em;
+}
 
 /* ---- 列表里的「附件内容」列 ---- */
 /*

@@ -23,6 +23,15 @@ export type LeaveRow = {
   className: string
   type: string
   reason: string
+  /** 省；市内请假为空串。 */
+  province: string
+  /** 市。 */
+  city: string
+  /** 区/县。 */
+  county: string
+  /** 详细地址（不含省市县）。 */
+  address: string
+  /** 完整去向 = 省 市 区县 详细地址，Host 已拼好。 */
   destination: string
   startTime: string
   endTime: string

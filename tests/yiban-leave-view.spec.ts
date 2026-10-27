@@ -92,6 +92,8 @@ function installFetch(options: {
   }[]
   /** 让附件懒加载接口失败，验证列表不受影响。 */
   attachmentsFail?: boolean
+  /** 覆盖列表行（默认用 ROWS），用于针对单行字段做断言。 */
+  rows?: typeof ROWS
 } = {}): () => void {
   const original = globalThis.fetch
   calls = []
@@ -186,9 +188,8 @@ function installFetch(options: {
       const totalPage = options.empty === true ? 0 : (options.totalPage ?? 1)
       const pageNum = Number(parsed.searchParams.get('pageNum') ?? '1') || 1
       // Host 会在返回列表前把每行的附件填好，这里照做
-      const rowsWithAttach = options.empty === true
-        ? []
-        : ROWS.map(row => ({ ...row, attachments: options.rowAttachments ?? row.attachments }))
+      const source = options.empty === true ? [] : (options.rows ?? rows)
+      const rowsWithAttach = source.map(row => ({ ...row, attachments: options.rowAttachments ?? row.attachments }))
       // 照实回显客户端请求的 pageSize（真实接口就是这么做的）
       const reqPageSize = Number(parsed.searchParams.get('pageSize') ?? '10') || 10
       return new Response(JSON.stringify({
@@ -342,6 +343,94 @@ test('表格：单元格内容与列顺序一致', async () => {
     expect(cells[8]!.textContent).toBe('首次提交')
     expect(cells[9]!.textContent).toBe('2026-10-26 15:27:09')
     expect(cells[10]!.textContent).toBe('查看')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+/**
+ * 去向必须显示「省 市 区县 + 详细地址」的完整文本。
+ *
+ * 线上问题：Host 只把 qjqx（详细地址）当去向，列表里只剩门牌号
+ * 「红庙子路天海小区…」，省市县全丢了。拼接逻辑在 Host 的
+ * composeDestination（tests/yiban-leave.spec.ts 有单测），
+ * 这里守住客户端确实原样渲染整串、并且只是视觉上收成两行。
+ */
+test('表格：请假去向显示完整省市县 + 详细地址，收成两行且悬停看全文', async () => {
+  const full = '新疆维吾尔自治区 乌鲁木齐市 沙依巴克区 红庙子路天海小区一号楼四单元403号'
+  const restore = installFetch({
+    rows: [
+      { ...ROWS[0]!, id: 'd1', name: '周垚娜', destination: full },
+    ],
+  })
+  const view = render()
+  try {
+    await settle()
+    const cell = view.container.querySelector('[data-dcu-leave-row="d1"] .dcu-leave-dest')
+    expect(cell).not.toBeNull()
+    // 完整文本必须在 DOM 里（只是视觉上被 line-clamp 收起，不是截断字符串）
+    expect(cell!.textContent).toBe(full)
+    // 完整文本同时挂在 title 上，鼠标悬停能看到全部
+    expect(cell!.getAttribute('title')).toBe(full)
+    // 真正承载文本的是被 clamp 的内层 span
+    expect(cell!.querySelector('.dcu-leave-clamp')).not.toBeNull()
+
+    const css = [...view.container.querySelectorAll('style')].map(node => node.textContent ?? '').join('\n')
+
+    /*
+     * 两行截断只能靠 -webkit-line-clamp。
+     * text-overflow:ellipsis 只在单行（nowrap）下生效，单行装不下去向，
+     * 一截就只剩门牌号 —— 所以这一列绝不能出现单行省略号。
+     *
+     * 这条规则是**多行**写的（花括号后带换行缩进），正则要允许空白；
+     * 而且必须锚定到以 display:-webkit-box 开头的那一条 ——
+     * 前面还有 `.dcu-leave-clamp{max-width:180px}` 这种只设宽度的规则，
+     * 只写 `\.dcu-leave-clamp\{` 会先匹配到它。
+     */
+    const clampRule = css.match(/\.dcu-leave-clamp\{\s*display:-webkit-box;[\s\S]*?\}/)
+    expect(clampRule).not.toBeNull()
+    expect(clampRule![0]).toContain('-webkit-line-clamp:2')
+    expect(clampRule![0]).toContain('overflow:hidden')
+    // 兜底高度：2 行 × 1.45 行高
+    expect(clampRule![0]).toContain('max-height:2.9em')
+
+    // 单元格要允许换行，否则两行 clamp 无从谈起（原因/去向是同一条合并规则）
+    const destRule = css.match(/\.dcu-leave-table td\.dcu-leave-reason,\.dcu-leave-table td\.dcu-leave-dest\{[^}]*\}/)
+    expect(destRule).not.toBeNull()
+    expect(destRule![0]).toContain('white-space:normal')
+    expect(destRule![0]).not.toContain('text-overflow:ellipsis')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('表格：请假原因同样收成两行，超长也不撑破表格', async () => {
+  const longReason = '家中曾祖母不幸离世，需帮忙料理后事并陪同家人往返，期间无法按时返校上课，特此请假'
+  const restore = installFetch({
+    rows: [
+      { ...ROWS[0]!, id: 'r1', name: '吴家宝', reason: longReason },
+    ],
+  })
+  const view = render()
+  try {
+    await settle()
+    const cell = view.container.querySelector('[data-dcu-leave-row="r1"] .dcu-leave-reason')
+    expect(cell).not.toBeNull()
+    expect(cell!.textContent).toBe(longReason)
+    expect(cell!.getAttribute('title')).toBe(longReason)
+    expect(cell!.querySelector('.dcu-leave-clamp')).not.toBeNull()
+
+    const css = [...view.container.querySelectorAll('style')].map(node => node.textContent ?? '').join('\n')
+    // 原因列与去向列共用同一个 clamp 规则（多行写法，锚定 display:-webkit-box）
+    expect(css).toMatch(/\.dcu-leave-clamp\{\s*display:-webkit-box;[\s\S]*?-webkit-line-clamp:2/)
+    /*
+     * 宽度必须写在**内层 span** 上。auto 表格布局里 td 的 max-width
+     * 会被浏览器忽略（列宽由内容决定），写 td 上等于没写。
+     */
+    expect(css).toMatch(/td\.dcu-leave-reason \.dcu-leave-clamp\{max-width:180px/)
+    expect(css).toMatch(/td\.dcu-leave-dest \.dcu-leave-clamp\{max-width:260px/)
   } finally {
     view.unmount()
     restore()

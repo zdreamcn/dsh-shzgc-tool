@@ -114,6 +114,21 @@ export type LeaveRow = {
   className: string
   type: string
   reason: string
+  /** 省（`gxqt_qingjia_sheng`）。市内请假为空串。 */
+  province: string
+  /** 市（`gxqt_qingjia_shi`）。 */
+  city: string
+  /** 区/县（`gxqt_qingjia_quxian`）。 */
+  county: string
+  /** 详细地址（`gxqt_qingjia_qjqx`），不含省市县。 */
+  address: string
+  /**
+   * 请假去向的完整展示文本 = 省 + 市 + 区县 + 详细地址。
+   *
+   * 由 {@link composeDestination} 拼好，界面直接显示这个字段即可。
+   * 不要再单独拿 `gxqt_qingjia_qjqx` 当去向 —— 那只是详细地址，
+   * 省市县在另外三个字段里，只取 qjqx 会丢掉「省 市 县」。
+   */
   destination: string
   startTime: string
   endTime: string
@@ -221,6 +236,33 @@ function pickText(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
 
+/**
+ * 拼出「请假去向」的完整文本。
+ *
+ * 学校把去向拆成四个字段存：
+ *   `gxqt_qingjia_sheng` / `gxqt_qingjia_shi` / `gxqt_qingjia_quxian` / `gxqt_qingjia_qjqx`
+ * 详情页就是把它们用空格连起来显示的（实测：
+ * 「新疆维吾尔自治区 乌鲁木齐市 沙依巴克区 红庙子路天海小区一号楼四单元403号」）。
+ *
+ * 之前只取 `qjqx` 当去向，于是省市县全丢了 —— 列表里只剩门牌号，
+ * 一眼看不出人在哪个省市。这里按详情页的顺序拼回去。
+ *
+ * 空段要跳过：市内请假的省市县三个字段都是空串，只剩详细地址。
+ * 不去重：有的学生把「新疆维吾尔自治区乌鲁木齐市…」整个写进详细地址，
+ * 拼出来会和详情页一样有重复，但**与学校页面保持一致**比自作聪明去重更可预期。
+ */
+export function composeDestination(
+  province: string,
+  city: string,
+  county: string,
+  address: string,
+): string {
+  return [province, city, county, address]
+    .map(part => part.trim())
+    .filter(part => part !== '')
+    .join(' ')
+}
+
 /** 把接口返回的一行转成界面用的结构。 */
 export function toLeaveRow(raw: unknown): LeaveRow | undefined {
   if (raw === null || typeof raw !== 'object') return undefined
@@ -228,6 +270,10 @@ export function toLeaveRow(raw: unknown): LeaveRow | undefined {
   const id = pickText(record.gxqt_qingjia_id)
   if (id === '') return undefined
   const uploads = record.frameGxqtUploads
+  const province = pickText(record.gxqt_qingjia_sheng)
+  const city = pickText(record.gxqt_qingjia_shi)
+  const county = pickText(record.gxqt_qingjia_quxian)
+  const address = pickText(record.gxqt_qingjia_qjqx)
   return {
     id,
     studentNo: pickText(record.gxqt_qingjia_xh),
@@ -237,7 +283,11 @@ export function toLeaveRow(raw: unknown): LeaveRow | undefined {
     className: pickText(record.deptid),
     type: pickText(record.gxqt_qingjia_leixing),
     reason: pickText(record.gxqt_qingjia_yuanyin),
-    destination: pickText(record.gxqt_qingjia_qjqx),
+    province,
+    city,
+    county,
+    address,
+    destination: composeDestination(province, city, county, address),
     startTime: pickText(record.gxqt_qingjia_starttime),
     endTime: pickText(record.gxqt_qingjia_endtime),
     days: pickText(record.gxqt_qingjia_days),

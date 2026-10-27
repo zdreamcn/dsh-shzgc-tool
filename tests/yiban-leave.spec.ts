@@ -13,8 +13,8 @@
  */
 import { expect, test } from 'vitest'
 import {
-  allStatusValue, decodeHtmlEntities, EMPTY_LEAVE_FILTER, LEAVE_STATUS_OPTIONS, LEAVE_TRAVEL_OPTIONS,
-  leaveFilterParams, parseAttachments, parseLeaveDetail, toLeaveRow, type LeaveOption,
+  allStatusValue, composeDestination, decodeHtmlEntities, EMPTY_LEAVE_FILTER, LEAVE_STATUS_OPTIONS,
+  LEAVE_TRAVEL_OPTIONS, leaveFilterParams, parseAttachments, parseLeaveDetail, toLeaveRow, type LeaveOption,
 } from '../src/yiban-leave.ts'
 
 // ---- 筛选参数 ----
@@ -151,6 +151,56 @@ test('列表行：没有 id 的行必须丢弃，null 字段不能变成字符�
 test('列表行：有附件时 hasUploads 为 true', () => {
   const row = toLeaveRow({ gxqt_qingjia_id: 'x', frameGxqtUploads: [{ id: 'f1' }] })
   expect(row!.hasUploads).toBe(true)
+})
+
+// ---- 请假去向：省市县 + 详细地址 ----
+
+/*
+ * 学校把去向拆成四个字段存。只取 qjqx（详细地址）当去向，
+ * 列表里就只剩门牌号，省市县全丢了 —— 这是线上被用户发现的 bug。
+ * 下面锁住「拼回去」的行为，取值都是实测拿到的真实数据。
+ */
+test('去向拼接：省 + 市 + 区县 + 详细地址，与学校详情页一致', () => {
+  expect(composeDestination('新疆维吾尔自治区', '乌鲁木齐市', '沙依巴克区', '红庙子路天海小区一号楼四单元403号'))
+    .toBe('新疆维吾尔自治区 乌鲁木齐市 沙依巴克区 红庙子路天海小区一号楼四单元403号')
+  expect(composeDestination('广东省', '珠海市', '金湾区', '金湾机场店 汉庭酒店'))
+    .toBe('广东省 珠海市 金湾区 金湾机场店 汉庭酒店')
+})
+
+test('去向拼接：市内请假省市县为空串，只留详细地址，不留多余空格', () => {
+  expect(composeDestination('', '', '', '石河子市人民医院')).toBe('石河子市人民医院')
+  // 只有省有值（学生没填市/县）
+  expect(composeDestination('新疆维吾尔自治区', '', '', '八钢')).toBe('新疆维吾尔自治区 八钢')
+  // 全空就是空串，界面显示「—」
+  expect(composeDestination('', '', '', '')).toBe('')
+})
+
+test('去向拼接：不去重（学生把省市写进详细地址时与学校页面保持一样）', () => {
+  expect(composeDestination('新疆维吾尔自治区', '乌鲁木齐市', '水磨沟区', '新疆维吾尔自治区乌鲁木齐市水磨沟区七道湾南路552号'))
+    .toBe('新疆维吾尔自治区 乌鲁木齐市 水磨沟区 新疆维吾尔自治区乌鲁木齐市水磨沟区七道湾南路552号')
+})
+
+test('列表行：省市县字段单独保留，destination 是拼好的完整去向', () => {
+  const row = toLeaveRow({
+    gxqt_qingjia_id: 'x',
+    gxqt_qingjia_sheng: '新疆维吾尔自治区',
+    gxqt_qingjia_shi: '乌鲁木齐市',
+    gxqt_qingjia_quxian: '沙依巴克区',
+    gxqt_qingjia_qjqx: '红庙子路天海小区一号楼四单元403号',
+  })
+  expect(row!.province).toBe('新疆维吾尔自治区')
+  expect(row!.city).toBe('乌鲁木齐市')
+  expect(row!.county).toBe('沙依巴克区')
+  expect(row!.address).toBe('红庙子路天海小区一号楼四单元403号')
+  expect(row!.destination).toBe('新疆维吾尔自治区 乌鲁木齐市 沙依巴克区 红庙子路天海小区一号楼四单元403号')
+})
+
+test('列表行：省市县字段缺失（老数据 / null）时 destination 仍可用', () => {
+  const row = toLeaveRow({ gxqt_qingjia_id: 'x', gxqt_qingjia_sheng: null, gxqt_qingjia_qjqx: '在校内' })
+  expect(row!.province).toBe('')
+  expect(row!.city).toBe('')
+  expect(row!.county).toBe('')
+  expect(row!.destination).toBe('在校内')
 })
 
 // ---- 详情页解析 ----

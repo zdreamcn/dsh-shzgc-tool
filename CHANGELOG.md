@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.1.89 (2026-10-27)
+
+- The "leave reason" and "destination" columns now show **at most two lines**, with an ellipsis beyond that and the full text available on hover via `title`.
+  - The previous release let the destination wrap freely, so a long address pushed the row height to three or four lines and only a handful of rows fit on screen. Both columns are now capped at two lines.
+  - Single-line `text-overflow:ellipsis` cannot be used here (it only applies under `nowrap`), so this uses `-webkit-line-clamp:2`, with `max-height:2.9em` as a fallback so the row cannot grow unbounded in an environment that does not support clamp.
+- Width moved from the `td` to an inner `span`: in auto table layout the browser largely ignores `max-width` on a `td` (column width follows content), so setting it there had no effect.
+- The wrapping rule has to be written as `.dcu-leave-table td.dcu-leave-x`: the base table style `.dcu-leave-table td{white-space:nowrap}` is a class-plus-element selector, and a single class selector loses to it, leaving wrapping inactive.
+- Verified in real Chromium (not just by asserting on CSS text): long text has `clientHeight` 35px = 2 lines (line height 17.4px) with `scrollHeight` 52px clipped away; short text occupies a single 17px line and takes no extra height.
+- Tests: `tests/yiban-leave-view.spec.ts` grew to 84 cases, adding "the full destination text is in the DOM and clamped to two lines" and "the reason column is likewise two lines with the width on the inner span".
+- Note: client-only change, so a page refresh is enough.
+
+## 1.1.88 (2026-10-27)
+
+- Fixed "the leave destination is incomplete: province, city and county are missing". The school stores the destination in **four separate fields**: `gxqt_qingjia_sheng` (province), `gxqt_qingjia_shi` (city), `gxqt_qingjia_quxian` (county) and `gxqt_qingjia_qjqx` (street address). Only `qjqx` was being used, so the list showed nothing but a house number.
+  - Measured example (Zhou Yaona): province=`Xinjiang Uygur Autonomous Region`, city=`Urumqi`, county=`Saybagh District`, address=`No. 403, Unit 4, Building 1, Tianhai Residential Area, Hongmiaozi Road`; the detail page joins all four with spaces.
+- Added `composeDestination()`, which joins the four parts in the detail page's order as `province city county address`, skipping empty parts (an intra-city leave has empty province/city/county and keeps only the address) and without de-duplicating (if a student writes the province and city into the address, the result matches the school's own page).
+- `LeaveRow` gained `province` / `city` / `county` / `address`; `destination` is now the fully composed string and the UI renders it directly.
+- The list's "destination" column **no longer truncates with an ellipsis**; it is width-limited and wraps instead (`white-space:normal`). The column is inherently long, and truncating it would drop the province/city/county a second time. The full text is also in `title` for hover.
+- Tests: `tests/yiban-leave.spec.ts` grew to 27 cases, adding the composition rule against three real records, empty-part skipping, no de-duplication, the four fields being preserved separately, and legacy rows with missing fields; `tests/yiban-leave-view.spec.ts` grew to 83 cases, adding "the destination shows the full province/city/county plus address and is not ellipsised".
+- Note: includes a Host-side change, so **DSH must be restarted**; otherwise the destination still shows only the street address.
+
 ## 1.1.87 (2026-10-27)
 
 - Fixed "the Attachments column shows — for everything". The root cause was **conflated semantics**: when the `mode=attachments` request failed (most commonly because the Host had not been restarted and the route did not exist), the result was treated as "no attachments", so the whole column read "—" and looked like data loss.
