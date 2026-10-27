@@ -93,12 +93,15 @@ test('学生工作分组下渲染出八个入口', async () => {
   }
 })
 
+/** 已实现的入口：不显示「建设中」，各有自己的真实页面。 */
+const IMPLEMENTED = new Set(['class-timetable', 'leave-approval', 'student-grade'])
+
 test('未实现的入口点开后显示「功能建设中」', async () => {
   const view = await mountSidebar()
   try {
     const group = view.sidebar.querySelector('.dcu-extensions-group[data-group="students"]')!
-    // 班级课表已实现，不在本用例范围内
-    for (const [label, id] of ENTRIES.filter(([, key]) => key !== 'class-timetable' && key !== 'leave-approval')) {
+    // 班级课表、请假审批、学生成绩都已实现，不在本用例范围内
+    for (const [label, id] of ENTRIES.filter(([, key]) => !IMPLEMENTED.has(key))) {
       const entry = [...group.querySelectorAll('button')].find(node => node.textContent?.trim() === label)
       expect(entry, `缺少入口「${label}」`).toBeDefined()
 
@@ -116,11 +119,36 @@ test('未实现的入口点开后显示「功能建设中」', async () => {
   }
 })
 
+/**
+ * 学生成绩是已实现的页面，点开必须渲染真实界面而不是「建设中」。
+ *
+ * 它不依赖登录态就能渲染外壳（未登录时显示查询区 + 提示），
+ * 所以这里可以断言界面元素存在。
+ */
+test('学生成绩：点开渲染真实查询界面，不是「建设中」', async () => {
+  const view = await mountSidebar()
+  try {
+    const group = view.sidebar.querySelector('.dcu-extensions-group[data-group="students"]')!
+    const entry = [...group.querySelectorAll('button')].find(node => node.textContent?.trim() === '学生成绩')!
+    await act(async () => { entry.click() })
+    await act(async () => { await Promise.resolve() })
+
+    // 不能是占位页
+    expect(view.workspace.querySelector('[data-dcu-under-construction="student-grade"]')).toBeNull()
+    // 必须是真实页面，且带筛选区和「仅含我带的班」说明
+    expect(view.workspace.querySelector('[data-dcu-grade-page]')).not.toBeNull()
+    expect(view.workspace.querySelector('[data-dcu-grade-filters]')).not.toBeNull()
+    expect(view.workspace.textContent).toContain('仅含我带的班')
+  } finally {
+    view.unmount()
+  }
+})
+
 test('八个入口各自打开独立的标签页，互不串台', async () => {
   const view = await mountSidebar()
   try {
     const group = view.sidebar.querySelector('.dcu-extensions-group[data-group="students"]')!
-    for (const [label, id] of ENTRIES.filter(([, key]) => key !== 'class-timetable' && key !== 'leave-approval')) {
+    for (const [label, id] of ENTRIES.filter(([, key]) => !IMPLEMENTED.has(key))) {
       const entry = [...group.querySelectorAll('button')].find(node => node.textContent?.trim() === label)!
       await act(async () => { entry.click() })
       await act(async () => { await Promise.resolve() })

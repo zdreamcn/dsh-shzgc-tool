@@ -26,6 +26,7 @@ const expectedPaths = [
   '/api/dsh-codex-ui/timetable-pdf',
   '/api/dsh-codex-ui/yiban-login',
   '/api/dsh-codex-ui/yiban-leave',
+  '/api/dsh-codex-ui/grades',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 

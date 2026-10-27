@@ -5,6 +5,7 @@ import { WorkspaceContainer } from './WorkspaceContainer.tsx'
 import { TimetableView } from './TimetableView.tsx'
 import { MyClassesTimetableView } from './MyClassesTimetableView.tsx'
 import { LeaveApprovalView } from './LeaveApprovalView.tsx'
+import { GradesView } from './GradesView.tsx'
 import { LessonDesignView } from './LessonDesignView.tsx'
 import { workspaceStore } from './workspace-store.ts'
 import { DelegatedOfficialSlot, type PluginConfigLocale, type PluginConfigSlots } from './PluginConfigSection.tsx'
@@ -235,6 +236,13 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
    */
   if (tab.id === 'leave-approval') {
     return <LeaveApprovalView t={t} />
+  }
+  /*
+   * 学生成绩：正方教务 N309003「查询学生成绩」，只读。
+   * 数据范围是「自己带的班」，只做按需查询。
+   */
+  if (tab.id === 'student-grade') {
+    return <GradesView t={t} />
   }
   if (STUDENT_WORK_TAB_IDS.has(tab.id)) {
     return <UnderConstructionView t={t} tabId={tab.id} labelKey={tab.labelKey} />

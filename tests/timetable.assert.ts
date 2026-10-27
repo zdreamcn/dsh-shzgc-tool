@@ -545,4 +545,30 @@ assert.match(sessionSrc, /await clearJwSession\(\)/, '失效会话必须清掉')
 assert.match(sessionSrc, /await this\.persistSession\(config\.username, client\)/, '登录成功后必须落盘会话')
 assert.match(sessionSrc, /onCookiesChanged/, 'Cookie 变化必须回写磁盘')
 
+/*
+ * 会话过期后必须能自动恢复（2026-10 线上问题）。
+ *
+ * 症状：用户明明保存了账号密码，点「教师课表」却一直提示
+ * 「教务会话已失效，请重新登录」，而且点多少次「刷新」都没用。
+ *
+ * 根因：ensure() 里 `if (this.client !== undefined) return this.client`
+ * 无条件复用内存里的客户端。会话过期后那个客户端已经是死的，
+ * 但一直躺在内存里被反复返回 —— 刷新只是再失败一次。
+ *
+ * 三条断言守住修复：
+ *   1. 久未使用的内存会话要先探测，不能无脑复用
+ *   2. 取数途中遇到会话过期要能自动重登并重试
+ *   3. 只有「会话过期」才重试；密码错/网络故障不重试（否则会锁号）
+ */
+assert.match(sessionSrc, /PROBE_AFTER_MS/, '内存会话久未使用必须先探测，不能无条件复用')
+assert.match(sessionSrc, /lastSuccessAt/, '探测要基于「上次成功时间」判断空闲多久')
+assert.match(sessionSrc, /withRelogin/, '必须有「会话过期→自动重登→重试一次」的封装')
+assert.match(sessionSrc, /error instanceof JwSessionExpiredError/, '只对会话过期重试，密码错/网络故障不重试')
+// 会话过期必须是独立错误类型，否则上层没法区分「该重登」和「重登也没用」
+assert.match(clientSrc, /export class JwSessionExpiredError/, '会话过期必须是独立错误类型')
+assert.match(clientSrc, /throw new JwSessionExpiredError\(\)/, '被踢回登录页时必须抛会话过期')
+// 三个课表入口都要走 withRelogin（漏一个就还会复现）
+const reloginUses = (sessionSrc.match(/this\.withRelogin\(/g) ?? []).length
+assert.ok(reloginUses >= 6, `至少 6 处取数要走 withRelogin，实际 ${reloginUses} 处`)
+
 console.log('✓ 课表与教务账号：7×10 结构、跨节展开、五项信息（含老师）、同课同色、学期切换、错误与空态区分、登录守卫、凭据管理、重启保持登录全部通过')

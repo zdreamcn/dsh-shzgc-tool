@@ -16,6 +16,7 @@ import { PdfBrowserMissingError, exportTimetablePdfs, normalizeTargetDirectory, 
 import { TimetableCache, cacheKeyFrom } from './timetable-cache.ts'
 import { scheduleTimetablePreload } from './timetable-preload.ts'
 import { refreshCaptcha, startLogin, submitLogin } from './yiban-login.ts'
+import { EMPTY_GRADE_FILTER, type GradeFilter } from './jw-grades.ts'
 import {
   allStatusValue, EMPTY_LEAVE_FILTER, fetchAttachmentsByIds, fetchDeptOptions,
   fetchLeaveDetail, fetchLeaveList, fetchOutOfCampus, fetchStatusOptions, submitLeaveApproval,
@@ -35,6 +36,7 @@ const timetableEndpoint = CODEX_UI_API_ENDPOINTS.timetable
 const timetableTermsEndpoint = CODEX_UI_API_ENDPOINTS.timetableTerms
 const jwSessionEndpoint = CODEX_UI_API_ENDPOINTS.jwSession
 const jwCredentialsEndpoint = CODEX_UI_API_ENDPOINTS.jwCredentials
+const gradesEndpoint = CODEX_UI_API_ENDPOINTS.grades
 const classTimetableEndpoint = CODEX_UI_API_ENDPOINTS.classTimetable
 const classCascadeEndpoint = CODEX_UI_API_ENDPOINTS.classCascade
 const roomTimetableEndpoint = CODEX_UI_API_ENDPOINTS.roomTimetable
@@ -569,6 +571,59 @@ export function apply(ctx: Context): void {
           ctx.logger.warn('jw-session endpoint failed: %s', message)
           response.writeHead(error instanceof SyntaxError ? 400 : 503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
           response.end(JSON.stringify({ ok: false, error: message }))
+        }
+      },
+    })
+    /*
+     * 学生成绩（正方教务 N309003「查询学生成绩」）。
+     *
+     *   GET ?mode=page&pageNum=&筛选…   查一页（默认 100 条）
+     *   GET ?mode=all&筛选…             拉全量供统计用（有页数上限，会标 truncated）
+     *
+     * **只读。** 数据范围就是「当前账号自己带的班」—— 这是接口本身的限制，
+     * 不是我们加的过滤：即使学院/专业选「全部」，返回的也只有本人带的班级。
+     *
+     * 会话过期交给 jwSession.grades 内部的 withRelogin 自动重登，
+     * 走不到下面的错误分支。
+     */
+    const disposeGrades = registerRouteSafely(ctx, host, 'grades', {
+      kind: 'exact',
+      path: gradesEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        const send = (status: number, body: unknown): void => {
+          response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify(body))
+        }
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          response.writeHead(405, { allow: 'GET, HEAD' })
+          response.end()
+          return
+        }
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const mode = url.searchParams.get('mode') ?? 'page'
+        const filter: GradeFilter = { ...EMPTY_GRADE_FILTER }
+        for (const key of Object.keys(EMPTY_GRADE_FILTER) as (keyof GradeFilter)[]) {
+          filter[key] = url.searchParams.get(key) ?? filter[key]
+        }
+        try {
+          if (mode === 'all') {
+            const result = await jwSession.gradesAll(undefined, filter)
+            send(200, { ok: true, ...result })
+            return
+          }
+          if (mode !== 'page') {
+            send(400, { ok: false, error: '未知的查询类型。' })
+            return
+          }
+          const pageNum = Number(url.searchParams.get('pageNum') ?? '1')
+          const result = await jwSession.grades(undefined, filter, Number.isFinite(pageNum) ? pageNum : 1)
+          send(200, { ok: true, ...result })
+        } catch (error) {
+          const missing = error instanceof JwCredentialsMissingError
+          const message = error instanceof Error ? error.message : '成绩查询失败。'
+          if (!missing) ctx.logger.warn('grades endpoint failed: %s', message)
+          send(missing ? 428 : 503, { ok: false, needsCredentials: missing, error: message })
         }
       },
     })
@@ -1215,6 +1270,7 @@ export function apply(ctx: Context): void {
       disposeTimetableTerms()
       disposeJwSession()
       disposeJwCredentials()
+      disposeGrades()
       disposeClassTimetable()
       disposeClassCascade()
       disposeRoomTimetable()

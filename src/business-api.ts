@@ -40,4 +40,12 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
    * 不含任何审核、退回、撤销动作。
    */
   yibanLeave: `${CODEX_UI_API_BASE}/yiban-leave`,
+  /**
+   * 学生成绩（正方教务 N309003）：
+   *   GET ?mode=page&…筛选&pageNum=   查一页
+   *   GET ?mode=all&…筛选             拉全量（供统计用，有页数上限）
+   *
+   * 只读。数据范围就是「当前账号自己带的班」，接口本身如此。
+   */
+  grades: `${CODEX_UI_API_BASE}/grades`,
 })

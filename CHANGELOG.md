@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.1.93 (2026-10-27)
+
+- "Student work → Student grades" is now a real page instead of an "under construction" placeholder. The data source is the academic system's `N309003` (query student grades), reusing the existing academic-system credentials, read-only.
+- Columns follow the requirement: student number, name, gender, class, major, course, credits, best score, GPA, grade, voided.
+- **Gender is not in the endpoint.** All 42 response fields were checked; none is `xb`/`xbmc`. All 214 requests across the two HAR files were also scanned — only JS dictionaries and column definitions mention gender, no data response carries a value. It is therefore **inferred from the 17th digit of the ID number** (odd = male, even = female). The UI marks it with a dashed border and a tooltip reading "inferred from the 17th digit of the ID number; not returned by the academic system", so it never passes as official data.
+- **On-demand querying only**: the page does not query on open and shows guidance instead. With no conditions it fetches just the first 100 rows and says "N rows in total; showing the first 100 — add conditions to narrow it down".
+- Statistics are computed locally per the requested definitions:
+  - Per student: failed courses, total score
+  - Per class: pass rate, failing students (de-duplicated by student number, so one student failing several courses counts once)
+  - Scope: all / by year / by term
+  - Pass mark is 60; **graded results ("excellent", "pass") are excluded** — counting them as 0 would invent failures and understate the pass rate
+- Three pitfalls found by measurement, all fixed:
+  1. **`sortName` must be a literal `+`.** jqGrid uses it to mean "no sorting", but our `encodeForm` runs `encodeURIComponent` and turns it into `%2B`, which the server cannot parse and answers with a "system error" page. Measured: `+` works, `%2B` errors, a space makes the server actually sort and time out. Fixed by keeping a literal `+` in `encodeForm` (per the standard, `+` already means space in a URL, so not encoding it is correct).
+  2. **A wrong role hangs until timeout.** `ensure()` always switches to `js` (teacher), but grade queries need `bzr` (counsellor); with the wrong role the server neither errors nor returns data and the request sits for 60 seconds. Added `switchRole()`, which remembers the active role, switches when needed, and skips when already correct.
+  3. **One page takes 16–20 seconds, so a full pull is impractical.** 29 pages would take over 8 minutes. Statistics cap at 3 pages and set a `truncated` flag, with the UI stating plainly that "statistics cover only the rows fetched; narrow the conditions".
+- Verified: querying student `650105200308011916` returned 27 rows, aggregating to "27 courses / 3 failed / total 1938 / pass rate 88.9% / 1 failing student", gender inferred as male, all field mappings correct.
+- Tests: new `tests/grades-stats.spec.ts` with 15 cases (gender inference edge cases including 15-digit and invalid characters, graded results excluded, the 60 mark, pass-rate denominator, failing-student de-duplication, scope filtering, sort order); `tests/student-work-view.spec.ts` grew to 4 cases (student grades renders the real UI rather than a placeholder).
+- Also updated: the `/grades` endpoint is registered in the REST auth assertion list, and `student-grade` is removed from the "under construction" assertions.
+- Note: includes a Host-side change (a new `/grades` route plus role switching), so **DSH must be restarted**.
+
+## 1.1.92 (2026-10-27)
+
+- Fixed "**the timetable keeps saying 'academic session expired, please sign in again' even though the account and password are saved, and refresh does not help**".
+- Root cause: `ensure()` contained `if (this.client !== undefined) return this.client` — it **reused the in-memory client unconditionally**. Once the academic session timed out that client was dead, but it stayed in memory and kept being returned. So "Refresh" merely failed again with the same dead session, and restarting DSH did not help either.
+- Verified: the on-disk session was indeed expired (`isSessionValid()` returned false), yet **signing in with the saved password succeeded**. The credentials were never the problem; the recovery logic was.
+- Fixed in three layers:
+  1. **Probe before reuse**: an in-memory client idle for more than 5 minutes is checked with `isSessionValid()` first; if invalid it is discarded and a fresh login happens. Clients used within 5 minutes skip the probe to save a round trip.
+  2. **Re-login automatically when the session expires mid-request**: a new `withRelogin()` wrapper catches "session expired", drops the dead client, signs in again with the saved password, and retries once. The user never notices.
+  3. **Retry only on session expiry, and only once**: wrong password or network failure is not retried (pointless, and repeated attempts risk locking the account); a still-expired session after re-login is surfaced, since that is not a plain timeout.
+- Added a dedicated `JwSessionExpiredError`. Session expiry used to be a plain `Error`, so upper layers could not distinguish "should re-login" from "re-login will not help".
+- Covers every fetch entry point: `terms` / `classCascade` / `classTimetable` / `roomTimetable` / `timetable` / `teacherTimetable` — all six go through `withRelogin` (missing one would reproduce the bug).
+- Verified against a genuinely expired session: before the fix all three endpoints errored; after it `terms` took 8.4s (probe plus re-login), `teacherTimetable` returned 277 teachers in 1.26s, `classTimetable` returned 119 classes in 0.98s. A second run reused the session and `terms` dropped to 2.98s. The session file was rewritten with fresh cookies automatically.
+- Assertions added: `PROBE_AFTER_MS` / `lastSuccessAt` / `withRelogin` / `JwSessionExpiredError` must exist, and `withRelogin` must be used in at least 6 places.
+- Note: includes a Host-side change, so **DSH must be restarted**.
+
 ## 1.1.91 (2026-10-27)
 
 - The leave list gained an "**out of campus**" badge, shown next to the travel type.

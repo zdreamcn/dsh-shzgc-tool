@@ -46,8 +46,7 @@ type FetchResult = {
 }
 
 /** 会话 Cookie 容器。正方靠 JSESSIONID + route 两个 cookie 维持会话。 */
-export class CookieJar {
-  private readonly map = new Map<string, string>()
+export class CookieJar {  private readonly map = new Map<string, string>()
 
   absorb(setCookie: readonly string[] | undefined): void {
     for (const raw of setCookie ?? []) {
@@ -151,9 +150,18 @@ function httpRequest(url: string, options: {
   })
 }
 
+/**
+ * 表单编码。
+ *
+ * **`+` 必须保持字面量，不能编码成 `%2B`。**
+ * jqGrid 那套接口（成绩查询 N309003）用 `queryModel.sortName=+` 表示
+ * 「不排序」；如果编成 %2B，服务端解析不出排序字段，直接返回
+ * 「系统运行异常」错误页（实测确认）。
+ * 而按标准，URL 编码里字面量 `+` 本来就代表空格，所以不编码它是对的。
+ */
 function encodeForm(data: Record<string, string>): string {
   return Object.entries(data)
-    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v).replaceAll('%2B', '+')}`)
     .join('&')
 }
 
@@ -188,6 +196,20 @@ export function rsaEncrypt(password: string, modulusB64: string, exponentB64: st
     exp >>= 1n
   }
   return Buffer.from(result.toString(16).padStart(k * 2, '0'), 'hex').toString('base64')
+}
+
+/**
+ * 教务会话已失效。
+ *
+ * 单独一个错误类型，而不是普通 Error —— 上层要靠它区分
+ * 「会话过期，可以自动重登」和「密码错/网络故障，重登也没用」。
+ * 只有前者才值得自动重试，后者重试只会白白多打几次登录接口。
+ */
+export class JwSessionExpiredError extends Error {
+  constructor(message = '教务会话已失效，请重新登录') {
+    super(message)
+    this.name = 'JwSessionExpiredError'
+  }
 }
 
 export class JwClient {
@@ -334,7 +356,7 @@ export class JwClient {
         },
       },
     )
-    if (res.location?.includes('login_slogin') === true) throw new Error('教务会话已失效，请重新登录')
+    if (res.location?.includes('login_slogin') === true) throw new JwSessionExpiredError()
     if (res.body.includes('没有访问权限')) throw new Error('当前教务角色没有该功能的访问权限')
     this.lastOkAt = Date.now()
     // 教务可能在任意响应里刷新 JSESSIONID，变了就回写磁盘，保证重启后仍可复用。
