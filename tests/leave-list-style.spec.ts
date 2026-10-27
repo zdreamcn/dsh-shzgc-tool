@@ -143,24 +143,30 @@ test('出行类型：首尾空格不影响判定', () => {
 
 // ---- 请假类型 ----
 
-test('请假类型：四类各自有独立色调和图标', () => {
+test('请假类型：五类各自有独立色调和图标', () => {
   expect(leaveTypeTone('事假')).toBe('personal')
   expect(leaveTypeTone('病假')).toBe('sick')
   expect(leaveTypeTone('考试面试')).toBe('exam')
+  expect(leaveTypeTone('课程冲突')).toBe('conflict')
   expect(leaveTypeTone('其他')).toBe('other')
 
-  const icons = ['事假', '病假', '考试面试', '其他'].map(leaveTypeIcon)
-  expect(new Set(icons).size).toBe(4)
+  const icons = ['事假', '病假', '考试面试', '课程冲突', '其他'].map(leaveTypeIcon)
+  // 五种类型的图标必须互不相同，否则扫一眼分不出来
+  expect(new Set(icons).size).toBe(5)
   for (const icon of icons) expect(icon).not.toBe('')
 })
 
-test('请假类型：实测出现的「课程冲突」属于清单外，不给配色', () => {
+test('请假类型：「课程冲突」现在有配色和图标（2026-10 补）', () => {
   /*
-   * 真实数据里有 1 条「课程冲突」，不在需求给的四个类型里。
-   * 按需求：直接黑色文字输出，不加背景。
+   * 这条原先断言的是「课程冲突属于清单外、不给配色」。
+   * 后来用户明确要求给它加图标和背景色（实测 529 条里出现 2 条），
+   * 所以改成断言它有独立色调 —— 需求变了，测试要跟着变，
+   * 不能让旧断言把新需求挡住。
    */
-  expect(leaveTypeTone('课程冲突')).toBe('plain')
-  expect(leaveTypeIcon('课程冲突')).toBe('')
+  expect(leaveTypeTone('课程冲突')).toBe('conflict')
+  expect(leaveTypeIcon('课程冲突')).toBe('📅')
+  // 不能和「其他」撞色，否则两档看起来一样
+  expect(leaveTypeTone('课程冲突')).not.toBe(leaveTypeTone('其他'))
 })
 
 test('请假类型：其它清单外取值同样不给配色', () => {

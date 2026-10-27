@@ -59,6 +59,13 @@ export type LeaveRow = {
    * 是「当前账号此刻能做什么」的权威答案，不要按状态自己判断。
    */
   rowAction: LeaveRowAction
+  /**
+   * 是否出校：`校内` / `校外` / 空串。
+   *
+   * 列表接口没有这个字段，由 `mode=outofcampus` 从学校的 GBI 报表补来，
+   * 按「学号 + 开始时间 + 结束时间」匹配。可能为空。
+   */
+  outOfCampus: string
 }
 
 export type LeaveRowAction = 'review' | 'revoke' | ''
@@ -212,6 +219,30 @@ export async function fetchRowAttachments(
   const data = await response.json() as { ok?: boolean; attachments?: Record<string, LeaveAttachment[]> }
   if (data.ok !== true) return undefined
   return data.attachments ?? {}
+}
+
+/**
+ * 拉「是否出校」映射。
+ *
+ * 这个字段不在列表接口里，只有学校的 GBI 报表「请假列表」有。
+ * 返回 `匹配键 → 校内/校外`；失败返回 undefined（界面按「未知」处理，
+ * 不冒充「校内」或空）。
+ */
+export async function fetchOutOfCampusMap(
+  signal?: AbortSignal,
+): Promise<Record<string, string> | undefined> {
+  try {
+    const response = await fetch(
+      `${CODEX_UI_API_ENDPOINTS.yibanLeave}${queryString({ mode: 'outofcampus' })}`,
+      { cache: 'no-store', signal },
+    )
+    if (!response.ok) return undefined
+    const data = await response.json() as { ok?: boolean; values?: Record<string, string> }
+    if (data.ok !== true) return undefined
+    return data.values ?? {}
+  } catch {
+    return undefined
+  }
 }
 
 /** 拉一条详情。 */
@@ -436,6 +467,25 @@ export function useLeaveList(enabled = true): LeaveListController {
             ...row,
             attachments: map[row.id] ?? [],
           })),
+        }))
+      })
+      .then(async () => {
+        if (controller.signal.aborted || !alive.current) return
+        /*
+         * 后台补「是否出校」。
+         *
+         * 和附件一样是附加信息：走 GBI 报表取，按「学号+开始+结束」匹配。
+         * 拿不到就保持空串（界面不显示这个标签），绝不猜一个值出来 ——
+         * 这列关系到「学生要不要离校」，猜错比不显示更糟。
+         */
+        const values = await fetchOutOfCampusMap(controller.signal)
+        if (values === undefined || controller.signal.aborted || !alive.current) return
+        setState(previous => ({
+          ...previous,
+          rows: previous.rows.map(row => {
+            const key = `${row.studentNo}|${row.startTime}|${row.endTime}`
+            return { ...row, outOfCampus: values[key] ?? '' }
+          }),
         }))
       })
       .catch((error: unknown) => {

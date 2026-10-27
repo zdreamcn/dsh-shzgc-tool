@@ -1,6 +1,6 @@
 {
   "name": "shzgczyjsxy-tool",
-  "version": "1.1.90",
+  "version": "1.1.91",
   "description": "小石工 — 石河子工程职业技术学院定制 DSH Web 界面插件：侧边栏与会话首页使用学院标识，并内置 Codex 风格侧栏、工作区会话树、全局搜索和轮次导航",
   "private": true,
   "license": "Apache-2.0",

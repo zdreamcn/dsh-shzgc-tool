@@ -18,7 +18,7 @@ import { scheduleTimetablePreload } from './timetable-preload.ts'
 import { refreshCaptcha, startLogin, submitLogin } from './yiban-login.ts'
 import {
   allStatusValue, EMPTY_LEAVE_FILTER, fetchAttachmentsByIds, fetchDeptOptions,
-  fetchLeaveDetail, fetchLeaveList, fetchStatusOptions, submitLeaveApproval,
+  fetchLeaveDetail, fetchLeaveList, fetchOutOfCampus, fetchStatusOptions, submitLeaveApproval,
   YibanEmptyResultError, YibanSessionExpiredError, type LeaveApprovalVerdict, type LeaveFilter,
 } from './yiban-leave.ts'
 import {
@@ -1083,6 +1083,22 @@ export function apply(ctx: Context): void {
           if (mode === 'status') {
             const options = await fetchStatusOptions()
             sendJson(200, { ok: true, options, allValue: allStatusValue(options) })
+            return
+          }
+
+          /*
+           * 「是否出校」映射。
+           *
+           * 列表接口里没有这个字段，只有学校的 GBI 报表「请假列表」有。
+           * 这里返回 { [匹配键]: '校内' | '校外' }，界面拿它去填每一行。
+           *
+           * 失败给空对象而不是报错：这是附加信息，缺了列表照样能用。
+           */
+          if (mode === 'outofcampus') {
+            const map = await fetchOutOfCampus()
+            const values: Record<string, string> = {}
+            for (const [key, value] of map) values[key] = value
+            sendJson(200, { ok: true, values })
             return
           }
 

@@ -39,6 +39,7 @@ const ROWS = [
     statusStyle: 'color:#fd8008;font-weight:bold', statusKey: '0', hasUploads: false,
     // 默认没有行内操作；需要审核按钮的用例通过 rows 覆盖
     rowAction: '' as '' | 'review' | 'revoke',
+    outOfCampus: '',
     attachments: [] as {
       id: string; name: string; mime: string; ext: string
       url: string; isImage: boolean; uploadedAt: string
@@ -54,6 +55,7 @@ const ROWS = [
     createdAt: '2026-10-24 10:53:43', status: '终审通过',
     statusStyle: 'color:#1f9d55;font-weight:bold', statusKey: '5', hasUploads: false,
     rowAction: '' as '' | 'review' | 'revoke',
+    outOfCampus: '',
     attachments: [] as {
       id: string; name: string; mime: string; ext: string
       url: string; isImage: boolean; uploadedAt: string
@@ -99,6 +101,10 @@ function installFetch(options: {
   rows?: typeof ROWS
   /** 让审核提交失败，验证错误提示。 */
   approveFail?: boolean
+  /** 「是否出校」映射（键 = 学号|开始|结束）。 */
+  outOfCampus?: Record<string, string>
+  /** 让「是否出校」接口失败，验证列表不受影响。 */
+  outOfCampusFail?: boolean
 } = {}): () => void {
   const original = globalThis.fetch
   calls = []
@@ -181,6 +187,20 @@ function installFetch(options: {
           })
         }
         return new Response(JSON.stringify({ ok: true, message: '操作成功！' }), {
+          status: 200, headers: { 'content-type': 'application/json' },
+        })
+      }
+      /*
+       * 「是否出校」映射。真实实现要拉 GBI 报表，桩里直接给值。
+       * 键的格式必须和界面拼的一致：学号|开始|结束。
+       */
+      if (mode === 'outofcampus') {
+        if (options.outOfCampusFail === true) {
+          return new Response(JSON.stringify({ ok: false, error: '模拟失败' }), {
+            status: 200, headers: { 'content-type': 'application/json' },
+          })
+        }
+        return new Response(JSON.stringify({ ok: true, values: options.outOfCampus ?? {} }), {
           status: 200, headers: { 'content-type': 'application/json' },
         })
       }
@@ -2329,6 +2349,92 @@ test('写操作：页面不再标注「只读」，改为如实提示可单条�
     expect(view.container.querySelector('[data-dcu-yiban-note]')).not.toBeNull()
     expect(view.container.querySelector('[data-dcu-yiban-readonly]')).toBeNull()
     expect(view.container.textContent).not.toContain('只读')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+// ---- 是否出校（从 GBI 报表补列） ----
+
+/**
+ * 「是否出校」不在列表接口里，是后台从 GBI 报表补来的。
+ * 取值实测是「校内」/「校外」，也可能为空。
+ */
+test('是否出校：有值时在出行类型旁边显示对应徽章', async () => {
+  const restore = installFetch({
+    outOfCampus: {
+      // 键必须和界面拼的一致：学号|开始|结束
+      '202510856|2026-10-26 15:30|2026-10-26 23:59': '校外',
+      '202510494|2026-10-24 10:50|2026-10-24 20:59': '校内',
+    },
+  })
+  const view = render()
+  try {
+    await settle()
+    const out = view.container.querySelector('[data-dcu-leave-row="a1"] [data-dcu-leave-campus]')
+    const inside = view.container.querySelector('[data-dcu-leave-row="a2"] [data-dcu-leave-campus]')
+    expect(out).not.toBeNull()
+    expect(inside).not.toBeNull()
+    expect(out!.textContent).toContain('校外')
+    expect(inside!.textContent).toContain('校内')
+    // 两档配色必须不同，否则看不出区别
+    expect(out!.getAttribute('data-tone')).toBe('out')
+    expect(inside!.getAttribute('data-tone')).toBe('in')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+/**
+ * 空值必须什么都不显示。
+ *
+ * 报表里确实有记录这列为空。这时候既不能凭空显示「校内」，
+ * 也不能显示成「—」——「—」会被读成「不出校」，都是错的。
+ */
+test('是否出校：值为空时什么都不显示，不猜也不显示占位符', async () => {
+  const restore = installFetch({
+    outOfCampus: { '202510856|2026-10-26 15:30|2026-10-26 23:59': '' },
+  })
+  const view = render()
+  try {
+    await settle()
+    expect(view.container.querySelector('[data-dcu-leave-row="a1"] [data-dcu-leave-campus]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-leave-row="a1"] [data-dcu-leave-campus-plain]')).toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('是否出校：接口失败不影响列表，这一列安静地不显示', async () => {
+  const restore = installFetch({ outOfCampusFail: true })
+  const view = render()
+  try {
+    await settle()
+    // 列表照常渲染
+    expect(view.container.querySelectorAll('[data-dcu-leave-row]')).toHaveLength(2)
+    // 没有徽章，也没有错误提示
+    expect(view.container.querySelectorAll('[data-dcu-leave-campus]')).toHaveLength(0)
+    expect(view.container.querySelector('[data-dcu-leave-error]')).toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('是否出校：清单之外的取值按纯文字显示，不套配色', async () => {
+  const restore = installFetch({
+    outOfCampus: { '202510856|2026-10-26 15:30|2026-10-26 23:59': '待定' },
+  })
+  const view = render()
+  try {
+    await settle()
+    const cell = view.container.querySelector('[data-dcu-leave-row="a1"]')
+    expect(cell!.querySelector('[data-dcu-leave-campus-plain]')).not.toBeNull()
+    expect(cell!.querySelector('[data-dcu-leave-campus]')).toBeNull()
+    expect(cell!.textContent).toContain('待定')
   } finally {
     view.unmount()
     restore()

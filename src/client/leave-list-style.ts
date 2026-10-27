@@ -114,15 +114,20 @@ export function travelIcon(travel: string): string {
  * 请假类型徽章。
  *
  * 需求：事假/病假/考试面试/其他 四种用白色文字 + 不同背景色 + 图标；
- * 不在清单内的（实测有「课程冲突」）不加背景、直接用正文色。
+ * 不在清单内的不加背景、直接用正文色。
+ *
+ * 2026-10 补了「课程冲突」：实测 529 条里出现 2 条，学校确实在用它。
+ * 它是「上课时间与要办的事撞了」而不是身体或家事原因，
+ * 所以给一个独立的青绿色 + 日历图标，和事假/病假/考试面试/其他都能分开。
  */
-export type LeaveTypeTone = 'personal' | 'sick' | 'exam' | 'other' | 'plain'
+export type LeaveTypeTone = 'personal' | 'sick' | 'exam' | 'conflict' | 'other' | 'plain'
 
 export function leaveTypeTone(type: string): LeaveTypeTone {
   switch (type.trim()) {
     case '事假': return 'personal'
     case '病假': return 'sick'
     case '考试面试': return 'exam'
+    case '课程冲突': return 'conflict'
     case '其他': return 'other'
     default: return 'plain'
   }
@@ -134,6 +139,8 @@ export function leaveTypeIcon(type: string): string {
     case 'personal': return '📝'
     case 'sick': return '🏥'
     case 'exam': return '🎓'
+    // 课程冲突 = 上课时间撞了，用日历比用感叹号更贴切
+    case 'conflict': return '📅'
     case 'other': return '📌'
     default: return ''
   }

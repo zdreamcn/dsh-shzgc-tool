@@ -77,6 +77,31 @@ function TravelBadge({ travel }: { travel: string }) {
 }
 
 /**
+ * 「是否出校」徽章。
+ *
+ * 数据来源特殊：列表接口没有这个字段，是从学校的 GBI 报表「请假列表」
+ * 补来的（见 Host 的 fetchOutOfCampus）。取值实测是「校内」/「校外」。
+ *
+ * 三条规则：
+ *   - 空串 → 什么都不渲染。报表里确实有记录这列为空，
+ *     不能凭空显示「校内」，也不能显示成「—」（会被误读成「不出校」）。
+ *   - 校内 → 灰绿（不出校门，风险低）
+ *   - 校外 → 橙（要离校，审批人更该关注）
+ *   - 其它取值 → 纯文字，不猜配色（学校以后可能改文案）
+ */
+function CampusBadge({ value }: { value: string }) {
+  const text = value.trim()
+  if (text === '') return null
+  if (text !== '校内' && text !== '校外') {
+    return <span className="dcu-leave-type-plain" data-dcu-leave-campus-plain="">{text}</span>
+  }
+  return <span className="dcu-leave-chip dcu-leave-campus" data-chip="campus" data-tone={text === '校外' ? 'out' : 'in'} data-dcu-leave-campus={text}>
+    <span className="dcu-leave-chip-icon" aria-hidden="true">{text === '校外' ? '🚪' : '🏫'}</span>
+    <span>{text}</span>
+  </span>
+}
+
+/**
  * 列表里「附件内容」列的渲染。
  *
  * **列表里一律不加载任何图片**，只显示「📷 ×N」标记；点标记才在灯箱里
@@ -806,6 +831,12 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
               <td>
                 {/* 市内/省内/省外 → 白字彩底；其它取值 → 纯文字 */}
                 <TravelBadge travel={row.travelType} />
+                {/*
+                  「是否出校」：列表接口没有这个字段，是从学校的 GBI 报表补来的。
+                  取值实测是「校内」/「校外」（不是「不出校园」/「出校园」），
+                  也可能为空 —— 空的时候什么都不显示，不硬造一个值出来。
+                */}
+                <CampusBadge value={row.outOfCampus} />
               </td>
               {/*
                 长文本列（请假原因 / 请假去向）统一最多显示两行，超出用省略号，
@@ -1454,12 +1485,18 @@ body[data-ds-dark-theme] .dcu-leave-badge[data-tone=revoked]{color:#b8c0bb;backg
 .dcu-leave-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:15px;padding:2px 9px;border-radius:999px;color:#fff;font-weight:600;white-space:nowrap}
 .dcu-leave-chip-icon{font-size:11px;line-height:1}
 /*
- * 请假类型四档：事假=蓝、病假=红、考试面试=紫、其他=灰蓝。
+ * 请假类型五档：事假=蓝、病假=红、考试面试=紫、课程冲突=青绿、其他=灰蓝。
  * 都用较深的底色，保证白字对比度足够。
+ *
+ * 课程冲突是 2026-10 补的：实测 529 条里有 2 条在用它。
+ * 选青绿而不是再加一个暖色，是因为它在语义上既不是「身体原因」也不是
+ * 「家事」，跟病假的红、事假的蓝要能一眼分开；青绿与「其他」的灰蓝
+ * 也有足够色差，不会看混。
  */
 .dcu-leave-chip[data-chip=type][data-tone=personal]{background:#3b7dd8}
 .dcu-leave-chip[data-chip=type][data-tone=sick]{background:#d9534f}
 .dcu-leave-chip[data-chip=type][data-tone=exam]{background:#8a5cd6}
+.dcu-leave-chip[data-chip=type][data-tone=conflict]{background:#12876f}
 .dcu-leave-chip[data-chip=type][data-tone=other]{background:#5b7c8d}
 /*
  * 出行类型三档，配色与请假类型对齐（需求明确）：
@@ -1473,10 +1510,25 @@ body[data-ds-dark-theme] .dcu-leave-badge[data-tone=revoked]{color:#b8c0bb;backg
 body[data-ds-dark-theme] .dcu-leave-chip[data-chip=type][data-tone=personal]{background:#4a8fe8}
 body[data-ds-dark-theme] .dcu-leave-chip[data-chip=type][data-tone=sick]{background:#e0645f}
 body[data-ds-dark-theme] .dcu-leave-chip[data-chip=type][data-tone=exam]{background:#9b6ee6}
+body[data-ds-dark-theme] .dcu-leave-chip[data-chip=type][data-tone=conflict]{background:#19a889}
 body[data-ds-dark-theme] .dcu-leave-chip[data-chip=type][data-tone=other]{background:#6c8fa1}
 body[data-ds-dark-theme] .dcu-leave-chip[data-chip=travel][data-tone=city]{background:#4a8fe8}
 body[data-ds-dark-theme] .dcu-leave-chip[data-chip=travel][data-tone=province]{background:#f08e88}
 body[data-ds-dark-theme] .dcu-leave-chip[data-chip=travel][data-tone=country]{background:#e0645f}
+/*
+ * 「是否出校」：校内 = 灰绿（不出校门，风险低）、校外 = 橙（要离校，更该关注）。
+ * 刻意不用出行类型那套蓝/红 —— 它是**另一个维度**（出不出校门 vs 去多远），
+ * 用同色系会让人误以为两者是一回事。
+ */
+.dcu-leave-chip[data-chip=campus][data-tone=in]{background:#5b7c8d}
+.dcu-leave-chip[data-chip=campus][data-tone=out]{background:#c47a00}
+body[data-ds-dark-theme] .dcu-leave-chip[data-chip=campus][data-tone=in]{background:#6c8fa1}
+body[data-ds-dark-theme] .dcu-leave-chip[data-chip=campus][data-tone=out]{background:#d99418}
+/*
+ * 两个 chip 挨在一起（出行类型 + 是否出校），要留一点间距，
+ * 否则看起来像一个双色徽章。
+ */
+.dcu-leave-campus{margin-left:5px}
 /* 清单之外的取值：不加背景、不加图标，直接用正文色 */
 .dcu-leave-type-plain{font-size:12px;color:var(--dsw-alias-label-primary,#23292b);white-space:nowrap}
 body[data-ds-dark-theme] .dcu-leave-type-plain{color:#e6ebe8}

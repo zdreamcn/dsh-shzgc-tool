@@ -14,8 +14,8 @@
 import { expect, test } from 'vitest'
 import {
   allStatusValue, composeDestination, decodeHtmlEntities, EMPTY_LEAVE_FILTER, LEAVE_STATUS_OPTIONS,
-  LEAVE_TRAVEL_OPTIONS, leaveFilterParams, parseAttachments, parseLeaveDetail, parseRowAction,
-  toLeaveRow, type LeaveOption,
+  LEAVE_TRAVEL_OPTIONS, leaveFilterParams, outOfCampusKey, parseAttachments, parseLeaveDetail,
+  parseReportTable, parseRowAction, toLeaveRow, type LeaveOption,
 } from '../src/yiban-leave.ts'
 
 // ---- 筛选参数 ----
@@ -434,4 +434,49 @@ test('列表行：rowAction 从 samplewfcode 解析并挂到行上', () => {
   expect(toLeaveRow({ gxqt_qingjia_id: 'x', samplewfcode: REVOKE_BUTTON })!.rowAction).toBe('revoke')
   expect(toLeaveRow({ gxqt_qingjia_id: 'x', samplewfcode: '' })!.rowAction).toBe('')
   expect(toLeaveRow({ gxqt_qingjia_id: 'x' })!.rowAction).toBe('')
+})
+
+// ---- 是否出校（从 GBI 报表补列） ----
+
+/*
+ * 「是否出校」不在列表接口里（38 个字段全看过），只存在于学校的
+ * GBI 报表「请假列表」。Host 拉报表后用「学号+开始+结束」与主列表对齐，
+ * 实测 529/529 全命中。
+ */
+
+test('是否出校：匹配键按「学号|开始|结束」拼接', () => {
+  expect(outOfCampusKey('202610508', '2026-10-27 15:30', '2026-10-27 18:30'))
+    .toBe('202610508|2026-10-27 15:30|2026-10-27 18:30')
+  // 两端空白要裁掉，否则报表和列表的格式差异会导致匹配不上
+  expect(outOfCampusKey(' 202610508 ', ' 2026-10-27 15:30 ', ' 2026-10-27 18:30 '))
+    .toBe('202610508|2026-10-27 15:30|2026-10-27 18:30')
+})
+
+test('是否出校：报表表格能解析出表头和数据行', () => {
+  // 用真实的报表 HTML 结构（td id="行_列"）
+  const html = `
+    <tr><td id="0_0">学号</td><td id="0_1">姓名</td><td id="0_2">开始时间</td><td id="0_3">结束时间</td><td id="0_4">是否出校</td></tr>
+    <tr><td id="1_0">202610508</td><td id="1_1">张益铭</td><td id="1_2">2026-10-27 15:30</td><td id="1_3">2026-10-27 18:30</td><td id="1_4">校外</td></tr>
+    <tr><td id="2_0">202610231</td><td id="2_1">桂国轩</td><td id="2_2">2026-10-27 14:28</td><td id="2_3">2026-10-27 14:30</td><td id="2_4">校内</td></tr>
+  `
+  const { headers, rows } = parseReportTable(html)
+  expect(headers).toEqual(['学号', '姓名', '开始时间', '结束时间', '是否出校'])
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toEqual(['202610508', '张益铭', '2026-10-27 15:30', '2026-10-27 18:30', '校外'])
+  expect(rows[1]![4]).toBe('校内')
+})
+
+test('是否出校：报表里这一列为空时解析成空串，不能变成 undefined', () => {
+  const html = `
+    <tr><td id="0_0">学号</td><td id="0_1">开始时间</td><td id="0_2">结束时间</td><td id="0_3">是否出校</td></tr>
+    <tr><td id="1_0">202610999</td><td id="1_1">2026-10-20 08:00</td><td id="1_2">2026-10-20 20:00</td><td id="1_3"></td></tr>
+  `
+  const { rows } = parseReportTable(html)
+  expect(rows[0]![3]).toBe('')
+})
+
+test('是否出校：列表行默认空串（等后台补），不能默认成「校内」', () => {
+  const row = toLeaveRow({ gxqt_qingjia_id: 'x' })
+  // 猜一个值比不显示更糟 —— 这列关系到学生要不要离校
+  expect(row!.outOfCampus).toBe('')
 })

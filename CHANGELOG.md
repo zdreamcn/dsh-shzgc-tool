@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.91 (2026-10-27)
+
+- The leave list gained an "**out of campus**" badge, shown next to the travel type.
+- **This field is not in the list endpoint.** All 38 fields returned by `listjsonGxqtQingJia.do` were checked and none relate to campus; the detail page's 14 fields have none either. It exists only in a separate school application — the **GBI "leave list" report** (`gbi/report/list.htm`, column 8 of 19).
+- Implementation: a new Host-side `mode=outofcampus` fetches the full report and aligns it to the main list by **student number + start time + end time**. Measured over 529 records: **100% matched, zero misses**, about 1.6s for a full pull (100 rows per page × 6 pages).
+- The report needs three steps (the token is single-use, so all three run every time): `gbireportinfo.do` → `<report page>.ghtml` → `/gbi/report/list.htm`.
+- Measured values are **`校内` / `校外`** (not "not leaving campus" / "leaving campus"). Distribution: 485 out, 15 in, 3 empty.
+- Colours: in-campus = grey-green 🏫 (staying inside, lower risk), out-of-campus = orange 🚪 (leaving, worth more attention). **Deliberately not reusing the travel type's blue/red** — this is a different axis (leaving the gate vs how far), and sharing colours would suggest they are the same thing.
+- **An empty value renders nothing**: no guessing "in campus", and no "—" either, since that would read as "not leaving campus", equally wrong. Values outside the known set render as plain text without a coloured chip.
+- A failed report fetch is skipped silently: the list still renders and the column simply does not appear, with no error — it is supplementary information and must not break the main flow.
+- Tests: `tests/yiban-leave.spec.ts` grew to 35 cases (key composition with whitespace trimming, report table parsing, empty cells parsing to an empty string rather than undefined, rows defaulting to empty instead of guessing); `tests/yiban-leave-view.spec.ts` grew to 96 cases (badges for known values with distinct colours, nothing rendered for empty, endpoint failure not affecting the list, plain text for unknown values).
+- Verified end-to-end against real data: 503 report keys and 100 list rows, all matched; Chromium rendering confirmed the two colour tiers are distinguishable and empty values take no space.
+- Note: includes a Host-side change (a new `mode=outofcampus`), so **DSH must be restarted**.
+
 ## 1.1.90 (2026-10-27)
 
 - Leave approval now supports **single-record review** — the first and only write operation in this plugin. Action buttons sit directly in the Actions column:

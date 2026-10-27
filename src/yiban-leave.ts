@@ -23,11 +23,21 @@
  *   - 带 approveFlag=Y → 多出「审核备注」与「审核通过/退回」  ← 「审核」用这条
  *     实测「审核」和「教师撤销」两个按钮指向的是**同一个** approveFlag=Y 页面，
  *     页面内容逐字节相同，只有列表按钮的文案不同。
+ *
+ * 「是否出校」这个字段要单独说：**列表接口里没有它**（38 个字段全看过），
+ * 但它存在于学校的 GBI 报表「请假列表」里。所以走报表接口补一列，
+ * 用「学号 + 开始时间 + 结束时间」和主列表对齐（实测 529/529 全命中）。
  */
 import { readYibanSession } from './yiban-credentials.ts'
 
 /** 学工系统基址。 */
 const BASE = 'https://yiban.shzvce.cn/gxqtxiaoyingyong'
+
+/** GBI 报表系统基址（另一套应用，「是否出校」只有这里才有）。 */
+const GBI_BASE = 'https://yiban.shzvce.cn'
+
+/** 「请假列表」报表的 publicid。 */
+const LEAVE_REPORT_PUBLIC_ID = '669f6b27dd3641589f62bfb053de8a8d'
 
 /** 与学校前端一致的请求头。服务端会看 X-Requested-With 与 Referer。 */
 const BASE_HEADERS: Readonly<Record<string, string>> = {
@@ -184,6 +194,16 @@ export type LeaveRow = {
    * 实测 `showbtn` 字段恒为 null，只有这个字段有内容。
    */
   rowAction: LeaveRowAction
+  /**
+   * 是否出校（`校内` / `校外` / 空串）。
+   *
+   * **列表接口里没有这个字段**，它只存在于学校的 GBI 报表「请假列表」中。
+   * 由 {@link fetchOutOfCampus} 按「学号 + 开始时间 + 结束时间」与主列表对齐后填充。
+   *
+   * 取值实测是「校内」「校外」两个词（不是「不出校园」「出校园」），
+   * 且有约 0.6% 的记录为空 —— 界面要按「可能为空」处理。
+   */
+  outOfCampus: string
 }
 
 /**
@@ -359,6 +379,8 @@ export function toLeaveRow(raw: unknown): LeaveRow | undefined {
     attachments: [],
     // 行内操作：服务端按「当前账号 + 记录状态」渲染好的按钮，直接解析
     rowAction: parseRowAction(record.samplewfcode),
+    // 「是否出校」不在列表接口里，由 fetchOutOfCampus 另外补
+    outOfCampus: '',
   }
 }
 
@@ -889,4 +911,151 @@ export async function submitLeaveApproval(input: {
     throw new Error(message !== '' ? message : '审核提交失败。')
   }
   return { ok: true, message: message === '' ? '操作成功！' : message }
+}
+
+// ---------------------------------------------------------------------------
+// 「是否出校」：从 GBI 报表补一列
+// ---------------------------------------------------------------------------
+
+/**
+ * 报表行的匹配键。
+ *
+ * 主列表和报表是两套应用、两套接口，没有共同主键（报表里根本没有记录 id）。
+ * 实测可用的组合是「学号 + 开始时间 + 结束时间」：529 条全部命中，零遗漏。
+ * 用 `|` 分隔并保留原样格式（时间不做归一化，两边格式本来就一致）。
+ */
+export function outOfCampusKey(studentNo: string, startTime: string, endTime: string): string {
+  return `${studentNo.trim()}|${startTime.trim()}|${endTime.trim()}`
+}
+
+/** 把报表 HTML 里的表格解析成「表头数组 + 二维数据」。 */
+export function parseReportTable(html: string): { headers: string[]; rows: string[][] } {
+  const headers: string[] = []
+  for (const match of html.matchAll(/<td id="0_(\d+)"[^>]*>([\s\S]*?)<\/td>/g)) {
+    headers[Number(match[1])] = match[2]!.replace(/<[^>]+>/g, '').trim()
+  }
+  const cells = new Map<number, string[]>()
+  for (const match of html.matchAll(/<td id="(\d+)_(\d+)"([^>]*)>([\s\S]*?)<\/td>/g)) {
+    const row = Number(match[1])
+    const col = Number(match[2])
+    // 第 0 行是表头，已经在上面取过
+    if (row === 0) continue
+    if (!cells.has(row)) cells.set(row, [])
+    cells.get(row)![col] = match[4]!.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim()
+  }
+  const rows = [...cells.keys()].sort((a, b) => a - b).map(row => cells.get(row)!)
+  return { headers, rows }
+}
+
+/**
+ * 报表分页大小。
+ *
+ * 实测 `_pageSize=100` 能正常返回 100 行，529 条总共 6 次请求、约 1 秒。
+ * 不取更大值是因为报表页本身默认 20，一次要太多容易被当成异常请求。
+ */
+const REPORT_PAGE_SIZE = 100
+/** 报表最多拉多少页，防止服务端分页异常时死循环。 */
+const REPORT_MAX_PAGES = 20
+
+/**
+ * 拉全量「请假列表」报表，返回 `匹配键 → 是否出校` 的映射。
+ *
+ * 为什么要走报表：列表接口 `listjsonGxqtQingJia.do` 的 38 个字段里
+ * 完全没有「是否出校」，而学校的「请假列表」报表有这一列。
+ * 报表是独立应用（GBI），要三步：
+ *   1. GET  gbireportinfo.do?publicid=…      → 拿到一个单次有效的 token 和报表页地址
+ *   2. POST <报表页>.ghtml                   → 报表页（里面才是最终的 t 令牌）
+ *   3. POST /gbi/report/list.htm             → 真正的表格数据（HTML）
+ *
+ * 注意 token 是**单次有效**的，所以每次都要重新走一遍前两步，
+ * 不能缓存下来复用。
+ *
+ * 失败一律返回空 Map：这是锦上添花的字段，拿不到不该拖垮整个列表。
+ */
+export async function fetchOutOfCampus(): Promise<Map<string, string>> {
+  const result = new Map<string, string>()
+  let cookie: string
+  try {
+    cookie = await sessionCookie()
+  } catch {
+    return result
+  }
+
+  try {
+    // 第 1 步：取报表入口（含 token 与 .ghtml 地址）
+    const entryResponse = await fetch(`${BASE}/gbireportinfo.do?publicid=${LEAVE_REPORT_PUBLIC_ID}`, {
+      headers: { Accept: 'text/html', Referer: `${BASE}/MainApplication.do`, Cookie: cookie },
+    })
+    if (!entryResponse.ok) return result
+    const entryHtml = await entryResponse.text()
+    const action = /action="([^"]+)"/.exec(entryHtml)?.[1]
+    if (action === undefined || action === '') return result
+    const entryParams = new URLSearchParams()
+    for (const match of entryHtml.matchAll(/<INPUT[^>]*name="([^"]+)"[^>]*value="([^"]*)"[^>]*>/gi)) {
+      entryParams.set(match[1]!, match[2]!)
+    }
+
+    // 第 2 步：打开报表页，从中取最终的 t 令牌与 reportId
+    const reportResponse = await fetch(action, {
+      method: 'POST',
+      headers: {
+        Accept: 'text/html',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Referer: `${BASE}/MainApplication.do`,
+        Cookie: cookie,
+      },
+      body: entryParams.toString(),
+    })
+    if (!reportResponse.ok) return result
+    const reportHtml = await reportResponse.text()
+    const reportParams = new URLSearchParams()
+    for (const match of reportHtml.matchAll(/<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"[^>]*>/gi)) {
+      reportParams.set(match[1]!, match[2]!)
+    }
+    if (!reportParams.has('t')) return result
+
+    // 第 3 步：分页拉数据
+    for (let page = 1; page <= REPORT_MAX_PAGES; page += 1) {
+      const params = new URLSearchParams(reportParams)
+      params.set('_curPage', String(page))
+      params.set('_pageSize', String(REPORT_PAGE_SIZE))
+      const pageResponse = await fetch(`${GBI_BASE}/gbi/report/list.htm`, {
+        method: 'POST',
+        headers: {
+          Accept: 'text/html',
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+          Referer: action,
+          Cookie: cookie,
+        },
+        body: params.toString(),
+      })
+      if (!pageResponse.ok) break
+      const pageHtml = await pageResponse.text()
+      const { headers, rows } = parseReportTable(pageHtml)
+      const colNo = headers.indexOf('学号')
+      const colStart = headers.indexOf('开始时间')
+      const colEnd = headers.indexOf('结束时间')
+      const colOut = headers.indexOf('是否出校')
+      // 表头缺列说明报表结构变了，直接放弃，别写错数据
+      if (colNo < 0 || colStart < 0 || colEnd < 0 || colOut < 0) break
+      for (const row of rows) {
+        const key = outOfCampusKey(row[colNo] ?? '', row[colStart] ?? '', row[colEnd] ?? '')
+        const value = row[colOut] ?? ''
+        /*
+         * 同一个键可能对应多条（实测确实有：同一个人同一时段两条申请）。
+         * 保留第一个非空值即可 —— 这列是「这次请假出不出校」，
+         * 同一人同时段的多条申请几乎总是同一结论。
+         */
+        if (!result.has(key) || (result.get(key) === '' && value !== '')) result.set(key, value)
+      }
+      const total = Number(/总记录数:(\d+)/.exec(pageHtml)?.[1] ?? '0')
+      if (rows.length === 0 || result.size >= total) break
+    }
+  } catch {
+    // 网络异常 / 解析异常都吞掉：这个字段是附加信息，不能拖垮列表
+    return result
+  }
+
+  return result
 }
