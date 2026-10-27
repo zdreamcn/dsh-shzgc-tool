@@ -165,7 +165,7 @@ assert.match(myView, /\{EXPORT_STYLE\}/, '必须把弹窗样式渲染进 DOM')
 
 /*
  * 请假审批已实现：必须接真组件，不能再落到「建设中」兜底。
- * 现在是「只读列表 + 筛选 + 详情」，所以断言换成列表区与只读标记，
+ * 现在是「列表 + 筛选 + 详情 + 单条审核」，断言覆盖这四块，
  * 并反查不能再留「待对接」的占位说明。
  */
 assert.match(panel, /tab\.id === 'leave-approval'[\s\S]{0,200}<LeaveApprovalView/, '请假审批必须渲染 LeaveApprovalView')
@@ -174,21 +174,41 @@ assert.match(leaveView, /data-dcu-yiban-open/, '未登录时必须能打开登�
 assert.match(leaveView, /data-dcu-yiban-logout/, '已登录时必须能退出')
 assert.match(leaveView, /data-dcu-leave-table/, '必须渲染请假列表表格')
 assert.match(leaveView, /data-dcu-leave-view/, '必须能打开请假详情')
-assert.match(leaveView, /data-dcu-yiban-readonly/, '必须标注「只读」')
+assert.match(leaveView, /data-dcu-yiban-note/, '必须有写操作提示（原来这里是「只读」徽章）')
+assert.doesNotMatch(leaveView, /data-dcu-yiban-readonly/, '已有单条审核，不能再标注「只读」')
 assert.doesNotMatch(leaveView, /data-dcu-yiban-pending/, '业务已接上，不能再留「待对接」占位说明')
 /*
- * 只读约束（需求明确：目前全是读取数据，且不得点「教师撤销」）：
- * 组件里不得出现任何审核/退回/撤销的入口，也不得引用审核提交接口。
+ * 写操作约束（需求明确：只做**单条**审核，且不做附件上传）。
  *
- * 注意：先剥掉注释再查。源码注释里特意写了「详情走不带 approveFlag 的
- * 只读页」这类说明，那是解释为什么不用，属于要保留的文档，不能当成违规。
+ * 允许的：`mode=approve` 这一个入口，它最终调用 saveapproveGxqtQingJia.do。
+ * 禁止的：批量审核、删除、修改、撤销端点，以及 approveFlag 详情页 ——
+ *   审核走「自己的备注模态框」，不需要去拉带 approveFlag 的服务端表单页
+ *   （那页面上就有审核按钮，容易变成第二条写路径）。
+ *
+ * 注意：先剥掉注释再查。源码注释里会解释「为什么不用 approveFlag」，
+ * 那是要保留的文档，不能当成违规。
  */
 const leaveCode = leaveView
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/^\s*\/\/.*$/gm, '')
-for (const forbidden of ['saveapprove', 'batchApprove', 'approveFlag', '教师撤销', '审核通过', '批量审核']) {
-  assert.doesNotMatch(leaveCode, new RegExp(forbidden), `只读页面不得出现 ${forbidden}`)
+for (const forbidden of [
+  'batchApprove', 'delGxqtQingJia', 'chexiaoGxqtQingJia', 'editGxqtQingJia',
+  'approveFlag', '批量审核', '上传文件',
+]) {
+  assert.doesNotMatch(leaveCode, new RegExp(forbidden), `不得出现 ${forbidden}（批量/删除/修改/撤销/上传都不做）`)
 }
+// 单条审核必须真的接上，否则界面上那些按钮就是假的
+assert.match(leaveCode, /submitLeaveVerdict/, '单条审核必须走 submitLeaveVerdict')
+/*
+ * 动作按钮必须**直接摆在操作列**（需求：不要藏进详情弹窗），
+ * 点按钮才弹「审核备注」模态框。
+ */
+assert.match(leaveCode, /data-dcu-leave-action="pass"/, '操作列必须有「同意请假」按钮')
+assert.match(leaveCode, /data-dcu-leave-action="reject"/, '操作列必须有「退回」按钮')
+assert.match(leaveCode, /data-dcu-leave-action="revoke"/, '操作列必须有「教师撤销」按钮')
+assert.match(leaveCode, /data-dcu-leave-review-dialog/, '点动作按钮要弹审核备注模态框')
+assert.match(leaveCode, /data-dcu-leave-review-memo/, '审核备注模态框必须有备注输入框')
+assert.match(leaveCode, /data-dcu-leave-review-confirm/, '审核备注模态框必须有确认按钮')
 
 /*
  * 易班账号必须挂在「设置 → 本校账号」下，作为独立分区：

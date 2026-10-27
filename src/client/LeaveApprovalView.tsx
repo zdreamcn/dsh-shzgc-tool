@@ -1,9 +1,12 @@
 /**
- * 请假审批页面：登录态 + 请假列表 + 筛选 + 详情。
+ * 请假审批页面：登录态 + 请假列表 + 筛选 + 详情 + 单条审核。
  *
- * **全部只读。** 不提供审核通过/退回/教师撤销/批量审核任何入口：
- *   - Host 侧没有对应路由（从代码层面堵死）
- *   - 详情走不带 approveFlag 的只读页，服务端本身就不渲染审核按钮
+ * 写操作只有一个：**单条**审核通过 / 退回（`mode=approve`）。
+ *   - 「审核」和「教师撤销」提交的是同一个接口，只是按钮文案不同
+ *   - 不做批量审核、删除、修改、附件上传 —— Host 侧根本没有这些路由
+ *
+ * 「查看」走不带 approveFlag 的只读详情页；审核弹窗是同一份详情 +
+ * 一个审核备注框 + 两个动作按钮，结构与学校页面保持一致。
  *
  * 列表来自易班 `listjsonGxqtQingJia.do`，详情来自 `viewGxqtQingJia.do`。
  * 姓名/学号是精确匹配（学校接口不支持模糊），界面上明确写出来，
@@ -17,8 +20,9 @@ import { YibanLoginDialog } from './YibanLoginDialog.tsx'
 import { EXPORT_STYLE } from './BatchExportDialog.tsx'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import {
-  EMPTY_LEAVE_FILTER, fetchLeaveDetail, LeaveSessionExpiredError, useDeptCascade, useLeaveList,
-  useStatusDict, type LeaveAttachment, type LeaveDetail, type LeaveFilter, type LeaveRow,
+  EMPTY_LEAVE_FILTER, fetchLeaveDetail, LeaveSessionExpiredError, submitLeaveVerdict,
+  useDeptCascade, useLeaveList, useStatusDict,
+  type LeaveAttachment, type LeaveDetail, type LeaveFilter, type LeaveRow, type LeaveVerdict,
 } from './yiban-leave-source.ts'
 import { buildPageList, clampPageInput } from './leave-pager.ts'
 import { shouldLoadThumbnail } from './leave-attachment-policy.ts'
@@ -222,6 +226,29 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
   const loadThumbs = shouldLoadThumbnail(detailStatusKey)
   /** 已办结记录的展开态（只有手动点开才为 true）。 */
   const expanded = expandSettled
+
+  // ---- 审核备注模态框（唯一的写操作） ----
+  /**
+   * 待确认的审核动作。
+   *
+   * 非 undefined 就是「审核备注」模态框开着。它同时决定了
+   * 模态框标题和最终提交的 verdict：
+   *   { row, verdict: 'Y' } → 同意请假 / 教师撤销（看 row.rowAction）
+   *   { row, verdict: 'N' } → 退回
+   *
+   * 为什么把 verdict 放进 state 而不是让模态框里再选：
+   * 用户点的就是「同意请假」或「退回」那个按钮，意图已经明确，
+   * 模态框只负责补一句备注，不该再让人选一遍。
+   */
+  const [reviewTarget, setReviewTarget] = useState<{ row: LeaveRow; verdict: LeaveVerdict } | undefined>(undefined)
+  /** 审核备注草稿。 */
+  const [reviewMemo, setReviewMemo] = useState('')
+  /** 提交中（防重复点击）。 */
+  const [reviewBusy, setReviewBusy] = useState(false)
+  /** 提交失败的原因；空串表示没有错误。 */
+  const [reviewError, setReviewError] = useState('')
+  /** 提交成功的提示；非空时模态框显示成功态。 */
+  const [reviewDone, setReviewDone] = useState('')
 
   /** 附件里图片与其它文件各几个，用于「📷 图片 ×2」标记。 */
   const attachments = detail?.attachments ?? []
@@ -468,6 +495,69 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
     setPreview(undefined)
   }, [])
 
+  /**
+   * 打开「审核备注」模态框。
+   *
+   * 只带 row 和 verdict，**不加载详情** —— 用户点的是动作按钮，
+   * 不是要看详情；这里只需要补一句备注然后提交。
+   * 想看详情另有「查看」按钮。
+   */
+  const openReview = useCallback((row: LeaveRow, verdict: LeaveVerdict) => {
+    setReviewTarget({ row, verdict })
+    setReviewMemo('')
+    setReviewError('')
+    setReviewDone('')
+    setReviewBusy(false)
+  }, [])
+
+  const closeReview = useCallback(() => {
+    if (reviewBusy) return
+    setReviewTarget(undefined)
+    setReviewMemo('')
+    setReviewError('')
+    setReviewDone('')
+  }, [reviewBusy])
+
+  /**
+   * 提交审核结论。
+   *
+   * 备注规则（与学校一致，前端先拦一道）：
+   *   - 「审核通过 / 教师撤销」（verdict=Y）→ 备注可空
+   *   - 「退回」（verdict=N）→ 备注必填
+   *
+   * 为什么要在前端拦：少发一次注定被服务端拒绝的请求，
+   * 也避免出现「无理由退回」——退回是会被学生看到的，写清楚原因很重要。
+   */
+  const submitReview = useCallback(async () => {
+    const target = reviewTarget
+    if (target === undefined || reviewBusy) return
+    const { row, verdict } = target
+    const memo = reviewMemo.trim()
+    if (verdict === 'N' && memo === '') {
+      setReviewError(t('yiban.reviewMemoRequired'))
+      return
+    }
+    setReviewBusy(true)
+    setReviewError('')
+    try {
+      const result = await submitLeaveVerdict({ id: row.id, verdict, memo })
+      if (!alive.current) return
+      setReviewDone(result.message)
+      // 结果已生效，刷新列表让状态/按钮跟着变
+      list.reload()
+    } catch (cause) {
+      if (!alive.current) return
+      if (cause instanceof LeaveSessionExpiredError) {
+        setDialogOpen(true)
+        setReviewError(cause.message)
+      } else {
+        setReviewError(cause instanceof Error ? cause.message : t('yiban.reviewFailed'))
+      }
+    } finally {
+      if (alive.current) setReviewBusy(false)
+    }
+  }, [reviewTarget, reviewBusy, reviewMemo, list, t])
+
   const loggedIn = status?.loggedIn === true
 
   const totalPages = Math.max(1, list.totalPage)
@@ -509,7 +599,11 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
             ? t('yiban.stateUnknown')
             : loggedIn ? t('yiban.stateIn') : t('yiban.stateOut')}
         </span>
-        <span className="dcu-yiban-readonly" data-dcu-yiban-readonly="">{t('yiban.readonly')}</span>
+        {/*
+          这里原来挂的是「只读」徽章。现在页面有了唯一的写操作（单条审核），
+          再写「只读」就是错的 —— 换成如实提示：审核会立刻生效。
+        */}
+        <span className="dcu-yiban-readonly" data-dcu-yiban-note="">{t('yiban.reviewNote')}</span>
       </div>
 
       {loggedIn && <p className="dcu-yiban-account" data-dcu-yiban-account="">
@@ -750,13 +844,59 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
                 <span className="dcu-leave-badge" data-tone={statusTone(row.statusKey)}>{row.status}</span>
               </td>
               <td>{row.createdAt}</td>
-              <td>
+              <td className="dcu-leave-actions">
+                {/*
+                  操作列：审核动作直接摆在这里，不再藏进详情弹窗。
+
+                  按服务端给的 rowAction 决定摆哪一组（需求明确）：
+                    review（首次提交）→ 同意请假 / 退回
+                    revoke（终审通过）→ 教师撤销 / 退回
+                    空（已办结）      → 不摆动作按钮
+
+                  点任一动作按钮只弹一个「审核备注」模态框，不打开详情 ——
+                  想看记录本身另有「查看」。
+
+                  rowAction 来自列表接口的 samplewfcode，是「当前账号此刻
+                  能做什么」的权威答案，不要按状态自己判断。
+                */}
                 <button
                   type="button"
                   className="dcu-leave-view"
                   data-dcu-leave-view={row.id}
                   onClick={() => { void openDetail(row) }}
                 >{t('yiban.viewDetail')}</button>
+                {row.rowAction === 'review' && <>
+                  <button
+                    type="button"
+                    className="dcu-leave-action-pass"
+                    data-dcu-leave-action="pass"
+                    data-dcu-leave-action-row={row.id}
+                    onClick={() => openReview(row, 'Y')}
+                  >{t('yiban.reviewPass')}</button>
+                  <button
+                    type="button"
+                    className="dcu-leave-action-reject"
+                    data-dcu-leave-action="reject"
+                    data-dcu-leave-action-row={row.id}
+                    onClick={() => openReview(row, 'N')}
+                  >{t('yiban.reviewReject')}</button>
+                </>}
+                {row.rowAction === 'revoke' && <>
+                  <button
+                    type="button"
+                    className="dcu-leave-action-pass"
+                    data-dcu-leave-action="revoke"
+                    data-dcu-leave-action-row={row.id}
+                    onClick={() => openReview(row, 'Y')}
+                  >{t('yiban.actionRevoke')}</button>
+                  <button
+                    type="button"
+                    className="dcu-leave-action-reject"
+                    data-dcu-leave-action="reject"
+                    data-dcu-leave-action-row={row.id}
+                    onClick={() => openReview(row, 'N')}
+                  >{t('yiban.reviewReject')}</button>
+                </>}
               </td>
             </tr>)}
           </tbody>
@@ -846,7 +986,7 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
       </div>}
     </div>}
 
-    {/* ---- 详情弹窗 ---- */}
+    {/* ---- 详情弹窗（纯查看） ---- */}
     {detailId !== '' && <div
       className="dcu-exp-mask"
       role="dialog"
@@ -858,7 +998,12 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
       <div className="dcu-exp-panel dcu-leave-detail-panel">
         <div className="dcu-exp-head">
           <strong>{t('yiban.detailTitle')}</strong>
-          <button type="button" className="dcu-exp-close" onClick={closeDetail} aria-label={t('timetable.export.close')}>×</button>
+          <button
+            type="button"
+            className="dcu-exp-close"
+            onClick={closeDetail}
+            aria-label={t('timetable.export.close')}
+          >×</button>
         </div>
 
         <div className="dcu-leave-detail-body">
@@ -1004,6 +1149,80 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
         <div className="dcu-exp-foot">
           <span className="dcu-exp-gap" />
           <button type="button" className="dcu-exp-cancel" onClick={closeDetail}>{t('timetable.export.close')}</button>
+        </div>
+      </div>
+    </div>}
+
+    {/*
+      审核备注模态框：唯一的写操作入口。
+
+      刻意做得很小 —— 只有一个备注框和「确认/取消」。
+      动作意图在点按钮时就已经确定了（同意请假 / 教师撤销 / 退回），
+      这里只补一句备注，不需要再把记录详情铺一遍。
+
+      备注规则：退回必填（前端拦，Host 再兜一次）；通过/撤销可空。
+    */}
+    {reviewTarget !== undefined && <div
+      className="dcu-exp-mask"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('yiban.reviewTitle')}
+      data-dcu-leave-review-dialog=""
+      onClick={event => { if (event.target === event.currentTarget) closeReview() }}
+    >
+      <div className="dcu-exp-panel dcu-leave-review-panel">
+        <div className="dcu-exp-head">
+          <strong data-dcu-leave-review-title="">
+            {reviewTarget.verdict === 'N'
+              ? t('yiban.reviewReject')
+              : (reviewTarget.row.rowAction === 'revoke' ? t('yiban.actionRevoke') : t('yiban.reviewPass'))}
+          </strong>
+          <button type="button" className="dcu-exp-close" onClick={closeReview} aria-label={t('timetable.export.close')}>×</button>
+        </div>
+
+        <div className="dcu-leave-review-body">
+          {/* 交代清楚这是谁、哪条记录，避免点错行 */}
+          <p className="dcu-leave-review-subject" data-dcu-leave-review-subject="">
+            {reviewTarget.row.name}
+            {reviewTarget.row.className === '' ? '' : ` · ${reviewTarget.row.className}`}
+          </p>
+
+          {reviewDone !== ''
+            ? <p className="dcu-leave-review-done" data-dcu-leave-review-done="" role="status">{reviewDone}</p>
+            : <>
+              <label className="dcu-leave-review-label" htmlFor="dcu-leave-review-memo">
+                <span>{t('yiban.reviewMemo')}</span>
+                {/* 红星只在退回时才有意义；通过/撤销可以不填 */}
+                {reviewTarget.verdict === 'N' && <em className="dcu-leave-review-required" aria-hidden="true">*</em>}
+              </label>
+              <textarea
+                id="dcu-leave-review-memo"
+                className="dcu-leave-review-memo"
+                data-dcu-leave-review-memo=""
+                rows={4}
+                value={reviewMemo}
+                disabled={reviewBusy}
+                placeholder={reviewTarget.verdict === 'N' ? t('yiban.reviewMemoRequiredHint') : t('yiban.reviewMemoHint')}
+                onChange={event => { setReviewMemo(event.target.value); setReviewError('') }}
+              />
+              {reviewError !== '' && <p className="dcu-yiban-msg" role="alert" data-dcu-leave-review-error="">{reviewError}</p>}
+            </>}
+        </div>
+
+        <div className="dcu-exp-foot">
+          <span className="dcu-exp-gap" />
+          {reviewDone === ''
+            ? <>
+              <button type="button" className="dcu-exp-cancel" onClick={closeReview} disabled={reviewBusy}>{t('yiban.reviewCancel')}</button>
+              <button
+                type="button"
+                className={reviewTarget.verdict === 'N' ? 'dcu-leave-review-reject' : 'dcu-leave-review-pass'}
+                data-dcu-leave-review-confirm=""
+                disabled={reviewBusy}
+                onClick={() => { void submitReview() }}
+              >{reviewBusy ? t('yiban.reviewSubmitting') : t('yiban.reviewConfirm')}</button>
+            </>
+            : <button type="button" className="dcu-exp-cancel" onClick={closeReview}>{t('yiban.reviewClose')}</button>}
         </div>
       </div>
     </div>}
@@ -1171,9 +1390,9 @@ body[data-ds-dark-theme] .dcu-yiban-card{background:#1e2222;border-color:rgba(25
 .dcu-yiban-badge[data-dcu-yiban-state=in]{color:#127a2e;border-color:rgba(21,169,60,.45);background:rgba(21,169,60,.1)}
 .dcu-yiban-badge[data-dcu-yiban-state=out]{color:#b0546e;border-color:rgba(176,84,110,.4);background:rgba(176,84,110,.08)}
 body[data-ds-dark-theme] .dcu-yiban-badge[data-dcu-yiban-state=in]{color:#7fd79a}
-/* 「只读」标记：提醒用户这里不会改动任何数据 */
-.dcu-yiban-readonly{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid rgba(0,0,0,.12);color:var(--dcu-ttw-slot,#78857e)}
-body[data-ds-dark-theme] .dcu-yiban-readonly{color:#94a29a;border-color:rgba(255,255,255,.16)}
+/* 顶部提示标记：说明本页能做什么（现在有单条审核，不再是纯查看页） */
+.dcu-yiban-note{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid rgba(0,0,0,.12);color:var(--dcu-ttw-slot,#78857e)}
+body[data-ds-dark-theme] .dcu-yiban-note{color:#94a29a;border-color:rgba(255,255,255,.16)}
 .dcu-yiban-account{margin:0;font-size:12.5px;color:var(--dcu-ttw-head,#41524a)}
 body[data-ds-dark-theme] .dcu-yiban-account{color:#c3cec7}
 .dcu-yiban-actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -1345,6 +1564,45 @@ body[data-ds-dark-theme] .dcu-leave-attach-unknown{color:#f0b455}
 .dcu-leave-view{font:inherit;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid rgba(21,169,60,.4);background:transparent;color:#127a2e;cursor:pointer}
 .dcu-leave-view:hover{background:rgba(21,169,60,.1)}
 body[data-ds-dark-theme] .dcu-leave-view{color:#7fd79a;border-color:rgba(21,169,60,.5)}
+
+/* ---- 操作列：查看 + 动作按钮直接摆在行内 ---- */
+.dcu-leave-actions{display:flex;align-items:center;gap:6px;white-space:nowrap}
+/*
+ * 动作按钮用实心色，和「查看」的空心描边区分开：
+ * 一个是看、一个是改，视觉上必须能一眼分清，避免误点。
+ */
+.dcu-leave-action-pass,.dcu-leave-action-reject{font:inherit;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid transparent;color:#fff;cursor:pointer;transition:background .14s ease,border-color .14s ease}
+.dcu-leave-action-pass{background:#15a93c;border-color:#15a93c}
+.dcu-leave-action-pass:hover{background:#127a2e;border-color:#127a2e}
+.dcu-leave-action-reject{background:#e4572e;border-color:#e4572e}
+.dcu-leave-action-reject:hover{background:#c4471f;border-color:#c4471f}
+body[data-ds-dark-theme] .dcu-leave-action-pass{background:#19ab7b;border-color:#19ab7b}
+body[data-ds-dark-theme] .dcu-leave-action-reject{background:#ef6b46;border-color:#ef6b46}
+
+/* ---- 审核备注模态框（小而专注） ---- */
+.dcu-leave-review-panel{width:min(480px,100%)}
+.dcu-leave-review-body{display:flex;flex-direction:column;gap:8px;padding:14px 16px 6px}
+/* 标题下面交代「给谁审」，避免点错行 */
+.dcu-leave-review-subject{margin:0;font-size:12.5px;font-weight:600;color:var(--dcu-ttw-head,#41524a)}
+body[data-ds-dark-theme] .dcu-leave-review-subject{color:#c3cec7}
+.dcu-leave-review-label{display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--dcu-ttw-head,#41524a)}
+body[data-ds-dark-theme] .dcu-leave-review-label{color:#c3cec7}
+/* 红星只在「退回」时出现 —— 通过/撤销不必填 */
+.dcu-leave-review-required{font-style:normal;color:#d9534f}
+.dcu-leave-review-memo{font:inherit;font-size:12.5px;line-height:1.5;padding:8px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.16);background:var(--dsw-alias-bg-base,#fff);color:inherit;resize:vertical;min-height:76px}
+.dcu-leave-review-memo:focus{outline:none;border-color:#15a93c;box-shadow:0 0 0 2px rgba(21,169,60,.15)}
+.dcu-leave-review-memo:disabled{opacity:.6;cursor:progress}
+body[data-ds-dark-theme] .dcu-leave-review-memo{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.04)}
+.dcu-leave-review-done{margin:0;padding:10px 12px;border-radius:8px;background:rgba(21,169,60,.1);border:1px solid rgba(21,169,60,.35);color:#127a2e;font-size:12.5px}
+body[data-ds-dark-theme] .dcu-leave-review-done{color:#7fd79a}
+.dcu-leave-review-pass,.dcu-leave-review-reject{font:inherit;font-size:12.5px;padding:5px 16px;border-radius:8px;border:1px solid transparent;color:#fff;cursor:pointer;transition:background .14s ease}
+.dcu-leave-review-pass{background:#15a93c;border-color:#15a93c}
+.dcu-leave-review-pass:hover:not([disabled]){background:#127a2e;border-color:#127a2e}
+.dcu-leave-review-reject{background:#e4572e;border-color:#e4572e}
+.dcu-leave-review-reject:hover:not([disabled]){background:#c4471f;border-color:#c4471f}
+.dcu-leave-review-pass[disabled],.dcu-leave-review-reject[disabled]{opacity:.55;cursor:not-allowed}
+body[data-ds-dark-theme] .dcu-leave-review-pass{background:#19ab7b;border-color:#19ab7b}
+body[data-ds-dark-theme] .dcu-leave-review-reject{background:#ef6b46;border-color:#ef6b46}
 
 /* 分页 */
 .dcu-leave-pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--dcu-ttw-slot,#5b6961)}

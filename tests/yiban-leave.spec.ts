@@ -14,7 +14,8 @@
 import { expect, test } from 'vitest'
 import {
   allStatusValue, composeDestination, decodeHtmlEntities, EMPTY_LEAVE_FILTER, LEAVE_STATUS_OPTIONS,
-  LEAVE_TRAVEL_OPTIONS, leaveFilterParams, parseAttachments, parseLeaveDetail, toLeaveRow, type LeaveOption,
+  LEAVE_TRAVEL_OPTIONS, leaveFilterParams, parseAttachments, parseLeaveDetail, parseRowAction,
+  toLeaveRow, type LeaveOption,
 } from '../src/yiban-leave.ts'
 
 // ---- 筛选参数 ----
@@ -393,4 +394,44 @@ test('列表行：列表接口的 frameGxqtUploads 恒为 null，hasUploads 不�
    */
   const row = toLeaveRow({ gxqt_qingjia_id: 'x', frameGxqtUploads: null })
   expect(row!.hasUploads).toBe(false)
+})
+
+// ---- 行内操作（samplewfcode 解析） ----
+
+/*
+ * 列表接口的 `samplewfcode` 不是编码，而是服务端渲染好的**按钮 HTML**，
+ * 按「当前账号 + 记录状态」决定给哪个按钮。这是判断「能不能审核」的
+ * 唯一可靠依据（showbtn 字段实测 525 条全为 null）。
+ * 下面用的是从真实响应里摘下来的原文。
+ */
+const REVIEW_BUTTON = '<a class="layui-btn layui-btn-xs" lay-event="edit" gxqt-url="/gxqtxiaoyingyong/rcsw/viewGxqtQingJia.do?gxqt_qingjia_id=0b69f7223d254c7785d6c88b550743de&approveFlag=Y"  gxqt-refresh="true" gxqt-title="操作" gxqt-w="100%" gxqt-h="100%">审核</a>'
+const REVOKE_BUTTON = '<a class="layui-btn layui-btn-xs" lay-event="edit" gxqt-url="/gxqtxiaoyingyong/rcsw/viewGxqtQingJia.do?gxqt_qingjia_id=fa844bbb48f2418585ea7e5aabecee29&approveFlag=Y"  gxqt-refresh="true" gxqt-title="操作" gxqt-w="100%" gxqt-h="100%">教师撤销</a>'
+
+test('行内操作：>审核< → review，>教师撤销< → revoke', () => {
+  expect(parseRowAction(REVIEW_BUTTON)).toBe('review')
+  expect(parseRowAction(REVOKE_BUTTON)).toBe('revoke')
+})
+
+test('行内操作：空 / 非字符串 / 未知文案 → 空（不给操作入口）', () => {
+  expect(parseRowAction('')).toBe('')
+  expect(parseRowAction(null)).toBe('')
+  expect(parseRowAction(undefined)).toBe('')
+  expect(parseRowAction(123)).toBe('')
+  // 已办结记录服务端不给按钮
+  expect(parseRowAction('<a class="x">查看</a>')).toBe('')
+  // 学校以后加了别的动作，也不能被误认成审核
+  expect(parseRowAction('<a>删除</a>')).toBe('')
+})
+
+test('行内操作：只看标签内的文案，不被属性里的同名文字带偏', () => {
+  // 属性里出现「教师撤销」字样，但按钮文案是「审核」→ 应判为 review
+  const tricky = '<a class="btn" title="教师撤销" gxqt-url="/x?approveFlag=Y">审核</a>'
+  expect(parseRowAction(tricky)).toBe('review')
+})
+
+test('列表行：rowAction 从 samplewfcode 解析并挂到行上', () => {
+  expect(toLeaveRow({ gxqt_qingjia_id: 'x', samplewfcode: REVIEW_BUTTON })!.rowAction).toBe('review')
+  expect(toLeaveRow({ gxqt_qingjia_id: 'x', samplewfcode: REVOKE_BUTTON })!.rowAction).toBe('revoke')
+  expect(toLeaveRow({ gxqt_qingjia_id: 'x', samplewfcode: '' })!.rowAction).toBe('')
+  expect(toLeaveRow({ gxqt_qingjia_id: 'x' })!.rowAction).toBe('')
 })

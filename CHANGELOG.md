@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.90 (2026-10-27)
+
+- Leave approval now supports **single-record review** — the first and only write operation in this plugin. Action buttons sit directly in the Actions column:
+  - First submission → "Approve" and "Send back"
+  - Final approval → "Teacher revoke" and "Send back"
+  - Returned for leave / Rejected / Student withdrawn / Withdrawn after teacher approval → only "View"
+- Whether a button appears is **not hard-coded from the status**; it is parsed from the list endpoint's `samplewfcode`. That field is not an encoding but a server-rendered **button HTML fragment** (`<a ...>审核</a>` / `<a ...>教师撤销</a>`) produced from "current account + record status". Using it is authoritative: it follows role changes, account changes and school workflow changes automatically. Measured: the `showbtn` field is `null` for all 526 records; only this field carries content.
+- Clicking an action button opens only a small **"Review comment" modal** (480×261) rather than the detail dialog: the title is the action just clicked, one line of "name · class" guards against hitting the wrong row, one comment box, and Cancel / Submit. To see the record itself, use "View".
+- Comment rules match the school's: **required when sending back** (red asterisk, explanatory placeholder, front-end blocks empty submits, Host re-checks), **optional when approving or revoking**.
+- "Teacher revoke" also submits `approvestatus=Y`. The basis is the extra entry that appears in the approval history after a revoke, whose status column reads "通过" (approved) rather than "退回" (sent back) — **this is a measured inference, not verified by an actual write**.
+- Measured parsing over 526 real records: 1 first-submission → `review`, 31 final-approval → `revoke`, the other 494 (322 returned / 96 student-withdrawn / 46 rejected / 30 withdrawn-after-approval) → no action. This matches the school's own page row by row.
+- **Still not implemented**: batch review, delete (`delGxqtQingJia`), edit (`editGxqtQingJia`), the revoke endpoint (`chexiaoGxqtQingJia`), and attachment upload. The Host has no routes or fetch functions for them, and a source-scanning assertion catches any accidental reintroduction.
+- Detail always goes through the **`approveFlag`-free** read-only page; the server's review form page is never fetched, since that page carries its own review buttons and would become a second write path.
+- The "Read-only" badge at the top of the page became "Single reviews allowed" — claiming read-only while offering a write operation would be wrong.
+- Tests: `tests/yiban-leave.spec.ts` grew to 31 cases (real-HTML parsing of `parseRowAction`, empty/unknown labels, same text in an attribute not misleading the parser, `rowAction` attached to the row); `tests/yiban-leave-view.spec.ts` grew to 92 cases (action buttons in the Actions column, clicking them does not fetch detail, send-back modal title and required hint, empty comment blocked, approve/revoke submit Y, send-back submits N with the comment, batch/delete/edit/revoke endpoints never touched).
+- Layout measured in real Chromium: all three action rows stay on one line at 21px height, buttons 43/66/43px wide, modal 480×261px.
+- Note: includes a Host-side change (a new `mode=approve` POST route), so **DSH must be restarted**.
+
 ## 1.1.89 (2026-10-27)
 
 - The "leave reason" and "destination" columns now show **at most two lines**, with an ellipsis beyond that and the full text available on hover via `title`.

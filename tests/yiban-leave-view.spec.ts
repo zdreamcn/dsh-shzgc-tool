@@ -37,6 +37,8 @@ const ROWS = [
     familyName: '张铁峰', familyRelation: '父亲', familyPhone: '18241069366',
     createdAt: '2026-10-26 15:27:09', status: '首次提交',
     statusStyle: 'color:#fd8008;font-weight:bold', statusKey: '0', hasUploads: false,
+    // 默认没有行内操作；需要审核按钮的用例通过 rows 覆盖
+    rowAction: '' as '' | 'review' | 'revoke',
     attachments: [] as {
       id: string; name: string; mime: string; ext: string
       url: string; isImage: boolean; uploadedAt: string
@@ -51,6 +53,7 @@ const ROWS = [
     familyName: '苏力坦', familyRelation: '父亲', familyPhone: '13579133758',
     createdAt: '2026-10-24 10:53:43', status: '终审通过',
     statusStyle: 'color:#1f9d55;font-weight:bold', statusKey: '5', hasUploads: false,
+    rowAction: '' as '' | 'review' | 'revoke',
     attachments: [] as {
       id: string; name: string; mime: string; ext: string
       url: string; isImage: boolean; uploadedAt: string
@@ -94,6 +97,8 @@ function installFetch(options: {
   attachmentsFail?: boolean
   /** 覆盖列表行（默认用 ROWS），用于针对单行字段做断言。 */
   rows?: typeof ROWS
+  /** 让审核提交失败，验证错误提示。 */
+  approveFail?: boolean
 } = {}): () => void {
   const original = globalThis.fetch
   calls = []
@@ -161,6 +166,21 @@ function installFetch(options: {
         const attachments: Record<string, unknown> = {}
         for (const id of ids) attachments[id] = list
         return new Response(JSON.stringify({ ok: true, attachments }), {
+          status: 200, headers: { 'content-type': 'application/json' },
+        })
+      }
+      /*
+       * 审核提交（唯一的写操作）。
+       * 只回 { ok, message }，不在桩里改状态 —— 界面提交后会重新拉列表，
+       * 真实行为由服务端决定，这里只验证「请求发对了」。
+       */
+      if (mode === 'approve') {
+        if (options.approveFail === true) {
+          return new Response(JSON.stringify({ ok: false, error: '模拟审核失败' }), {
+            status: 200, headers: { 'content-type': 'application/json' },
+          })
+        }
+        return new Response(JSON.stringify({ ok: true, message: '操作成功！' }), {
           status: 200, headers: { 'content-type': 'application/json' },
         })
       }
@@ -2064,46 +2084,235 @@ test('附件：没有附件时明确说明，不留空白区', async () => {
   }
 })
 
-// ---- 只读约束（最关键） ----
+// ---- 写操作约束（最关键） ----
 
-test('只读：界面上不得出现任何审核/退回/撤销按钮', async () => {
+/**
+ * 没有行内操作时（已办结记录），只给「查看」，不给任何动作按钮。
+ *
+ * 这是安全底线：已销假/已拒绝/学生撤销这些终态不能再被改，
+ * 而服务端给的 rowAction 为空正是「当前账号此刻不能操作」的权威答案。
+ */
+test('写操作：没有 rowAction 的行只显示「查看」，不给动作按钮', async () => {
   const restore = installFetch()
   const view = render()
   try {
     await settle()
-    /*
-     * 只检查**可点击元素**（button / a）的文案。
-     * 不能直接断言整页 textContent —— 状态下拉框里本来就有
-     * 「学生撤销」「老师通过后撤销」这两个筛选选项，它们是查询条件，
-     * 不是操作入口，拿整页文本判断会误报。
-     */
-    const clickable = [...view.container.querySelectorAll('button, a')]
-      .map(node => (node.textContent ?? '').trim())
-    for (const forbidden of ['审核通过', '退回', '教师撤销', '批量审核']) {
-      expect(clickable).not.toContain(forbidden)
-    }
-    // 「撤销」二字不能出现在任何按钮里
-    expect(clickable.some(text => text.includes('撤销'))).toBe(false)
-
-    // 也不该有任何 data 属性暴露这类动作
-    expect(view.container.querySelector('[data-dcu-leave-approve]')).toBeNull()
-    expect(view.container.querySelector('[data-dcu-leave-revoke]')).toBeNull()
+    expect(view.container.querySelectorAll('[data-dcu-leave-action]')).toHaveLength(0)
+    // 「查看」还在
+    expect(view.container.querySelector('[data-dcu-leave-view="a1"]')).not.toBeNull()
   } finally {
     view.unmount()
     restore()
   }
 })
 
-test('只读：绝不请求审核提交接口', async () => {
-  const restore = installFetch()
+/**
+ * 需求：动作按钮**直接摆在操作列**，不藏进详情弹窗。
+ * 审核 → 同意请假 / 退回；教师撤销 → 教师撤销 / 退回。
+ */
+test('写操作：rowAction=review 在操作列直接摆「同意请假 / 退回」', async () => {
+  const restore = installFetch({ rows: [{ ...ROWS[0]!, rowAction: 'review' as const }] })
+  const view = render()
+  try {
+    await settle()
+    const pass = view.container.querySelector('[data-dcu-leave-action="pass"]')
+    const reject = view.container.querySelector('[data-dcu-leave-action="reject"]')
+    expect(pass).not.toBeNull()
+    expect(reject).not.toBeNull()
+    expect(pass!.textContent).toBe('同意请假')
+    expect(reject!.textContent).toBe('退回')
+    // 两个按钮都属于同一行
+    expect(pass!.getAttribute('data-dcu-leave-action-row')).toBe('a1')
+    expect(reject!.getAttribute('data-dcu-leave-action-row')).toBe('a1')
+    // 此时还没有任何模态框
+    expect(view.container.querySelector('[data-dcu-leave-review-dialog]')).toBeNull()
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('写操作：rowAction=revoke 在操作列直接摆「教师撤销 / 退回」', async () => {
+  const restore = installFetch({ rows: [{ ...ROWS[0]!, id: 'a9', rowAction: 'revoke' as const }] })
+  const view = render()
+  try {
+    await settle()
+    expect(view.container.querySelector('[data-dcu-leave-action="revoke"]')!.textContent).toBe('教师撤销')
+    expect(view.container.querySelector('[data-dcu-leave-action="reject"]')!.textContent).toBe('退回')
+    // 「同意请假」是审核专用的叫法，撤销行不该出现
+    expect(view.container.textContent).not.toContain('同意请假')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+/**
+ * 点动作按钮只弹「审核备注」模态框，**不打开详情**。
+ * 模态框里只有备注框 + 确认/取消，不再有第二个动作按钮。
+ */
+test('写操作：点动作按钮只弹审核备注模态框，不打开详情', async () => {
+  const restore = installFetch({ rows: [{ ...ROWS[0]!, rowAction: 'review' as const }] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-action="pass"]') as HTMLButtonElement).click() })
+    await settle()
+
+    // 模态框出现
+    const dialog = view.container.querySelector('[data-dcu-leave-review-dialog]')
+    expect(dialog).not.toBeNull()
+    expect(dialog!.querySelector('[data-dcu-leave-review-memo]')).not.toBeNull()
+    expect(dialog!.querySelector('[data-dcu-leave-review-confirm]')).not.toBeNull()
+    // 标题就是动作名，且只有一个动作按钮（不会再让人选一次）
+    expect(dialog!.querySelector('[data-dcu-leave-review-title]')!.textContent).toBe('同意请假')
+    expect(dialog!.querySelectorAll('[data-dcu-leave-action]')).toHaveLength(0)
+
+    // 关键：没有拉详情
+    expect(view.container.querySelector('[data-dcu-leave-detail]')).toBeNull()
+    expect(calls.some(call => call.url.includes('mode=detail'))).toBe(false)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('写操作：退回的模态框标题是「退回」，备注带必填提示', async () => {
+  const restore = installFetch({ rows: [{ ...ROWS[0]!, rowAction: 'review' as const }] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-action="reject"]') as HTMLButtonElement).click() })
+    await settle()
+
+    const dialog = view.container.querySelector('[data-dcu-leave-review-dialog]')!
+    expect(dialog.querySelector('[data-dcu-leave-review-title]')!.textContent).toBe('退回')
+    expect(dialog.querySelector('.dcu-leave-review-required')).not.toBeNull()
+    expect((dialog.querySelector('[data-dcu-leave-review-memo]') as HTMLTextAreaElement).placeholder).toContain('必填')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+/**
+ * 备注规则（需求明确）：
+ *   - 同意请假 / 教师撤销 → 备注可空，直接提交
+ *   - 退回                 → 备注必填，空的时候前端拦住，不发请求
+ */
+test('写操作：退回时备注为空要拦住，且不发出提交请求', async () => {
+  const restore = installFetch({ rows: [{ ...ROWS[0]!, rowAction: 'review' as const }] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-action="reject"]') as HTMLButtonElement).click() })
+    await settle()
+
+    act(() => { (view.container.querySelector('[data-dcu-leave-review-confirm]') as HTMLButtonElement).click() })
+    await settle()
+
+    // 给出错误提示
+    expect(view.container.querySelector('[data-dcu-leave-review-error]')).not.toBeNull()
+    expect(view.container.textContent).toContain('退回必须填写审核备注')
+    // 关键：一次提交都不能发
+    expect(calls.some(call => call.url.includes('mode=approve'))).toBe(false)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('写操作：同意请假时备注可以留空，直接提交 verdict=Y', async () => {
+  const restore = installFetch({ rows: [{ ...ROWS[0]!, rowAction: 'review' as const }] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-action="pass"]') as HTMLButtonElement).click() })
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-review-confirm]') as HTMLButtonElement).click() })
+    await settle()
+
+    const submit = calls.find(call => call.url.includes('mode=approve'))
+    expect(submit).toBeDefined()
+    expect(submit!.method).toBe('POST')
+    const body = JSON.parse(submit!.body) as { id: string; verdict: string; memo: string }
+    expect(body.id).toBe('a1')
+    expect(body.verdict).toBe('Y')
+    expect(body.memo).toBe('')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('写操作：教师撤销提交的也是 verdict=Y', async () => {
+  const restore = installFetch({ rows: [{ ...ROWS[0]!, id: 'a9', rowAction: 'revoke' as const }] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-action="revoke"]') as HTMLButtonElement).click() })
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-review-confirm]') as HTMLButtonElement).click() })
+    await settle()
+
+    const body = JSON.parse(calls.find(call => call.url.includes('mode=approve'))!.body) as { id: string; verdict: string }
+    expect(body.id).toBe('a9')
+    expect(body.verdict).toBe('Y')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('写操作：退回时填了备注就提交 verdict=N，并把备注带上', async () => {
+  const restore = installFetch({ rows: [{ ...ROWS[0]!, rowAction: 'review' as const }] })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-action="reject"]') as HTMLButtonElement).click() })
+    await settle()
+
+    const memo = view.container.querySelector('[data-dcu-leave-review-memo]') as HTMLTextAreaElement
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+      setter.call(memo, '材料不全，请补交诊断证明')
+      memo.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await settle()
+
+    act(() => { (view.container.querySelector('[data-dcu-leave-review-confirm]') as HTMLButtonElement).click() })
+    await settle()
+
+    const submit = calls.find(call => call.url.includes('mode=approve'))
+    expect(submit).toBeDefined()
+    const body = JSON.parse(submit!.body) as { id: string; verdict: string; memo: string }
+    expect(body.verdict).toBe('N')
+    expect(body.memo).toBe('材料不全，请补交诊断证明')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+/**
+ * 批量 / 删除 / 修改 / 撤销端点一律不许碰。
+ * 这些是「做了就有后果」的操作，只做单条审核是明确需求。
+ */
+test('写操作：绝不请求批量审核、删除、修改、撤销端点', async () => {
+  const restore = installFetch({ rows: [{ ...ROWS[0]!, rowAction: 'review' as const }] })
   const view = render()
   try {
     await settle()
     act(() => { (view.container.querySelector('[data-dcu-leave-view="a1"]') as HTMLButtonElement).click() })
     await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-action="pass"]') as HTMLButtonElement).click() })
+    await settle()
     for (const call of calls) {
-      expect(call.url).not.toContain('saveapprove')
       expect(call.url).not.toContain('batchApprove')
+      expect(call.url).not.toContain('delGxqtQingJia')
+      expect(call.url).not.toContain('chexiaoGxqtQingJia')
+      expect(call.url).not.toContain('editGxqtQingJia')
+      // 详情永远走只读页，不去拉带 approveFlag 的服务端审核表单
       expect(call.url).not.toContain('approveFlag')
     }
   } finally {
@@ -2112,13 +2321,14 @@ test('只读：绝不请求审核提交接口', async () => {
   }
 })
 
-test('只读：页面明确标注「只读」', async () => {
+test('写操作：页面不再标注「只读」，改为如实提示可单条审核', async () => {
   const restore = installFetch()
   const view = render()
   try {
     await settle()
-    expect(view.container.querySelector('[data-dcu-yiban-readonly]')).not.toBeNull()
-    expect(view.container.textContent).toContain('只读')
+    expect(view.container.querySelector('[data-dcu-yiban-note]')).not.toBeNull()
+    expect(view.container.querySelector('[data-dcu-yiban-readonly]')).toBeNull()
+    expect(view.container.textContent).not.toContain('只读')
   } finally {
     view.unmount()
     restore()

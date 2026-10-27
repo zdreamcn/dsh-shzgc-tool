@@ -1,19 +1,28 @@
 /**
- * 请假审批系统（易班 yiban.shzvce.cn）业务取数。
+ * 请假审批系统（易班 yiban.shzvce.cn）业务。
  *
- * **本模块只读。** 只调用两个查询接口：
+ * 查询接口（只读）：
  *   - POST /rcsw/listjsonGxqtQingJia.do   请假列表（分页 + 筛选）
  *   - GET  /rcsw/viewGxqtQingJia.do       请假详情（HTML，含审核历史）
  *
- * 明确不碰的写操作（按需求：目前只读，且不得点「教师撤销」）：
- *   - POST /rcsw/saveapproveGxqtQingJia.do?approvestatus=Y|N  审核通过 / 退回
- *   - POST /rcsw/batchApproveGxqtQingJia.do                   批量审核
+ * **唯一允许的写操作**（需求明确：只做单条审核）：
+ *   - POST /rcsw/saveapproveGxqtQingJia.do?approvestatus=Y|N
+ *       审核通过 / 退回，body 是 dataids=<id>&approvememo=<备注>。
+ *       「教师撤销」走的也是它，同样传 approvestatus=Y
+ *       （依据：撤销后审核历史里多出的那条记录，状态列写的是「通过」）。
+ *
+ * 仍然**不碰**的写操作：
+ *   - POST /rcsw/batchApproveGxqtQingJia.do   批量审核（一次影响多条，暂不做）
+ *   - DELETE /rcsw/delGxqtQingJia.do          删除整条记录（硬删除，不可逆）
+ *   - POST /rcsw/chexiaoGxqtQingJia.do        撤销（端点存在，但列表页并不使用它）
+ *   - /rcsw/editGxqtQingJia.do                修改记录内容（教师无权限）
  *   - 附件上传 / 删除、销假等
  *
  * 详情页有两条 URL，差别很关键：
- *   - 不带 approveFlag → 纯只读页，页脚只有「关闭」          ← 只用这条
- *   - 带 approveFlag=Y → 多出「审核备注」输入框与「审核通过 / 退回」按钮
- *     列表里「教师撤销」按钮指向的也是这条（服务端按状态换了文案而已）。
+ *   - 不带 approveFlag → 纯只读页，页脚只有「关闭」        ← 「查看」用这条
+ *   - 带 approveFlag=Y → 多出「审核备注」与「审核通过/退回」  ← 「审核」用这条
+ *     实测「审核」和「教师撤销」两个按钮指向的是**同一个** approveFlag=Y 页面，
+ *     页面内容逐字节相同，只有列表按钮的文案不同。
  */
 import { readYibanSession } from './yiban-credentials.ts'
 
@@ -160,6 +169,51 @@ export type LeaveRow = {
    * 列表里要直接显示附件缩略图/计数，靠的就是这个字段。
    */
   attachments: LeaveAttachment[]
+  /**
+   * 这一行当前账号能执行的操作。
+   *
+   * 来源是列表接口的 `samplewfcode` 字段 —— 它不是编码，而是一段
+   * **按钮 HTML**，由服务端按「当前登录人 + 记录状态」渲染：
+   *
+   *   `>审核<`      → 首次提交，可以审
+   *   `>教师撤销<`  → 终审通过，可以撤销
+   *   `''`          → 已办结，没有操作
+   *
+   * 为什么必须用它而不是按状态自己判断：这是服务端给的**权威答案**，
+   * 换账号、换角色、学校改流程都会自动跟上，我方不必猜。
+   * 实测 `showbtn` 字段恒为 null，只有这个字段有内容。
+   */
+  rowAction: LeaveRowAction
+}
+
+/**
+ * 行内操作类型。
+ *
+ * - `review`：审核（首次提交）—— 弹窗里叫「同意请假 / 退回」
+ * - `revoke`：教师撤销（终审通过）—— 弹窗里叫「教师撤销 / 退回」
+ * - `''`：无操作
+ *
+ * 两者提交的是**同一个接口、同一组参数**，只有按钮文案不同
+ * （见需求：教师撤销对应审核通过，审核对应同意请假）。
+ */
+export type LeaveRowAction = 'review' | 'revoke' | ''
+
+/**
+ * 从 `samplewfcode` 里解析出可执行的操作。
+ *
+ * 该字段是服务端渲染的按钮 HTML，形如：
+ *   `<a class="layui-btn ..." lay-event="edit" gxqt-url="...approveFlag=Y" ...>审核</a>`
+ * 所以直接按按钮文案判定，不解析 URL —— URL 里的 approveFlag 两者都一样，
+ * 区分不出是「审核」还是「教师撤销」。
+ */
+export function parseRowAction(samplewfcode: unknown): LeaveRowAction {
+  if (typeof samplewfcode !== 'string' || samplewfcode === '') return ''
+  // 取最后一个 >文案< 里的内容，忽略标签属性里可能出现的同名文字
+  const label = /<a\b[^>]*>([\s\S]*?)<\/a>/i.exec(samplewfcode)
+  const text = (label?.[1] ?? '').replace(/<[^>]+>/g, '').trim()
+  if (text === '审核') return 'review'
+  if (text === '教师撤销') return 'revoke'
+  return ''
 }
 
 export type LeaveListResult = {
@@ -303,6 +357,8 @@ export function toLeaveRow(raw: unknown): LeaveRow | undefined {
     hasUploads: Array.isArray(uploads) && uploads.length > 0,
     // 附件要另外读详情页才能拿到，先给空数组，由 fetchAttachmentsForRows 填
     attachments: [],
+    // 行内操作：服务端按「当前账号 + 记录状态」渲染好的按钮，直接解析
+    rowAction: parseRowAction(record.samplewfcode),
   }
 }
 
@@ -736,7 +792,7 @@ export function parseLeaveDetail(html: string, id: string): LeaveDetail {
  *
  * 用**不带 approveFlag** 的地址，拿到的是纯只读页：
  * 页脚只有「关闭」，没有「审核通过 / 退回」按钮。
- * 这样即使解析逻辑出问题，也不可能误触审核或撤销。
+ * 审核弹窗另走 {@link fetchLeaveDetailForReview}，两者刻意分开。
  */
 export async function fetchLeaveDetail(id: string): Promise<LeaveDetail> {
   const cookie = await sessionCookie()
@@ -752,4 +808,85 @@ export async function fetchLeaveDetail(id: string): Promise<LeaveDetail> {
   const html = await response.text()
   if (looksExpiredHtml(html)) throw new YibanSessionExpiredError()
   return parseLeaveDetail(html, id)
+}
+
+// ---------------------------------------------------------------------------
+// 审核提交（本模块唯一的写操作）
+// ---------------------------------------------------------------------------
+
+/** 审核结论：Y = 审核通过（含「教师撤销」），N = 退回。 */
+export type LeaveApprovalVerdict = 'Y' | 'N'
+
+export type LeaveApprovalResult = {
+  ok: boolean
+  /** 服务端原样返回的提示文案，界面直接显示。 */
+  message: string
+}
+
+/**
+ * 提交一条审核结论。
+ *
+ * **这是本插件唯一的写操作**，刻意做成单条、单接口：
+ *   - 不做批量（`batchApprove` 一次影响多条，风险不可控）
+ *   - 不碰删除 / 修改 / 附件上传
+ *
+ * 参数与服务端页面完全一致：
+ *   - `dataids`    记录 id（服务端表单里是隐藏域，单条就是一个 id）
+ *   - `approvememo` 审核备注
+ *
+ * 备注规则（需求明确，且服务端也是这么做的）：
+ *   - 审核通过（Y）→ 备注**可以**为空
+ *   - 退回（N）    → 备注**必须**有内容
+ * 前端会先拦一道，这里再兜一次 —— 少发一次注定失败的请求，
+ * 也避免把「退回」误记成「无理由退回」。
+ *
+ * 「教师撤销」也走这里、也传 Y：依据是撤销后审核历史里多出的那条记录，
+ * 状态列写的是「通过」而不是「退回」。这是实测推断，未做写操作验证。
+ */
+export async function submitLeaveApproval(input: {
+  id: string
+  verdict: LeaveApprovalVerdict
+  memo: string
+}): Promise<LeaveApprovalResult> {
+  const id = input.id.trim()
+  if (id === '') throw new Error('缺少请假记录标识。')
+  const memo = input.memo.trim()
+  if (input.verdict === 'N' && memo === '') {
+    throw new Error('退回必须填写审核备注。')
+  }
+  const cookie = await sessionCookie()
+  const params = new URLSearchParams()
+  params.set('dataids', id)
+  params.set('approvememo', memo)
+  const response = await fetch(`${BASE}/rcsw/saveapproveGxqtQingJia.do?approvestatus=${input.verdict}`, {
+    method: 'POST',
+    headers: {
+      ...BASE_HEADERS,
+      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      Cookie: cookie,
+    },
+    body: params.toString(),
+  })
+  if (!response.ok) throw new Error(`审核提交接口返回 ${response.status}。`)
+  const text = await response.text()
+  let payload: unknown
+  try {
+    payload = JSON.parse(text)
+  } catch {
+    // 会话过期时服务端会吐登录页 HTML
+    if (looksExpiredHtml(text)) throw new YibanSessionExpiredError()
+    throw new Error('审核提交返回格式异常。')
+  }
+  if (looksExpiredJson(payload)) throw new YibanSessionExpiredError()
+  const record = payload as { code?: unknown; msg?: unknown }
+  const message = typeof record.msg === 'string' ? record.msg : ''
+  /*
+   * 服务端用 code=0 表示成功（与列表接口一致）。
+   * 其它 code 一律当失败：宁可让用户重试，也不能把失败显示成成功 ——
+   * 审核是有后果的操作，误报成功比报错更糟。
+   */
+  if (String(record.code) !== '0') {
+    throw new Error(message !== '' ? message : '审核提交失败。')
+  }
+  return { ok: true, message: message === '' ? '操作成功！' : message }
 }

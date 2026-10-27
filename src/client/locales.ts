@@ -339,8 +339,13 @@ export const zh = {
   'yiban.accountDesc': '用于登录学校请假审批系统。与教务账号是两套独立凭据，互不影响。',
   'yiban.accountNote': '账号密码只保存在本机 DSH Profile 目录，不会上传或同步；验证码需每次登录时人工输入。',
   'yiban.loginMoved': '账号管理在「设置 → 本校账号 → 易班账号」。',
-  /* ---- 请假列表（只读） ---- */
-  'yiban.readonly': '只读',
+  /* ---- 请假列表 ---- */
+  /*
+   * 页面顶部提示。
+   * 原先是「只读」（yiban.readonly），现在多了单条审核这个写操作，
+   * 必须如实告知 —— 旧的「只读」键已随之删除，否则会变成未使用键。
+   */
+  'yiban.reviewNote': '可单条审核',
   'yiban.filterStudentNo': '学号',
   'yiban.filterName': '姓名',
   'yiban.filterCollege': '学院',
@@ -406,6 +411,25 @@ export const zh = {
   'yiban.historyMemo': '审核内容',
   'yiban.historyStatus': '状态',
   'yiban.historyTime': '操作时间',
+  /*
+   * 审核动作（唯一的写操作）。
+   * 按钮**直接摆在操作列**：审核行给「同意请假 / 退回」，
+   * 终审通过行给「教师撤销 / 退回」。点按钮只弹「审核备注」模态框。
+   * 「同意请假」与「教师撤销」提交的都是 approvestatus=Y。
+   */
+  'yiban.actionRevoke': '教师撤销',
+  'yiban.reviewTitle': '审核备注',
+  'yiban.reviewPass': '同意请假',
+  'yiban.reviewReject': '退回',
+  'yiban.reviewMemo': '审核备注',
+  'yiban.reviewMemoHint': '选填。同意请假时可以不写。',
+  'yiban.reviewMemoRequiredHint': '必填。请说明退回原因，学生能看到这条备注。',
+  'yiban.reviewMemoRequired': '退回必须填写审核备注。',
+  'yiban.reviewFailed': '审核提交失败。',
+  'yiban.reviewConfirm': '确认提交',
+  'yiban.reviewSubmitting': '提交中…',
+  'yiban.reviewCancel': '取消',
+  'yiban.reviewClose': '关闭',
   'myClasses.title': '选择我带的班级',
   'myClasses.hint': '勾选你实际带的在校班级，之后班级课表只显示这些班。可随时在页头重选。',
   'myClasses.searchHint': '输入班级名或专业筛选',
@@ -993,8 +1017,8 @@ export const en: Record<keyof typeof zh, string> = {
   'yiban.accountDesc': 'Used to sign in to the school leave approval system. Separate credentials from the academic-system account.',
   'yiban.accountNote': 'The username and password are stored only in the local DSH profile directory and are never uploaded or synced; the captcha is entered by hand each time.',
   'yiban.loginMoved': 'Account management lives in Settings → Campus account → Yiban account.',
-  /* ---- leave list (read-only) ---- */
-  'yiban.readonly': 'Read-only',
+  /* ---- leave list ---- */
+  'yiban.reviewNote': 'Single reviews allowed',
   'yiban.filterStudentNo': 'Student no.',
   'yiban.filterName': 'Name',
   'yiban.filterCollege': 'College',
@@ -1060,6 +1084,19 @@ export const en: Record<keyof typeof zh, string> = {
   'yiban.historyMemo': 'Comment',
   'yiban.historyStatus': 'Status',
   'yiban.historyTime': 'Time',
+  'yiban.actionRevoke': 'Teacher revoke',
+  'yiban.reviewTitle': 'Review comment',
+  'yiban.reviewPass': 'Approve',
+  'yiban.reviewReject': 'Send back',
+  'yiban.reviewMemo': 'Review comment',
+  'yiban.reviewMemoHint': 'Optional. May be left empty when approving.',
+  'yiban.reviewMemoRequiredHint': 'Required. Explain why it is sent back; the student can see this comment.',
+  'yiban.reviewMemoRequired': 'A comment is required when sending back.',
+  'yiban.reviewFailed': 'Could not submit the review.',
+  'yiban.reviewConfirm': 'Submit',
+  'yiban.reviewSubmitting': 'Submitting…',
+  'yiban.reviewCancel': 'Cancel',
+  'yiban.reviewClose': 'Close',
   'myClasses.title': 'Choose your classes',
   'myClasses.hint': 'Select the classes you actually teach; the class timetable will show only these. You can change this from the page header at any time.',
   'myClasses.searchHint': 'Filter by class name or major',

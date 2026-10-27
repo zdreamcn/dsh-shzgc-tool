@@ -18,8 +18,8 @@ import { scheduleTimetablePreload } from './timetable-preload.ts'
 import { refreshCaptcha, startLogin, submitLogin } from './yiban-login.ts'
 import {
   allStatusValue, EMPTY_LEAVE_FILTER, fetchAttachmentsByIds, fetchDeptOptions,
-  fetchLeaveDetail, fetchLeaveList, fetchStatusOptions,
-  YibanEmptyResultError, YibanSessionExpiredError, type LeaveFilter,
+  fetchLeaveDetail, fetchLeaveList, fetchStatusOptions, submitLeaveApproval,
+  YibanEmptyResultError, YibanSessionExpiredError, type LeaveApprovalVerdict, type LeaveFilter,
 } from './yiban-leave.ts'
 import {
   clearYibanCredentials, clearYibanSession, readYibanCredentials, readYibanSession,
@@ -978,15 +978,22 @@ export function apply(ctx: Context): void {
     })
 
     /*
-     * 请假审批业务（**只读**）。
+     * 请假审批业务。
      *
-     * 三个查询入口，全部 GET：
+     * 查询入口，全部 GET：
      *   ?mode=list&pageNum=&pageSize=&…筛选   请假列表
      *   ?mode=detail&id=                      请假详情（含审核历史）
      *   ?mode=dept&parent=                    学院/专业/班级级联
+     *   ?mode=status                          审核状态字典
+     *   ?mode=attachments&ids=                批量补附件
      *
-     * 刻意不提供任何写接口：审核通过/退回、批量审核、教师撤销、附件上传
-     * 都没有对应路由，从代码层面保证「只读」这条约束不会被界面误用。
+     * **唯一的写入口**，POST：
+     *   ?mode=approve   body: { id, verdict: 'Y'|'N', memo }
+     *       单条审核通过 / 退回。「教师撤销」也走它（verdict 传 Y）。
+     *
+     * 刻意不提供的写操作：批量审核（batchApprove）、删除（delGxqtQingJia）、
+     * 修改（editGxqtQingJia）、撤销（chexiaoGxqtQingJia）、附件上传/删除。
+     * 它们既没有路由也没有取数函数，从代码层面保证不会被界面误用。
      *
      * 会话过期单独给 code=session-expired，界面据此弹重新登录，
      * 而不是显示成「没有数据」。
@@ -1000,13 +1007,65 @@ export function apply(ctx: Context): void {
           response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
           response.end(JSON.stringify(body))
         }
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const mode = url.searchParams.get('mode') ?? 'list'
+
+        /*
+         * 审核提交单独一个分支：它是唯一的 POST，body 是 JSON。
+         * 必须放在方法校验之前 —— 否则 POST 会被下面的「只允许 GET」挡掉。
+         */
+        if (mode === 'approve') {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+          try {
+            let body: Record<string, unknown>
+            try {
+              body = JSON.parse(await readRequestBody(request)) as Record<string, unknown>
+            } catch {
+              sendJson(400, { ok: false, error: '审核请求体格式错误。' })
+              return
+            }
+            if (body === null || typeof body !== 'object') {
+              sendJson(400, { ok: false, error: '审核请求体格式错误。' })
+              return
+            }
+            const id = typeof body.id === 'string' ? body.id : ''
+            const verdict = body.verdict === 'N' ? 'N' : (body.verdict === 'Y' ? 'Y' : '')
+            const memo = typeof body.memo === 'string' ? body.memo : ''
+            if (id === '') {
+              sendJson(400, { ok: false, error: '缺少请假记录标识。' })
+              return
+            }
+            if (verdict === '') {
+              sendJson(400, { ok: false, error: '审核结论必须是 Y 或 N。' })
+              return
+            }
+            // 退回必须写理由：前端已拦一次，这里兜底，避免「无理由退回」
+            if (verdict === 'N' && memo.trim() === '') {
+              sendJson(400, { ok: false, error: '退回必须填写审核备注。' })
+              return
+            }
+            const result = await submitLeaveApproval({ id, verdict: verdict as LeaveApprovalVerdict, memo })
+            sendJson(200, { ok: true, message: result.message })
+          } catch (error) {
+            if (error instanceof YibanSessionExpiredError) {
+              sendJson(200, { ok: false, code: 'session-expired', error: error.message })
+              return
+            }
+            ctx.logger.warn('yiban leave approve failed: %s', error)
+            sendJson(503, { ok: false, error: error instanceof Error ? error.message : '审核提交失败。' })
+          }
+          return
+        }
+
         if (request.method !== 'GET' && request.method !== 'HEAD') {
           response.writeHead(405, { allow: 'GET' })
           response.end()
           return
         }
-        const url = new URL(request.url ?? '/', 'http://localhost')
-        const mode = url.searchParams.get('mode') ?? 'list'
         try {
           if (mode === 'dept') {
             const parent = url.searchParams.get('parent') ?? ''

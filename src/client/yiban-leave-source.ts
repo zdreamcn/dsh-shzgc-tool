@@ -48,7 +48,20 @@ export type LeaveRow = {
   hasUploads: boolean
   /** 附件列表；Host 已并发读详情页填充，列表里直接展示。 */
   attachments: LeaveAttachment[]
+  /**
+   * 这一行当前账号能执行的操作。
+   *
+   * `review` = 审核（首次提交）→ 弹窗按钮叫「同意请假 / 退回」
+   * `revoke` = 教师撤销（终审通过）→ 弹窗按钮叫「教师撤销 / 退回」
+   * `''`     = 已办结，没有操作
+   *
+   * 由 Host 从列表接口的 `samplewfcode`（服务端渲染的按钮 HTML）解析，
+   * 是「当前账号此刻能做什么」的权威答案，不要按状态自己判断。
+   */
+  rowAction: LeaveRowAction
 }
+
+export type LeaveRowAction = 'review' | 'revoke' | ''
 
 export type LeaveFilter = {
   studentNo: string
@@ -225,6 +238,35 @@ export async function fetchDeptOptions(parent?: string, signal?: AbortSignal): P
   if (!response.ok) return []
   const data = await response.json() as { ok?: boolean; options?: DeptOption[] }
   return data.ok === true ? (data.options ?? []) : []
+}
+
+/** 审核结论：Y = 审核通过（含教师撤销），N = 退回。 */
+export type LeaveVerdict = 'Y' | 'N'
+
+/**
+ * 提交一条审核结论。
+ *
+ * 这是整个请假审批里**唯一的写操作**。Host 侧再兜一次备注规则：
+ * 退回必须写理由，通过可以不写。
+ */
+export async function submitLeaveVerdict(input: {
+  id: string
+  verdict: LeaveVerdict
+  memo: string
+}): Promise<{ ok: true; message: string }> {
+  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.yibanLeave}${queryString({ mode: 'approve' })}`, {
+    method: 'POST',
+    cache: 'no-store',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ id: input.id, verdict: input.verdict, memo: input.memo }),
+  })
+  if (!response.ok) throw new Error(`审核提交接口返回 ${response.status}。`)
+  const data = await response.json() as { ok?: boolean; code?: string; error?: string; message?: string }
+  if (data.code === 'session-expired') {
+    throw new LeaveSessionExpiredError(data.error ?? '易班会话已过期，请重新登录。')
+  }
+  if (data.ok !== true) throw new Error(data.error ?? '审核提交失败。')
+  return { ok: true, message: data.message ?? '操作成功！' }
 }
 
 export type LeaveStatusDict = {
