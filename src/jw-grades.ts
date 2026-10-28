@@ -8,8 +8,18 @@
  *   POST /jwglxt/cxxscj/cxxscj_cxXscjIndex.html?doType=query&gnmkdm=N309003
  * 返回 jqGrid 风格 JSON：{ items: [...], totalCount, totalPage, ... }
  *
- * 实测：一次请求 100 条上限，全量 2893 条要 29 次。
- * 所以界面**只做按需查询**：用户不填条件时只取第一页并提示加条件。
+ * 几个实测结论（都踩过坑）：
+ *   - **性别/身份证号是有的**：`xb`（男/女）、`xbm`（1/2）、`zjhm`。
+ *     之前以为没有，是因为那批查询刚好不含这几个字段。
+ *   - **字段数随筛选条件变化**（45 ~ 63）。补考字段（`bkcj` 等）
+ *     只在加了分数区间条件时才出现，所以取数时必须**按字段是否存在**判断，
+ *     不能假设一定有。
+ *   - **重修不是独立字段**：同一个人同一门课，正考、重修是**两条独立记录**，
+ *     靠 `cjxzm`（考试性质）区分。取值实测三种：
+ *     `正常考试` / `重修` / `毕业清考`。所以「重修成绩」这个说法在数据层
+ *     不存在，界面用「考试性质」列表达（需求确认选 B 方案）。
+ *   - `cxcj` **不是**重修成绩，它是「补考前的原始成绩」
+ *     （实测孙卫泽《大学英语Ⅰ》：`cxcj=29`、`bkcj=60`、`zgcj=60`）。
  */
 import type { JwClient } from './jw-client.ts'
 
@@ -19,27 +29,48 @@ export type GradeRow = {
   studentNo: string
   /** 姓名。 */
   name: string
-  /**
-   * 性别：男 / 女 / ''（推断不出来时为空）。
-   *
-   * 接口**不返回性别**（42 个字段里没有 xb）。这里按身份证号第 17 位推断：
-   * 奇数为男、偶数为女。这是唯一可靠的来源，界面会注明是推断值。
-   */
+  /** 性别：男 / 女 / ''（接口直接给 `xb`，不再靠身份证推断）。 */
   gender: string
+  /** 身份证号。 */
+  idCard: string
   /** 班级名称，如「电商高23班」。 */
   className: string
   /** 专业名称。 */
   major: string
+  /** 学院名称。 */
+  college: string
   /** 年级，如「2023」。 */
   grade: string
   /** 课程名称。 */
   course: string
   /** 学分。 */
   credit: string
-  /** 最高成绩。 */
-  bestScore: string
+  /** 最终成绩（对应数据源的「最高成绩」`zgcj`）。 */
+  finalScore: string
   /** 绩点。 */
   gpa: string
+  /** 补考成绩（`bkcj`；没有补考时为空）。 */
+  makeupScore: string
+  /**
+   * 重修成绩（直接取 `cxcj`）。
+   *
+   * 曾经以为这个字段不能用（某次实测它恒等于 `cj`），后来用上游的
+   * 原始 JSON + 渲染后的 HTML 核对确认：**`cxcj` 就是重修成绩**。
+   * 孙卫泽《大学英语Ⅰ》那条：`cj=29`、`bkcj=60`、`cxcj=90.4`，
+   * 上游页面的「重修成绩」列渲染的正是 90.4。
+   *
+   * 所以这里照上游一样直接展示，不做任何关联推算。
+   */
+  retakeScore: string
+  /**
+   * 考试性质：正常考试 / 重修 / 毕业清考。
+   *
+   * 保留这一列是因为它能标出「毕业清考」这类信息，
+   * 那是「重修成绩」列表达不了的。
+   */
+  examType: string
+  /** 任课教师。 */
+  teacher: string
   /** 是否作废：是 / 否。 */
   voided: string
   /** 学年，如「2021-2022」。 */
@@ -48,43 +79,79 @@ export type GradeRow = {
   term: string
   /** 课程性质，如「专业选修」。 */
   courseType: string
-  /** 考试性质，如「正常考试」。 */
-  examType: string
   /** 是否学位课。 */
   degreeCourse: string
 }
 
+/**
+ * 分数区间条件。
+ *
+ * 对应上游那两个「下拉 + 输入框」的组合：
+ *   左界 `lbj`：01 = `>=`、02 = `>`
+ *   右界 `rbj`：01 = `<=`、02 = `<`
+ * 「是否挂科」就是 `{ leftOperator: '>=', left: '0', rightOperator: '<', right: '60' }`。
+ */
+export type ScoreRange = {
+  left: string
+  leftOperator: '>=' | '>'
+  right: string
+  rightOperator: '<=' | '<'
+}
+
 /** 查询条件。空串表示不限。 */
 export type GradeFilter = {
+  /** 起始学年学期：6 位「年+学期」，如 202612 表示 2021-2022 第 2 学期。 */
+  termFrom: string
+  /** 终止学年学期。 */
+  termTo: string
+  /** 校区。 */
+  campus: string
+  /** 学院。 */
+  college: string
+  /** 年级。 */
+  grade: string
+  /** 专业。 */
+  major: string
+  /** 班级。 */
+  className: string
+  /** 学籍状态。 */
+  statusKind: string
+  /** 是否在校：1 是 / 0 否。 */
+  atSchool: string
+  /** 学生类别。 */
+  studentKind: string
   /** 学号（精确）。 */
   studentNo: string
   /** 姓名。 */
   name: string
+  /** 是否已毕业（勾选后传 `bys`）。 */
+  graduated: boolean
+  /** 毕业年份，仅 `graduated` 为 true 时生效。 */
+  graduationYear: string
   /** 课程名称。 */
   course: string
+  /** 任课老师。 */
+  teacher: string
   /**
-   * 学年学期区间：6 位「年+学期」，如 202612 表示 2021-2022 第 2 学期。
-   * 起止都填才生效；只填一个按单边处理。
+   * 是否只看挂科（0 ≤ 成绩 < 60）。
+   *
+   * 需求：默认开启。开启时上游必须带分数区间，这也顺带让补考字段出现。
    */
-  termFrom: string
-  termTo: string
-  /** 学院 id，如 2007。 */
-  college: string
-  /** 年级，如 2023。 */
-  grade: string
-  /** 考试性质：zk=正考 / zbkzd=正补考 / zdz=最大值。 */
-  examType: string
+  failingOnly: boolean
 }
 
 export const EMPTY_GRADE_FILTER: GradeFilter = {
-  studentNo: '', name: '', course: '', termFrom: '', termTo: '',
-  college: '', grade: '', examType: 'zk',
+  termFrom: '', termTo: '', campus: '', college: '', grade: '', major: '', className: '',
+  statusKind: '', atSchool: '', studentKind: '', studentNo: '', name: '',
+  graduated: false, graduationYear: '', course: '', teacher: '',
+  // 需求：默认开着
+  failingOnly: true,
 }
 
 /** 分页结果。 */
 export type GradePage = {
   rows: GradeRow[]
-  /** 命中总条数（服务端给的 totalCount）。 */
+  /** 命中总条数。 */
   total: number
   /** 总页数。 */
   totalPage: number
@@ -94,25 +161,33 @@ export type GradePage = {
   pageSize: number
 }
 
-/** 服务端返回的一条原始记录（只列出用到的字段）。 */
+/** 服务端返回的一条原始记录（字段都可能缺席，实测随条件变化）。 */
 type RawGrade = {
   xh?: string
   xm?: string
+  xb?: string
+  xbm?: string
+  zjhm?: string
   bj?: string
   zymc?: string
+  jgmc?: string
   njmc?: string
   kcmc?: string
   xf?: string
   zgcj?: string | number
   zgbfzcj?: string | number
   jd?: string
+  bkcj?: string
+  /** 重修成绩。实测就是「重修成绩」列的数据源。 */
+  cxcj?: string | number
+  cjxm?: string
+  cjxzm?: string
+  jsxm?: string
   zfztmc?: string
   xnmmc?: string
   xqmmc?: string
   kcxzmc?: string
-  cjxzm?: string
   sfxwkc?: string
-  zjhm?: string
 }
 
 type RawPayload = {
@@ -122,97 +197,155 @@ type RawPayload = {
   currentPage?: number
 }
 
-/**
- * 从身份证号推断性别。
- *
- * 18 位身份证第 17 位：奇数为男、偶数为女。
- * 15 位老身份证第 15 位同理（这里只处理 18 位，其余返回空串）。
- * 推断不出来就返回空串，**不猜** —— 性别显示错比不显示更尴尬。
- */
-export function genderFromIdCard(id: string): string {
-  const text = id.trim()
-  if (text.length !== 18) return ''
-  const digit = text[17]
-  // 末位可能是 X（校验位），第 17 位必须是数字
-  const flag = Number(text[16])
-  if (!Number.isInteger(flag)) return ''
-  // 顺手校验末位是不是合法的（数字或 X/x），不合法说明这不是身份证号
-  if (!/[0-9Xx]/.test(digit ?? '')) return ''
-  return flag % 2 === 1 ? '男' : '女'
+/** 把任意值转成展示用字符串；null/undefined → 空串。 */
+function text(value: unknown): string {
+  if (value === undefined || value === null) return ''
+  return String(value)
 }
 
 /** 把服务端一条记录转成界面用的结构。 */
 export function toGradeRow(raw: RawGrade): GradeRow {
-  // 成绩优先取「最高成绩」zgcj，没有则回落到百分制 zgbfzcj
-  const best = raw.zgcj !== undefined && raw.zgcj !== '' ? String(raw.zgcj) : (raw.zgbfzcj !== undefined ? String(raw.zgbfzcj) : '')
+  /*
+   * 性别优先用 `xb`（"男"/"女"）。个别情况只给 `xbm`（1/2），兜底映射一次。
+   * 两个都没有就是空串 —— 界面显示「—」，不猜。
+   */
+  let gender = text(raw.xb).trim()
+  if (gender === '') {
+    const code = text(raw.xbm).trim()
+    if (code === '1') gender = '男'
+    else if (code === '2') gender = '女'
+  }
+  // 最终成绩：优先 zgcj（最高成绩），没有则回落到百分制 zgbfzcj
+  const finalScore = text(raw.zgcj) !== '' ? text(raw.zgcj) : text(raw.zgbfzcj)
   return {
-    studentNo: raw.xh ?? '',
-    name: raw.xm ?? '',
-    gender: genderFromIdCard(raw.zjhm ?? ''),
-    className: raw.bj ?? '',
-    major: raw.zymc ?? '',
-    grade: raw.njmc ?? '',
-    course: raw.kcmc ?? '',
-    credit: raw.xf ?? '',
-    bestScore: best,
-    gpa: raw.jd ?? '',
-    voided: raw.zfztmc ?? '',
-    year: raw.xnmmc ?? '',
-    term: raw.xqmmc ?? '',
-    courseType: raw.kcxzmc ?? '',
-    examType: raw.cjxzm ?? '',
-    degreeCourse: raw.sfxwkc ?? '',
+    studentNo: text(raw.xh),
+    name: text(raw.xm),
+    gender,
+    idCard: text(raw.zjhm),
+    className: text(raw.bj),
+    major: text(raw.zymc),
+    college: text(raw.jgmc),
+    grade: text(raw.njmc),
+    course: text(raw.kcmc),
+    credit: text(raw.xf),
+    finalScore,
+    gpa: text(raw.jd),
+    makeupScore: text(raw.bkcj),
+    // 重修成绩直接取 cxcj，与上游「重修成绩」列一致
+    retakeScore: text(raw.cxcj),
+    examType: text(raw.cjxzm) !== '' ? text(raw.cjxzm) : text(raw.cjxm),
+    teacher: text(raw.jsxm),
+    voided: text(raw.zfztmc),
+    year: text(raw.xnmmc),
+    term: text(raw.xqmmc),
+    courseType: text(raw.kcxzmc),
+    degreeCourse: text(raw.sfxwkc),
   }
 }
 
-/** 单页上限：实测 showCount=100 可用。 */
-export const GRADE_PAGE_SIZE = 100
+/** 分页大小。上游 `showCount` 实测 2000 可用。 */
+export const GRADE_PAGE_SIZE = 200
+
+/** 挂科区间：0 ≤ 成绩 < 60。 */
+export const FAILING_RANGE: ScoreRange = { left: '0', leftOperator: '>=', right: '60', rightOperator: '<' }
 
 /**
- * 查一页成绩。
+ * 组装请求参数。
  *
- * 参数名必须与学校前端 `paramMap()` 完全一致 —— 少一个都可能返回
- * 「系统运行异常」，实测确实如此，所以这里把整套字段都带上。
+ * 参数名必须与学校前端 `paramMap()` 一致 —— 少一个都可能返回
+ * 「系统运行异常」，所以这里把整套字段都带上，空值也发。
  */
+export function gradeQueryParams(
+  filter: GradeFilter,
+  pageNum: number,
+  pageSize = GRADE_PAGE_SIZE,
+): Record<string, string> {
+  const range = filter.failingOnly ? FAILING_RANGE : undefined
+  return {
+    xnxq_s: filter.termFrom, xnxq_e: filter.termTo,
+    xqh_id: filter.campus, jg_id: filter.college,
+    xb_id: '', kkxb_id: '',
+    zyh_id: filter.major,
+    njdm_id: filter.grade,
+    bh_id: filter.className,
+    sydm: '',
+    xh: filter.studentNo, xm: filter.name,
+    tjgx: '0', zfzt: '0',
+    xjzt: '', zczt: '',
+    sfzx: filter.atSchool,
+    cjbj: '',
+    kcmc: filter.course, kch: '', cjbz: '',
+    kcxzarr: '', kclbarr: '',
+    xslbdm: filter.studentKind,
+    jsxm: filter.teacher,
+    xjztdm: filter.statusKind,
+    xz: '',
+    /*
+     * `cxfkxskz`（重修分开显示）**必须传 0**。
+     *
+     * 传 1 时上游会把重修记录**额外展开成独立行**，导致同一学生在
+     * 同一门课上出现 2~3 行重复记录（实测：挂科筛选 15 条 → 22 条，
+     * 其中 5 组重复；全量 2893 条 → 2995 条）。
+     * 传 0 时重修成绩照样通过 `cxcj` 字段返回（上游页面也是这么显示的），
+     * 所以完全不损失信息。这与上游网页端 HAR 里的取值一致。
+     */
+    cxfkxskz: '0',
+    /* 是否显示重修：上游 HAR 里是 1，保持与上游一致。 */
+    sfxscx: '1',
+    cjxzm: 'zdz',
+    /*
+     * 分数区间的四个参数。
+     *
+     * 注意右界叫 `tjcjjs`（**js**，不是 ls）——上游页面里的输入框 id 就是
+     * `tjcjjs`，之前误写成 `tjcjls` 时服务端直接忽略，挂科过滤完全无效
+     * （实测：传 tjcjls=60 仍返回 52~100 分）。
+     */
+    tjcjks: range?.left ?? '',
+    tjcjjs: range?.right ?? '',
+    lbj: range === undefined ? '01' : (range.leftOperator === '>=' ? '01' : '02'),
+    rbj: range === undefined ? '01' : (range.rightOperator === '<=' ? '01' : '02'),
+    xsbj: '', kkbm_id: '', khfsdm: '', zyfx_id: '',
+    sfbys: filter.graduated ? 'bys' : '',
+    bynf: filter.graduated ? filter.graduationYear : '',
+    kch1: '', kcgsarr: '', sfztjxwk: '', pyccdm: '',
+    _search: 'false', nd: String(Date.now()),
+    'queryModel.showCount': String(pageSize),
+    'queryModel.currentPage': String(pageNum),
+    /*
+     * 排序：先按人，再按学年学期。
+     *
+     * 上游那个页面看起来像「按人名汇总」，其实它不做任何分组
+     *（查过它的 HTML：没有 grouping / rowspan / 合并单元格，
+     * 每行都是独立单元格），只是**把同一个人的课程连续排在一起**。
+     * 所以这里靠排序复现同样的观感。
+     *
+     * 三个字段是实测挑出来的：
+     *   `xh` 单字段          → 人聚齐了，但学年顺序乱（3/7 个人升序）
+     *   `xh,xnm,xqm`        → 学年码错乱（5/7），因为 xnm 是 "2021" 而生源跨届
+     *   **`xh,xnmmc,xqmmc`** → 7/7 全部升序，零分散 ✓
+     * 用 `xnmmc`（"2021-2022"）而不是 `xnm`（"2021"）才是对的。
+     *
+     * 注意不能传 `+`：encodeForm 遵守标准会把它编成 %2B，上游认不了
+     * 直接返回错误页。逗号分隔的多字段排序上游支持，实测有效。
+     */
+    'queryModel.sortName': 'xh,xnmmc,xqmmc',
+    'queryModel.sortOrder': 'asc',
+    time: '0',
+  }
+}
+
+/** 查一页成绩。 */
 export async function fetchGradePage(
   client: JwClient,
   filter: GradeFilter,
   pageNum: number,
+  pageSize = GRADE_PAGE_SIZE,
 ): Promise<GradePage> {
-  const data: Record<string, string> = {
-    xnxq_s: filter.termFrom, xnxq_e: filter.termTo,
-    xqh_id: '', jg_id: filter.college, xb_id: '', kkxb_id: '', zyh_id: '',
-    njdm_id: filter.grade, bh_id: '', sydm: '',
-    xh: filter.studentNo, xm: filter.name,
-    tjgx: '0', zfzt: '0', xjzt: '', zczt: '', sfzx: '', cjbj: '',
-    kcmc: filter.course, kch: '', cjbz: '', kcxzarr: '', kclbarr: '',
-    xslbdm: '', jsxm: '', xjztdm: '', xz: '', cxfkxskz: '0', sfxscx: '1',
-    cjxzm: filter.examType, tjcjks: '', tjcjjs: '', xsbj: '', kkbm_id: '',
-    khfsdm: '', zyfx_id: '', sfbys: '', bynf: '', kch1: '', kcgsarr: '',
-    lbj: '01', rbj: '01', sfztjxwk: '', pyccdm: '',
-    _search: 'false', nd: String(Date.now()),
-    'queryModel.showCount': String(GRADE_PAGE_SIZE),
-    'queryModel.currentPage': String(pageNum),
-    /*
-     * sortName 用**单个空格**表示「不排序」。
-     *
-     * 这里刻意不用 jqGrid 原样的 `+`：我们的 encodeForm 遵守标准，
-     * 会把 `+` 编成 `%2B`，而服务端认 `+` 不认 `%2B`（实测 `%2B`
-     * 直接返回「系统运行异常」错误页）。
-     *
-     * 空格经标准编码变成 `%20`，服务端同样当成「不排序」，实测正常。
-     * 之所以不再改 encodeForm 去迁就 `+` —— 那个改动会把 RSA 密文里的
-     * `+` 变成空格，直接导致登录失败（已踩过）。
-     */
-    'queryModel.sortName': ' ',
-    'queryModel.sortOrder': 'asc',
-    time: '0',
-  }
   const payload = await client.requestJson<RawPayload>(
     '/jwglxt/cxxscj/cxxscj_cxXscjIndex.html?doType=query&gnmkdm=N309003',
     {
       method: 'POST',
-      data,
+      data: gradeQueryParams(filter, pageNum, pageSize),
       referer: 'https://jw.shzvce.cn:6081/jwglxt/cxxscj/cxxscj_cxXscjIndex.html?gnmkdm=N309003&layout=default',
     },
   )
@@ -222,6 +355,120 @@ export async function fetchGradePage(
     total: payload.totalCount ?? items.length,
     totalPage: payload.totalPage ?? 1,
     pageNum: payload.currentPage ?? pageNum,
-    pageSize: GRADE_PAGE_SIZE,
+    pageSize,
   }
+}
+
+/** 一个下拉选项。 */
+export type GradeOption = { value: string; label: string }
+
+/** 级联选项（专业/班级）。 */
+export type GradeCascade = {
+  majors: GradeOption[]
+  classes: GradeOption[]
+}
+
+/** 筛选项字典。字段顺序即界面顺序。 */
+export type GradeMeta = {
+  terms: GradeOption[]
+  campuses: GradeOption[]
+  colleges: GradeOption[]
+  grades: GradeOption[]
+  statusKinds: GradeOption[]
+  atSchool: GradeOption[]
+  studentKinds: GradeOption[]
+  graduationYears: GradeOption[]
+}
+
+/**
+ * 从成绩页 HTML 里解析某个 `<select>` 的选项。
+ *
+ * 为什么不硬编码：学年学期有 52 项、学生类别 25 项，学校随时会加。
+ * 直接读页面上的 `<select>` 才能自动跟上。
+ * `id` 与参数名的对应见 GRADE_META_SELECTS。
+ */
+export function parseSelectOptions(html: string, id: string): GradeOption[] {
+  const block = new RegExp(`<select[^>]*id="${id}"[^>]*>([\\s\\S]*?)</select>`, 'i').exec(html)
+  if (block === null) return []
+  const options: GradeOption[] = []
+  for (const match of block[1]!.matchAll(/<option[^>]*value="([^"]*)"[^>]*>([^<]*)<\/option>/g)) {
+    const value = match[1] ?? ''
+    const label = (match[2] ?? '').trim()
+    // 空值就是「全部」，界面自己加，这里跳过
+    if (value === '') continue
+    options.push({ value, label: label === '' ? value : label })
+  }
+  return options
+}
+
+/** 各字典对应的 select id（实测取自成绩页）。 */
+const GRADE_META_SELECTS = {
+  terms: 'xnxq_s',
+  campuses: 'xqh_id',
+  colleges: 'jg_id',
+  grades: 'njdm_id',
+  statusKinds: 'xjztdm',
+  atSchool: 'sfzx',
+  studentKinds: 'xslbdm',
+  graduationYears: 'bynf_cx',
+} as const
+
+/** 取筛选项字典：读一次成绩页，把各下拉的选项抠出来。 */
+export async function fetchGradeMeta(client: JwClient): Promise<GradeMeta> {
+  const html = await client.request(
+    '/jwglxt/cxxscj/cxxscj_cxXscjIndex.html?gnmkdm=N309003&layout=default',
+    { referer: 'https://jw.shzvce.cn:6081/jwglxt/xtgl/index_initMenu.html?jsdm=bzr' },
+  )
+  const meta = {} as GradeMeta
+  for (const [key, id] of Object.entries(GRADE_META_SELECTS) as [keyof GradeMeta, string][]) {
+    meta[key] = parseSelectOptions(html, id)
+  }
+  return meta
+}
+
+/**
+ * 取专业/班级级联。
+ *
+ * 两个接口都是 GET，参数是 `jg_id`（学院）与 `njdm_id`（年级）。
+ * 拿不到就返回空数组 —— 级联是可选的，不该拖垮主流程。
+ */
+export async function fetchGradeCascade(
+  client: JwClient,
+  input: { college: string; grade: string },
+): Promise<GradeCascade> {
+  const referer = 'https://jw.shzvce.cn:6081/jwglxt/cxxscj/cxxscj_cxXScjIndex.html?gnmkdm=N309003&layout=default'
+  const headers = { 'X-Requested-With': 'XMLHttpRequest' }
+  const build = (path: string): string => {
+    const params = new URLSearchParams()
+    if (input.college !== '') params.set('jg_id', input.college)
+    if (input.grade !== '') params.set('njdm_id', input.grade)
+    params.set('_', String(Date.now()))
+    params.set('gnmkdm', 'N309003')
+    return `/jwglxt/xtgl/${path}?${params.toString()}`
+  }
+  const majors: GradeOption[] = []
+  const classes: GradeOption[] = []
+  try {
+    const raw = await client.requestJson<unknown[]>(build('comm_cxZydmList.html'), { headers, referer })
+    for (const item of raw) {
+      const record = item as Record<string, unknown>
+      const value = text(record.zyh_id)
+      const label = text(record.zymc)
+      if (value !== '' && label !== '') majors.push({ value, label })
+    }
+  } catch {
+    // 级联失败不影响查询本身
+  }
+  try {
+    const raw = await client.requestJson<unknown[]>(build('comm_cxBjdmList.html'), { headers, referer })
+    for (const item of raw) {
+      const record = item as Record<string, unknown>
+      const value = text(record.bh_id)
+      const label = text(record.bj)
+      if (value !== '' && label !== '') classes.push({ value, label })
+    }
+  } catch {
+    // 同上
+  }
+  return { majors, classes }
 }

@@ -342,8 +342,10 @@ export class JwClient {
     data?: Record<string, string>
     ajax?: boolean
     referer?: string
+    /** 额外请求头（如某些接口要特定的 X-Requested-With）。 */
+    headers?: Record<string, string>
   } = {}): Promise<string> {
-    const { method = 'GET', data, ajax = false, referer } = options
+    const { method = 'GET', data, ajax = false, referer, headers } = options
     const isPost = method === 'POST'
     const res = await httpRequest(
       path.startsWith('http') ? path : `${this.base}${path.startsWith('/') ? '' : '/'}${path}`,
@@ -355,6 +357,7 @@ export class JwClient {
           ...(isPost ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
           ...(ajax ? { 'X-Requested-With': 'XMLHttpRequest' } : {}),
           Referer: referer ?? `${this.base}/jwglxt/xtgl/index_initMenu.html?jsdm=js`,
+          ...headers,
         },
       },
     )
@@ -370,8 +373,11 @@ export class JwClient {
     method?: 'GET' | 'POST'
     data?: Record<string, string>
     referer?: string
+    /** 额外请求头，合并进 request 的 headers。 */
+    headers?: Record<string, string>
   } = {}): Promise<T> {
-    const text = await this.request(path, { ...options, ajax: true })
+    const { headers, ...rest } = options
+    const text = await this.request(path, { ...rest, ajax: true, headers })
     try {
       return JSON.parse(text) as T
     } catch {

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 成绩统计：按学生、按班级聚合。
  *
  * 口径（需求明确）：
@@ -108,7 +108,7 @@ export function summarizeByStudent(rows: readonly GradeRow[]): StudentStat[] {
       failedCount: 0,
       totalScore: 0,
     }
-    const value = scoreValue(row.bestScore)
+    const value = scoreValue(row.finalScore)
     if (value !== undefined) {
       current.courseCount += 1
       current.totalScore += value
@@ -144,7 +144,7 @@ export function summarizeByClass(rows: readonly GradeRow[]): ClassStat[] {
       failedStudents: new Set<string>(),
     }
     if (row.studentNo !== '') acc.studentCount.add(row.studentNo)
-    const ok = passed(row.bestScore)
+    const ok = passed(row.finalScore)
     if (ok !== undefined) {
       acc.recordCount += 1
       if (ok) acc.passCount += 1

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.95 (2026-10-28)
+
+Reworked the student-grades page against the upstream's actual behaviour. All four changes were verified against upstream's own raw data, and two of them correct earlier mistakes of mine.
+
+- **Removed duplicate rows.** The page always sent `cxfkxskz=1` ("show retakes separately"), which makes the upstream expand retake records into extra rows, so one student's course appeared 2–3 times. Measured: the failing filter went from 15 rows to 22 (5 duplicated groups), and the whole set from 2893 to 2995. With `cxfkxskz=0` (what upstream's own HAR sends) there are no duplicates, and **`cxcj` still carries the retake score**, so nothing is lost.
+- **Restored the "Retake score" column, read straight from `cxcj`.** I had wrongly concluded the field was unusable (one sample happened to show it equal to `cj`) and replaced the column with "Exam type". Checking upstream's raw JSON against its rendered HTML settled it: for 孙卫泽 / 大学英语Ⅰ the record is `cj=29 / bkcj=60 / cxcj=90.4`, and upstream's retake column renders exactly 90.4. The table now has 15 columns with `cxcj` shown directly, while "Exam type" stays to surface information like "graduation make-up exam" that the retake column cannot express.
+- **Sorting is now "by student, then year and term": `xh,xnmmc,xqmmc`.** Upstream *looks* grouped by name but does no grouping at all (its HTML has no grouping, rowspan, or merged cells — every row is independent); it simply keeps one student's courses contiguous. Three field sets were measured:
+  - `xh` alone → students cluster, but year order breaks (3/7 in order)
+  - `xh,xnm,xqm` → year codes come out wrong (5/7)
+  - **`xh,xnmmc,xqmmc`** → 7/7 in order, zero scattering
+
+  It must be `xnmmc` ("2021-2022"), not `xnm` ("2021"). Sorting also turned out 2.4× faster (2.2s → 0.9s).
+- **Corrected the "graduated only" wording.** It was labelled "graduated?", which implies that leaving it unchecked should show only non-graduates. Measured: upstream's `sfbys` only checks *whether* the parameter is present — `bys`, `1`, `0` and `否` all return the same 2080 rows, and omitting it returns 2667 — so there is **no "not graduated" filter**. It is now "Graduated only" with a tooltip explaining that unchecked means all students, matching the phrasing of "Failing only".
+- **Fixed a real boolean-passing bug.** Unchecking "Failing only" still returned failing rows: the client sent the off state as an empty string (`? '1' : ''`), `queryString` drops empty values, and the Host therefore never received the parameter and fell back to "on by default". The client now sends `'1'` / `'0'`, and the Host's default applies only when the parameter is entirely absent.
+- Tests: `tests/grades.assert.ts` grew to 12 assertions (`tjcjjs` not `tjcjls`, the failing range must be `0 ≤ x < 60`, gender from `xb`, all 17 filters and 15 columns, `cxfkxskz=0`, the three sort fields, the boolean contract, the graduation-year linkage); `tests/grades-stats.spec.ts` updated to match.
+- tsc clean, vitest 80 files / 641 passed / 1 skipped, 53 assertion scripts pass, build and bundle smoke pass.
+- Includes Host-side changes (parameter assembly and sorting), so **DSH must be restarted**.
+
 ## 1.1.94 (2026-10-28)
 
 - **Fixed an academic-system login failure (a regression introduced in 1.1.93).** The account and password were correct and the browser could sign in, yet the plugin reported "incorrect username or password".

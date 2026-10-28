@@ -577,8 +577,10 @@ export function apply(ctx: Context): void {
     /*
      * 学生成绩（正方教务 N309003「查询学生成绩」）。
      *
-     *   GET ?mode=page&pageNum=&筛选…   查一页（默认 100 条）
-     *   GET ?mode=all&筛选…             拉全量供统计用（有页数上限，会标 truncated）
+     *   GET ?mode=page&pageNum=&pageSize=&筛选…   查一页
+     *   GET ?mode=all&筛选…                       拉全量供统计用（有页数上限，会标 truncated）
+     *   GET ?mode=meta                            筛选项字典（学年学期/学院/年级…）
+     *   GET ?mode=cascade&college=&grade=         专业/班级级联
      *
      * **只读。** 数据范围就是「当前账号自己带的班」—— 这是接口本身的限制，
      * 不是我们加的过滤：即使学院/专业选「全部」，返回的也只有本人带的班级。
@@ -602,11 +604,53 @@ export function apply(ctx: Context): void {
         }
         const url = new URL(request.url ?? '/', 'http://localhost')
         const mode = url.searchParams.get('mode') ?? 'page'
-        const filter: GradeFilter = { ...EMPTY_GRADE_FILTER }
-        for (const key of Object.keys(EMPTY_GRADE_FILTER) as (keyof GradeFilter)[]) {
-          filter[key] = url.searchParams.get(key) ?? filter[key]
+        /*
+         * 从查询串解析筛选条件。
+         *
+         * 两个布尔参数前端会**显式**传 '1' 或 '0'，所以这里只认 '1'：
+         * 其余（'0'、空、'false'）一律 false —— 不能把字符串直接当布尔，
+         * 'false' 是真值。
+         *
+         * `failingOnly` 的「默认开启」只在参数**完全缺失**时生效
+         *（比如外部直接调接口不传这个参数），正常界面操作一定带值。
+         * 早先前端取消勾选时传的是空串，被 queryString 丢掉，
+         * 结果命中这里的默认值 —— 表现为「取消了勾选还在筛挂科」。
+         */
+        const text = (key: string): string => url.searchParams.get(key) ?? ''
+        const filter: GradeFilter = {
+          termFrom: text('termFrom'),
+          termTo: text('termTo'),
+          campus: text('campus'),
+          college: text('college'),
+          grade: text('grade'),
+          major: text('major'),
+          className: text('className'),
+          statusKind: text('statusKind'),
+          atSchool: text('atSchool'),
+          studentKind: text('studentKind'),
+          studentNo: text('studentNo'),
+          name: text('name'),
+          course: text('course'),
+          teacher: text('teacher'),
+          graduated: text('graduated') === '1',
+          graduationYear: text('graduationYear'),
+          // 只有参数缺失才默认开；显式传 '0' 就是关
+          failingOnly: text('failingOnly') === '' ? true : text('failingOnly') === '1',
         }
         try {
+          if (mode === 'meta') {
+            const meta = await jwSession.gradesMeta(undefined)
+            send(200, { ok: true, meta })
+            return
+          }
+          if (mode === 'cascade') {
+            const cascade = await jwSession.gradesCascade(undefined, {
+              college: filter.college,
+              grade: filter.grade,
+            })
+            send(200, { ok: true, ...cascade })
+            return
+          }
           if (mode === 'all') {
             const result = await jwSession.gradesAll(undefined, filter)
             send(200, { ok: true, ...result })
@@ -617,7 +661,13 @@ export function apply(ctx: Context): void {
             return
           }
           const pageNum = Number(url.searchParams.get('pageNum') ?? '1')
-          const result = await jwSession.grades(undefined, filter, Number.isFinite(pageNum) ? pageNum : 1)
+          const pageSize = Number(url.searchParams.get('pageSize') ?? '200')
+          const result = await jwSession.grades(
+            undefined,
+            filter,
+            Number.isFinite(pageNum) ? pageNum : 1,
+            Number.isFinite(pageSize) && pageSize > 0 ? pageSize : 200,
+          )
           send(200, { ok: true, ...result })
         } catch (error) {
           const missing = error instanceof JwCredentialsMissingError

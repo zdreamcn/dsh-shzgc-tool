@@ -12,7 +12,7 @@ import { fetchClassOptions, fetchClassRows, fetchClassTimetableRaw, fetchGrades,
 import { fetchRoomOptions, fetchRoomRows, fetchRoomTimetableRaw, type RoomFilterOptions } from './jw-room-timetable.ts'
 import { fetchTeacherRoster, fetchTeacherTimetableRaw } from './jw-teacher-timetable.ts'
 import { readJwCredentials } from './jw-credentials.ts'
-import { fetchGradePage, type GradeFilter, type GradePage, type GradeRow } from './jw-grades.ts'
+import { fetchGradeCascade, fetchGradeMeta, fetchGradePage, type GradeCascade, type GradeFilter, type GradeMeta, type GradePage, type GradeRow } from './jw-grades.ts'
 import { clearJwSession, readJwSession, writeJwSession } from './jw-session-store.ts'
 
 /** 插件配置：账号密码与是否启用。 */
@@ -390,23 +390,22 @@ class JwSessionStore {
     input: JwConfig | undefined,
     filter: GradeFilter,
     pageNum: number,
+    pageSize = 200,
   ): Promise<GradePage> {
     const config = await this.resolveConfig(input)
     return await this.withRelogin(config, async client => {
       // 成绩查询要辅导员角色 bzr；教师角色 js 会一直卡到超时
       await this.switchRole(client, 'bzr')
-      return await fetchGradePage(client, filter, pageNum)
+      return await fetchGradePage(client, filter, pageNum, pageSize)
     })
   }
 
   /**
    * 学生成绩：把某个范围的全部数据拉下来（供统计用）。
    *
-   * **页数上限很保守。** 实测单页要 16~20 秒（教务这边就是慢），
-   * 29 页要 8 分钟以上 —— 用户不可能等。所以默认只拉 3 页，
-   * 剩下的靠界面如实提示「统计基于前 N 条」。
-   *
-   * 想统计更大范围就加筛选条件（学号/学期），让总量降到几页以内。
+   * 分页大小用 2000（实测上游 `showCount=2000` 可用，一次约 1.4MB / 2 秒），
+   * 所以 2667 条两页就拉完。页数上限仍留着兜底，防止条件过宽时拖太久；
+   * 没拉全就标 `truncated`，由界面如实说明「统计基于已拉取的部分」。
    */
   async gradesAll(
     input: JwConfig | undefined,
@@ -417,11 +416,13 @@ class JwSessionStore {
     return await this.withRelogin(config, async client => {
       // 同上：成绩查询要 bzr 角色
       await this.switchRole(client, 'bzr')
-      const first = await fetchGradePage(client, filter, 1)
+      // 统计场景主动放大页长，减少往返次数
+      const pageSize = 2000
+      const first = await fetchGradePage(client, filter, 1, pageSize)
       const rows = [...first.rows]
       const pages = Math.min(first.totalPage, maxPages)
       for (let page = 2; page <= pages; page += 1) {
-        const next = await fetchGradePage(client, filter, page)
+        const next = await fetchGradePage(client, filter, page, pageSize)
         if (next.rows.length === 0) break
         rows.push(...next.rows)
       }
@@ -431,6 +432,27 @@ class JwSessionStore {
         // 没拉全就说清楚，不能拿一部分冒充全部
         truncated: rows.length < first.total,
       }
+    })
+  }
+
+  /** 学生成绩：筛选项字典（学年学期/学院/年级/学籍状态/学生类别/毕业年份…）。 */
+  async gradesMeta(input: JwConfig | undefined): Promise<GradeMeta> {
+    const config = await this.resolveConfig(input)
+    return await this.withRelogin(config, async client => {
+      await this.switchRole(client, 'bzr')
+      return await fetchGradeMeta(client)
+    })
+  }
+
+  /** 学生成绩：专业/班级级联。 */
+  async gradesCascade(
+    input: JwConfig | undefined,
+    scope: { college: string; grade: string },
+  ): Promise<GradeCascade> {
+    const config = await this.resolveConfig(input)
+    return await this.withRelogin(config, async client => {
+      await this.switchRole(client, 'bzr')
+      return await fetchGradeCascade(client, scope)
     })
   }
 
