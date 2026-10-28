@@ -293,6 +293,16 @@ const orderIdx = ['campuses', 'colleges', 'majors', 'grades', 'xnm', 'xqm']
   .map(key => classView.indexOf(`key: '${key}'`))
 assert.ok(orderIdx.every(i => i >= 0), '六个筛选必须都在')
 assert.deepEqual([...orderIdx].sort((a, b) => a - b), orderIdx, '筛选顺序必须是 校区→学院→专业→年级→学年→学期')
+/*
+ * 学年/学期**不能有「全部」选项**。
+ *
+ * 这两个字段是必需的：传空串教务直接返回 0 条，用户会以为「这个班没课」。
+ * 校区/学院/专业/年级是可选过滤，留空才是有意义的「不限」。
+ */
+assert.match(classView, /allowAll: false/, '学年/学期必须标记为不给「全部」选项')
+assert.match(classView, /pick\.allowAll \?.*<option value="">/, '「全部」选项必须按 allowAll 条件渲染')
+assert.doesNotMatch(classView, /^\s*<option value="">\{t\('school\.timetable\.all'\)\}<\/option>$/m, '不得无条件渲染「全部」选项')
+assert.match(classView, /const fallback = pick\.allowAll \? '' : \(pick\.options\[0\]\?\.value \?\? ''\)/, '无「全部」时回落到第一个真实选项，避免空串查出 0 条')
 // 级联必须走接口，不能拿旧列表在前端过滤
 assert.match(classApi, /comm_cxZydmList/, '专业必须走 comm_cxZydmList 按学院过滤')
 assert.match(classApi, /comm_cxBjdmList/, '年级必须从班级接口反推')
@@ -408,6 +418,9 @@ assert.match(roomView, /data-dcu-room-list/, '必须有场地列表')
 assert.match(roomView, /data-dcu-room-filter=/, '必须有筛选下拉')
 assert.match(roomView, /data-dcu-room-back/, '必须能从课表返回列表')
 assert.match(roomView, /data-dcu-room-search/, '必须有场地名搜索框')
+// 与班级课表同一条规则：学年/学期不给「全部」（必需字段，空串会查出 0 条）
+assert.match(roomView, /allowAll: false/, '场地课表的学年/学期也不得给「全部」选项')
+assert.match(roomView, /pick\.allowAll \?.*<option value="">/, '「全部」选项必须按 allowAll 条件渲染')
 // 周次：教务只认 "3" / "1-3"，逗号等非法值会让服务端抛异常，必须前端先挡
 assert.match(roomApi, /zcd: filter\.zcd/, '场地列表必须把周次传给接口')
 assert.match(
@@ -446,9 +459,15 @@ assert.match(classSrc, /const \[ready, setReady\]/, '必须有初始化完成标
 assert.match(classSrc, /if \(!ready\) return/, '初始化完成前不得发列表请求')
 assert.match(classSrc, /setFilterState\(previous => \(\{ \.\.\.previous, xnm: current\.xnm/, '必须用接口的当前学年初始化筛选')
 assert.match(classSrc, /setApplied\(previous => \(\{ \.\.\.previous, xnm: current\.xnm/, '初始化必须同时写入已应用条件')
-// 下拉框的值不在选项里时会回落成「全部」，必须显式兜底
+// 下拉框的值不在选项里时浏览器会回落，必须显式兜底。
+// 注意：学年/学期没有「全部」选项，所以兜底值不能一律是空串 ——
+// 空串会让查询直接返回 0 条，要回落到第一个真实选项。
 assert.match(classView, /const valid = pick\.options\.some/, '必须校验下拉值是否存在于选项')
-assert.match(classView, /const value = valid \? filter\[pick\.key\] : ''/, '无效值要显式回落')
+assert.match(
+  classView,
+  /const fallback = pick\.allowAll \? '' : \(pick\.options\[0\]\?\.value \?\? ''\)/,
+  '无效值要显式回落：有「全部」的回落空串，没有的回落第一个真实选项',
+)
 // 下拉框切换不立即查询，点「筛选」才查
 assert.match(classSrc, /const \[applied, setApplied\]/, '必须有独立的已应用条件')
 assert.match(classSrc, /query\(applied, selectedId\)/, '查询必须用已应用条件，不能用表单值')

@@ -212,13 +212,25 @@ export function ClassTimetableView({ t, pickDirectory, scopeToMyClasses = false 
   // 默认：筛选 + 班级列表
   // 顺序按产品要求：校区 → 学院 → 专业 → 年级 → 学年 → 学期。
   // 前四项级联：选项由接口按上级过滤返回，不在前端自己筛旧列表。
-  const picks: { key: keyof ClassFilter; label: string; options: ClassOption[] }[] = [
-    { key: 'campuses', label: t('school.timetable.campus'), options: cascade.campuses },
-    { key: 'colleges', label: t('school.timetable.college'), options: cascade.colleges },
-    { key: 'majors', label: t('school.timetable.major'), options: cascade.majors },
-    { key: 'grades', label: t('school.timetable.grade'), options: cascade.grades },
-    { key: 'xnm', label: t('timetable.yearLabel'), options: filterOptions?.years ?? [] },
-    { key: 'xqm', label: t('timetable.termLabel'), options: filterOptions?.terms ?? [] },
+  const picks: {
+    key: keyof ClassFilter
+    label: string
+    options: ClassOption[]
+    /**
+     * 是否给「全部」选项。
+     *
+     * 学年/学期**不给**：这两个字段是必需的，选「全部」
+     *（= 不传）教务会返回 0 条，等于把用户带进一个空列表。
+     * 与之相对，校区/学院/专业/年级是可选过滤，留空才有意义。
+     */
+    allowAll: boolean
+  }[] = [
+    { key: 'campuses', label: t('school.timetable.campus'), options: cascade.campuses, allowAll: true },
+    { key: 'colleges', label: t('school.timetable.college'), options: cascade.colleges, allowAll: true },
+    { key: 'majors', label: t('school.timetable.major'), options: cascade.majors, allowAll: true },
+    { key: 'grades', label: t('school.timetable.grade'), options: cascade.grades, allowAll: true },
+    { key: 'xnm', label: t('timetable.yearLabel'), options: filterOptions?.years ?? [], allowAll: false },
+    { key: 'xqm', label: t('timetable.termLabel'), options: filterOptions?.terms ?? [], allowAll: false },
   ]
 
   return <div className="dcu-ttv-panel" data-dcu-class-panel="list">
@@ -228,12 +240,15 @@ export function ClassTimetableView({ t, pickDirectory, scopeToMyClasses = false 
         // 年级依赖上级筛选结果，没有可选项时禁用，避免出现无意义组合
         const disabled = pick.key === 'grades' && cascade.grades.length === 0
         /*
-         * 值不在选项里时，浏览器会把 select 回落到第一个 option（「全部」），
-         * 看起来就像「默认没选中」。这里先确认值确实存在，否则显式用空串，
-         * 让「下拉框显示的」和「实际查询用的」保持一致。
+         * 值不在选项里时，浏览器会把 select 回落到第一个 option，
+         * 看起来就像「默认没选中」。这里先确认值确实存在。
+         *
+         * 学年/学期没有「全部」选项，回落时取**第一个真实选项**
+         *（即当前学年/学期），而不是空串 —— 空串会让查询直接 0 条。
          */
         const valid = pick.options.some(option => option.value === filter[pick.key])
-        const value = valid ? filter[pick.key] : ''
+        const fallback = pick.allowAll ? '' : (pick.options[0]?.value ?? '')
+        const value = valid ? filter[pick.key] : fallback
         return <label key={pick.key} className="dcu-ttv-picker">
           <span>{pick.label}</span>
           <select
@@ -242,7 +257,8 @@ export function ClassTimetableView({ t, pickDirectory, scopeToMyClasses = false 
             data-dcu-class-filter={pick.key}
             onChange={event => { setFilter({ [pick.key]: event.target.value } as Partial<ClassFilter>) }}
           >
-            <option value="">{t('school.timetable.all')}</option>
+              {/* 学年/学期不给「全部」：它们必需，留空教务直接返回 0 条 */}
+            {pick.allowAll ? <option value="">{t('school.timetable.all')}</option> : null}
             {pick.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </label>

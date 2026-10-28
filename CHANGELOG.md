@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.94 (2026-10-28)
+
+- **Fixed an academic-system login failure (a regression introduced in 1.1.93).** The account and password were correct and the browser could sign in, yet the plugin reported "incorrect username or password".
+- Root cause: the previous release changed `encodeForm` to keep a literal `+` so that the grade query could send `queryModel.sortName=+`. **But the academic system's password is RSA-encrypted and submitted as Base64, whose alphabet already contains `+`** — a literal `+` is decoded as a space server-side, which corrupts the ciphertext and makes the server reject the password.
+- Measured: standard encoding `%2B` → HTTP 302, login succeeds; literal `+` → "incorrect username or password"; the broken `JwClient` failed 3 out of 3 attempts, and 3 out of 3 succeeded after restoring standard encoding.
+- Fix: `encodeForm` is back to standard percent-encoding, and the grade query's `sortName` now sends a space instead (encoded as `%20`, which the server also treats as "no sorting" — the grade query still works: 100 rows of 2893 in 17.4s). The lesson is recorded in a comment: **an encoding function must obey the standard; per-endpoint quirks belong in the caller, not in the global encoder.**
+- Two assertions guard against recurrence: a source scan forbids `replaceAll('%2B', ...)` inside `encodeForm`, and a behavioural check requires `encodeURIComponent('a+b c')` to equal `'a%2Bb%20c'`.
+- **The "All" option is removed from the Year and Term dropdowns in both the class timetable and the room timetable.** Both fields are required: sending an empty value makes the academic system return zero rows, so the user would think the class simply has no lessons. Campus / college / major / grade / building keep "All" since they are optional filters.
+- Related fix: the fallback for an out-of-range dropdown value used to always fall back to the empty string; it now depends on the field — fields with "All" fall back to it, fields without fall back to the first real option (the current year/term), avoiding a silent zero-row result.
+- Assertions added: Year/Term must be marked `allowAll: false`, the "All" option must be rendered conditionally on `allowAll`, and the fallback must branch on `allowAll` — one set for the class timetable, one for the room timetable.
+- Note: `encodeForm` is Host-side, so **DSH must be restarted**; the timetable dropdowns are client-side and only need a refresh.
+
 ## 1.1.93 (2026-10-27)
 
 - "Student work → Student grades" is now a real page instead of an "under construction" placeholder. The data source is the academic system's `N309003` (query student grades), reusing the existing academic-system credentials, read-only.

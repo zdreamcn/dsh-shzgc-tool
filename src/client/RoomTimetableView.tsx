@@ -152,19 +152,37 @@ export function RoomTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof 
 
   // 默认：筛选 + 场地列表
   // 顺序与班级课表一致：校区 → 楼栋 → 学年 → 学期
-  const picks: { key: keyof RoomFilter; label: string; options: RoomOption[] }[] = [
-    { key: 'campuses', label: t('school.timetable.campus'), options: filterOptions?.campuses ?? [] },
-    { key: 'buildings', label: t('school.timetable.building'), options: filterOptions?.buildings ?? [] },
-    { key: 'xnm', label: t('timetable.yearLabel'), options: filterOptions?.years ?? [] },
-    { key: 'xqm', label: t('timetable.termLabel'), options: filterOptions?.terms ?? [] },
+  const picks: {
+    key: keyof RoomFilter
+    label: string
+    options: RoomOption[]
+    /**
+     * 是否给「全部」选项。
+     *
+     * 学年/学期**不给**：这两个字段是必需的，选「全部」（= 不传）
+     * 教务会返回 0 条，等于把用户带进一个空列表。
+     * 校区/楼栋是可选过滤，留空才有意义。
+     */
+    allowAll: boolean
+  }[] = [
+    { key: 'campuses', label: t('school.timetable.campus'), options: filterOptions?.campuses ?? [], allowAll: true },
+    { key: 'buildings', label: t('school.timetable.building'), options: filterOptions?.buildings ?? [], allowAll: true },
+    { key: 'xnm', label: t('timetable.yearLabel'), options: filterOptions?.years ?? [], allowAll: false },
+    { key: 'xqm', label: t('timetable.termLabel'), options: filterOptions?.terms ?? [], allowAll: false },
   ]
 
   return <div className="dcu-ttv-panel" data-dcu-room-panel="list">
     <style>{EXPORT_STYLE}</style>
     <div className="dcu-cls-filters">
       {picks.map(pick => {
+        /*
+         * 值不在选项里时浏览器会回落到第一个 option。
+         * 学年/学期没有「全部」，回落时取第一个真实选项（当前学年/学期），
+         * 而不是空串 —— 空串会让查询直接 0 条。
+         */
         const valid = pick.options.some(option => option.value === filter[pick.key])
-        const value = valid ? filter[pick.key] : ''
+        const fallback = pick.allowAll ? '' : (pick.options[0]?.value ?? '')
+        const value = valid ? filter[pick.key] : fallback
         return <label key={pick.key} className="dcu-ttv-picker">
           <span>{pick.label}</span>
           <select
@@ -172,7 +190,8 @@ export function RoomTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof 
             data-dcu-room-filter={pick.key}
             onChange={event => { setFilter({ [pick.key]: event.target.value } as Partial<RoomFilter>) }}
           >
-            <option value="">{t('school.timetable.all')}</option>
+            {/* 学年/学期不给「全部」：它们必需，留空教务直接返回 0 条 */}
+            {pick.allowAll ? <option value="">{t('school.timetable.all')}</option> : null}
             {pick.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </label>

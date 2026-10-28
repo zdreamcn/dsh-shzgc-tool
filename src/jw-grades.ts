@@ -194,15 +194,17 @@ export async function fetchGradePage(
     'queryModel.showCount': String(GRADE_PAGE_SIZE),
     'queryModel.currentPage': String(pageNum),
     /*
-     * sortName 必须传**字面量 `+`**（encodeForm 会保留它不编码）。
+     * sortName 用**单个空格**表示「不排序」。
      *
-     * jqGrid 用它表示「不排序」。实测：
-     *   sortName=+     → OK，total=2893
-     *   sortName=%2B   → 返回「系统运行异常」错误页
-     *   sortName=空格  → 能返回，但服务端会真的去排序全量，慢到超时
-     * 所以 '+' 是唯一稳妥的取值。
+     * 这里刻意不用 jqGrid 原样的 `+`：我们的 encodeForm 遵守标准，
+     * 会把 `+` 编成 `%2B`，而服务端认 `+` 不认 `%2B`（实测 `%2B`
+     * 直接返回「系统运行异常」错误页）。
+     *
+     * 空格经标准编码变成 `%20`，服务端同样当成「不排序」，实测正常。
+     * 之所以不再改 encodeForm 去迁就 `+` —— 那个改动会把 RSA 密文里的
+     * `+` 变成空格，直接导致登录失败（已踩过）。
      */
-    'queryModel.sortName': '+',
+    'queryModel.sortName': ' ',
     'queryModel.sortOrder': 'asc',
     time: '0',
   }

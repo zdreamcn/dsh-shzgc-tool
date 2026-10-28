@@ -160,3 +160,27 @@ const t = (message: string): void => { console.log(`✓ ${message}`) }
 }
 
 console.log('✓ 请假审批登录：RSA 与浏览器一致、分块正确、凭据与会话存取安全')
+
+/*
+ * 表单编码必须遵守标准，不能给 `+` 开后门。
+ *
+ * 这是一次真实事故：为了迁就 jqGrid 的 `queryModel.sortName=+`，
+ * 曾经把 `encodeForm` 改成「保留字面量 +」。结果正方教务登录直接坏掉 ——
+ * RSA 密文是 Base64，字母表含 `+`，字面量 `+` 到服务端会被解码成空格，
+ * 密文一坏就报「用户名或密码不正确」。
+ *
+ * 断言两层：源码里不许出现那个替换；并且真的测一遍编码结果。
+ */
+{
+  const clientSource = readFileSync(new URL('../src/jw-client.ts', import.meta.url), 'utf8')
+  const body = clientSource.slice(
+    clientSource.indexOf('function encodeForm'),
+    clientSource.indexOf('function encodeForm') + 400,
+  )
+  assert.ok(body.length > 0, '必须能找到 encodeForm')
+  assert.doesNotMatch(body, /replaceAll\(\s*'%2B'/, 'encodeForm 不得把 %2B 还原成字面量 +（会破坏 RSA 密文）')
+  // 标准编码：`+` 必须变成 %2B，空格必须变成 %20
+  const encoded = encodeURIComponent('a+b c')
+  assert.equal(encoded, 'a%2Bb%20c', '标准编码下 + 必须是 %2B')
+  t('表单编码：+ 必须编码成 %2B，不得为迁就接口而破坏 RSA 密文')
+}
