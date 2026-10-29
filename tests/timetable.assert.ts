@@ -495,7 +495,13 @@ for (const [label, src] of [['班级课表', classView], ['场地课表', roomVi
     /dcu-ttv-foot"[^>]*>\{t\('school\.timetable\.dirty'\)\}/,
     `${label}改动提示不得再用灰色小字`,
   )
-  assert.match(src, /dcu-ttv-loading/, `${label}加载提示必须醒目且带指示器`)
+  /*
+   * 加载提示统一成 <LoadingBar>（进度条 + 阶段文字）。
+   * 原来各处各写一套（.dcu-ttv-loading 转圈行内块 / 学生成绩另写一条），
+   * 现在共用同一个组件，风格才一致。
+   */
+  assert.match(src, /<LoadingBar/, `${label}加载提示必须用统一进度条`)
+  assert.match(src, /LOADING_STYLE/, `${label}必须引入进度条样式`)
 }
 // 样式侧：高亮态与胶囊必须真的定义了两套主题
 assert.match(view, /\.dcu-ttv-apply\[data-dirty=true\]\{[^}]*background:#15a93c/, '按钮高亮态必须有实心底色')

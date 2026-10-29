@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.1.97 (2026-10-29)
+
+This round is about actually being able to find the student you want, and about making long loads visible.
+
+- **Query by student number or name alone**, when you do not know which class they are in. Making campus/college/grade/major/class all required had blocked the most common case. There are now two ways to search: ① pick college + grade (major and class may be left as "all"); ② enter just a student number or name. Typing either relieves the required fields automatically (asterisk gone, no red, button enabled) and shows "querying by student no./name".
+
+  Measured with the teacher role: student number alone 696–2056ms, name + term 1347ms, no conditions at all times out — so person-only lookups are fast and only the empty case needs blocking.
+- **Filters now unlock step by step: college → grade → major → class.** Until the previous level is chosen, the next one says "choose the level above first" and is disabled; a level with genuinely no options says "no matches". Changing a level clears everything below it, so no stale value survives that is no longer in the list.
+
+  - **College:** the upstream `comm_cxJgdmList` returns 26 organisations, **19 of them administrative** (party office, finance, library, youth league…), with no classes at all. The list is now derived from the `jg_id` values present in class data, leaving only the **7 that actually teach**.
+  - **Grade:** there is no dedicated endpoint, so it is derived from the distinct `njdm_id` values in that college's class data, newest first.
+  - **Major:** upstream `comm_cxZydmList` **ignores `njdm_id`** (passing a grade returns the same count), so majors are filtered from class data by grade and de-duplicated on `zyh_id`. Measured: 12 majors college-wide, but 6 for the 2026 intake, 8 for 2025, and just 1 for 2022 — that is what "grade narrows major" actually means.
+  - **Class:** upstream `comm_cxBjdmList` accepts `jg_id + njdm_id + zyh_id`, but the list is filtered from the already-fetched college classes instead, saving a round trip.
+- **Major and class accept "all"; only college and grade are required.** Picking college + grade is enough to query a whole year, without choosing a major. Measured: 2023 + major(all) → 16 classes; choosing "Big Data Technology" narrows it to 3.
+- **The campus level is gone.** The school has a single campus, and although the college endpoint accepts `xqh_id`, choosing it changes nothing — it was one pointless click at the front of the chain. The `xqh_id` parameter is still passed through to upstream for compatibility.
+- **Added a shared loading progress bar.** Two styles used to coexist: `.dcu-ttv-loading` (spinning inline block) for timetables and a separate green strip in student grades. Both now use `LoadingBar`: a progress bar plus a stage label, and student grades advances through "confirming account role (~6s) → loading filter options (~2.2s)". It carries `role="status"` / `aria-live` and honours reduced motion. Class, room and my-classes timetables were switched over too.
+- **No more blank screen while loading.** Entering student grades runs role detection, the filter dictionary and the cascade serially — nearly 9s — and that used to be a row of **empty dropdowns**, easily mistaken for "this feature has no data". The filter area now dims and stops taking input, with a progress bar above it.
+- Tests: `tests/grades.assert.ts` grew to 16 assertion groups (step-by-step unlocking, filtering administrative colleges, grade narrowing major, major may be all, the two search modes, loading state, unified progress bar); `tests/timetable.assert.ts` switched to `LoadingBar`.
+- tsc clean, vitest 80 files / 641 passed / 1 skipped, 54 assertion scripts pass, build and bundle smoke pass.
+- Includes Host-side changes (cascade params, college filtering), so **DSH must be restarted**.
+
 ## 1.1.96 (2026-10-29)
 
 Another round on student grades driven by real usage, plus a fix for a credential-save failure that only shows up on real Windows.

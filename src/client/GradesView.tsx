@@ -23,6 +23,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { EXPORT_STYLE } from './BatchExportDialog.tsx'
+import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
 import {
   fetchGradeCascade, fetchGradeMeta, fetchGradesAll, fetchGradesPage, fetchRoles,
   readStoredRole, storeRole,
@@ -109,9 +110,22 @@ function Picker({
   /*
    * 必填未填：默认就标红（让人一眼看到还没填完），
    * 再靠 key 变化重新挂载来重放一次闪烁动画。
+   *
+   * 但「被禁用」时（上一级还没选）不算未填 —— 那不是用户的错，
+   * 标红只会让人困惑，所以禁用时不标。
    */
-  const missing = required && safe === ''
-  return <label className="dcu-grade-field" data-required={required}>
+  const missing = required && safe === '' && !disabled
+  /*
+   * 级联下拉的占位文案：
+   *   - 被禁用（上一级没选）→ 「请先选上一级」，讲清为什么不能点
+   *   - 可用但确实没有选项 → 「无匹配项」，别让人以为还在加载
+   */
+  const emptyHint = disabled
+    ? '请先选上一级'
+    : options.length === 0
+      ? '无匹配项'
+      : undefined
+  return <label className="dcu-grade-field" data-required={required} data-empty={emptyHint !== undefined}>
     <span>{label}{required && <span className="dcu-grade-req">*</span>}</span>
     <select
       value={safe}
@@ -122,8 +136,12 @@ function Picker({
       key={missing ? `missing-${invalidPulse}` : 'filled'}
       onChange={event => onChange(event.target.value)}
     >
-      {allowAll ? <option value="">全部</option> : null}
-      {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      {emptyHint !== undefined
+        ? <option value="">{emptyHint}</option>
+        : <>
+          {allowAll ? <option value="">全部</option> : null}
+          {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </>}
     </select>
   </label>
 }
@@ -153,7 +171,32 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
   // 字典与级联
   const [meta, setMeta] = useState<GradeMeta>(EMPTY_META)
   const [metaError, setMetaError] = useState('')
-  const [cascade, setCascade] = useState<{ majors: GradeOption[]; classes: GradeOption[] }>({ majors: [], classes: [] })
+  /**
+   * 筛选项是否还在加载。
+   *
+   * 进页面要串行做三件事：探测角色（~6s）→ 拉筛选字典（~2.2s）→ 拉级联（~0.5s），
+   * 全程近 9 秒。之前这段时间筛选区就是一堆空下拉框，用户会以为没数据。
+   * 现在用这个标记在筛选区盖一层加载遮罩，明确告诉用户「正在准备筛选条件」。
+   */
+  const [metaLoading, setMetaLoading] = useState(true)
+  /**
+   * 加载到了哪一步，用于进度条文字与进度。
+   *
+   *   roles   探测账号角色（最慢，实测 ~6s）
+   *   filters 拉筛选字典（~2.2s）
+   *   done    可以用了
+   */
+  const [loadingStage, setLoadingStage] = useState<'roles' | 'filters' | 'done'>('roles')
+  /**
+   * 逐级级联选项：校区 → 学院 → 年级 → 专业 → 班级。
+   * 上一级没选，后面几级就是空数组，对应下拉框会被禁用。
+   */
+  const [cascade, setCascade] = useState<{
+    colleges: GradeOption[]
+    grades: GradeOption[]
+    majors: GradeOption[]
+    classes: GradeOption[]
+  }>({ colleges: [], grades: [], majors: [], classes: [] })
   /**
    * 是否额外补出毕业班。
    *
@@ -205,6 +248,7 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
         if (teacher !== undefined) {
           setRole(teacher.code)
           setRoleReady(true)
+          setLoadingStage('filters')
           return
         }
         /*
@@ -216,22 +260,28 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
         if (remembered !== undefined) {
           setRole(remembered.code)
           setRoleReady(true)
+          setLoadingStage('filters')
           return
         }
         if (usable.length === 1) {
           setRole(usable[0]!.code)
           setRoleReady(true)
+          setLoadingStage('filters')
           return
         }
         // 多个可选角色且没记住过 → 先不查数据，弹框等用户选
         setRolePickerOpen(true)
         setRoleReady(false)
+        // 弹框本身就是要用户操作了，不需要再显示进度条
+        setMetaLoading(false)
+        setLoadingStage('done')
       } catch (cause) {
         if (!alive.current) return
         // 探测失败不阻断：直接用默认角色查，真不行会在查询时报错
         setRoleError(cause instanceof Error ? cause.message : '角色获取失败')
         setRole('js')
         setRoleReady(true)
+        setLoadingStage('filters')
       }
     })()
   }, [])
@@ -247,6 +297,13 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
       } catch (cause) {
         if (!alive.current) return
         setMetaError(cause instanceof Error ? cause.message : '筛选项加载失败')
+      } finally {
+        // 字典到位（或失败）就撤掉进度条；级联只影响专业/班级两个下拉，
+        // 不值得让整个筛选区一直盖着
+        if (alive.current) {
+          setMetaLoading(false)
+          setLoadingStage('done')
+        }
       }
     })()
   }, [roleReady, role])
@@ -269,8 +326,11 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
        */
       try {
         const next = await fetchGradeCascade({
+          // 逐级级联：学院 → 年级 → 专业 → 班级（校区已移除）
+          campus: filter.campus,
           college: filter.college,
           grade: filter.grade,
+          // 专业留空 = 全部，此时班级列出该年级所有班
           major: filter.major,
           role,
           includeGraduated,
@@ -279,7 +339,7 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
         setCascade(next)
       } catch {
         if (!alive.current) return
-        setCascade({ majors: [], classes: [] })
+        setCascade({ colleges: [], grades: [], majors: [], classes: [] })
       } finally {
         if (alive.current) setCascadeBusy(false)
       }
@@ -317,28 +377,49 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
    * 不选的话上游要扫全部数据，实测院级辅导员 60 秒超时、班主任 13~17 秒。
    * 缺哪项就在界面上标红并给出对应提示。
    */
-  /** 哪些必选项没填（按界面顺序）。 */
+  /**
+   * 哪些必选项没填（按界面顺序）。
+   *
+   * **只有学院和年级是必选**（需求）：
+   *   - 校区：只有本校区一个，没有区分意义，已从界面移除
+   *   - 专业、班级：可以是「全部」（留空即全部）
+   *   - 学院、年级：必须选，否则上游要扫全校，实测会 60 秒超时
+   */
   const missingKeys = (
     [
-      ['campus', filter.campus],
       ['college', filter.college],
       ['grade', filter.grade],
-      ['major', filter.major],
-      ['className', filter.classNames[0] ?? ''],
     ] as const
   ).filter(([, value]) => value === '').map(([key]) => key)
 
-  const missingScopeText = missingKeys.length === 0
+  /**
+   * 查询方式二选一（需求）：
+   *
+   *   A. 按「位置」查 —— **学院 + 年级必选**，专业和班级可以留空（= 全部）。
+   *      适合知道学生在哪个学院/年级的情况。
+   *   B. 按「人」查 —— 填学号或姓名，其它条件全不用选。
+   *      适合只知道学生是谁、不知道在哪个班的情况。
+   *
+   * 实测（教师角色）：
+   *   纯学号 XX20210273 → 2056ms / 43 条
+   *   纯学号 202510856 → 696ms / 17 条
+   *   姓名 + 学年学期   → 1347ms / 1 条
+   *   什么都不填        → 超时（必须挡住）
+   * 所以「按人查」是可行的，不该被必选项挡住。
+   */
+  const byPerson = filter.studentNo.trim() !== '' || filter.name.trim() !== ''
+  /** 按人查时，学院/年级也可以不选。 */
+  const needScope = !byPerson
+
+  const missingScopeText = !needScope || missingKeys.length === 0
     ? ''
-    : missingKeys[0] === 'campus'
-      ? t('grades.requireCampus')
-      : missingKeys[0] === 'college'
-        ? t('grades.requireCollege')
-        : missingKeys[0] === 'grade'
-          ? t('grades.requireGrade')
-          : missingKeys[0] === 'major'
-            ? t('grades.requireMajor')
-            : t('grades.requireClass')
+    : missingKeys[0] === 'college'
+      ? t('grades.requireCollege')
+      : missingKeys[0] === 'grade'
+        ? t('grades.requireGrade')
+        : missingKeys[0] === 'major'
+          ? t('grades.requireMajor')
+          : t('grades.requireClass')
 
   /**
    * 用户点查询被拦下的次数。
@@ -427,7 +508,7 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
   }
 
   return <div className="dcu-grade-page" data-dcu-grade-page="">
-    <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{GRADE_STYLE}</style>
+    <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{GRADE_STYLE}</style>
 
     <div className="dcu-grade-card">
       <div className="dcu-grade-head">
@@ -444,42 +525,69 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
       </div>
 
       {/* ================= 筛选区 ================= */}
-      <div className="dcu-grade-filters" data-dcu-grade-filters="">
+      {/*
+        筛选项还在加载时显示进度条。进页面要串行探测角色 + 拉字典 + 拉级联，
+        近 9 秒 —— 之前这段时间是一堆空下拉框，很容易被当成「没有数据」。
+        进度条按实际阶段给文字，让用户知道卡在哪一步。
+      */}
+      {metaLoading && <LoadingBar
+        testId="grades-filters"
+        label={loadingStage === 'roles'
+          ? t('grades.preparingRoles')
+          : t('grades.preparingFilters')}
+        progress={loadingStage === 'roles' ? 0.15 : loadingStage === 'filters' ? 0.7 : 0.9}
+      />}
+      <div className="dcu-grade-filters" data-dcu-grade-filters="" data-loading={metaLoading}>
         <Picker testId="termFrom" label={t('grades.filterTermFrom')} value={filter.termFrom}
           options={meta.terms} onChange={value => set('termFrom', value)} />
         <Picker testId="termTo" label={t('grades.filterTermTo')} value={filter.termTo}
           options={meta.terms} onChange={value => set('termTo', value)} />
-        {/* 五项必选：校区、学院、年级、专业、班级 */}
-        <Picker testId="campus" label={t('grades.filterCampus')} value={filter.campus}
-          options={meta.campuses} required invalidPulse={invalidPulse}
-          onChange={value => set('campus', value)} />
-        <Picker testId="college" label={t('grades.filterCollege')} value={filter.college}
-          options={meta.colleges} required invalidPulse={invalidPulse}
-          onChange={value => { setFilter(prev => ({ ...prev, college: value, major: '', classNames: [] })) }} />
-        <Picker testId="grade" label={t('grades.filterGrade')} value={filter.grade}
-          options={meta.grades} required invalidPulse={invalidPulse}
-          onChange={value => { setFilter(prev => ({ ...prev, grade: value, classNames: [] })) }} />
         {/*
-          专业变更必须清空已选班级：班级列表会随专业收窄，
-          留着旧班级会变成一个「不在选项里」的值，用户看不出为什么查不到。
+          逐级级联：学院 → 年级 → 专业 → 班级。
+          上一级没选，下一级就是空的并被禁用（不给「全部」）。
+          改上一级会清空下面所有已选值，避免留下「不在选项里」的旧值。
+
+          **不做校区这一级**：学校目前只有一个校区（本校区），
+          上游学院接口虽然认 xqh_id，但选了也没有任何收窄效果，
+          放在最前面只会多一次无意义的点击。学院直接作为第一级。
+        */}
+        <Picker testId="college" label={t('grades.filterCollege')} value={filter.college}
+          options={cascade.colleges} required={needScope} invalidPulse={invalidPulse}
+          onChange={value => {
+            setFilter(prev => ({
+              ...prev, college: value, grade: '', major: '', classNames: [],
+            }))
+          }} />
+        <Picker testId="grade" label={t('grades.filterGrade')} value={filter.grade}
+          options={cascade.grades} required={needScope} invalidPulse={invalidPulse}
+          disabled={filter.college === ''}
+          onChange={value => {
+            setFilter(prev => ({
+              ...prev, grade: value, major: '', classNames: [],
+            }))
+          }} />
+        {/*
+          专业：**可以选「全部」**。
+          选了就按专业收窄；留空就是该年级的全部专业。
+          变更时清空已选班级 —— 班列表会随专业收窄，
+          留着旧班级会变成「不在选项里」的值，用户看不出为什么查不到。
         */}
         <Picker testId="major" label={t('grades.filterMajor')} value={filter.major}
-          options={cascade.majors} required invalidPulse={invalidPulse}
+          options={cascade.majors}
+          disabled={filter.grade === ''}
           onChange={value => { setFilter(prev => ({ ...prev, major: value, classNames: [] })) }} />
         {/*
-          班级只能单选。
-          
-          上游 bh_id 只认单值，而每个班一次查询实测要 29 秒，
-          多选就得串行查多个班（2 个班 53 秒）。所以干脆只让选一个班，
-          代价是「只能看单独的班级」，但换来可接受的等待时间。
+          班级：**也可以选「全部」**，且只依赖年级（专业留空时列出该年级所有班）。
+
+          班级只能单选：上游 bh_id 只认单值，而每个班一次查询实测要 29 秒，
+          多选就得串行查多个班（2 个班 53 秒）。
         */}
         <Picker
           testId="className"
           label={cascadeBusy ? t('grades.filterClassBusy') : t('grades.filterClass')}
           value={filter.classNames[0] ?? ''}
           options={cascade.classes}
-          required
-          invalidPulse={invalidPulse}
+          disabled={filter.grade === ''}
           onChange={value => set('classNames', value === '' ? [] : [value])}
         />
         <Picker testId="statusKind" label={t('grades.filterStatusKind')} value={filter.statusKind}
@@ -503,6 +611,13 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
             onChange={event => set('name', event.target.value)}
             onKeyDown={event => { if (event.key === 'Enter') submit() }} />
         </label>
+        {/*
+          说明两种查法。只知道学生是谁（不知道在哪个班）时，
+          填学号或姓名就能查，上面那五个定位条件可以全不选。
+        */}
+        {byPerson && <div className="dcu-grade-modehint" data-dcu-grade-byperson="">
+          {t('grades.byPersonHint')}
+        </div>}
 
         {/*
           文案是「只看已毕业」而不是「是否已毕业」：上游 sfbys 只有
@@ -806,13 +921,18 @@ body[data-ds-dark-theme] .dcu-grade-role{color:#c3cec7}
 .dcu-grade-role select{font:inherit;font-size:12px;height:26px;padding:0 8px;border-radius:6px;border:1px solid rgba(0,0,0,.16);background:var(--dsw-alias-bg-base,#fff);color:inherit;cursor:pointer}
 .dcu-grade-role select:focus{outline:none;border-color:#15a93c;box-shadow:0 0 0 2px rgba(21,169,60,.15)}
 body[data-ds-dark-theme] .dcu-grade-role select{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.04)}
-.dcu-grade-filters{display:flex;align-items:flex-end;gap:8px 10px;flex-wrap:wrap}
+.dcu-grade-filters{display:flex;align-items:flex-end;gap:8px 10px;flex-wrap:wrap;transition:opacity .18s ease}
+/* 加载中把筛选区淡下去，避免用户对着空下拉框操作 */
+.dcu-grade-filters[data-loading=true]{opacity:.35;pointer-events:none}
 .dcu-grade-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dcu-ttw-head,#41524a)}
 body[data-ds-dark-theme] .dcu-grade-field{color:#c3cec7}
 .dcu-grade-field input,.dcu-grade-field select{font:inherit;font-size:12px;height:28px;padding:0 8px;border-radius:6px;border:1px solid rgba(0,0,0,.16);background:var(--dsw-alias-bg-base,#fff);color:inherit;min-width:120px;max-width:190px}
 .dcu-grade-field select{max-width:210px}
 /* 必填标记：小小的红星，跟在标签后面 */
 .dcu-grade-req{color:#d9534f;margin-left:2px;font-weight:600}
+/* 级联下拉：被禁用（上一级没选）或无匹配项时整块淡下去，明确「现在还用不了」 */
+.dcu-grade-field[data-empty=true] select{color:var(--dcu-ttv-slot,#a8b3ad);font-style:italic}
+.dcu-grade-field[data-empty=true]{opacity:.7}
 /*
  * 必填未选：红色描边 + 短暂脉冲。
  *
@@ -845,6 +965,9 @@ body[data-ds-dark-theme] .dcu-grade-check{border-color:rgba(255,255,255,.18);col
 .dcu-grade-buttons{display:flex;gap:8px;margin-left:auto;align-items:flex-end}
 .dcu-grade-hint{margin:0;padding:8px 12px;border-radius:8px;background:rgba(253,128,8,.1);border:1px solid rgba(253,128,8,.35);color:#a56a00;font-size:12px}
 body[data-ds-dark-theme] .dcu-grade-hint{color:#f0b455}
+/* 「按人查」提示：偏中性，说明必选项已自动放开 */
+.dcu-grade-modehint{flex-basis:100%;padding:6px 10px;border-radius:6px;font-size:11.5px;background:rgba(21,169,60,.08);color:#127a2e}
+body[data-ds-dark-theme] .dcu-grade-modehint{background:rgba(21,169,60,.14);color:#7fd79a}
 .dcu-grade-idle{margin:0;padding:20px;text-align:center;font-size:12.5px;color:var(--dcu-ttv-slot,#5b6961)}
 .dcu-grade-table-wrap{min-height:0;flex:1;overflow:auto;border-radius:10px;border:1px solid rgba(0,0,0,.08)}
 body[data-ds-dark-theme] .dcu-grade-table-wrap{border-color:rgba(255,255,255,.1)}

@@ -6,6 +6,7 @@ import { countCourses, outOfRangeCells, TIMETABLE_SLOTS } from './timetable-data
 import { matchClassName } from './class-search.ts'
 import { useClassTimetable, fetchClassSheet, type ClassFilter, type ClassOption } from './class-timetable-source.ts'
 import { BatchExportDialog, EXPORT_STYLE, type ExportCandidate } from './BatchExportDialog.tsx'
+import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
 import { ExportResultDialog } from './ExportResultDialog.tsx'
 import { useTimetableExport } from './use-timetable-export.ts'
 import type { PrintSheet } from './timetable-print.ts'
@@ -234,7 +235,7 @@ export function ClassTimetableView({ t, pickDirectory, scopeToMyClasses = false 
   ]
 
   return <div className="dcu-ttv-panel" data-dcu-class-panel="list">
-    <style>{EXPORT_STYLE}</style>
+    <style>{EXPORT_STYLE}{LOADING_STYLE}</style>
     <div className="dcu-cls-filters">
       {picks.map(pick => {
         // 年级依赖上级筛选结果，没有可选项时禁用，避免出现无意义组合
@@ -294,7 +295,7 @@ export function ClassTimetableView({ t, pickDirectory, scopeToMyClasses = false 
       </span>}
     </div>
 
-    {status === 'loading' && <p className="dcu-ttv-loading" role="status" data-dcu-class-loading="">{t('school.timetable.classLoading')}</p>}
+    {status === 'loading' && <LoadingBar testId="class-timetable" label={t('school.timetable.classLoading')} />}
 
     {status === 'ready' && classes.length === 0 && <div className="dcu-ttv-notice" data-dcu-class-nodata="">
       <strong>{t('school.timetable.classNone')}</strong>

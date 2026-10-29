@@ -660,9 +660,10 @@ export function apply(ctx: Context): void {
           }
           if (mode === 'cascade') {
             const cascade = await jwSession.gradesCascade(undefined, {
+              // 逐级级联：校区 → 学院 → 年级 → 专业 → 班级
+              campus: filter.campus,
               college: filter.college,
               grade: filter.grade,
-              // 专业会影响班级列表，必须一起透传
               major: filter.major,
               // 补毕业班很慢（12~16 秒），只有前端明确要才做
               includeGraduated: text('includeGraduated') === '1',

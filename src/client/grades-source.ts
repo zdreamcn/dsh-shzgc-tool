@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 学生成绩取数（客户端）。
  *
  * 全部走 Host 的 `/grades` 只读接口：
@@ -227,8 +227,23 @@ export async function fetchGradeMeta(role?: string, signal?: AbortSignal): Promi
   return data.meta
 }
 
-/** 取专业/班级级联。专业会影响班级列表，所以三个参数都要带上。 */
+/** 一块级联选项都没有时的兜底。每次返回新对象，避免被调用方改到共享引用。 */
+function emptyCascade(): {
+  colleges: GradeOption[]
+  grades: GradeOption[]
+  majors: GradeOption[]
+  classes: GradeOption[]
+} {
+  return { colleges: [], grades: [], majors: [], classes: [] }
+}
+
+/**
+ * 取级联选项，逐级往下：校区 → 学院 → 年级 → 专业 → 班级。
+ *
+ * 上一级没选，后面几级就是空数组（界面据此禁用对应下拉框）。
+ */
 export async function fetchGradeCascade(input: {
+  campus: string
   college: string
   grade: string
   major: string
@@ -241,24 +256,42 @@ export async function fetchGradeCascade(input: {
    */
   includeGraduated?: boolean
   signal?: AbortSignal
-}): Promise<{ majors: GradeOption[]; classes: GradeOption[] }> {
+}): Promise<{
+  colleges: GradeOption[]
+  grades: GradeOption[]
+  majors: GradeOption[]
+  classes: GradeOption[]
+}> {
   try {
     const response = await fetch(
       `${CODEX_UI_API_ENDPOINTS.grades}${queryString({
-        mode: 'cascade', college: input.college, grade: input.grade, major: input.major,
+        mode: 'cascade',
+        campus: input.campus,
+        college: input.college,
+        grade: input.grade,
+        major: input.major,
         ...(input.role === undefined ? {} : { role: input.role }),
         ...(input.includeGraduated === true ? { includeGraduated: '1' } : {}),
       })}`,
       { cache: 'no-store', signal: input.signal },
     )
-    if (!response.ok) return { majors: [], classes: [] }
+    if (!response.ok) return emptyCascade()
     const data = await response.json() as {
-      ok?: boolean; majors?: GradeOption[]; classes?: GradeOption[]
+      ok?: boolean
+      colleges?: GradeOption[]
+      grades?: GradeOption[]
+      majors?: GradeOption[]
+      classes?: GradeOption[]
     }
-    if (data.ok !== true) return { majors: [], classes: [] }
-    return { majors: data.majors ?? [], classes: data.classes ?? [] }
+    if (data.ok !== true) return emptyCascade()
+    return {
+      colleges: data.colleges ?? [],
+      grades: data.grades ?? [],
+      majors: data.majors ?? [],
+      classes: data.classes ?? [],
+    }
   } catch {
     // 级联只是辅助，任何失败都降级为空列表，不冒泡
-    return { majors: [], classes: [] }
+    return emptyCascade()
   }
 }

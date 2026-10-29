@@ -483,7 +483,7 @@ class JwSessionStore {
   /** 学生成绩：专业/班级级联。专业会影响班级列表，所以三个参数都要透传。 */
   async gradesCascade(
     input: JwConfig | undefined,
-    scope: { college: string; grade: string; major: string; includeGraduated?: boolean },
+    scope: { campus: string; college: string; grade: string; major: string; includeGraduated?: boolean },
     role = 'bzr',
   ): Promise<GradeCascade> {
     const config = await this.resolveConfig(input)

@@ -6,6 +6,7 @@ import { countCourses, outOfRangeCells, TIMETABLE_SLOTS } from './timetable-data
 import { matchRoomName, useRoomTimetable, fetchRoomSheet, type RoomFilter, type RoomOption } from './room-timetable-source.ts'
 import { BatchExportDialog, EXPORT_STYLE, type ExportCandidate } from './BatchExportDialog.tsx'
 import { ExportResultDialog } from './ExportResultDialog.tsx'
+import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
 import { useTimetableExport } from './use-timetable-export.ts'
 import type { PrintSheet } from './timetable-print.ts'
 
@@ -172,7 +173,7 @@ export function RoomTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof 
   ]
 
   return <div className="dcu-ttv-panel" data-dcu-room-panel="list">
-    <style>{EXPORT_STYLE}</style>
+    <style>{EXPORT_STYLE}{LOADING_STYLE}</style>
     <div className="dcu-cls-filters">
       {picks.map(pick => {
         /*
@@ -243,7 +244,7 @@ export function RoomTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof 
       </span>}
     </div>
 
-    {status === 'loading' && <p className="dcu-ttv-loading" role="status" data-dcu-room-loading="">{t('school.timetable.roomLoading')}</p>}
+    {status === 'loading' && <LoadingBar testId="room-timetable" label={t('school.timetable.roomLoading')} />}
 
     {status === 'ready' && rooms.length === 0 && <div className="dcu-ttv-notice" data-dcu-room-nodata="">
       <strong>{t('school.timetable.roomNone')}</strong>

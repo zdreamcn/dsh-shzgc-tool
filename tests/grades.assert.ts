@@ -97,7 +97,10 @@ t('性别直接用 xb，缺失才回落 xbm，不再推断')
 const filters = [
   ['filterTermFrom', 'xnxq_s'],
   ['filterTermTo', 'xnxq_e'],
-  ['filterCampus', 'xqh_id'],
+  /*
+   * 校区不再出现在界面上（学校只有一个校区，没有区分意义），
+   * 但查询参数 `xqh_id` 仍由数据层原样带上，所以参数侧照旧检查。
+   */
   ['filterCollege', 'jg_id'],
   ['filterGrade', 'njdm_id'],
   ['filterMajor', 'zyh_id'],
@@ -181,17 +184,113 @@ for (const mode of ['page', 'all', 'meta', 'cascade']) {
   assert.ok(indexSrc.includes(`mode === '${mode}'`) || indexSrc.includes(`mode !== '${mode}'`), `缺少 mode=${mode}`)
 }
 /*
- * 级联必须透传专业。
+ * 级联必须逐级往下：校区 → 学院 → 年级 → 专业 → 班级。
  *
- * 这里出过一次真 bug：`fetchGradeCascade` 只收 college / grade，
- * 选专业时班级列表不跟着收窄，用户以为「权限放开了」看到了别班。
- * 实测上游班级接口认 `zyh_id`，传某专业 id 时确实只返回该专业的班。
- * 所以从 Host 路由 → session → 数据层 → 界面依赖，四处都要带 major。
+ * 需求：前面没选完，后面的下拉就不该有选项（也不该给「全部」）。
+ * 上游能力（实测）：
+ *   comm_cxJgdmList（学院）认 xqh_id
+ *   comm_cxZydmList（专业）只认 jg_id，**不认 njdm_id**
+ *   comm_cxBjdmList（班级）认 jg_id + njdm_id + zyh_id
+ * 年级没有独立接口 → 从该学院班级数据的 njdm_id 去重反推。
+ *
+ * **不设校区这一级**：学校只有一个校区，上游学院接口虽认 xqh_id，
+ * 选了也没有任何收窄效果，放在最前只是白多一次点击。学院是第一级。
  */
-assert.match(indexSrc, /major: filter\.major/, 'Host 级联必须透传 major')
-assert.match(sessionSrc, /major: string; includeGraduated\?: boolean/, 'session 的级联入参必须含 major 与 includeGraduated')
-assert.match(gradesSrc, /major: string\s*\n\s*\/\*\*/, '数据层级联入参必须含 major')
-assert.match(gradesSrc, /withMajor && input\.major !== ''/, '班级查询要带 zyh_id，专业查询不带')
+assert.match(indexSrc, /campus: filter\.campus/, 'Host 级联仍接收 campus（向后兼容）')
+assert.match(
+  sessionSrc,
+  /scope: \{ campus: string; college: string; grade: string; major: string; includeGraduated\?: boolean \}/,
+  'session 级联入参要含 campus/college/grade/major',
+)
+// 校区不再参与判断：第一级直接是学院
+assert.doesNotMatch(
+  gradesSrc,
+  /if \(input\.campus === ''\) return/,
+  '不应再因校区未选而挡住级联（校区已不是一级）',
+)
+assert.match(gradesSrc, /if \(input\.college === ''\) return/, '学院没选后面全空')
+assert.match(gradesSrc, /if \(input\.grade === ''\) return/, '年级没选后面全空')
+/*
+ * 专业可以留空（= 全部），所以**不能**因为专业没选就把班级清空。
+ * 需求：学院 + 年级选完就能查到一个年级的全部成绩，
+ * 专业只是可选的收窄条件。
+ */
+assert.doesNotMatch(
+  gradesSrc,
+  /if \(input\.major === ''\) return \{ colleges, grades, majors, classes \}/,
+  '专业留空等于「全部」，不应挡住班级列表',
+)
+assert.match(
+  gradesSrc,
+  /if \(input\.major !== '' && text\(record\.zyh_id\) !== input\.major\) continue/,
+  '专业留空时不按专业过滤班级',
+)
+assert.match(gradesSrc, /comm_cxJgdmList/, '学院走 comm_cxJgdmList')
+assert.match(gradesSrc, /seenGrade\.add\(value\)/, '年级要从班级数据的 njdm_id 去重反推')
+
+/*
+ * 「年级影响专业」也要真的生效。
+ *
+ * 上游专业接口 `comm_cxZydmList` **不认 njdm_id**（实测传年级返回数量一样），
+ * 所以不能靠它收窄。改从该学院的班级数据里按 njdm_id 过滤、再用 zyh_id 去重 ——
+ * 班级记录同时带 njdm_id 和 zyh_id，正好能还原「这个年级开了哪些专业」。
+ *
+ * 实测（学院 2007）：全院 12 个专业，但 2026 级只有 6 个、2025 级 8 个、
+ * 2022 级仅 1 个。不收窄的话用户会看到一堆跟自己年级无关的专业。
+ */
+assert.match(gradesSrc, /seenMajor\.add\(value\)/, '专业要从班级数据按年级去重反推')
+assert.match(
+  gradesSrc,
+  /if \(text\(record\.njdm_id\) !== input\.grade\) continue/,
+  '专业必须按年级过滤',
+)
+assert.match(gradesSrc, /if \(majors\.length === 0\)/, '班级数据里找不到专业时要退回专业接口兜底')
+t('级联：年级影响专业（从班级数据反推，不依赖只认学院的官方接口）')
+
+/*
+ * 界面禁用规则（需求）：
+ *   - 年级：需要先选学院
+ *   - 专业：需要先选年级
+ *   - 班级：**只需要年级**（专业留空=全部，此时列出该年级所有班）
+ * 所以班级不能依赖 `filter.major === ''`。
+ */
+assert.match(viewSrc, /disabled=\{filter\.college === ''\}/, '没选学院时年级应禁用')
+assert.match(viewSrc, /disabled=\{filter\.grade === ''\}/, '没选年级时专业应禁用')
+assert.doesNotMatch(
+  viewSrc,
+  /disabled=\{filter\.major === ''\}/,
+  '班级不应依赖专业（专业可以是「全部」）',
+)
+assert.equal(
+  (viewSrc.match(/disabled=\{filter\.grade === ''\}/g) ?? []).length >= 2,
+  true,
+  '专业和班级都应只在没选年级时禁用',
+)
+// 改上一级要清空下面所有级
+assert.match(viewSrc, /college: value, grade: '', major: '', classNames: \[\]/, '换学院要清空年级/专业/班级')
+assert.match(viewSrc, /grade: value, major: '', classNames: \[\]/, '换年级要清空专业/班级')
+// 界面不再有校区下拉
+assert.doesNotMatch(viewSrc, /testId="campus"/, '界面上不应再有校区下拉')
+t('级联：学院→年级→专业→班级，学院与年级必选、专业与班级可「全部」')
+
+/*
+ * 学院下拉只列「真正带班的学院」。
+ *
+ * 上游 `comm_cxJgdmList` 返回 26 个组织，其中 **19 个是行政部门**
+ *（党委办公室、财务处、图书馆、团委、工会…），根本不带班。
+ * 实测只有 7 个真正开班（6 个二级学院 + 教务处）。
+ * 全列出来会让人白选一遍再发现是空的。
+ *
+ * 判据：班级数据里出现过的 jg_id 才算带班的学院。
+ * 拿不到班级数据时（teachingColleges 为空）保留全部，避免下拉框变空。
+ */
+assert.match(gradesSrc, /const teachingColleges = new Set<string>\(\)/, '要反推真正带班的学院')
+assert.match(
+  gradesSrc,
+  /if \(teachingColleges\.size > 0 && !teachingColleges\.has\(value\)\) continue/,
+  '不带班的行政单位要从学院下拉里剔掉',
+)
+t('学院下拉：只列带班的学院，剔掉不带班的行政单位（26→7）')
 assert.match(
   viewSrc,
   /\[filter\.college, filter\.grade, filter\.major, role, roleReady, includeGraduated\]/,
@@ -228,6 +327,53 @@ assert.match(viewSrc, /storeRole\(item\.code\)/, '选完要记住')
 t('角色：一律用教师角色，没有教师角色才弹框让用户选')
 
 /*
+ * 筛选条件加载期间必须有明确的加载态。
+ *
+ * 进页面要串行做三件事：探测角色（实测 ~6s）→ 拉筛选字典（~2.2s）
+ * → 拉级联（~0.5s），合计近 9 秒。之前这段时间筛选区是一堆**空下拉框**，
+ * 用户会以为「这个功能没有数据」。
+ *
+ * 现在用 metaLoading + loadingStage 在筛选区上方显示统一进度条，
+ * 按阶段给出文字（探测角色 → 加载筛选条件），同时把筛选区淡下去并禁掉交互。
+ */
+assert.match(viewSrc, /const \[metaLoading, setMetaLoading\] = useState\(true\)/, '必须有筛选加载态')
+assert.match(viewSrc, /setMetaLoading\(false\)/, '字典到位后要撤掉加载态')
+assert.match(viewSrc, /<LoadingBar/, '加载时要渲染统一进度条')
+assert.match(viewSrc, /grades\.preparingRoles/, '角色探测阶段要有对应文案')
+assert.match(viewSrc, /grades\.preparingFilters/, '加载筛选条件阶段要有对应文案')
+assert.match(viewSrc, /data-loading=\{metaLoading\}/, '筛选区要按加载态打标记')
+t('筛选加载态：9 秒的准备过程有分阶段进度条，不再是空下拉框')
+
+/*
+ * 所有加载态统一成同一条进度条。
+ *
+ * 之前各处风格不一：课表用 `.dcu-ttv-loading`（转圈行内块）、
+ * 学生成绩另写一条绿色提示条。现在全部改用 `<LoadingBar>`，
+ * 并且顺手把未使用的旧样式删掉，避免两套并存。
+ */
+{
+  const loadingSrc = readFileSync(new URL('../src/client/LoadingBar.tsx', import.meta.url), 'utf8')
+  assert.match(loadingSrc, /export function LoadingBar/, '必须有统一的 LoadingBar 组件')
+  assert.match(loadingSrc, /export const LOADING_STYLE/, '必须有对应样式')
+  assert.match(loadingSrc, /role=\{determinate \? 'progressbar' : undefined\}/, '确定态要有 progressbar 语义')
+  assert.match(loadingSrc, /aria-live="polite"/, '加载提示要能被读屏播报')
+  assert.match(loadingSrc, /prefers-reduced-motion/, '要尊重「减少动态效果」偏好')
+
+  for (const [label, file] of [
+    ['班级课表', 'ClassTimetableView.tsx'],
+    ['场地课表', 'RoomTimetableView.tsx'],
+    ['带班课表', 'MyClassesTimetableView.tsx'],
+  ] as const) {
+    const src = readFileSync(new URL(`../src/client/${file}`, import.meta.url), 'utf8')
+    assert.match(src, /<LoadingBar/, `${label}应用统一进度条`)
+    assert.match(src, /LOADING_STYLE/, `${label}要引入进度条样式`)
+  }
+  // 学生成绩里不再保留自己那套转圈样式
+  assert.doesNotMatch(viewSrc, /dcu-grade-spinner/, '不应再有独立的转圈样式')
+  t('加载风格统一：学生成绩 / 班级课表 / 场地课表 / 带班课表 共用同一条进度条')
+}
+
+/*
  * 班级必须单选。
  *
  * 试过多选版本：上游 bh_id 只认单值（传 A,B 返回 0 条），只能逐班串行查，
@@ -249,19 +395,35 @@ assert.match(
 t('班级单选：只允许选一个班，查询走单次请求')
 
 /*
- * 校区/学院/年级必须选。
+ * 两种查法二选一：
+ *   ① 按位置查 —— 校区/学院/年级/专业/班级全选齐
+ *   ② 按人查   —— 只填学号或姓名，其它全不选
  *
- * 不选时上游要扫全部数据：院级辅导员实测 60 秒超时，班主任 13~17 秒。
- * 界面上要拦下来并说明原因，而不是让用户对着「查询」点了半天没反应。
+ * 只有「什么都不填」才拦下来：实测空条件会超时（院级辅导员 60 秒）。
+ * 而「按人查」是快的 —— 纯学号 696~2056ms、姓名+学年学期 1347ms，
+ * 所以不能因为必选项没齐就挡住它，否则「只知道学生名字」
+ * 这个最常见的使用场景就没法查了。
  */
-assert.match(viewSrc, /grades\.requireCampus/, '缺少校区时要提示')
+// 校区不再是必选项（只有本校区一个，没有区分意义），所以不再要求这条文案
+assert.doesNotMatch(viewSrc, /grades\.requireCampus/, '校区已不是必选项，不应再提示')
 assert.match(viewSrc, /grades\.requireCollege/, '缺少学院时要提示')
 assert.match(viewSrc, /grades\.requireGrade/, '缺少年级时要提示')
 assert.match(viewSrc, /grades\.requireMajor/, '缺少专业时要提示')
 assert.match(viewSrc, /grades\.requireClass/, '缺少班级时要提示')
-assert.match(viewSrc, /disabled=\{missingScope\}/, '必选项未齐时查询按钮应禁用')
+assert.match(viewSrc, /disabled=\{missingScope\}/, '条件不足时查询按钮应禁用')
 assert.match(viewSrc, /data-dcu-grade-requirescope=/, '界面上要显示必选提示')
-t('必选项：校区/学院/年级/专业/班级未选时不放行查询')
+
+// 按人查时必选项自动放开
+assert.match(
+  viewSrc,
+  /const byPerson = filter\.studentNo\.trim\(\) !== '' \|\| filter\.name\.trim\(\) !== ''/,
+  '要能识别「按人查」',
+)
+assert.match(viewSrc, /const needScope = !byPerson/, '按人查时不再要求定位条件')
+assert.match(viewSrc, /required=\{needScope\}/, '必选标记要随查询方式变化')
+assert.match(viewSrc, /data-dcu-grade-byperson=/, '按人查时要有说明')
+assert.match(viewSrc, /grades\.byPersonHint/, '按人查的说明文案要在')
+t('两种查法：选齐定位条件，或只填学号/姓名')
 
 /*
  * 必填未选的下拉框要标红并闪烁。
@@ -279,9 +441,9 @@ assert.match(viewSrc, /setInvalidPulse\(value => value \+ 1\)/, '点查询被拦
 assert.match(viewSrc, /@keyframes dcu-grade-pulse/, '必须有脉冲动画')
 assert.match(viewSrc, /select\[data-missing=true\]\{/, '缺项的下拉框要有红色样式')
 assert.equal(
-  (viewSrc.match(/required\s*\n?\s*invalidPulse=\{invalidPulse\}|required invalidPulse=\{invalidPulse\}/g) ?? []).length >= 4,
-  true,
-  '校区/学院/年级/专业四个 Picker 都要传 required',
+  (viewSrc.match(/required=\{needScope\}/g) ?? []).length,
+  2,
+  '只有学院和年级是必选（专业、班级可以是「全部」）',
 )
 t('必填提示：未选下拉框标红并闪烁，点一次查询闪一次')
 t('级联：专业会收窄班级列表，四个环节都透传 major')
@@ -295,7 +457,7 @@ t('级联：专业会收窄班级列表，四个环节都透传 major')
  * 没有这段补全，用户能在结果里看到毕业班的学生，却在下拉框里选不到。
  */
 assert.match(gradesSrc, /补上「成绩里出现过、但班级接口不返回」的班级/, '必须有毕业班补全逻辑')
-assert.match(gradesSrc, /includeGraduated === true && input\.major === ''/, '补全只在显式要求且没选专业时做')
+assert.match(gradesSrc, /includeGraduated === true/, '补全只在显式要求时做')
 assert.match(gradesSrc, /failingOnly: false,/, '补全班级时不能带挂科过滤，否则漏掉只及格过的班')
 t('级联补全：毕业班从成绩数据反推，且不干扰专业收窄')
 assert.match(indexSrc, /graduated: text\('graduated'\) === '1'/, '布尔参数只认 1')

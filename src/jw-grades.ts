@@ -373,9 +373,20 @@ export async function fetchGradePage(
 /** 一个下拉选项。 */
 export type GradeOption = { value: string; label: string }
 
-/** 级联选项（专业/班级）。 */
+/**
+ * 级联选项，逐级往下：校区 → 学院 → 年级 → 专业 → 班级。
+ *
+ * 每一级只有在**上一级选好之后**才会有内容，否则是空数组。
+ * 界面据此决定下拉框是否可用（空数组 = 还没轮到它）。
+ */
 export type GradeCascade = {
+  /** 学院（需要先选校区）。 */
+  colleges: GradeOption[]
+  /** 年级（需要先选学院）。从班级数据里的 njdm_id 反推。 */
+  grades: GradeOption[]
+  /** 专业（需要先选年级）。上游只认学院，所以这里是全院专业。 */
   majors: GradeOption[]
+  /** 班级（需要先选专业）。 */
   classes: GradeOption[]
 }
 
@@ -581,96 +592,195 @@ export async function fetchGradeMeta(client: JwClient): Promise<GradeMeta> {
 }
 
 /**
- * 取专业/班级级联。
+ * 取级联选项，**逐级往下放**。
  *
- * 上游两个接口都是 GET，接受的过滤参数：
- *   `comm_cxZydmList`（专业）：`jg_id`（学院）—— 不传则返回**全院所有专业**
- *   `comm_cxBjdmList`（班级）：`jg_id`、`njdm_id`（年级）、`zyh_id`（专业）
+ * 需求：先选学院 → 才出年级 → 选年级 → 才出专业 → 选专业 → 才出班级。
+ * 前面没选完，后面的下拉就是空的（不给「全部」）。
  *
- * 实测（2021003 账号）：
- *   - 班级接口**有权限过滤**，最宽也只返回自己带的班（不传 jg_id 只回 1 个）
- *   - 专业接口**没有权限过滤**，不传 jg_id 会返回全院 67 个专业。
- *     所以学院没选时必须传空让上游按权限兜底，不能拿它当「全部专业」用。
- *   - 班级接口认 `zyh_id`：传一个该专业下没有班级的 id，返回 0 个。
+ * **不做校区这一级**：学校目前只有一个校区（本校区），上游学院接口
+ * 虽然认 `xqh_id`，但选了没有任何收窄效果，放在最前只是白多一次点击。
  *
- * 拿不到就返回空数组 —— 级联是可选的，不该拖垮主流程。
+ * 上游能提供的过滤能力（实测，教师角色）：
+ *   `comm_cxJgdmList`（学院） 返回全部学院。
+ *   `comm_cxZydmList`（专业） 只认 `jg_id`，**不认 njdm_id** —— 没法按年级收窄。
+ *   `comm_cxBjdmList`（班级） 认 `jg_id` + `njdm_id` + `zyh_id`。
+ *
+ * 年级和专业都不走通用接口，而是**从该学院的班级数据反推**：
+ * 班级记录同时带 `njdm_id` 和 `zyh_id`，正好能还原
+ *「这个学院有哪些年级」「这个年级开了哪些专业」。
+ *
+ * 拿不到就返回空数组 —— 级联是辅助，不该拖垮主流程。
  */
 export async function fetchGradeCascade(
   client: JwClient,
   input: {
+    /** 校区。保留入参是为了接口向后兼容，当前不参与筛选。 */
+    campus: string
     college: string
     grade: string
     major: string
     /**
      * 是否额外从成绩数据里补出毕业班。
      *
-     * 默认 false：补全要 12~16 秒（上游 COUNT 全表扫描，和页长无关），
-     * 放进默认流程会让班级下拉迟迟出不来。用户主动要求时才付这个代价。
+     * 默认 false：补全要 12~16 秒（上游 COUNT 全表扫描，和页长无关）。
      */
     includeGraduated?: boolean
   },
 ): Promise<GradeCascade> {
   const referer = 'https://jw.shzvce.cn:6081/jwglxt/cxxscj/cxxscj_cxXScjIndex.html?gnmkdm=N309003&layout=default'
   const headers = { 'X-Requested-With': 'XMLHttpRequest' }
-  /*
-   * 专业查询只带学院+年级；班级查询还要带专业。
-   * majors 与 classes 用不同的参数集，所以这里分开构造，不再共用一个 build。
-   */
-  const build = (path: string, withMajor: boolean): string => {
-    const params = new URLSearchParams()
-    if (input.college !== '') params.set('jg_id', input.college)
-    if (input.grade !== '') params.set('njdm_id', input.grade)
-    // 只有班级接口吃 zyh_id；专业接口传了也没用，反而可能被上游忽略出错
-    if (withMajor && input.major !== '') params.set('zyh_id', input.major)
-    params.set('_', String(Date.now()))
-    params.set('gnmkdm', 'N309003')
-    return `/jwglxt/xtgl/${path}?${params.toString()}`
+  /** 打一次上游接口；任何失败都当空数组，不影响其它级。 */
+  const query = async (path: string, params: Record<string, string>): Promise<unknown[]> => {
+    const search = new URLSearchParams({ ...params, _: String(Date.now()), gnmkdm: 'N309003' })
+    try {
+      return await client.requestJson<unknown[]>(`/jwglxt/xtgl/${path}?${search.toString()}`, { headers, referer })
+    } catch {
+      return []
+    }
   }
+
+  const colleges: GradeOption[] = []
+  const grades: GradeOption[] = []
   const majors: GradeOption[] = []
   const classes: GradeOption[] = []
-  try {
-    const raw = await client.requestJson<unknown[]>(build('comm_cxZydmList.html', false), { headers, referer })
-    for (const item of raw) {
+
+  /*
+   * 第 1 级：学院。
+   *
+   * 不设校区这一级 —— 学校只有一个校区，上游学院接口虽认 xqh_id，
+   * 但选了没有任何收窄效果，放在最前面只是白多一次点击。
+   * `input.campus` 仍然接收（接口向后兼容），但不参与判断。
+   *
+   * **过滤掉没有班级的单位**：上游 `comm_cxJgdmList` 返回 26 个组织，
+   * 其中 19 个是行政部门（党委办公室、财务处、图书馆、团委…），
+   * 根本不带班。放进下拉框只会让人白选一遍再发现是空的。
+   *
+   * 做法：先拿学院列表，再拉一次不带 jg_id 的班级列表（教师角色能拿到
+   * 全校班级），用班级数据里出现过的 jg_id 反推「真正带班的学院」。
+   * 两趟都是 100~300ms，比让用户逐个试快得多。
+   */
+  const rawColleges = await query('comm_cxJgdmList.html', {})
+  const allClasses = await query('comm_cxBjdmList.html', {})
+  const teachingColleges = new Set<string>()
+  // 班级记录里带了 jg_id，据此判断哪个学院真的开班
+  for (const item of allClasses) {
+    const record = item as Record<string, unknown>
+    const jg = text(record.jg_id)
+    if (jg !== '') teachingColleges.add(jg)
+  }
+  for (const item of rawColleges) {
+    const record = item as Record<string, unknown>
+    const value = text(record.jg_id)
+    const label = text(record.jgmc)
+    if (value === '' || label === '') continue
+    /*
+     * 有班级数据时只保留带班的学院；万一拿不到班级数据（接口异常），
+     * teachingColleges 会是空的，那就全部保留，不让下拉框变空。
+     */
+    if (teachingColleges.size > 0 && !teachingColleges.has(value)) continue
+    colleges.push({ value, label })
+  }
+  colleges.sort((a, b) => a.label.localeCompare(b.label, 'zh-Hans-CN'))
+  if (input.college === '') return { colleges, grades, majors, classes }
+
+  /*
+   * 第 2 级：年级 —— 从该学院的班级数据里反推。
+   *
+   * 顺便把「该学院全部班级」拿到手，第 4 级按年级/专业筛的时候直接用，
+   * 不用再打一次接口。
+   */
+  const collegeClasses = await query('comm_cxBjdmList.html', { jg_id: input.college })
+  const seenGrade = new Set<string>()
+  for (const item of collegeClasses) {
+    const record = item as Record<string, unknown>
+    const value = text(record.njdm_id)
+    const label = text(record.njmc) !== '' ? text(record.njmc) : value
+    if (value === '' || seenGrade.has(value)) continue
+    seenGrade.add(value)
+    grades.push({ value, label })
+  }
+  // 年级新的在前
+  grades.sort((a, b) => b.value.localeCompare(a.value))
+  if (input.grade === '') return { colleges, grades, majors, classes }
+
+  /*
+   * 第 3 级：专业 —— **按年级收窄**。
+   *
+   * 上游专业接口 `comm_cxZydmList` 只认 jg_id、不认 njdm_id（实测传年级
+   * 返回数量完全一样），所以不能靠它做「年级影响专业」。
+   *
+   * 改从**该学院的班级数据**里按 njdm_id 过滤，再取 zyh_id 去重：
+   * 班级记录同时带 njdm_id 和 zyh_id，正好能还原「这个年级开了哪些专业」。
+   *
+   * 实测（学院 2007）：
+   *   全部专业        → 12 个
+   *   2023 级涉及专业  → 7 个   ← 这才是年级收窄后的正确范围
+   *   2022 级涉及专业  → 1 个
+   *
+   * 同时用专业接口补上「有专业但没班级」的情况（比如新建专业还没招生），
+   * 但它只在完全找不到时兜底，不参与年级过滤。
+   */
+  const seenMajor = new Set<string>()
+  for (const item of collegeClasses) {
+    const record = item as Record<string, unknown>
+    if (text(record.njdm_id) !== input.grade) continue
+    const value = text(record.zyh_id)
+    const label = text(record.zymc)
+    if (value === '' || label === '' || seenMajor.has(value)) continue
+    seenMajor.add(value)
+    majors.push({ value, label })
+  }
+  /*
+   * 兜底：该年级在班级数据里一个专业都没有时（罕见），
+   * 退回专业接口给全院专业，至少不让下拉空着。
+   */
+  if (majors.length === 0) {
+    for (const item of await query('comm_cxZydmList.html', { jg_id: input.college })) {
       const record = item as Record<string, unknown>
       const value = text(record.zyh_id)
       const label = text(record.zymc)
       if (value !== '' && label !== '') majors.push({ value, label })
     }
-  } catch {
-    // 级联失败不影响查询本身
   }
-  try {
-    const raw = await client.requestJson<unknown[]>(build('comm_cxBjdmList.html', true), { headers, referer })
-    for (const item of raw) {
-      const record = item as Record<string, unknown>
-      const value = text(record.bh_id)
-      const label = text(record.bj)
-      if (value !== '' && label !== '') classes.push({ value, label })
-    }
-  } catch {
-    // 同上
+  majors.sort((a, b) => a.label.localeCompare(b.label, 'zh-Hans-CN'))
+
+  /*
+   * 第 4 级：班级 —— 从已拿到的学院班级列表里筛，不再打接口。
+   *
+   * 需求：**专业和班级都可以是「全部」**，所以：
+   *   - 年级**必选**，班级必须属于这个年级
+   *   - 专业选了就按专业过滤；专业留空（= 全部）就列出该年级的**所有班**
+   *
+   * 这样「学院 + 年级」选完就能查到一个年级的全部成绩，
+   * 不必非得再选专业和班级。
+   */
+  if (input.grade === '') return { colleges, grades, majors, classes }
+
+  const known = new Set<string>()
+  for (const item of collegeClasses) {
+    const record = item as Record<string, unknown>
+    const value = text(record.bh_id)
+    const label = text(record.bj)
+    if (value === '' || label === '' || known.has(value)) continue
+    if (text(record.njdm_id) !== input.grade) continue
+    // 专业留空 = 全部，不过滤
+    if (input.major !== '' && text(record.zyh_id) !== input.major) continue
+    known.add(value)
+    classes.push({ value, label })
   }
+
   /*
    * 补上「成绩里出现过、但班级接口不返回」的班级（主要是毕业班）。
    *
-   * 上游 `comm_cxBjdmList` **刻意排除了毕业班**：实测 njdm_id=2023、
-   * sfbys=1、bynf=2026 各种参数都拿不到，永远 0 个。但成绩查询结果里
-   * 这些班是有的，且带 bh_id / bj —— 只能从成绩数据反推。
-   *
-   * **这一步极贵，且和页长无关**：实测 pageSize 从 20 到 500，
-   * 耗时都是 12~16 秒 —— 瓶颈在上游的 COUNT 全表扫描，不是传回多少条。
-   * 数据量更大的角色（院级辅导员）下会直接超时，把整个级联拖垮，
-   * 班级下拉就再也出不来。
-   *
-   * 所以默认**不做**这一步：班级下拉必须秒开，这是可交互的前提。
-   * 需要看毕业班时由调用方显式要求（`includeGraduated: true`），
-   * 那时用户已经知道要多等一会儿。
+   * 上游 `comm_cxBjdmList` 刻意排除了毕业班。这一步极贵
+   *（实测 12~16 秒，瓶颈是上游 COUNT 全表扫描），所以默认关闭，
+   * 由调用方显式要求时才做。
    */
   const FILL_PAGE_SIZE = 100
-  if (input.includeGraduated === true && input.major === '') {
+  if (input.includeGraduated === true) {
     try {
       const payload = await client.requestJson<{ items?: { bh_id?: string; bj?: string }[] }>(
-        '/jwglxt/cxxscj/cxxscj_cxXscjIndex.html?doType=query&gnmkdm=N309003',
+        '/jwglxt/cxxscj/cxxscj_cxXScjIndex.html?doType=query&gnmkdm=N309003',
         {
           method: 'POST',
           data: gradeQueryParams(
@@ -678,7 +788,8 @@ export async function fetchGradeCascade(
               ...EMPTY_GRADE_FILTER,
               college: input.college,
               grade: input.grade,
-              // 这里只为凑班级列表，别把「只看挂科」带进去，否则漏掉及格成绩的班级
+              major: input.major,
+              // 只为凑班级列表，别把「只看挂科」带进去
               failingOnly: false,
             },
             1,
@@ -687,7 +798,6 @@ export async function fetchGradeCascade(
           referer,
         },
       )
-      const known = new Set(classes.map(option => option.value))
       for (const row of payload.items ?? []) {
         const value = text(row.bh_id)
         const label = text(row.bj)
@@ -699,7 +809,7 @@ export async function fetchGradeCascade(
       // 补全失败就用接口结果，不影响主流程
     }
   }
-  // 按班级名排序，避免接口顺序 + 补进来的班交错在一起
+  // 按班级名排序，避免顺序看起来随机
   classes.sort((a, b) => a.label.localeCompare(b.label, 'zh-Hans-CN'))
-  return { majors, classes }
+  return { colleges, grades, majors, classes }
 }

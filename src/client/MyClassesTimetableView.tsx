@@ -26,6 +26,7 @@ import { MyClassesDialog } from './MyClassesDialog.tsx'
 // 勾选弹窗复用批量导出那套模态框样式（dcu-exp-*），必须一并引入，
 // 否则弹窗会没有遮罩与面板样式，看起来像浮在页面上的散乱文字。
 import { EXPORT_STYLE } from './BatchExportDialog.tsx'
+import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
 // 按钮、提示条、加载态等通用件；不引入按钮就没有样式
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 
@@ -113,7 +114,7 @@ export function MyClassesTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   // 首次进入：先让老师勾选自己带的班
   if (myIds === undefined && status === 'ready' && classes.length > 0) {
     return <div className="dcu-my-panel" data-dcu-my-panel="setup">
-      <style>{TIMETABLE_SHARED_STYLE}{MY_CLASSES_STYLE}{EXPORT_STYLE}</style>
+      <style>{TIMETABLE_SHARED_STYLE}{MY_CLASSES_STYLE}{EXPORT_STYLE}{LOADING_STYLE}</style>
       <div className="dcu-ttv-notice" data-dcu-my-first="">
         <strong>{t('myClasses.firstTitle')}</strong>
         <span>{t('myClasses.firstHint')}</span>
@@ -143,7 +144,7 @@ export function MyClassesTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   // 勾选的班都不在本学期
   if (myIds !== undefined && classes.length > 0 && myClasses.length === 0) {
     return <div className="dcu-my-panel" data-dcu-my-panel="empty">
-      <style>{TIMETABLE_SHARED_STYLE}{MY_CLASSES_STYLE}{EXPORT_STYLE}</style>
+      <style>{TIMETABLE_SHARED_STYLE}{MY_CLASSES_STYLE}{EXPORT_STYLE}{LOADING_STYLE}</style>
       <div className="dcu-ttv-notice" data-dcu-my-empty="">
         <strong>{t('myClasses.emptyTitle')}</strong>
         <span>{missing > 0
@@ -166,7 +167,7 @@ export function MyClassesTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   const isToday = weekday === today
   const columns = week.weeks.length
   return <div className="dcu-my-panel" data-dcu-my-panel="grid">
-    <style>{TIMETABLE_SHARED_STYLE}{MY_CLASSES_STYLE}{EXPORT_STYLE}</style>
+    <style>{TIMETABLE_SHARED_STYLE}{MY_CLASSES_STYLE}{EXPORT_STYLE}{LOADING_STYLE}</style>
 
     {/* 顶部：左右切换星期 + 今天标记 + 学期 + 操作 */}
     <div className="dcu-my-head" data-dcu-my-head="">
@@ -204,9 +205,7 @@ export function MyClassesTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
       </button>
     </div>
 
-    {week.status === 'loading' && <p className="dcu-ttv-loading" role="status" data-dcu-my-loading="">
-      {t('myClasses.loading')}
-    </p>}
+    {week.status === 'loading' && <LoadingBar testId="my-classes" label={t('myClasses.loading')} />}
 
     {week.status === 'error' && <div className="dcu-ttv-notice" role="alert" data-dcu-my-week-error="">
       <strong>{t('school.timetable.classError')}</strong>
