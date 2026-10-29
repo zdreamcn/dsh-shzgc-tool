@@ -624,7 +624,12 @@ export function apply(ctx: Context): void {
           college: text('college'),
           grade: text('grade'),
           major: text('major'),
-          className: text('className'),
+          /*
+           * 班级多选：前端用逗号拼成一个参数传过来，这里拆成数组。
+           * 多班级的合并查询在 jwSession.grades / gradesAll 里做，
+           * 因为上游 bh_id 只认单值。
+           */
+          classNames: text('className').split(',').map(item => item.trim()).filter(item => item !== ''),
           statusKind: text('statusKind'),
           atSchool: text('atSchool'),
           studentKind: text('studentKind'),
@@ -638,8 +643,18 @@ export function apply(ctx: Context): void {
           failingOnly: text('failingOnly') === '' ? true : text('failingOnly') === '1',
         }
         try {
+          /*
+           * 角色：界面上选的那个。教师角色没有成绩查询菜单，
+           * 所以前端会传一个能查成绩的角色（通常是 bzr）。
+           */
+          const role = text('role') === '' ? 'bzr' : text('role')
+          if (mode === 'roles') {
+            const roles = await jwSession.roles()
+            send(200, { ok: true, roles })
+            return
+          }
           if (mode === 'meta') {
-            const meta = await jwSession.gradesMeta(undefined)
+            const meta = await jwSession.gradesMeta(undefined, role)
             send(200, { ok: true, meta })
             return
           }
@@ -647,12 +662,16 @@ export function apply(ctx: Context): void {
             const cascade = await jwSession.gradesCascade(undefined, {
               college: filter.college,
               grade: filter.grade,
-            })
+              // 专业会影响班级列表，必须一起透传
+              major: filter.major,
+              // 补毕业班很慢（12~16 秒），只有前端明确要才做
+              includeGraduated: text('includeGraduated') === '1',
+            }, role)
             send(200, { ok: true, ...cascade })
             return
           }
           if (mode === 'all') {
-            const result = await jwSession.gradesAll(undefined, filter)
+            const result = await jwSession.gradesAll(undefined, filter, 3, role)
             send(200, { ok: true, ...result })
             return
           }
@@ -667,13 +686,28 @@ export function apply(ctx: Context): void {
             filter,
             Number.isFinite(pageNum) ? pageNum : 1,
             Number.isFinite(pageSize) && pageSize > 0 ? pageSize : 200,
+            role,
           )
           send(200, { ok: true, ...result })
         } catch (error) {
           const missing = error instanceof JwCredentialsMissingError
           const message = error instanceof Error ? error.message : '成绩查询失败。'
+          /*
+           * 超时单独给 504 并带上可操作的提示。
+           *
+           * 成绩查询在数据量大的角色下（如院级辅导员，一次要扫全校）
+           * 60 秒都出不来。原来一律回 503，界面只能显示一句
+           * 「服务不可用」，用户完全不知道该怎么办 —— 实际只要加上
+           * 学院/年级/专业任一条件就能快几十倍。
+           */
+          const timedOut = /超时/.test(message)
           if (!missing) ctx.logger.warn('grades endpoint failed: %s', message)
-          send(missing ? 428 : 503, { ok: false, needsCredentials: missing, error: message })
+          send(missing ? 428 : timedOut ? 504 : 503, {
+            ok: false,
+            needsCredentials: missing,
+            timedOut,
+            error: message,
+          })
         }
       },
     })

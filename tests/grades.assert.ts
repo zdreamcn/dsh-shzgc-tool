@@ -180,6 +180,124 @@ t('姓名前用 🚹 / 🚺 标性别')
 for (const mode of ['page', 'all', 'meta', 'cascade']) {
   assert.ok(indexSrc.includes(`mode === '${mode}'`) || indexSrc.includes(`mode !== '${mode}'`), `缺少 mode=${mode}`)
 }
+/*
+ * 级联必须透传专业。
+ *
+ * 这里出过一次真 bug：`fetchGradeCascade` 只收 college / grade，
+ * 选专业时班级列表不跟着收窄，用户以为「权限放开了」看到了别班。
+ * 实测上游班级接口认 `zyh_id`，传某专业 id 时确实只返回该专业的班。
+ * 所以从 Host 路由 → session → 数据层 → 界面依赖，四处都要带 major。
+ */
+assert.match(indexSrc, /major: filter\.major/, 'Host 级联必须透传 major')
+assert.match(sessionSrc, /major: string; includeGraduated\?: boolean/, 'session 的级联入参必须含 major 与 includeGraduated')
+assert.match(gradesSrc, /major: string\s*\n\s*\/\*\*/, '数据层级联入参必须含 major')
+assert.match(gradesSrc, /withMajor && input\.major !== ''/, '班级查询要带 zyh_id，专业查询不带')
+assert.match(
+  viewSrc,
+  /\[filter\.college, filter\.grade, filter\.major, role, roleReady, includeGraduated\]/,
+  '界面级联 effect 必须依赖 major（以及角色、是否含毕业班）',
+)
+assert.match(viewSrc, /major: value, classNames: \[\]/, '换专业要清空已选班级')
+
+/*
+ * 角色：**一律用教师角色**，没有教师角色才弹框让用户选。
+ *
+ * 实测（2022029 账号）各角色的班级可见范围：
+ *   教师 `js`    → 227 个，跨 7 个学院（含毕业班）
+ *   辅导员 `fdy` → 54 个，本院
+ *   班主任 `bzr` → 1 个，自己带的班
+ *
+ * 教师角色是唯一能「查任意班级」的，所以有它就静默用它，
+ * 界面上不出现任何角色控件 —— 用户不需要关心角色这回事。
+ */
+assert.match(gradesSrc, /isTeacher: boolean/, '角色必须标出是不是教师')
+assert.match(gradesSrc, /isTeacher: code === 'js' \|\| name === '教师'/, '教师角色按 jsdm=js 判定，中文名兜底')
+assert.match(gradesSrc, /role\.classCount = raw\.length/, '必须探测每个角色的班级数')
+assert.match(gradesSrc, /role\.canQueryGrades = raw\.length > 0/, '能否查成绩按班级数判定，不按菜单')
+
+// 有教师角色 → 直接用它，不弹框
+assert.match(viewSrc, /const teacher = usable\.find\(item => item\.isTeacher\)/, '必须优先找教师角色')
+assert.match(viewSrc, /setRole\(teacher\.code\)/, '有教师角色就直接选中')
+assert.doesNotMatch(viewSrc, /data-dcu-grade-role=""/, '界面上不应再有常驻角色下拉框')
+
+// 没有教师角色 → 多选一时弹框
+assert.match(viewSrc, /setRolePickerOpen\(true\)/, '没有教师角色且多个可选时要打开弹框')
+assert.match(viewSrc, /data-dcu-grade-roledialog=/, '弹框必须渲染出来')
+assert.match(viewSrc, /data-dcu-grade-rolepick=/, '弹框里每个角色一个按钮')
+assert.match(viewSrc, /storeRole\(item\.code\)/, '选完要记住')
+t('角色：一律用教师角色，没有教师角色才弹框让用户选')
+
+/*
+ * 班级必须单选。
+ *
+ * 试过多选版本：上游 bh_id 只认单值（传 A,B 返回 0 条），只能逐班串行查，
+ * 而每个班一次查询实测 29 秒 —— 两个班 53 秒，不可接受。
+ * 所以定成单选，换来可接受的等待时间。
+ */
+assert.match(viewSrc, /value=\{filter\.classNames\[0\] \?\? ''\}/, '班级下拉应只取第一个值（单选）')
+assert.match(
+  viewSrc,
+  /onChange=\{value => set\('classNames', value === '' \? \[\] : \[value\]\)\}/,
+  '选班时只保留一个值',
+)
+assert.doesNotMatch(viewSrc, /data-dcu-grade-class-check=/, '不得再渲染班级多选复选框')
+assert.match(
+  sessionSrc,
+  /return await fetchGradePage\(client, filter, pageNum, pageSize\)/,
+  '成绩查询应回到单次请求，不再做多班合并',
+)
+t('班级单选：只允许选一个班，查询走单次请求')
+
+/*
+ * 校区/学院/年级必须选。
+ *
+ * 不选时上游要扫全部数据：院级辅导员实测 60 秒超时，班主任 13~17 秒。
+ * 界面上要拦下来并说明原因，而不是让用户对着「查询」点了半天没反应。
+ */
+assert.match(viewSrc, /grades\.requireCampus/, '缺少校区时要提示')
+assert.match(viewSrc, /grades\.requireCollege/, '缺少学院时要提示')
+assert.match(viewSrc, /grades\.requireGrade/, '缺少年级时要提示')
+assert.match(viewSrc, /grades\.requireMajor/, '缺少专业时要提示')
+assert.match(viewSrc, /grades\.requireClass/, '缺少班级时要提示')
+assert.match(viewSrc, /disabled=\{missingScope\}/, '必选项未齐时查询按钮应禁用')
+assert.match(viewSrc, /data-dcu-grade-requirescope=/, '界面上要显示必选提示')
+t('必选项：校区/学院/年级/专业/班级未选时不放行查询')
+
+/*
+ * 必填未选的下拉框要标红并闪烁。
+ *
+ * 需求：没选的项目「爆红效果闪烁几下」。实现是
+ *   1. `data-missing` 常驻红色描边（让人一眼看到还没填完）
+ *   2. 组件 key 里带上 `invalidPulse`，用户每点一次查询就重挂一次，
+ *      CSS 动画随之重播 —— 于是「点一次闪一次」
+ */
+assert.match(viewSrc, /required = false, invalidPulse = 0/, 'Picker 必须支持 required 与 invalidPulse')
+assert.match(viewSrc, /const missing = required && safe === ''/, '必填未填要算作 missing')
+assert.match(viewSrc, /data-missing=\{missing\}/, '下拉框要按 missing 打标记供 CSS 用')
+assert.match(viewSrc, /key=\{missing \? `missing-\$\{invalidPulse\}` : 'filled'\}/, 'key 要带 invalidPulse 以便重播动画')
+assert.match(viewSrc, /setInvalidPulse\(value => value \+ 1\)/, '点查询被拦下时要递增 invalidPulse')
+assert.match(viewSrc, /@keyframes dcu-grade-pulse/, '必须有脉冲动画')
+assert.match(viewSrc, /select\[data-missing=true\]\{/, '缺项的下拉框要有红色样式')
+assert.equal(
+  (viewSrc.match(/required\s*\n?\s*invalidPulse=\{invalidPulse\}|required invalidPulse=\{invalidPulse\}/g) ?? []).length >= 4,
+  true,
+  '校区/学院/年级/专业四个 Picker 都要传 required',
+)
+t('必填提示：未选下拉框标红并闪烁，点一次查询闪一次')
+t('级联：专业会收窄班级列表，四个环节都透传 major')
+
+/*
+ * 毕业班必须能从成绩数据里补齐。
+ *
+ * 上游 `comm_cxBjdmList` 刻意不返回毕业班 —— 实测 njdm_id=2023、
+ * sfbys=1、bynf=2026 各种参数都是 0 个。但成绩查询结果里这些班
+ * 是有的，且带 bh_id / bj，所以只能从成绩数据反推。
+ * 没有这段补全，用户能在结果里看到毕业班的学生，却在下拉框里选不到。
+ */
+assert.match(gradesSrc, /补上「成绩里出现过、但班级接口不返回」的班级/, '必须有毕业班补全逻辑')
+assert.match(gradesSrc, /includeGraduated === true && input\.major === ''/, '补全只在显式要求且没选专业时做')
+assert.match(gradesSrc, /failingOnly: false,/, '补全班级时不能带挂科过滤，否则漏掉只及格过的班')
+t('级联补全：毕业班从成绩数据反推，且不干扰专业收窄')
 assert.match(indexSrc, /graduated: text\('graduated'\) === '1'/, '布尔参数只认 1')
 /*
  * 布尔传参的完整契约 —— 这里出过一次真 bug：
@@ -215,8 +333,23 @@ t('布尔传参：客户端传 1/0，Host 只在缺失时用默认值')
 
 assert.match(sessionSrc, /async gradesMeta/, '必须有 gradesMeta')
 assert.match(sessionSrc, /async gradesCascade/, '必须有 gradesCascade')
-assert.match(sessionSrc, /switchRole\(client, 'bzr'\)/, '成绩接口必须切到辅导员角色')
-t('session：元数据/级联/角色切换都在')
+/*
+ * 角色不再写死 bzr。
+ *
+ * 事实：教师角色（js）的菜单里**没有**成绩查询（N309003），
+ * 只有班主任（bzr）有。实测用 js 查会卡到 60 秒超时。
+ * 所以角色必须由界面按账号实际拥有的角色来选，并记住选择。
+ * 这里锁的是「不写死」而不是具体切到哪个码。
+ */
+assert.match(sessionSrc, /switchRole\(client, role\)/, '成绩接口必须按传入的角色切换，不能写死')
+assert.doesNotMatch(sessionSrc, /switchRole\(client, 'bzr'\)/, '不得把角色写死成 bzr')
+assert.match(sessionSrc, /async roles/, '必须有 roles 方法')
+assert.match(gradesSrc, /export function parseRoles/, '必须有角色解析器')
+assert.match(gradesSrc, /export async function fetchJwRoles/, '必须有角色探测')
+assert.match(viewSrc, /readStoredRole/, '首次进入要读本地记住的角色')
+assert.match(viewSrc, /storeRole\(item\.code\)/, '弹框选中后要写本地')
+assert.match(sourceSrc, /dcu-jw-grades-role/, '本地存角色用固定 key')
+t('角色：按账号实际角色查询，记住选择，没有教师角色时弹框选')
 
 // ---- 辅助降级 ----
 

@@ -99,7 +99,7 @@ test('参数：17 个筛选条件都映射到正确的上游参数名', () => {
   const filter: GradeFilter = {
     ...EMPTY_GRADE_FILTER,
     termFrom: '202112', termTo: '202522',
-    campus: '101', college: '2007', grade: '2023', major: 'XXG001', className: '2023510205009',
+    campus: '101', college: '2007', grade: '2023', major: 'XXG001', classNames: ['2023510205009'],
     statusKind: '01', atSchool: '1', studentKind: '1',
     studentNo: 'XX20210273', name: '孙卫泽',
     graduated: true, graduationYear: '2026',

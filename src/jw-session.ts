@@ -12,7 +12,7 @@ import { fetchClassOptions, fetchClassRows, fetchClassTimetableRaw, fetchGrades,
 import { fetchRoomOptions, fetchRoomRows, fetchRoomTimetableRaw, type RoomFilterOptions } from './jw-room-timetable.ts'
 import { fetchTeacherRoster, fetchTeacherTimetableRaw } from './jw-teacher-timetable.ts'
 import { readJwCredentials } from './jw-credentials.ts'
-import { fetchGradeCascade, fetchGradeMeta, fetchGradePage, type GradeCascade, type GradeFilter, type GradeMeta, type GradePage, type GradeRow } from './jw-grades.ts'
+import { fetchGradeCascade, fetchGradeMeta, fetchGradePage, fetchJwRoles, type GradeCascade, type GradeFilter, type GradeMeta, type GradePage, type GradeRow, type JwRole } from './jw-grades.ts'
 import { clearJwSession, readJwSession, writeJwSession } from './jw-session-store.ts'
 
 /** 插件配置：账号密码与是否启用。 */
@@ -190,7 +190,14 @@ class JwSessionStore {
    * 成绩查询要 `bzr`。切错了接口会一直卡到超时（服务端不报错）。
    * 记住当前角色，避免每次请求都白切一次。
    */
-  private activeRole: 'js' | 'bzr' | 'xs' = 'js'
+  private activeRole = 'js'
+  /**
+   * 角色列表缓存。
+   *
+   * 角色是账号属性，一次运行内不会变；而探测要按角色逐个读首页，
+   * 没必要每次进页面都跑一遍。登录成功时清空。
+   */
+  private roleCache: JwRole[] | undefined
 
   /**
    * 解析当前生效的凭据。
@@ -291,6 +298,8 @@ class JwSessionStore {
     this.client = client
     this.signature = signature
     this.termCache = undefined
+    // 换了会话就要重新探测角色
+    this.roleCache = undefined
     this.lastError = ''
     this.watchCookies(config.username, client)
     // 登录成功立刻落盘，重启后就能直接复用。
@@ -307,10 +316,28 @@ class JwSessionStore {
    *
    * 已经是目标角色就跳过 —— 切角色本身是一次 HTTP 往返。
    */
-  private async switchRole(client: JwClient, role: 'js' | 'bzr' | 'xs'): Promise<void> {
+  private async switchRole(client: JwClient, role: string): Promise<void> {
     if (this.activeRole === role) return
     await client.useRole(role)
     this.activeRole = role
+  }
+
+  /**
+   * 取当前账号的角色列表。
+   *
+   * 结果缓存到下次登录为止 —— 角色是账号属性，一次运行内不会变，
+   * 而探测要按角色逐个读首页，没必要每次进页面都跑一遍。
+   */
+  async roles(input?: JwConfig): Promise<JwRole[]> {
+    const config = await this.resolveConfig(input)
+    return await this.withRelogin(config, async client => {
+      if (this.roleCache !== undefined) return this.roleCache
+      const list = await fetchJwRoles(client, this.activeRole)
+      // 探测过程会把角色来回切，记住探测结束后的状态
+      this.activeRole = 'js'
+      this.roleCache = list
+      return list
+    })
   }
 
   /** 让客户端在 Cookie 变化时自动回写磁盘。 */
@@ -385,17 +412,25 @@ class JwSessionStore {
    *
    * 走 withRelogin，和课表一致 —— 会话中途过期会自动重登。
    * 数据只覆盖「自己带的班」，接口本身就是这样，不是我们过滤的。
+   *
+   * `role` 是用户在界面上选的角色（默认 bzr）。教师角色看不到成绩菜单，
+   * 所以由前端根据角色列表决定传哪个。
+   *
+   * **班级只能单选**：上游 `bh_id` 只认单个值（实测传 `A,B` 直接 0 条），
+   * 而每个班一次查询实测要 29 秒，串行查多个班不可接受
+   * （两个班 53 秒）。所以界面上只让选一个班，
+   * 这里也就只按单个班查，不再做合并分页。
    */
   async grades(
     input: JwConfig | undefined,
     filter: GradeFilter,
     pageNum: number,
     pageSize = 200,
+    role = 'bzr',
   ): Promise<GradePage> {
     const config = await this.resolveConfig(input)
     return await this.withRelogin(config, async client => {
-      // 成绩查询要辅导员角色 bzr；教师角色 js 会一直卡到超时
-      await this.switchRole(client, 'bzr')
+      await this.switchRole(client, role)
       return await fetchGradePage(client, filter, pageNum, pageSize)
     })
   }
@@ -411,13 +446,14 @@ class JwSessionStore {
     input: JwConfig | undefined,
     filter: GradeFilter,
     maxPages = 3,
+    role = 'bzr',
   ): Promise<{ rows: GradeRow[]; total: number; truncated: boolean }> {
     const config = await this.resolveConfig(input)
     return await this.withRelogin(config, async client => {
-      // 同上：成绩查询要 bzr 角色
-      await this.switchRole(client, 'bzr')
+      await this.switchRole(client, role)
       // 统计场景主动放大页长，减少往返次数
       const pageSize = 2000
+      // 班级是单选，直接按当前条件拉
       const first = await fetchGradePage(client, filter, 1, pageSize)
       const rows = [...first.rows]
       const pages = Math.min(first.totalPage, maxPages)
@@ -436,22 +472,23 @@ class JwSessionStore {
   }
 
   /** 学生成绩：筛选项字典（学年学期/学院/年级/学籍状态/学生类别/毕业年份…）。 */
-  async gradesMeta(input: JwConfig | undefined): Promise<GradeMeta> {
+  async gradesMeta(input?: JwConfig, role = 'bzr'): Promise<GradeMeta> {
     const config = await this.resolveConfig(input)
     return await this.withRelogin(config, async client => {
-      await this.switchRole(client, 'bzr')
+      await this.switchRole(client, role)
       return await fetchGradeMeta(client)
     })
   }
 
-  /** 学生成绩：专业/班级级联。 */
+  /** 学生成绩：专业/班级级联。专业会影响班级列表，所以三个参数都要透传。 */
   async gradesCascade(
     input: JwConfig | undefined,
-    scope: { college: string; grade: string },
+    scope: { college: string; grade: string; major: string; includeGraduated?: boolean },
+    role = 'bzr',
   ): Promise<GradeCascade> {
     const config = await this.resolveConfig(input)
     return await this.withRelogin(config, async client => {
-      await this.switchRole(client, 'bzr')
+      await this.switchRole(client, role)
       return await fetchGradeCascade(client, scope)
     })
   }

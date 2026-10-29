@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.1.96 (2026-10-29)
+
+Another round on student grades driven by real usage, plus a fix for a credential-save failure that only shows up on real Windows.
+
+- **Fixed academic credentials failing to save (`EPERM: operation not permitted, rename ...`).** Saving wrote a temp file and renamed it into place, but the temp name was built as `.${basename(path)}...`. The target itself starts with a dot (`.dsh-jw-credentials.json`), so the temp name became `..dsh-jw-credentials.json.xxx.tmp` — **starting with `..`**, which Windows refuses to rename. "Save and sign in" therefore failed every time. The name is now a fixed prefix `.dsh-tmp-<pid>-<uuid>.json`, and the rename has a fallback (drop the temp file and write the target directly; it is a tiny file, so an overwrite cannot leave half-written content).
+- **Added tests for academic credentials** (the module had none, which is exactly why the bug slipped through): write and read back with a dot-prefixed filename, no leftover temp files, repeated overwrites succeed, clearing works, plus a source check that `temporaryPath` never uses `basename`.
+- **Student grades now always query with the teacher role.** Measured class visibility per role on one account:
+
+  | Role | Classes visible |
+  |---|---|
+  | Teacher `js` | **227, across all 7 colleges (including graduated)** |
+  | College counsellor | 54 (own college) |
+  | Counsellor `fdy` | 54 (own college) |
+  | Head teacher `bzr` | 1 (own class) |
+
+  The teacher role is the only one that can query any class, so when it exists it is used silently and no role control appears in the UI.
+- **A dialog asks the user when there is no teacher role.** Accounts that are only head teachers or counsellors get a "choose a query role" dialog listing each usable role with how many classes it can see; the choice is remembered (localStorage). No prompt when only one role is usable or a choice was already stored.
+- **Corrected a judgement error:** role eligibility was decided by whether the menu contains `N309003`, which wrongly marked the teacher role as unusable. The teacher menu genuinely lacks that entry, yet the endpoint works. It is now decided by whether the class endpoint returns any rows.
+- **Campus, college, grade, major and class are now five required fields.** The search button is disabled until all are set; clicking it anyway is blocked, the offending dropdowns **flash red three times** (once per click), and the message names the missing field. Required labels carry a red asterisk.
+- **Choosing a major now narrows the class list.** `fetchGradeCascade` never accepted `major`, so the class list did not follow. Measured that the class endpoint honours `zyh_id`; `major` is now passed through all four layers (view dependency → client → host route → data), and changing the major clears the selected class.
+- **Class selection is single-choice.** The upstream `bh_id` accepts only one value (`A,B` returns zero rows), and one class takes 21–29s to query, so querying several serially is unacceptable (two classes took 53s). Only one class can be selected; the trade-off is "one class at a time" in exchange for tolerable latency.
+- **Fixed cascade performance.** Filling in graduated classes used to fetch grade data on every dropdown open — 12–16s, independent of page size (20 rows still took 15.6s, because the bottleneck is the upstream's COUNT table scan). It is now off by default. After the fix the class dropdown went from 15929ms to **224ms** for head teachers, and from timing out to **251ms** for college counsellors.
+- **Timeouts now return 504 with an actionable message** instead of a generic 503 "service unavailable": "the current role can see too much data — narrow it down with college, grade or major first".
+- Tests: new `tests/jw-credentials.assert.ts` (5 checks); `tests/grades.assert.ts` grew to 14 assertion groups (`isTeacher` detection, teacher role preferred, dialog only when no teacher role, single-class selection, required fields and flashing, `major` passthrough, graduated fill off by default); `tests/grades-stats.spec.ts` updated.
+- tsc clean, vitest 80 files / 641 passed / 1 skipped, 54 assertion scripts pass, build and bundle smoke pass.
+- Includes Host-side changes (credential persistence, role probing, cascade params), so **DSH must be restarted**.
+
 ## 1.1.95 (2026-10-28)
 
 Reworked the student-grades page against the upstream's actual behaviour. All four changes were verified against upstream's own raw data, and two of them correct earlier mistakes of mine.

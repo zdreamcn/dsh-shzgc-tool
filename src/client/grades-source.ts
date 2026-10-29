@@ -35,6 +35,63 @@ export class GradesSessionExpiredError extends Error {
  * 走了「默认开启」的分支 —— 用户取消了勾选却仍然只看到挂科记录。
  * 布尔就必须传到位：'1' 开、'0' 关，语义不靠「缺省」猜。
  */
+
+/**
+ * 角色与具体筛选条件无关，单独抽一个参数。
+ *
+ * 教师角色（js）的班级接口能看到全校班级（实测 227 个跨 7 学院），
+ * 班主任只能看到自己带的 1 个。所以「查任意班级」要用教师角色。
+ * 这个选择会存到 localStorage。
+ */
+export type JwRole = {
+  code: string
+  name: string
+  current: boolean
+  /** 这个角色能不能查学生成绩。 */
+  canQueryGrades: boolean
+  /** 这个角色的班级接口能看到多少班级（决定能否查全校）。 */
+  classCount: number
+  /** 是不是教师角色（唯一能查全校班级的角色）。 */
+  isTeacher: boolean
+}
+
+/** 本地存角色选择用的 key。 */
+const ROLE_STORAGE_KEY = 'dcu-jw-grades-role'
+
+/** 读本地记住的角色；没存过返回空串。 */
+export function readStoredRole(): string {
+  try {
+    return window.localStorage.getItem(ROLE_STORAGE_KEY) ?? ''
+  } catch {
+    // 隐私模式 / 禁用 localStorage 时不报错，当作没存过
+    return ''
+  }
+}
+
+/** 记住用户选的角色。 */
+export function storeRole(code: string): void {
+  try {
+    if (code === '') window.localStorage.removeItem(ROLE_STORAGE_KEY)
+    else window.localStorage.setItem(ROLE_STORAGE_KEY, code)
+  } catch {
+    // 存不进去也不影响本次使用
+  }
+}
+
+/** 取当前账号的角色列表。 */
+export async function fetchRoles(signal?: AbortSignal): Promise<JwRole[]> {
+  const response = await fetch(
+    `${CODEX_UI_API_ENDPOINTS.grades}${queryString({ mode: 'roles' })}`,
+    { cache: 'no-store', signal },
+  )
+  if (response.status === 404) throw new Error('成绩服务未启用：插件后端未加载，请重启 DSH 后重试。')
+  if (response.status === 428) throw new Error('尚未配置本校教务账号密码。')
+  if (!response.ok) throw new Error(`角色服务返回 ${response.status}。`)
+  const data = await response.json() as { ok?: boolean; error?: string; roles?: JwRole[] }
+  if (data.ok !== true) throw new Error(data.error ?? '角色获取失败。')
+  return data.roles ?? []
+}
+
 function filterParams(filter: GradeFilter): Record<string, string> {
   return {
     termFrom: filter.termFrom,
@@ -43,7 +100,11 @@ function filterParams(filter: GradeFilter): Record<string, string> {
     college: filter.college,
     grade: filter.grade,
     major: filter.major,
-    className: filter.className,
+    /*
+     * 班级是多选：用逗号拼进一个参数，Host 收到后拆开逐班查询
+     * （上游 bh_id 只认单值，所以合并动作在 Host 侧做）。
+     */
+    className: filter.classNames.join(','),
     statusKind: filter.statusKind,
     atSchool: filter.atSchool,
     studentKind: filter.studentKind,
@@ -72,6 +133,8 @@ export async function fetchGradesPage(input: {
   filter: GradeFilter
   pageNum: number
   pageSize?: number
+  /** 用哪个角色查（默认 bzr，教师角色看不到成绩菜单）。 */
+  role?: string
   signal?: AbortSignal
 }): Promise<GradePage> {
   const response = await fetch(
@@ -79,12 +142,20 @@ export async function fetchGradesPage(input: {
       mode: 'page',
       pageNum: input.pageNum,
       ...(input.pageSize === undefined ? {} : { pageSize: input.pageSize }),
+      ...(input.role === undefined ? {} : { role: input.role }),
       ...filterParams(input.filter),
     })}`,
     { cache: 'no-store', signal: input.signal },
   )
   if (response.status === 404) throw new Error('成绩服务未启用：插件后端未加载，请重启 DSH 后重试。')
   if (response.status === 428) throw new Error('尚未配置本校教务账号密码。')
+  /*
+   * 504 是超时：上游在数据量大的角色下（如院级辅导员要扫全校成绩）
+   * 60 秒也出不来。这种情况要说清楚「怎么办」，而不是只丢一个状态码。
+   */
+  if (response.status === 504) {
+    throw new Error('查询超时：当前角色能看到的数据量太大。请先选上「学院」「年级」或「专业」缩小范围再查。')
+  }
   if (!response.ok) throw new Error(`成绩查询服务返回 ${response.status}。`)
   const data = await response.json() as {
     ok?: boolean; error?: string; rows?: GradeRow[]; total?: number
@@ -103,10 +174,15 @@ export async function fetchGradesPage(input: {
 /** 拉全量（统计用）。 */
 export async function fetchGradesAll(input: {
   filter: GradeFilter
+  role?: string
   signal?: AbortSignal
 }): Promise<{ rows: GradeRow[]; total: number; truncated: boolean }> {
   const response = await fetch(
-    `${CODEX_UI_API_ENDPOINTS.grades}${queryString({ mode: 'all', ...filterParams(input.filter) })}`,
+    `${CODEX_UI_API_ENDPOINTS.grades}${queryString({
+      mode: 'all',
+      ...(input.role === undefined ? {} : { role: input.role }),
+      ...filterParams(input.filter),
+    })}`,
     { cache: 'no-store', signal: input.signal },
   )
   if (response.status === 404) throw new Error('成绩服务未启用：插件后端未加载，请重启 DSH 后重试。')
@@ -135,9 +211,12 @@ export type GradeMeta = {
 }
 
 /** 取筛选项字典。 */
-export async function fetchGradeMeta(signal?: AbortSignal): Promise<GradeMeta> {
+export async function fetchGradeMeta(role?: string, signal?: AbortSignal): Promise<GradeMeta> {
   const response = await fetch(
-    `${CODEX_UI_API_ENDPOINTS.grades}${queryString({ mode: 'meta' })}`,
+    `${CODEX_UI_API_ENDPOINTS.grades}${queryString({
+      mode: 'meta',
+      ...(role === undefined ? {} : { role }),
+    })}`,
     { cache: 'no-store', signal },
   )
   if (response.status === 404) throw new Error('成绩服务未启用：插件后端未加载，请重启 DSH 后重试。')
@@ -148,16 +227,27 @@ export async function fetchGradeMeta(signal?: AbortSignal): Promise<GradeMeta> {
   return data.meta
 }
 
-/** 取专业/班级级联。 */
+/** 取专业/班级级联。专业会影响班级列表，所以三个参数都要带上。 */
 export async function fetchGradeCascade(input: {
   college: string
   grade: string
+  major: string
+  role?: string
+  /**
+   * 是否额外补出毕业班。
+   *
+   * 补全要从成绩数据里反推，实测 12~16 秒（上游全表扫描），
+   * 所以默认关掉；用户勾上「含毕业班」才付这个代价。
+   */
+  includeGraduated?: boolean
   signal?: AbortSignal
 }): Promise<{ majors: GradeOption[]; classes: GradeOption[] }> {
   try {
     const response = await fetch(
       `${CODEX_UI_API_ENDPOINTS.grades}${queryString({
-        mode: 'cascade', college: input.college, grade: input.grade,
+        mode: 'cascade', college: input.college, grade: input.grade, major: input.major,
+        ...(input.role === undefined ? {} : { role: input.role }),
+        ...(input.includeGraduated === true ? { includeGraduated: '1' } : {}),
       })}`,
       { cache: 'no-store', signal: input.signal },
     )

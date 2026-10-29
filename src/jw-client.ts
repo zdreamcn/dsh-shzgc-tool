@@ -289,9 +289,18 @@ export class JwClient {
     this.lastOkAt = Date.now()
   }
 
-  /** 切换业务角色。教师课表/成绩都要求 js，否则报「没有访问权限!」。 */
-  async useRole(role: 'js' | 'bzr' | 'xs'): Promise<void> {
-    await httpRequest(`${this.base}/jwglxt/xtgl/index_initMenu.html?jsdm=${role}&echarts=1`, {
+  /**
+   * 切换业务角色。
+   *
+   * 角色码是上游的 `jsdm`（教师 js / 班主任 bzr / 学生 xs…）。
+   * 不同功能要求不同角色：课表要 js，成绩查询要 bzr，
+   * 切错了上游既不报错也不给数据（表现为卡到超时）。
+   *
+   * 这里不把角色码限死在几个枚举上 —— 上游可能给一个账号配
+   * 更多角色（如教务管理员），硬编码会让那些账号用不了。
+   */
+  async useRole(role: string): Promise<void> {
+    await httpRequest(`${this.base}/jwglxt/xtgl/index_initMenu.html?jsdm=${encodeURIComponent(role)}&echarts=1`, {
       jar: this.jar,
       headers: { Referer: `${this.base}/jwglxt/xtgl/login_slogin.html` },
     })

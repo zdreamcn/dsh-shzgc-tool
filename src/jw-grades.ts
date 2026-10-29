@@ -112,8 +112,14 @@ export type GradeFilter = {
   grade: string
   /** 专业。 */
   major: string
-  /** 班级。 */
-  className: string
+  /**
+   * 班级（可多选）。
+   *
+   * 上游 `bh_id` **只认单个值**：实测传 `A,B` / `A;B` / `A B`
+   * 都会把整串当成一个不存在的班号，直接返回 0 条。
+   * 所以多选由我们在 Host 侧按班级分别查询再合并，见 grades()。
+   */
+  classNames: string[]
   /** 学籍状态。 */
   statusKind: string
   /** 是否在校：1 是 / 0 否。 */
@@ -141,7 +147,7 @@ export type GradeFilter = {
 }
 
 export const EMPTY_GRADE_FILTER: GradeFilter = {
-  termFrom: '', termTo: '', campus: '', college: '', grade: '', major: '', className: '',
+  termFrom: '', termTo: '', campus: '', college: '', grade: '', major: '', classNames: [],
   statusKind: '', atSchool: '', studentKind: '', studentNo: '', name: '',
   graduated: false, graduationYear: '', course: '', teacher: '',
   // 需求：默认开着
@@ -267,7 +273,12 @@ export function gradeQueryParams(
     xb_id: '', kkxb_id: '',
     zyh_id: filter.major,
     njdm_id: filter.grade,
-    bh_id: filter.className,
+    /*
+     * 上游 bh_id 只认单个值（传多个直接 0 条），所以多选由
+     * grades() / gradesAll() 拆成多次单班查询再合并。
+     * 这里只取第一个，保证单个查询仍能正常工作。
+     */
+    bh_id: filter.classNames[0] ?? '',
     sydm: '',
     xh: filter.studentNo, xm: filter.name,
     tjgx: '0', zfzt: '0',
@@ -413,6 +424,149 @@ const GRADE_META_SELECTS = {
   graduationYears: 'bynf_cx',
 } as const
 
+/** 教务系统里的一个角色。 */
+export type JwRole = {
+  /** 角色码，即上游的 `jsdm`。 */
+  code: string
+  /** 角色中文名，如「教师」「班主任」。 */
+  name: string
+  /** 当前会话正处在的角色。 */
+  current: boolean
+  /**
+   * 这个角色能不能查学生成绩。
+   *
+   * 实测：**所有角色都能查**，区别只在数据范围。之前以为教师角色
+   * 不行，是因为当时没指定班级（空条件要扫全校，直接超时）。
+   */
+  canQueryGrades: boolean
+  /**
+   * 这个角色的班级接口能看到多少班级。
+   *
+   * 实测（2022029 账号）：
+   *   教师 `js`      → 227 个，跨全部 7 个学院
+   *   辅导员 `fdy`   → 54 个，本院
+   *   班主任 `bzr`   → 1 个，自己带的班
+   *
+   * 所以要「查任意班级」就必须用教师角色。
+   */
+  classCount: number
+  /**
+   * 是不是「教师」角色。
+   *
+   * 学生成绩一律优先用它：教师角色的班级接口能看到全校 227 个班
+   *（跨 7 个学院、含毕业班），是唯一能「查任意班级」的角色。
+   */
+  isTeacher: boolean
+}
+
+/**
+ * 从首页 HTML 里解析该账号的角色列表。
+ *
+ * 角色的来源是右上角那个「角色切换」下拉（`#jsqhUl`），
+ * 服务端已经把**这个账号拥有的全部角色**渲染好了：
+ *
+ * ```html
+ * <ul id="jsqhUl">
+ *   <li><a class="zh" href="#"> 教师 <span class="glyphicon-ok"></span></a></li>
+ *   <li><a class="zh" data-jsdm="bzr" href="...jsdm=bzr..."> 班主任 </a></li>
+ * </ul>
+ * ```
+ *
+ * - 中文名取 `<a class="zh">` 的文字
+ * - 角色码取 `data-jsdm`；没有这个属性的那个是当前角色，回落到 `fallbackCode`
+ * - 带 `glyphicon-ok` 的是当前角色
+ */
+export function parseRoles(html: string, fallbackCode = 'js'): JwRole[] {
+  const block = /id="jsqhUl"([\s\S]*?)<\/ul>/.exec(html)
+  if (block === null) return []
+  const roles: JwRole[] = []
+  const seen = new Set<string>()
+  for (const li of block[1]!.matchAll(/<li>([\s\S]*?)<\/li>/g)) {
+    const body = li[1]!
+    const zh = /class="zh"[^>]*>([\s\S]*?)<\/a>/.exec(body)
+    const name = zh === null ? '' : zh[1]!.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim()
+    if (name === '') continue
+    const codeMatch = /data-jsdm="([^"]+)"/.exec(body)
+    // 没有 data-jsdm 的那一条就是当前角色（它的 href 是 "#"）
+    const code = codeMatch === null ? fallbackCode : codeMatch[1]!
+    if (seen.has(code)) continue
+    seen.add(code)
+    roles.push({
+      code,
+      name,
+      current: /glyphicon-ok/.test(body),
+      canQueryGrades: true,
+      /*
+       * 是不是「教师」角色。
+       *
+       * 需求：学生成绩一律用教师角色登录，因为它的班级接口能看到全校
+       * 227 个班（跨 7 个学院，含毕业班）；班主任只能看自己带的 1 个，
+       * 辅导员看本院 54 个。没有教师角色时才让用户挑。
+       *
+       * 判断依据是角色码 `js`（上游固定值），中文名只作为兜底 ——
+       * 万一哪天上游改了本地化文案，码不会变。
+       */
+      isTeacher: code === 'js' || name === '教师',
+      // 班级数量要额外探测，解析阶段先置 0
+      classCount: 0,
+    })
+  }
+  return roles
+}
+
+/**
+ * 取当前账号的角色列表，并标出哪些能查成绩。
+ *
+ * 做法：先按当前角色读一次首页拿到角色表，再逐个角色读一次首页，
+ * 看哪个角色的菜单里有成绩查询（`N309003`）。
+ * 角色数量一般就两三个，多几次请求可以接受；结果由前端缓存。
+ */
+export async function fetchJwRoles(client: JwClient, currentRole: string): Promise<JwRole[]> {
+  const base = 'https://jw.shzvce.cn:6081'
+  const referer = `${base}/jwglxt/xtgl/login_slogin.html`
+  const readHome = async (role: string): Promise<string> => client.request(
+    `/jwglxt/xtgl/index_initMenu.html?jsdm=${encodeURIComponent(role)}`,
+    { referer },
+  )
+  const home = await readHome(currentRole)
+  const roles = parseRoles(home, currentRole)
+  if (roles.length === 0) return []
+  const gradeReferer = `${base}/jwglxt/cxxscj/cxxscj_cxXScjIndex.html?gnmkdm=N309003&layout=default`
+  const ajaxHeaders = { 'X-Requested-With': 'XMLHttpRequest' }
+  for (const role of roles) {
+    try {
+      /*
+       * 能不能查成绩，**不靠菜单判断**。
+       *
+       * 实测：教师角色的菜单里没有 N309003（看不到「查询学生成绩」入口），
+       * 但接口照样能查、且班级可见范围最大（227 个班跨 7 学院）。
+       * 反过来菜单里有入口的角色也可能查不到东西。
+       *
+       * 真正可靠的判据是「班级接口返回的数量」：返回 > 0 说明这个角色
+       * 至少能看到一些班，就能查成绩；返回 0 说明无数据可查。
+       */
+      await client.useRole(role.code)
+      let raw: unknown[] = []
+      try {
+        raw = await client.requestJson<unknown[]>(
+          `/jwglxt/xtgl/comm_cxBjdmList.html?_=${Date.now()}&gnmkdm=N309003`,
+          { headers: ajaxHeaders, referer: gradeReferer },
+        )
+      } catch {
+        raw = []
+      }
+      role.classCount = raw.length
+      role.canQueryGrades = raw.length > 0
+    } catch {
+      role.canQueryGrades = false
+      role.classCount = 0
+    }
+  }
+  // 切回原来的角色，避免探测把会话留在别的角色上
+  await client.useRole(currentRole)
+  return roles
+}
+
 /** 取筛选项字典：读一次成绩页，把各下拉的选项抠出来。 */
 export async function fetchGradeMeta(client: JwClient): Promise<GradeMeta> {
   const html = await client.request(
@@ -429,19 +583,45 @@ export async function fetchGradeMeta(client: JwClient): Promise<GradeMeta> {
 /**
  * 取专业/班级级联。
  *
- * 两个接口都是 GET，参数是 `jg_id`（学院）与 `njdm_id`（年级）。
+ * 上游两个接口都是 GET，接受的过滤参数：
+ *   `comm_cxZydmList`（专业）：`jg_id`（学院）—— 不传则返回**全院所有专业**
+ *   `comm_cxBjdmList`（班级）：`jg_id`、`njdm_id`（年级）、`zyh_id`（专业）
+ *
+ * 实测（2021003 账号）：
+ *   - 班级接口**有权限过滤**，最宽也只返回自己带的班（不传 jg_id 只回 1 个）
+ *   - 专业接口**没有权限过滤**，不传 jg_id 会返回全院 67 个专业。
+ *     所以学院没选时必须传空让上游按权限兜底，不能拿它当「全部专业」用。
+ *   - 班级接口认 `zyh_id`：传一个该专业下没有班级的 id，返回 0 个。
+ *
  * 拿不到就返回空数组 —— 级联是可选的，不该拖垮主流程。
  */
 export async function fetchGradeCascade(
   client: JwClient,
-  input: { college: string; grade: string },
+  input: {
+    college: string
+    grade: string
+    major: string
+    /**
+     * 是否额外从成绩数据里补出毕业班。
+     *
+     * 默认 false：补全要 12~16 秒（上游 COUNT 全表扫描，和页长无关），
+     * 放进默认流程会让班级下拉迟迟出不来。用户主动要求时才付这个代价。
+     */
+    includeGraduated?: boolean
+  },
 ): Promise<GradeCascade> {
   const referer = 'https://jw.shzvce.cn:6081/jwglxt/cxxscj/cxxscj_cxXScjIndex.html?gnmkdm=N309003&layout=default'
   const headers = { 'X-Requested-With': 'XMLHttpRequest' }
-  const build = (path: string): string => {
+  /*
+   * 专业查询只带学院+年级；班级查询还要带专业。
+   * majors 与 classes 用不同的参数集，所以这里分开构造，不再共用一个 build。
+   */
+  const build = (path: string, withMajor: boolean): string => {
     const params = new URLSearchParams()
     if (input.college !== '') params.set('jg_id', input.college)
     if (input.grade !== '') params.set('njdm_id', input.grade)
+    // 只有班级接口吃 zyh_id；专业接口传了也没用，反而可能被上游忽略出错
+    if (withMajor && input.major !== '') params.set('zyh_id', input.major)
     params.set('_', String(Date.now()))
     params.set('gnmkdm', 'N309003')
     return `/jwglxt/xtgl/${path}?${params.toString()}`
@@ -449,7 +629,7 @@ export async function fetchGradeCascade(
   const majors: GradeOption[] = []
   const classes: GradeOption[] = []
   try {
-    const raw = await client.requestJson<unknown[]>(build('comm_cxZydmList.html'), { headers, referer })
+    const raw = await client.requestJson<unknown[]>(build('comm_cxZydmList.html', false), { headers, referer })
     for (const item of raw) {
       const record = item as Record<string, unknown>
       const value = text(record.zyh_id)
@@ -460,7 +640,7 @@ export async function fetchGradeCascade(
     // 级联失败不影响查询本身
   }
   try {
-    const raw = await client.requestJson<unknown[]>(build('comm_cxBjdmList.html'), { headers, referer })
+    const raw = await client.requestJson<unknown[]>(build('comm_cxBjdmList.html', true), { headers, referer })
     for (const item of raw) {
       const record = item as Record<string, unknown>
       const value = text(record.bh_id)
@@ -470,5 +650,56 @@ export async function fetchGradeCascade(
   } catch {
     // 同上
   }
+  /*
+   * 补上「成绩里出现过、但班级接口不返回」的班级（主要是毕业班）。
+   *
+   * 上游 `comm_cxBjdmList` **刻意排除了毕业班**：实测 njdm_id=2023、
+   * sfbys=1、bynf=2026 各种参数都拿不到，永远 0 个。但成绩查询结果里
+   * 这些班是有的，且带 bh_id / bj —— 只能从成绩数据反推。
+   *
+   * **这一步极贵，且和页长无关**：实测 pageSize 从 20 到 500，
+   * 耗时都是 12~16 秒 —— 瓶颈在上游的 COUNT 全表扫描，不是传回多少条。
+   * 数据量更大的角色（院级辅导员）下会直接超时，把整个级联拖垮，
+   * 班级下拉就再也出不来。
+   *
+   * 所以默认**不做**这一步：班级下拉必须秒开，这是可交互的前提。
+   * 需要看毕业班时由调用方显式要求（`includeGraduated: true`），
+   * 那时用户已经知道要多等一会儿。
+   */
+  const FILL_PAGE_SIZE = 100
+  if (input.includeGraduated === true && input.major === '') {
+    try {
+      const payload = await client.requestJson<{ items?: { bh_id?: string; bj?: string }[] }>(
+        '/jwglxt/cxxscj/cxxscj_cxXscjIndex.html?doType=query&gnmkdm=N309003',
+        {
+          method: 'POST',
+          data: gradeQueryParams(
+            {
+              ...EMPTY_GRADE_FILTER,
+              college: input.college,
+              grade: input.grade,
+              // 这里只为凑班级列表，别把「只看挂科」带进去，否则漏掉及格成绩的班级
+              failingOnly: false,
+            },
+            1,
+            FILL_PAGE_SIZE,
+          ),
+          referer,
+        },
+      )
+      const known = new Set(classes.map(option => option.value))
+      for (const row of payload.items ?? []) {
+        const value = text(row.bh_id)
+        const label = text(row.bj)
+        if (value === '' || label === '' || known.has(value)) continue
+        known.add(value)
+        classes.push({ value, label })
+      }
+    } catch {
+      // 补全失败就用接口结果，不影响主流程
+    }
+  }
+  // 按班级名排序，避免接口顺序 + 补进来的班交错在一起
+  classes.sort((a, b) => a.label.localeCompare(b.label, 'zh-Hans-CN'))
   return { majors, classes }
 }

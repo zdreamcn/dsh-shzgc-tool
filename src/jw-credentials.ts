@@ -12,7 +12,7 @@
 import { randomUUID } from 'node:crypto'
 import { chmod, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 export const JW_CREDENTIALS_FILE = '.dsh-jw-credentials.json'
 export const JW_CREDENTIALS_VERSION = 1
@@ -99,12 +99,50 @@ export async function readJwCredentials(path = jwCredentialsPath()): Promise<Sto
   }
 }
 
+/**
+ * 临时文件路径。
+ *
+ * 名字里**不能再加点前缀** —— 目标文件名本身就以点开头
+ *（`.dsh-jw-credentials.json`），原来写成 `.${basename(path)}...`
+ * 会得到 `..dsh-jw-credentials.json.xxx.tmp`，即**以 `..` 开头**的名字。
+ * 这种名字 Windows 的 `rename` 会直接拒绝（EPERM: operation not permitted），
+ * 于是保存凭据必然失败，界面上就是那条 rename 报错。
+ *
+ * 现在把临时文件名放在目标目录下、用明确的前缀，不再依赖目标文件名。
+ */
 function temporaryPath(path: string): string {
-  return join(dirname(path), `.${basename(path)}.${process.pid}.${randomUUID()}.tmp`)
+  return join(dirname(path), `.dsh-tmp-${process.pid}-${randomUUID()}.json`)
 }
 
 // 串行化写入，避免并发保存互相覆盖。
 let writeQueue: Promise<void> = Promise.resolve()
+
+/**
+ * 落位：优先用 rename（原子操作），失败则退化为「直接写目标文件」。
+ *
+ * Windows 上目标文件被其他进程占用（比如杀软扫描、编辑器持有句柄）时
+ * rename 会 EPERM。这时直接写覆盖，虽然失去了原子性，
+ * 但至少能把凭据存下来 —— 凭据是小文件，覆盖写不会出现半截内容。
+ */
+async function replaceFile(temporary: string, path: string, content: string): Promise<void> {
+  try {
+    await rename(temporary, path)
+    return
+  } catch {
+    // 落位失败：清掉临时文件，改成直接覆盖写
+  }
+  try {
+    await writeFile(temporary, content, 'utf8')
+    await chmod(temporary, 0o600).catch(() => { /* Windows 上无意义 */ })
+  } catch {
+    // 连临时文件都写不了，那就只剩直接写目标文件这条路
+  }
+  try {
+    await unlink(temporary).catch(() => { /* 可能已不存在 */ })
+  } finally {
+    await writeFile(path, content, 'utf8')
+  }
+}
 
 export async function writeJwCredentials(credentials: JwCredentials, path = jwCredentialsPath()): Promise<void> {
   const stored: StoredJwCredentials = {
@@ -113,13 +151,14 @@ export async function writeJwCredentials(credentials: JwCredentials, path = jwCr
     password: credentials.password,
     updatedAt: new Date().toISOString(),
   }
+  const content = `${JSON.stringify(stored, null, 2)}\n`
   writeQueue = writeQueue.then(async () => {
     await mkdir(dirname(path), { recursive: true })
     const temporary = temporaryPath(path)
-    await writeFile(temporary, `${JSON.stringify(stored, null, 2)}\n`, 'utf8')
+    await writeFile(temporary, content, 'utf8')
     // 先收紧权限再落位，避免短暂出现可被其他用户读取的窗口。
     try { await chmod(temporary, 0o600) } catch { /* Windows 上无意义，忽略 */ }
-    await rename(temporary, path)
+    await replaceFile(temporary, path, content)
   })
   await writeQueue
 }
