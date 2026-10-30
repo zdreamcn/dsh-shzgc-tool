@@ -177,6 +177,42 @@ assert.match(leaveView, /data-dcu-leave-view/, '必须能打开请假详情')
 assert.match(leaveView, /data-dcu-yiban-note/, '必须有写操作提示（原来这里是「只读」徽章）')
 assert.doesNotMatch(leaveView, /data-dcu-yiban-readonly/, '已有单条审核，不能再标注「只读」')
 assert.doesNotMatch(leaveView, /data-dcu-yiban-pending/, '业务已接上，不能再留「待对接」占位说明')
+
+/*
+ * 「同意请假」必须是**黄橙色**，不能用绿色。
+ *
+ * 绿色（#15a93c）在这个页面被大量复用：侧栏主色、表头、状态徽章、
+ * 滚动条都是绿的，动作按钮混在里面完全不突出。
+ * 黄橙（#e8912d）和「退回」的橙红（#e4572e）同属暖色但色相拉开，
+ * 一个是通过、一个是否决，不会看错；深色主题下同步提亮。
+ *
+ * 列表按钮和审核弹框里的确认按钮要**用同一个颜色**，
+ * 否则点完「同意」进到弹框里又变一个色，看着像换了功能。
+ */
+assert.match(leaveView, /\.dcu-leave-action-pass\{background:#e8912d;border-color:#e8912d\}/, '列表里的通过按钮要黄橙色')
+assert.match(leaveView, /\.dcu-leave-review-pass\{background:#e8912d;border-color:#e8912d\}/, '弹框确认按钮要同一颜色')
+assert.match(
+  leaveView,
+  /body\[data-ds-dark-theme\] \.dcu-leave-action-pass\{background:#f0a03e/,
+  '深色主题下要同步提亮',
+)
+assert.match(leaveView, /\.dcu-leave-action-reject\{background:#e4572e/, '否决按钮保持橙红，与通过区分')
+/*
+ * 「教师撤销」必须保持原来的绿色。
+ *
+ * 它和「同意请假」都提交 verdict=Y，但语义完全不同：
+ * 一个是批准新申请，一个是撤回已批的假。共用一个 class 会被一起改色，
+ * 所以单独给 dcu-leave-action-revoke / dcu-leave-review-revoke，
+ * 颜色仍是原来的 #15a93c。
+ */
+assert.match(leaveView, /\.dcu-leave-action-revoke\{background:#15a93c/, '列表里的教师撤销要保持绿色')
+assert.match(leaveView, /\.dcu-leave-review-revoke\{background:#15a93c/, '弹框里的撤销确认也要绿色')
+assert.match(
+  leaveView,
+  /className="dcu-leave-action-revoke"/,
+  '撤销按钮不能再复用 dcu-leave-action-pass（否则会被染成黄橙）',
+)
+console.log('✓ 请假审批：通过改黄橙，教师撤销保持绿色，否决橙红')
 /*
  * 写操作约束（需求明确：只做**单条**审核，且不做附件上传）。
  *

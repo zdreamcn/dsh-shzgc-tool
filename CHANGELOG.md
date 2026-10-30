@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.98 (2026-10-30)
+
+- **Fixed: switching tabs reloaded the whole page.** The tab was still open, yet going back to it triggered a full reload — student grades re-ran role detection and the filter dictionary (~9s), leave approval re-logged in and refetched its list, timetables refetched terms and classes. The cause was `WorkspaceContainer` rendering only the **active** tab: switching away unmounted it, switching back remounted it, and every `useEffect` ran again from scratch.
+
+  All opened tabs now **stay mounted**; only visibility changes (`hidden`). Returning to a page that has already loaded is instant, and scroll position, entered filters and results are preserved. None of these pages run `setInterval`/`setTimeout` background work and their event listeners already clean up, so keeping them alive costs nothing.
+
+  Along the way, the "only one page in the DOM" assertion in `tests/student-work-view.spec.ts` now checks the **visible pane** instead (same intent, updated to match the new implementation).
+- **Leave approval: the approve button is now amber.** The previous green `#15a93c` is reused heavily on this page (sidebar primary, table headers, status badges, scrollbar), so action buttons blended in and it was hard to tell which pill was clickable. Approve-style buttons are now amber `#e8912d`; together with the orange-red `#e4572e` of "return" they sit in the same warm family but ~20° apart and brighter, so approve and reject are unambiguous.
+- **"Teacher revoke" keeps its original green.** It shared the `dcu-leave-action-pass` class with the approve button, so a colour change repainted both. Although both submit `verdict=Y`, they mean very different things — approving a new request versus revoking one already granted. Revoke now has its own `dcu-leave-action-revoke` / `dcu-leave-review-revoke` classes, still `#15a93c`. The dialog's confirm button distinguishes them by `rowAction === 'revoke'` for consistency.
+- Tests: new `tests/workspace-keepalive.assert.ts` (4 checks); colour assertions added to `tests/student-work.assert.ts`; `tests/student-work-view.spec.ts` adjusted.
+- tsc clean, vitest 80 files / 641 passed / 1 skipped, 55 assertion scripts pass, build and bundle smoke pass.
+- Client-only change, so a **page refresh** is enough — no DSH restart needed.
+
 ## 1.1.97 (2026-10-29)
 
 This round is about actually being able to find the student you want, and about making long loads visible.

@@ -24,6 +24,14 @@ const STYLE = `
  */
 .dcu-ws-body{flex:1;min-width:0;min-height:0;overflow:auto;box-sizing:border-box;padding:16px 20px 24px}
 .dcu-ws-body[data-pad=false]{padding:0}
+/*
+ * 每个选项卡一个 pane，全部常驻，靠 hidden 切换。
+ * 用 display:none 而不是卸载，组件状态（已加载的数据、筛选条件、
+ * 滚动位置）都能保住，切回来不用重新加载。
+ * 用 height:100% 让可见 pane 撑满内容区，滚动仍交给 .dcu-ws-body。
+ */
+.dcu-ws-pane{height:100%;min-height:0;box-sizing:border-box}
+.dcu-ws-pane[hidden]{display:none}
 .dcu-ws-empty{display:grid;place-items:center;align-content:center;gap:6px;height:100%;min-height:240px;color:var(--dsw-alias-label-tertiary,#9aa0a1);font-size:13px;text-align:center}
 /*
  * 课表页头。此前这三个 class 只有名字、没有任何样式规则，
@@ -131,9 +139,28 @@ export function WorkspaceContainer({ t, store, renderTab, padded = true, onEmpty
       })}
     </div>}
     <div className="dcu-ws-body" data-pad={padded}>
-      {current === undefined
+      {current === undefined && state.tabs.length === 0
         ? <div className="dcu-ws-empty"><span>{t('workspace.noTabs')}</span></div>
-        : renderTab(current)}
+        : null}
+      {/*
+        所有已打开的选项卡**都保持挂载**，只切换可见性。
+        之前只渲染当前活动的那一个，切走就卸载 —— 于是切回来时
+        组件重建、useEffect 重跑，学生成绩要重新探测角色+拉字典（近 9 秒），
+        课表要重新拉数据，感觉像「没关掉却还在重新加载」。
+        改成全部保留后，切回已加载过的页面是瞬时的，滚动位置、
+        已填的筛选条件也都还在。
+      */}
+      {state.tabs.map(tab => (
+        <div
+          key={tab.id}
+          className="dcu-ws-pane"
+          data-dcu-ws-pane={tab.id}
+          data-active={tab.id === state.activeId}
+          hidden={tab.id !== state.activeId}
+        >
+          {renderTab(tab)}
+        </div>
+      ))}
     </div>
     {detached.map(tab => <FloatingTabWindow
       key={tab.id}

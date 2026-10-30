@@ -152,10 +152,17 @@ test('八个入口各自打开独立的标签页，互不串台', async () => {
       const entry = [...group.querySelectorAll('button')].find(node => node.textContent?.trim() === label)!
       await act(async () => { entry.click() })
       await act(async () => { await Promise.resolve() })
-      // 当前可见的只有刚点的那个，不能同时出现别的页面
-      const pages = [...view.workspace.querySelectorAll('[data-dcu-under-construction]')]
+      /*
+       * 所有打开过的选项卡都常驻挂载（切走只 hidden，不卸载），
+       * 这样切回来不用重新加载。所以「互不串台」现在应当按
+       * **可见的** pane 来判断，而不是看 DOM 里还存在几个。
+       */
+      const panes = [...view.workspace.querySelectorAll('[data-dcu-ws-pane]')]
+      const visible = panes.filter(node => node.getAttribute('data-active') === 'true')
+      expect(visible.length, `点「${label}」时应当恰好一个 pane 可见`).toBe(1)
+      const pages = [...visible[0]!.querySelectorAll('[data-dcu-under-construction]')]
         .map(node => node.getAttribute('data-dcu-under-construction'))
-      expect(pages, `点「${label}」后只应显示 ${id}，实际 ${pages.join(',')}`).toEqual([id])
+      expect(pages, `点「${label}」后可见的应是 ${id}，实际 ${pages.join(',')}`).toEqual([id])
     }
   } finally {
     view.unmount()

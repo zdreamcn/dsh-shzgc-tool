@@ -915,7 +915,7 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
                 {row.rowAction === 'revoke' && <>
                   <button
                     type="button"
-                    className="dcu-leave-action-pass"
+                    className="dcu-leave-action-revoke"
                     data-dcu-leave-action="revoke"
                     data-dcu-leave-action-row={row.id}
                     onClick={() => openReview(row, 'Y')}
@@ -1247,7 +1247,15 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
               <button type="button" className="dcu-exp-cancel" onClick={closeReview} disabled={reviewBusy}>{t('yiban.reviewCancel')}</button>
               <button
                 type="button"
-                className={reviewTarget.verdict === 'N' ? 'dcu-leave-review-reject' : 'dcu-leave-review-pass'}
+                className={
+                  // 否决 → 橙红；教师撤销 → 绿色（和列表里的撤销按钮一致）；
+                  // 其余（同意请假）→ 黄橙
+                  reviewTarget.verdict === 'N'
+                    ? 'dcu-leave-review-reject'
+                    : reviewTarget.row.rowAction === 'revoke'
+                      ? 'dcu-leave-review-revoke'
+                      : 'dcu-leave-review-pass'
+                }
                 data-dcu-leave-review-confirm=""
                 disabled={reviewBusy}
                 onClick={() => { void submitReview() }}
@@ -1623,12 +1631,30 @@ body[data-ds-dark-theme] .dcu-leave-view{color:#7fd79a;border-color:rgba(21,169,
  * 动作按钮用实心色，和「查看」的空心描边区分开：
  * 一个是看、一个是改，视觉上必须能一眼分清，避免误点。
  */
-.dcu-leave-action-pass,.dcu-leave-action-reject{font:inherit;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid transparent;color:#fff;cursor:pointer;transition:background .14s ease,border-color .14s ease}
-.dcu-leave-action-pass{background:#15a93c;border-color:#15a93c}
-.dcu-leave-action-pass:hover{background:#127a2e;border-color:#127a2e}
+/*
+ * 通过类按钮用**黄橙色**，不再用绿色。
+ *
+ * 原因：绿色（#15a93c）在这个页面里被大量复用 —— 侧栏主色、表头、
+ * 各种状态点都是绿的，通过按钮混在里面毫不突出，一眼扫过去
+ * 分不出哪颗是可点的动作按钮。
+ *
+ * 黄橙（#e8912d）和否决类按钮的橙红（#e4572e）同属暖色但色相拉开约 20°，
+ * 明度也更亮：一个是通过、一个是否决，不会看错。
+ * 深色主题下同步提亮，保证对比度。
+ *
+ * **「教师撤销」不跟着变**：它和通过按钮虽然都提交 verdict=Y，
+ * 但语义完全不同 —— 一个是批准新申请，一个是撤回已批的假。
+ * 撤销保持原来的绿色，避免两种动作看起来像同一件事。
+ */
+.dcu-leave-action-pass,.dcu-leave-action-reject,.dcu-leave-action-revoke{font:inherit;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid transparent;color:#fff;cursor:pointer;transition:background .14s ease,border-color .14s ease}
+.dcu-leave-action-pass{background:#e8912d;border-color:#e8912d}
+.dcu-leave-action-pass:hover{background:#c97718;border-color:#c97718}
+.dcu-leave-action-revoke{background:#15a93c;border-color:#15a93c}
+.dcu-leave-action-revoke:hover{background:#127a2e;border-color:#127a2e}
 .dcu-leave-action-reject{background:#e4572e;border-color:#e4572e}
 .dcu-leave-action-reject:hover{background:#c4471f;border-color:#c4471f}
-body[data-ds-dark-theme] .dcu-leave-action-pass{background:#19ab7b;border-color:#19ab7b}
+body[data-ds-dark-theme] .dcu-leave-action-pass{background:#f0a03e;border-color:#f0a03e}
+body[data-ds-dark-theme] .dcu-leave-action-revoke{background:#19ab7b;border-color:#19ab7b}
 body[data-ds-dark-theme] .dcu-leave-action-reject{background:#ef6b46;border-color:#ef6b46}
 
 /* ---- 审核备注模态框（小而专注） ---- */
@@ -1647,13 +1673,17 @@ body[data-ds-dark-theme] .dcu-leave-review-label{color:#c3cec7}
 body[data-ds-dark-theme] .dcu-leave-review-memo{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.04)}
 .dcu-leave-review-done{margin:0;padding:10px 12px;border-radius:8px;background:rgba(21,169,60,.1);border:1px solid rgba(21,169,60,.35);color:#127a2e;font-size:12.5px}
 body[data-ds-dark-theme] .dcu-leave-review-done{color:#7fd79a}
-.dcu-leave-review-pass,.dcu-leave-review-reject{font:inherit;font-size:12.5px;padding:5px 16px;border-radius:8px;border:1px solid transparent;color:#fff;cursor:pointer;transition:background .14s ease}
-.dcu-leave-review-pass{background:#15a93c;border-color:#15a93c}
-.dcu-leave-review-pass:hover:not([disabled]){background:#127a2e;border-color:#127a2e}
+.dcu-leave-review-pass,.dcu-leave-review-reject,.dcu-leave-review-revoke{font:inherit;font-size:12.5px;padding:5px 16px;border-radius:8px;border:1px solid transparent;color:#fff;cursor:pointer;transition:background .14s ease}
+/* 与列表里一致：黄橙 = 通过，绿色 = 教师撤销，橙红 = 否决 */
+.dcu-leave-review-pass{background:#e8912d;border-color:#e8912d}
+.dcu-leave-review-pass:hover:not([disabled]){background:#c97718;border-color:#c97718}
+.dcu-leave-review-revoke{background:#15a93c;border-color:#15a93c}
+.dcu-leave-review-revoke:hover:not([disabled]){background:#127a2e;border-color:#127a2e}
 .dcu-leave-review-reject{background:#e4572e;border-color:#e4572e}
 .dcu-leave-review-reject:hover:not([disabled]){background:#c4471f;border-color:#c4471f}
-.dcu-leave-review-pass[disabled],.dcu-leave-review-reject[disabled]{opacity:.55;cursor:not-allowed}
-body[data-ds-dark-theme] .dcu-leave-review-pass{background:#19ab7b;border-color:#19ab7b}
+.dcu-leave-review-pass[disabled],.dcu-leave-review-reject[disabled],.dcu-leave-review-revoke[disabled]{opacity:.55;cursor:not-allowed}
+body[data-ds-dark-theme] .dcu-leave-review-pass{background:#f0a03e;border-color:#f0a03e}
+body[data-ds-dark-theme] .dcu-leave-review-revoke{background:#19ab7b;border-color:#19ab7b}
 body[data-ds-dark-theme] .dcu-leave-review-reject{background:#ef6b46;border-color:#ef6b46}
 
 /* 分页 */
