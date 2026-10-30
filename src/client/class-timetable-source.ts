@@ -4,6 +4,7 @@
  * 两步式：先拿班级列表（含筛选选项），选中班级后再取该班课表。
  * 所有选项与数据都来自接口，前端不拼装任何学年学期或班级名称。
  */
+import { usePersistentState } from './persist-state.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { buildTimetable, emptyTimetable, type Timetable } from './timetable-data.ts'
@@ -102,7 +103,15 @@ export function useClassTimetable(): ClassTimetableState & {
   filter: ClassFilter
   cascade: CascadeOptions
 } {
-  const [filter, setFilterState] = useState<ClassFilter>(EMPTY_FILTER)
+  /*
+   * 筛选条件、已应用条件、级联选项、列表结果都做持久化。
+   *
+   * 宿主的主区域按 `entryKey` 渲染（`activePanelId ?? 'conversation'`），
+   * 用户切回对话时工作台整棵子树被卸载，再点回来是全新挂载 ——
+   * 不持久化的话，选好的条件、查到的课表一离开就没了，回来要重查一遍。
+   */
+  const [filter, setFilterState] = usePersistentState<ClassFilter>(
+    'class-timetable/filter', () => EMPTY_FILTER)
   /*
    * applied 是「真正用于查询」的条件，filter 只是下拉框的表单值。
    *
@@ -110,11 +119,13 @@ export function useClassTimetable(): ClassTimetableState & {
    * 连续选择每次都打一次接口，既慢又会闪；改成点「筛选」才生效，
    * 用户能把 6 个条件一次调好再查。
    */
-  const [applied, setApplied] = useState<ClassFilter>(EMPTY_FILTER)
-  const [cascade, setCascade] = useState<CascadeOptions>({ campuses: [], colleges: [], majors: [], grades: [] })
-  const [selectedId, setSelectedId] = useState('')
+  const [applied, setApplied] = usePersistentState<ClassFilter>(
+    'class-timetable/applied', () => EMPTY_FILTER)
+  const [cascade, setCascade] = usePersistentState<CascadeOptions>(
+    'class-timetable/cascade', () => ({ campuses: [], colleges: [], majors: [], grades: [] }))
+  const [selectedId, setSelectedId] = usePersistentState('class-timetable/selectedId', '')
   const [nonce, setNonce] = useState(0)
-  const [state, setState] = useState<{
+  const initialState: {
     status: 'loading' | 'ready' | 'error'
     classes: ClassRow[]
     termLabel: string
@@ -123,7 +134,7 @@ export function useClassTimetable(): ClassTimetableState & {
     error: string | undefined
     needsCredentials: boolean
     filterOptions: ClassFilterOptions | undefined
-  }>({
+  } = {
     status: 'loading',
     classes: [],
     termLabel: '',
@@ -132,7 +143,8 @@ export function useClassTimetable(): ClassTimetableState & {
     error: undefined,
     needsCredentials: false,
     filterOptions: undefined,
-  })
+  }
+  const [state, setState] = usePersistentState('class-timetable/state', initialState)
   const alive = useRef(true)
   /**
    * 是否已完成首次初始化。
@@ -141,8 +153,13 @@ export function useClassTimetable(): ClassTimetableState & {
    * 拿到选项后再按当前学期查第二遍 —— 两次请求，前一次纯属浪费，
    * 而且第二次一失败（或超时）页面就停在「全部学期」的空条件上，看起来就是「默认没选中」。
    * 所以首屏先只拿选项（不带条件），拿到当前学期后再发唯一一次列表请求。
+   *
+   * **有缓存时直接置 true**：说明上次已经加载过，恢复出来的就是可用结果，
+   * 不该再跑一遍首屏 → 列表两连发。用户要最新数据点「刷新」即可。
    */
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState(
+    () => state.status === 'ready' && state.classes.length > 0,
+  )
 
   useEffect(() => {
     alive.current = true
@@ -151,6 +168,12 @@ export function useClassTimetable(): ClassTimetableState & {
 
   // 首屏：只取选项与当前学年学期，不查列表。
   useEffect(() => {
+    /*
+     * 已经有缓存结果（ready 初值为 true）就跳过首屏加载。
+     * 否则它会重新拉选项、把 applied 覆盖成「当前学年学期」，
+     * 用户上次选的条件和查到的课表就被冲掉了。
+     */
+    if (ready) return
     const controller = new AbortController()
     void fetch(`${CODEX_UI_API_ENDPOINTS.classTimetable}`, {
       cache: 'no-store',
@@ -183,9 +206,23 @@ export function useClassTimetable(): ClassTimetableState & {
     return () => { controller.abort() }
   }, [])
 
-  // 列表查询：只在初始化完成后按 applied 条件发。
+  /*
+   * 列表查询：初始化完成后按 applied 条件发。
+   *
+   * **有缓存时要跳过首次执行**，否则刚恢复出来的课表会被立刻重查覆盖，
+   * 状态先变 'loading'、行消失，用户看到的就是「又在重新加载」。
+   * 这正是学生资料那轮踩过的同一个坑，这里提前防住。
+   *
+   * 用户要最新数据点「刷新」（会改 nonce，绕过这里的拦截）。
+   */
+  const firstListRun = useRef(true)
   useEffect(() => {
     if (!ready) return
+    if (firstListRun.current) {
+      firstListRun.current = false
+      // 有缓存结果就直接用，不再发请求
+      if (state.status === 'ready' && state.classes.length > 0) return
+    }
     const controller = new AbortController()
     setState(previous => ({ ...previous, status: 'loading', error: undefined }))
     // 用 applied（已提交的条件）发起查询，而不是表单值 filter。

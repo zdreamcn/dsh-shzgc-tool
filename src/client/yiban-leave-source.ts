@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 请假审批列表/详情取数。
  *
  * 全部走 Host 的 `/yiban-leave` 只读接口：
@@ -10,6 +10,7 @@
  *   - 姓名/学号是**精确匹配**（学校接口本身不支持模糊），界面上要说明，
  *     否则用户输一个「张」查不到会以为坏了。
  */
+import { usePersistentState } from './persist-state.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 
@@ -385,12 +386,20 @@ export type LeaveListController = LeaveListState & {
  *   所以这里由调用方用登录态把它关掉。
  */
 export function useLeaveList(enabled = true): LeaveListController {
-  const [filter, setFilterState] = useState<LeaveFilter>(EMPTY_LEAVE_FILTER)
-  const [applied, setApplied] = useState<LeaveFilter>(EMPTY_LEAVE_FILTER)
-  const [pageNum, setPageNum] = useState(1)
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  /*
+   * 筛选条件、已应用条件、分页和列表结果都做持久化。
+   *
+   * 宿主切回对话会卸载工作台，再点回来是全新挂载 ——
+   * 不持久化的话选好的条件和查到的请假列表一离开就没了。
+   */
+  const [filter, setFilterState] = usePersistentState<LeaveFilter>(
+    'leave/filter', () => EMPTY_LEAVE_FILTER)
+  const [applied, setApplied] = usePersistentState<LeaveFilter>(
+    'leave/applied', () => EMPTY_LEAVE_FILTER)
+  const [pageNum, setPageNum] = usePersistentState('leave/pageNum', 1)
+  const [pageSize, setPageSize] = usePersistentState('leave/pageSize', DEFAULT_PAGE_SIZE)
   const [nonce, setNonce] = useState(0)
-  const [state, setState] = useState<LeaveListState>({
+  const initialState: LeaveListState = {
     status: 'loading',
     rows: [],
     total: 0,
@@ -403,7 +412,15 @@ export function useLeaveList(enabled = true): LeaveListController {
     attachmentsPending: false,
     /** 附件取失败（不是「没有附件」）。 */
     attachmentsUnknown: false,
-  })
+  }
+  const [state, setState] = usePersistentState('leave/state', initialState)
+  /**
+   * 有缓存结果时跳过首次加载。
+   *
+   * 否则恢复出来的列表会被立刻重查覆盖（状态先变 loading、行消失），
+   * 用户看到的就是「又在重新加载」。要最新数据点「刷新」即可。
+   */
+  const firstRun = useRef(true)
   const alive = useRef(true)
 
   useEffect(() => {
@@ -413,6 +430,11 @@ export function useLeaveList(enabled = true): LeaveListController {
 
   useEffect(() => {
     if (!enabled) return
+    // 有缓存结果就跳过首次请求，直接用恢复出来的数据
+    if (firstRun.current) {
+      firstRun.current = false
+      if (state.status === 'ready' && state.rows.length > 0) return
+    }
     const controller = new AbortController()
     setState(previous => ({ ...previous, status: 'loading', error: undefined }))
     void fetchLeavePage({ pageNum, pageSize, filter: applied, signal: controller.signal })

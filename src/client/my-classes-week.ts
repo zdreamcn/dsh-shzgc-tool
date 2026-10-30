@@ -1,10 +1,11 @@
-/**
+﻿/**
  * 带班课表取数：一次拿多个班级的整周课表，按「星期 → 班级 → 节次」组织。
  *
  * 为什么逐个班拉而不是找批量接口：教务只提供「按 bhId 查单个班级课表」，
  * 没有多班级合并查询。老师带的班通常 2~6 个，串行拉完可以接受；
  * 并发拉反而容易被教务限流，所以这里顺序执行。
  */
+import { usePersistentState } from './persist-state.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { buildTimetable, type Timetable } from './timetable-data.ts'
@@ -69,11 +70,22 @@ export function useMyClassesWeek(
   rows: readonly ClassRow[],
   term: { xnm: string; xqm: string },
 ): MyClassesWeekState & { reload: () => void } {
-  const [state, setState] = useState<MyClassesWeekState>({
+  /*
+   * 整周课表结果做持久化：宿主切回对话会卸载工作台，
+   * 再点回来是全新挂载 —— 不持久化的话每次都要重新拉一遍整周课表。
+   */
+  const [state, setState] = usePersistentState<MyClassesWeekState>('my-classes/week', {
     status: 'idle', weeks: [], failed: [], termLabel: '', error: undefined, needsCredentials: false,
   })
   /** 点「刷新」时递增，作为重新取数的触发器。 */
   const [nonce, setNonce] = useState(0)
+  /**
+   * 有缓存结果时跳过首次请求。
+   *
+   * 否则恢复出来的课表会被立刻重查覆盖（状态先变 loading、内容消失），
+   * 用户看到的就是「又在重新加载」。要最新数据点「刷新」即可。
+   */
+  const firstRun = useRef(true)
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
@@ -86,6 +98,11 @@ export function useMyClassesWeek(
     if (rows.length === 0) {
       setState({ status: 'idle', weeks: [], failed: [], termLabel: '', error: undefined, needsCredentials: false })
       return
+    }
+    // 有缓存结果就跳过首次请求，直接用恢复出来的数据
+    if (firstRun.current) {
+      firstRun.current = false
+      if (state.status === 'ready' && state.weeks.length > 0) return
     }
     const controller = new AbortController()
     setState(previous => ({ ...previous, status: 'loading', error: undefined }))

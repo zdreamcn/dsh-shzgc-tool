@@ -55,6 +55,27 @@ t('usePersistentState：只在首次挂载时读缓存')
 for (const [label, file, keys] of [
   ['学生结果', 'GradesView.tsx', ['grades/filter', 'grades/applied', 'grades/rows', 'grades/pageNum']],
   ['学生资料', 'StudentProfileView.tsx', ['student-profile/tab']],
+  [
+    '班级课表',
+    'class-timetable-source.ts',
+    ['class-timetable/filter', 'class-timetable/applied', 'class-timetable/cascade', 'class-timetable/state'],
+  ],
+  [
+    '场地课表',
+    'room-timetable-source.ts',
+    ['room-timetable/filter', 'room-timetable/applied', 'room-timetable/state'],
+  ],
+  [
+    '教师课表',
+    'teacher-timetable-source.ts',
+    ['teacher-timetable/term', 'teacher-timetable/jgh', 'teacher-timetable/viewing', 'teacher-timetable/state'],
+  ],
+  ['带班课表', 'my-classes-week.ts', ['my-classes/week']],
+  [
+    '请假审批',
+    'yiban-leave-source.ts',
+    ['leave/filter', 'leave/applied', 'leave/pageNum', 'leave/pageSize', 'leave/state'],
+  ],
 ] as const) {
   const page = readFileSync(new URL(`../src/client/${file}`, import.meta.url), 'utf8')
   assert.match(page, /usePersistentState/, `${label}要接持久化`)
@@ -62,7 +83,25 @@ for (const [label, file, keys] of [
     assert.ok(page.includes(`'${key}'`), `${label}要持久化 ${key}`)
   }
 }
-t('已接入：学生成绩（筛选/结果/页码）与学生资料（选项卡）')
+t('已接入：学生成绩（筛选/结果/页码）、学生资料（选项卡）、班级课表（条件/级联/列表）')
+
+/*
+ * 班级课表的关键约定：**有缓存时不要重跑首屏加载**。
+ *
+ * 首屏 effect 会重新拉选项、把 applied 覆盖成「当前学年学期」——
+ * 用户上次选的条件和查到的课表就被冲掉了。所以 ready 的初值要看缓存，
+ * 且首屏 effect 一开头就要 `if (ready) return`。
+ */
+{
+  const hook = readFileSync(new URL('../src/client/class-timetable-source.ts', import.meta.url), 'utf8')
+  assert.match(
+    hook,
+    /const \[ready, setReady\] = useState\(\s*\n?\s*\(\) => state\.status === 'ready' && state\.classes\.length > 0/,
+    'ready 初值要看缓存：已有结果就直接就绪',
+  )
+  assert.match(hook, /if \(ready\) return/, '首屏 effect 在有缓存时必须跳过')
+}
+t('班级课表：有缓存时跳过首屏加载，不覆盖已选条件与结果')
 
 // 查询途中断线留下的 loading 态要被修正，否则回来一直转圈
 assert.match(

@@ -8,10 +8,22 @@
  */
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { expect, test } from 'vitest'
+import { beforeEach, expect, test } from 'vitest'
 import { ClassTimetableView } from '../src/client/ClassTimetableView.tsx'
 import { RoomTimetableView } from '../src/client/RoomTimetableView.tsx'
 import { zh } from '../src/client/locales.ts'
+
+/*
+ * 每个用例前清空持久化缓存。
+ *
+ * 页面现在会把筛选条件和结果写进 localStorage（跨宿主卸载保留），
+ * 而 jsdom 的 localStorage 在同一个测试文件里是**共享**的 ——
+ * 不清的话，上一个用例留下的「已加载」状态会带进下一个，
+ * 让它跳过首屏加载、拿不到 mock 里的班级列表。
+ */
+beforeEach(() => {
+  window.localStorage.clear()
+})
 
 const t = ((key: string) => (zh as Record<string, string>)[key] ?? key) as never
 

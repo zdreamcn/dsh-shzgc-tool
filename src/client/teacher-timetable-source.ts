@@ -10,6 +10,7 @@
  *   - 名册流：跟着 filter 的学年学期走，只更新 teachers/self
  *   - 课表流：跟着「查看」时锁定的条件走，只更新课表
  */
+import { usePersistentState } from './persist-state.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { buildTimetable, emptyTimetable, type Timetable } from './timetable-data.ts'
@@ -81,12 +82,19 @@ export function useTeacherTimetable(): TeacherTimetableState & {
   backToSelf: () => void
   reload: () => void
 } {
-  const [term, setTermState] = useState<{ xnm: string; xqm: string }>(EMPTY_TERM)
-  const [jgh, setJghState] = useState('')
-  const [viewing, setViewing] = useState<{ xnm: string; xqm: string; jgh: string } | null>(null)
+  /*
+   * 学年学期、教师工号、正在查看的课表、列表结果都做持久化。
+   *
+   * 宿主切回对话会把工作台整棵子树卸载，再点回来是全新挂载 ——
+   * 不持久化的话选好的学期和查到的课表一离开就没了。
+   */
+  const [term, setTermState] = usePersistentState<{ xnm: string; xqm: string }>(
+    'teacher-timetable/term', () => EMPTY_TERM)
+  const [jgh, setJghState] = usePersistentState('teacher-timetable/jgh', '')
+  const [viewing, setViewing] = usePersistentState<{ xnm: string; xqm: string; jgh: string } | null>(
+    'teacher-timetable/viewing', () => null)
   const [nonce, setNonce] = useState(0)
-  const [ready, setReady] = useState(false)
-  const [state, setState] = useState<Omit<TeacherTimetableState, 'dirty'>>({
+  const initialState: Omit<TeacherTimetableState, 'dirty'> = {
     status: 'loading',
     filterOptions: undefined,
     teachers: [],
@@ -98,10 +106,22 @@ export function useTeacherTimetable(): TeacherTimetableState & {
     courseCount: 0,
     error: undefined,
     needsCredentials: false,
-  })
+  }
+  const [state, setState] = usePersistentState('teacher-timetable/state', initialState)
+  /**
+   * 是否已完成首次初始化。
+   *
+   * **有缓存结果时直接置 true**：上次已经加载过，恢复出来的就是可用结果，
+   * 不该再跑一遍首屏 → 列表两连发。
+   */
+  const [ready, setReady] = useState(
+    () => state.status === 'ready' && state.teachers.length > 0,
+  )
   const alive = useRef(true)
   /** 已取名册的学年学期，避免首屏后名册流重复请求。 */
   const fetchedRosterKey = useRef('')
+  /** 名册 effect 是否还没跑过首次（有缓存时要跳过）。 */
+  const firstRosterRun = useRef(true)
 
   useEffect(() => {
     alive.current = true
@@ -110,6 +130,11 @@ export function useTeacherTimetable(): TeacherTimetableState & {
 
   // 首屏：只取选项与当前学期名册，然后自动查看本人课表。
   useEffect(() => {
+    /*
+     * 有缓存结果就跳过：否则会重新拉名册、把 viewing/term 覆盖成默认值，
+     * 用户上次看的课表就被冲掉了。
+     */
+    if (ready) return
     const controller = new AbortController()
     void fetch(`${CODEX_UI_API_ENDPOINTS.teacherTimetable}${nonce === 0 ? '' : '?bypass=1'}`, { cache: 'no-store', signal: controller.signal })
       .then(async response => {
@@ -162,6 +187,18 @@ export function useTeacherTimetable(): TeacherTimetableState & {
     if (!ready) return
     const key = `${term.xnm}\u0000${term.xqm}`
     if (key === '\u0000' || fetchedRosterKey.current === key) return
+    /*
+     * 有缓存时跳过首次：`fetchedRosterKey` 是 ref，重挂后是空的，
+     * 会把刚恢复的名册再拉一遍（并且把 teachers 覆盖掉）。
+     * 用缓存的 teachers 视为「已拉过」，用户改学期才会真正再拉。
+     */
+    if (firstRosterRun.current) {
+      firstRosterRun.current = false
+      if (state.teachers.length > 0) {
+        fetchedRosterKey.current = key
+        return
+      }
+    }
     fetchedRosterKey.current = key
     const controller = new AbortController()
     const query = new URLSearchParams()

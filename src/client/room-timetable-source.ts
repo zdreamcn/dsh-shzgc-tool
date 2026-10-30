@@ -1,9 +1,10 @@
-/**
+﻿/**
  * 场地课表取数。
  *
  * 与班级课表同构：先拿场地列表（含筛选选项），选中场地后再取该场地课表。
  * 学年学期、校区、楼栋选项全部来自接口，前端不拼装。
  */
+import { usePersistentState } from './persist-state.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { buildTimetable, emptyTimetable, type Timetable } from './timetable-data.ts'
@@ -92,14 +93,21 @@ export function useRoomTimetable(): RoomTimetableState & {
   back: () => void
   reload: () => void
 } {
-  const [filter, setFilterState] = useState<RoomFilter>(EMPTY_FILTER)
-  const [applied, setApplied] = useState<RoomFilter>(EMPTY_FILTER)
+  /*
+   * 筛选条件、已应用条件、选中的场地、列表结果都做持久化。
+   *
+   * 宿主切回对话会把工作台整棵子树卸载，再点回来是全新挂载 ——
+   * 不持久化的话选好的条件和查到的课表一离开就没了。
+   */
+  const [filter, setFilterState] = usePersistentState<RoomFilter>(
+    'room-timetable/filter', () => EMPTY_FILTER)
+  const [applied, setApplied] = usePersistentState<RoomFilter>(
+    'room-timetable/applied', () => EMPTY_FILTER)
   /** 周次格式错误原因；提交前校验，避免把非法值发给教务。 */
   const [weekError, setWeekError] = useState<'format' | 'range' | 'order' | undefined>(undefined)
-  const [selectedId, setSelectedId] = useState('')
+  const [selectedId, setSelectedId] = usePersistentState('room-timetable/selectedId', '')
   const [nonce, setNonce] = useState(0)
-  const [ready, setReady] = useState(false)
-  const [state, setState] = useState<{
+  const initialState: {
     status: 'loading' | 'ready' | 'error'
     filterOptions: RoomFilterOptions | undefined
     rooms: RoomRow[]
@@ -110,7 +118,7 @@ export function useRoomTimetable(): RoomTimetableState & {
     courseCount: number
     error: string | undefined
     needsCredentials: boolean
-  }>({
+  } = {
     status: 'loading',
     filterOptions: undefined,
     rooms: [],
@@ -120,7 +128,17 @@ export function useRoomTimetable(): RoomTimetableState & {
     courseCount: 0,
     error: undefined,
     needsCredentials: false,
-  })
+  }
+  const [state, setState] = usePersistentState('room-timetable/state', initialState)
+  /**
+   * 是否已完成首次初始化。
+   *
+   * **有缓存时直接置 true**：说明上次已经加载过，恢复出来的就是可用结果，
+   * 不该再跑一遍首屏 → 列表两连发。
+   */
+  const [ready, setReady] = useState(
+    () => state.status === 'ready' && state.rooms.length > 0,
+  )
   const alive = useRef(true)
 
   useEffect(() => {
@@ -130,6 +148,11 @@ export function useRoomTimetable(): RoomTimetableState & {
 
   // 首屏：只取选项与当前学年学期，不查列表。
   useEffect(() => {
+    /*
+     * 有缓存结果就跳过：否则会重新拉选项、把 applied 覆盖成默认学年学期，
+     * 用户上次选的条件和查到的课表会被冲掉。
+     */
+    if (ready) return
     const controller = new AbortController()
     void fetch(CODEX_UI_API_ENDPOINTS.roomTimetable, { cache: 'no-store', signal: controller.signal })
       .then(async response => {
@@ -161,9 +184,20 @@ export function useRoomTimetable(): RoomTimetableState & {
     return () => { controller.abort() }
   }, [])
 
-  // 列表 / 课表查询：只在初始化完成后按 applied 条件发。
+  /*
+   * 列表 / 课表查询：初始化完成后按 applied 条件发。
+   *
+   * **有缓存结果时跳过首次执行**，否则刚恢复出来的课表会被立刻重查覆盖
+   *（状态先变 loading、行消失），用户看到的就是「又在重新加载」。
+   * 要最新数据点「刷新」即可（会改 nonce 绕过这里的拦截）。
+   */
+  const firstListRun = useRef(true)
   useEffect(() => {
     if (!ready) return
+    if (firstListRun.current) {
+      firstListRun.current = false
+      if (state.status === 'ready' && state.rooms.length > 0) return
+    }
     const controller = new AbortController()
     setState(previous => ({ ...previous, status: 'loading', error: undefined }))
     // 点「刷新」时带 bypass=1，绕过 Host 缓存去教务拿最新

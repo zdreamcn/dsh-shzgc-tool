@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.2.3 (2026-10-31)
+
+Persistence rolled out to **all seven pages**.
+
+| Page | Persisted |
+|---|---|
+| Student profile | Whole screen (filters, rows, page, active tab) |
+| Student grades | Filters, applied filters, rows, page, page size, searched flag |
+| **Class timetable** | Filter, applied filter, cascade options, result |
+| **Room timetable** | Filter, applied filter, selected room, result |
+| **Teacher timetable** | Term, teacher id, timetable being viewed, result |
+| **My-classes timetable** | The whole-week timetable result |
+| **Leave approval** | Filter, applied filter, page, page size, list |
+
+Every page follows the same three-step recipe, which is now stable:
+
+1. `useState` → `usePersistentState`
+2. Seed the `ready` flag from the cache (start "ready" when results exist)
+3. **Skip the first run of the initial-load effect when a cache is present**
+
+Steps 2 and 3 are the important ones. Without them the data is restored and then immediately overwritten by a re-query — which is exactly what the earlier "still reloading" rounds looked like.
+
+**Teacher timetable needed one extra case**: it dedupes roster fetches through a `fetchedRosterKey` ref. After a remount the ref is empty, so the roster was refetched and `teachers` overwritten. Cached teachers are now treated as "already fetched".
+
+**Two real problems the tests caught** (both fixed):
+
+- The list-query effect re-queried right after restore, flipping the status to `loading` and making the rows disappear. Fixed with a `firstListRun` ref that skips the first run.
+- jsdom's `localStorage` is shared within a test file, so one case's "already loaded" state leaked into the next and made it skip the initial load, leaving no rows from the mocks. Fixed with `beforeEach(() => window.localStorage.clear())`.
+
+Tests: `tests/persist-state.assert.ts` pins **every page and every cache key**, so a page that forgets will fail.
+
+tsc clean, vitest 80 files / 641 passed / 1 skipped, 59 assertion scripts pass, build and bundle smoke pass.
+
+Client-only change, so a **page refresh** is enough.
+
 ## 1.2.2 (2026-10-31)
 
 Turned the "coming back reloads everything" fix into a shared utility — and found the actual bug behind last round's failure.
