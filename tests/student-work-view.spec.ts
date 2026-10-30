@@ -94,7 +94,7 @@ test('学生工作分组下渲染出八个入口', async () => {
 })
 
 /** 已实现的入口：不显示「建设中」，各有自己的真实页面。 */
-const IMPLEMENTED = new Set(['class-timetable', 'leave-approval', 'student-grade'])
+const IMPLEMENTED = new Set(['class-timetable', 'leave-approval', 'student-grade', 'student-profile'])
 
 test('未实现的入口点开后显示「功能建设中」', async () => {
   const view = await mountSidebar()

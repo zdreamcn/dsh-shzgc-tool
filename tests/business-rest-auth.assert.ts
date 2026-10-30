@@ -27,6 +27,9 @@ const expectedPaths = [
   '/api/dsh-codex-ui/yiban-login',
   '/api/dsh-codex-ui/yiban-leave',
   '/api/dsh-codex-ui/grades',
+  // 学生资料：易班采集（只读）与本机自建（可写）
+  '/api/dsh-codex-ui/student-yiban',
+  '/api/dsh-codex-ui/student-local',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 

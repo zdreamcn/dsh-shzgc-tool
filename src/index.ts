@@ -26,6 +26,14 @@ import {
   clearYibanCredentials, clearYibanSession, readYibanCredentials, readYibanSession,
   writeYibanCredentials, writeYibanSession,
 } from './yiban-credentials.ts'
+import {
+  YibanFindStudentSessionExpiredError, fetchStudentClasses, fetchStudentColleges,
+  fetchStudentDetail, fetchStudentList, fetchStudentMajors,
+} from './yiban-student.ts'
+import {
+  LOCAL_STUDENT_FIELDS, addLocalStudent, importLocalStudents,
+  readLocalStudents, removeLocalStudent, updateLocalStudent,
+} from './local-student.ts'
 
 const connectorsEndpoint = CODEX_UI_API_ENDPOINTS.connectors
 const dependenciesEndpoint = CODEX_UI_API_ENDPOINTS.dependencies
@@ -37,6 +45,8 @@ const timetableTermsEndpoint = CODEX_UI_API_ENDPOINTS.timetableTerms
 const jwSessionEndpoint = CODEX_UI_API_ENDPOINTS.jwSession
 const jwCredentialsEndpoint = CODEX_UI_API_ENDPOINTS.jwCredentials
 const gradesEndpoint = CODEX_UI_API_ENDPOINTS.grades
+const studentYibanEndpoint = CODEX_UI_API_ENDPOINTS.studentYiban
+const studentLocalEndpoint = CODEX_UI_API_ENDPOINTS.studentLocal
 const classTimetableEndpoint = CODEX_UI_API_ENDPOINTS.classTimetable
 const classCascadeEndpoint = CODEX_UI_API_ENDPOINTS.classCascade
 const roomTimetableEndpoint = CODEX_UI_API_ENDPOINTS.roomTimetable
@@ -713,6 +723,163 @@ export function apply(ctx: Context): void {
       },
     })
     /*
+     * 学生资料 —— 「易班采集数据」。
+     *
+     * 只读，转发到学校易班学工系统的 teacherfindstu 系列接口。
+     * 鉴权复用请假模块那份易班会话（同一个账号同一份 Cookie），
+     * 所以未登录易班时这里会回 428，界面提示「先去请假审批登录」。
+     *
+     * 各级都做了空参守卫：没选学院就不打专业接口，避免上游返回全量
+     * 或直接报错。
+     */
+    const disposeStudentYiban = registerRouteSafely(ctx, host, 'student-yiban', {
+      kind: 'exact',
+      path: studentYibanEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        const send = (status: number, body: unknown): void => {
+          response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify(body))
+        }
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          response.writeHead(405, { allow: 'GET, HEAD' })
+          response.end()
+          return
+        }
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const mode = url.searchParams.get('mode') ?? 'colleges'
+        const text = (name: string): string => (url.searchParams.get(name) ?? '').trim()
+        try {
+          if (mode === 'colleges') {
+            send(200, { ok: true, options: await fetchStudentColleges() })
+            return
+          }
+          if (mode === 'majors') {
+            send(200, { ok: true, options: await fetchStudentMajors(text('college')) })
+            return
+          }
+          if (mode === 'classes') {
+            send(200, { ok: true, options: await fetchStudentClasses(text('major')) })
+            return
+          }
+          if (mode === 'students') {
+            const students = await fetchStudentList({
+              college: text('college'),
+              major: text('major'),
+              className: text('className'),
+              // 三个精确条件，任填其一即可跨班级查人
+              studentNo: text('studentNo'),
+              name: text('name'),
+              idCard: text('idCard'),
+            })
+            send(200, { ok: true, students })
+            return
+          }
+          if (mode === 'detail') {
+            const id = text('id')
+            if (id === '') {
+              send(400, { ok: false, error: '缺少学生 id。' })
+              return
+            }
+            send(200, { ok: true, detail: await fetchStudentDetail(id) })
+            return
+          }
+          send(400, { ok: false, error: `未知的 mode：${mode}` })
+        } catch (error) {
+          const expired = error instanceof YibanFindStudentSessionExpiredError
+          const message = error instanceof Error ? error.message : '易班学生数据获取失败。'
+          if (!expired) ctx.logger.warn('student-yiban endpoint failed: %s', message)
+          send(expired ? 428 : 503, { ok: false, needsYibanLogin: expired, error: message })
+        }
+      },
+    })
+    /*
+     * 学生资料 —— 「本地自建数据」。
+     *
+     * 完全存在本机 Profile 目录下，不碰任何上游接口。
+     * GET 读，POST 写（add / update / remove / import）。
+     *
+     * 写入的鉴权沿用统一的一套（与其它业务接口一致），
+     * 数据本身不含密码之类的敏感信息，但仍然是本机私有文件（0600）。
+     */
+    const disposeStudentLocal = registerRouteSafely(ctx, host, 'student-local', {
+      kind: 'exact',
+      path: studentLocalEndpoint,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        const send = (status: number, body: unknown): void => {
+          response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          response.end(JSON.stringify(body))
+        }
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const mode = url.searchParams.get('mode') ?? 'list'
+        const id = (url.searchParams.get('id') ?? '').trim()
+        try {
+          if (request.method === 'GET' || request.method === 'HEAD') {
+            if (mode === 'fields') {
+              send(200, { ok: true, fields: LOCAL_STUDENT_FIELDS })
+              return
+            }
+            if (mode === 'list') {
+              send(200, { ok: true, students: await readLocalStudents() })
+              return
+            }
+            send(400, { ok: false, error: `未知的 mode：${mode}` })
+            return
+          }
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'GET, HEAD, POST' })
+            response.end()
+            return
+          }
+          // 请求体上限：批量导入一个班也就几十行，1MB 足够
+          const raw = await readRequestBody(request, 1024 * 1024)
+          let payload: unknown = undefined
+          if (raw.trim() !== '') {
+            try {
+              payload = JSON.parse(raw) as unknown
+            } catch {
+              send(400, { ok: false, error: '请求体不是合法 JSON。' })
+              return
+            }
+          }
+          if (mode === 'add') {
+            send(200, { ok: true, students: await addLocalStudent(payload) })
+            return
+          }
+          if (mode === 'update') {
+            if (id === '') {
+              send(400, { ok: false, error: '缺少 id。' })
+              return
+            }
+            send(200, { ok: true, students: await updateLocalStudent(id, payload) })
+            return
+          }
+          if (mode === 'remove') {
+            if (id === '') {
+              send(400, { ok: false, error: '缺少 id。' })
+              return
+            }
+            send(200, { ok: true, students: await removeLocalStudent(id) })
+            return
+          }
+          if (mode === 'import') {
+            const input = (payload !== null && typeof payload === 'object')
+              ? payload as { rows?: unknown[]; csv?: string }
+              : {}
+            const result = await importLocalStudents(input)
+            send(200, { ok: true, ...result })
+            return
+          }
+          send(400, { ok: false, error: `未知的 mode：${mode}` })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : '本地学生数据操作失败。'
+          ctx.logger.warn('student-local endpoint failed: %s', message)
+          send(400, { ok: false, error: message })
+        }
+      },
+    })
+    /*
      * 本校账号密码管理（设置页用）。
      * GET 只回账号与是否已配置，**不回传密码**；
      * PUT 保存并立即验证能否登录；DELETE 清除。
@@ -1356,6 +1523,8 @@ export function apply(ctx: Context): void {
       disposeJwSession()
       disposeJwCredentials()
       disposeGrades()
+      disposeStudentYiban()
+      disposeStudentLocal()
       disposeClassTimetable()
       disposeClassCascade()
       disposeRoomTimetable()

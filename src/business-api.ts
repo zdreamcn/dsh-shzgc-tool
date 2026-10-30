@@ -48,4 +48,27 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
    * 只读。数据范围就是「当前账号自己带的班」，接口本身如此。
    */
   grades: `${CODEX_UI_API_BASE}/grades`,
+  /**
+   * 学生资料 —— 「易班采集数据」选项卡（只读，数据来自学校易班学工系统）：
+   *   GET ?mode=colleges                        学院
+   *   GET ?mode=majors&college=                 专业（按学院）
+   *   GET ?mode=classes&major=                  班级（按专业）
+   *   GET ?mode=students&college=&major=&className=  一个班的学生（一次全给）
+   *   GET ?mode=detail&id=                       单个学生完整资料
+   *
+   * 需要先登录易班（和「请假审批」共用同一份会话）。
+   */
+  studentYiban: `${CODEX_UI_API_BASE}/student-yiban`,
+  /**
+   * 学生资料 —— 「本地自建数据」选项卡（读写，存在本机 Profile）：
+   *   GET    ?mode=list                                  全部学生
+   *   GET    ?mode=fields                                字段定义（界面列用）
+   *   POST   ?mode=add        body={…字段}                新增
+   *   POST   ?mode=update&id= body={…部分字段}            修改
+   *   POST   ?mode=remove&id=                            删除
+   *   POST   ?mode=import     body={rows|[,csv]}          批量导入
+   *
+   * 不依赖任何上游接口，学校的系统再好用与否都不影响这块。
+   */
+  studentLocal: `${CODEX_UI_API_BASE}/student-local`,
 })

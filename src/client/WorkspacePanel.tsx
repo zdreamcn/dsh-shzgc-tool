@@ -6,6 +6,7 @@ import { TimetableView } from './TimetableView.tsx'
 import { MyClassesTimetableView } from './MyClassesTimetableView.tsx'
 import { LeaveApprovalView } from './LeaveApprovalView.tsx'
 import { GradesView } from './GradesView.tsx'
+import { StudentProfileView } from './StudentProfileView.tsx'
 import { LessonDesignView } from './LessonDesignView.tsx'
 import { workspaceStore } from './workspace-store.ts'
 import { DelegatedOfficialSlot, type PluginConfigLocale, type PluginConfigSlots } from './PluginConfigSection.tsx'
@@ -243,6 +244,14 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
    */
   if (tab.id === 'student-grade') {
     return <GradesView t={t} />
+  }
+  /*
+   * 学生资料：两个选项卡。
+   *   「易班采集数据」读学校易班学工系统（需要先登录易班）
+   *   「本地自建数据」存在本机，自己录入/导入/编辑
+   */
+  if (tab.id === 'student-profile') {
+    return <StudentProfileView t={t} />
   }
   if (STUDENT_WORK_TAB_IDS.has(tab.id)) {
     return <UnderConstructionView t={t} tabId={tab.id} labelKey={tab.labelKey} />

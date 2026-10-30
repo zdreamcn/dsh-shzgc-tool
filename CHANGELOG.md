@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.99 (2026-10-30)
+
+Student work → Student profile. Two tabs: "From Yiban" reads the school's Yiban student system; "Local data" lives on this machine and is yours to maintain.
+
+- **New "Student profile" page.** Both tabs stay mounted, so switching back does not refetch.
+- **Yiban tab: college → major → class cascade, picking a class lists its students automatically** (one request per class, no paging). A name filter narrows the current list locally.
+
+  **One nasty trap**: sending only `xy/zy/bj` returns **200 with an empty body**, which looks exactly like "this class has nobody". Adding the four empty parameters `xnj/xm/xh/sfzh` makes it return 38 students — the school's own `yz()` sends them all, and the server decides validity by whether the parameters are present. All seven are now sent.
+
+  Also, copying `X-Requested-With: XMLHttpRequest` from the HAR caused **403 on every call**; dropping it fixes it (the browser gets away with it because it sends a full fetch context).
+- **Exact lookup by student number, name or ID card**, without having to fill the cascade first, and across classes. The name parameter must be `encodeURI`'d **twice** (the school writes `encodeURI(encodeURI(xm))`); one pass finds nothing.
+- **A "Graduated" option appears when a major has no classes.** The upstream class endpoint omits graduated classes, so some majors list zero classes (measured: E-commerce). Querying by major alone still returns 45 students, in classes like "电商高23班" — those students were previously invisible. Selecting "Graduated" clears the class parameter and queries by major.
+- **SSO hand-off.** Yiban's `/xj/` is a separate SSO application; the leave-system cookie alone is not enough (you get bounced to the unified login page). The portal's redirect chain is now followed manually:
+  `loginssotoken` → `sras/logingxqtsso` → `/xj` → `/xj/MianApplication.do`
+  which yields the `gaut_sras_login` and `xj` cookies the endpoints require. The result is written back to the session file and cached in-process for 10 minutes.
+- **Student detail fields rewritten to match the mobile page.** Six fields teachers actually use were missing and are now included: political status (`zzmm`), college name (`xymc`), major name (`zymc`), native place (`jg`), postal code (`yzbm`), and dormitory (`xq`/`ssl`/`ssdy`/`ssh` joined into one line).
+  Two mislabelled fields corrected: `shequganbu` is "**干部姓名**" and `ganbuphone` is "**干部联系电话**" (previously mislabelled as "社区干部"/"干部电话", with the officer's phone pointing at the wrong field).
+- **Student photo.** The top-level `xjimg` is a relative path whose base is **`/xj`**, not the site root (`config.js` has `BASE_URL = "https://yiban.shzvce.cn/xj"`). Missing `/xj` produced 404s. After the fix, photos for 大数据高25-1班 load (35–55KB JPEGs).
+  One student's photo file is **0 bytes** (200 with empty content); failed loads now fall back to a "No photo" placeholder instead of a broken image.
+- **Local tab.** Stored at `<profile>/.dsh-student-local.json`; add, edit, delete and bulk-import CSV. Chinese CSV headers are understood, unknown columns are ignored, rows without a name are skipped. Writes use temp-file plus atomic rename, falling back to a direct overwrite if rename fails.
+- Tests: new `tests/student-profile.assert.ts` (13 checks, including a real round-trip of the local store with CRUD and CSV import); two routes added to `tests/business-rest-auth.assert.ts`; `student-profile` added to the implemented set in `tests/student-work-view.spec.ts`.
+- tsc clean, vitest 80 files / 641 passed / 1 skipped, 56 assertion scripts pass, build and bundle smoke pass.
+- Includes Host-side changes (two new routes, SSO hand-off, parameter passthrough), so **DSH must be restarted**.
+
 ## 1.1.98 (2026-10-30)
 
 - **Fixed: switching tabs reloaded the whole page.** The tab was still open, yet going back to it triggered a full reload — student grades re-ran role detection and the filter dictionary (~9s), leave approval re-logged in and refetched its list, timetables refetched terms and classes. The cause was `WorkspaceContainer` rendering only the **active** tab: switching away unmounted it, switching back remounted it, and every `useEffect` ran again from scratch.
