@@ -90,14 +90,10 @@ t('界面：两个选项卡齐全，且都常驻不卸载')
 
 // ---- 四、列表行为（需求：一次拉完一个班，可搜姓名）----
 
-assert.match(viewSrc, /fetchStudentList\(/, '选班级后要拉该班学生')
-assert.match(
-  viewSrc,
-  /if \(className === ''\) \{ setStudents\(\[\]\); setListState\('idle'\); return \}/,
-  '没选班级时不发请求',
-)
-assert.match(viewSrc, /item\.name\.includes\(keyword\)/, '要能按姓名做本页筛选')
-assert.match(viewSrc, /data-dcu-sp-search/, '界面上要有本页筛选框')
+assert.match(viewSrc, /fetchStudentList\(/, '查询时要拉该班学生')
+// 需求：只有点「查询」才发请求（具体断言见下方「只有点查询才发请求」）
+// 需求：本页筛选已去掉，列表按班级/精确条件查出来的就是最终结果
+assert.doesNotMatch(viewSrc, /data-dcu-sp-search/, '不再有本页筛选框')
 // 三级级联：没选上一级时下拉禁用
 assert.match(viewSrc, /disabled=\{college === ''\}/, '没选学院时专业要禁用')
 assert.match(viewSrc, /disabled=\{major === ''\}/, '没选专业时班级要禁用')
@@ -234,6 +230,202 @@ assert.match(
 )
 assert.match(viewSrc, /student\.graduatedClass/, '「毕业班」文案要走 i18n')
 t('毕业班：专业无班级时补「毕业班」选项，按专业查全部学生')
+
+/*
+ * 查询结果列表要显示完整信息。
+ *
+ * 需求列：照片、班级、学号、姓名、性别、民族、政治面貌、身份证号、
+ * 专业、本人联系电话。
+ *
+ * 上游名单接口只回 `id` + 姓名，其它字段全在详情接口里，而且
+ * **没有批量接口**（实测传多个 id 只回空对象）、**上游串行处理**
+ *（实测并发 6→24，46 人总耗时都是 22 秒）。所以只能逐人拉，
+ * 界面必须「先出名单、字段陆续填上」，不能让用户对着空白等 20 多秒。
+ */
+for (const key of [
+  'student.colPhoto', 'student.colStudentNo', 'student.colGender', 'student.colNation',
+  'student.colPolitical', 'student.colClass', 'student.colMajor', 'student.colIdCard',
+  'student.colPhone', 'student.colName',
+]) {
+  assert.ok(viewSrc.includes(`'${key}'`), `列表要有 ${key} 这一列`)
+}
+// 逐条补，而不是等全部回来再刷新
+assert.match(sourceSrc, /export async function fetchStudentRow/, '要有单人主档接口')
+assert.match(viewSrc, /await fetchStudentRow\(brief\.id\)/, '要逐条拉主档')
+assert.match(
+  viewSrc,
+  /setStudents\(prev => prev\.map\(item => \(item\.id === row\.id \? \{ \.\.\.item, \.\.\.row \} : item\)\)\)/,
+  '每回来一条就更新对应那一行（按 id 定位，避免换班写错行）',
+)
+assert.match(viewSrc, /data-dcu-sp-enriching/, '补齐期间要有进度提示')
+// 照片列也要能不破图
+assert.match(viewSrc, /data-dcu-sp-thumb="none"/, '没照片的列表行要有占位')
+assert.match(viewSrc, /data-dcu-sp-thumb="url"/, '有照片的列表行要渲染缩略图')
+t('列表列：照片/学号/性别/民族/政治面貌/班级/专业/身份证/电话 齐全，逐条填且带进度')
+
+/*
+ * 分页：一页 15 人。
+ *
+ * 这不只是排版：每人主档要单独拉一次（上游没有批量接口、且串行处理），
+ * 实测补第一页 15 人约 7.5 秒、整班 46 人约 22 秒。
+ * 所以**只补当前页**，翻页再补下一页，首屏才等得起。
+ */
+assert.match(viewSrc, /const STUDENTS_PER_PAGE = 15/, '一页默认 15 人')
+assert.match(viewSrc, /visible\.slice\(\(safePage - 1\) \* STUDENTS_PER_PAGE/, '要按页切片渲染')
+assert.match(viewSrc, /data-dcu-sp-pager/, '要有分页控件')
+// 已补过的跳过了，翻回来不重复请求
+assert.match(viewSrc, /const pending = pagedRows\.filter\(row => !enrichedIds\.has\(row\.id\)\)/, '只补当前页里还没补过的人')
+assert.match(viewSrc, /if \(pending\.length === 0\) \{ setEnriching\(false\); return \}/, '整页都补过就不发请求')
+t('分页：一页 15 人，只补当前页，已补过的不重复请求')
+
+/*
+ * 点「详情」不再二次请求主档。
+ *
+ * 列表补主档时已经把整理好的分组生成了（`toListRow` 里带 `groups`），
+ * 点详情直接传给 Host，Host 就不请求主档、只补家庭情况那一个接口。
+ * 实测 134ms（复用）vs 661ms（重新拉主档），且两边数据完全一致。
+ */
+assert.match(yibanSrc, /groups: StudentFieldGroup\[\]/, '列表行要携带详情分组')
+assert.match(yibanSrc, /function mainToGroups/, '分组生成要抽成公共函数（列表与详情共用同一份）')
+assert.match(yibanSrc, /reuse \? Promise\.resolve\(undefined\) : postJsonp/, '有已知分组时不再请求主档')
+assert.match(
+  yibanSrc,
+  /const groups: StudentFieldGroup\[\] = reuse \? \[\.\.\.knownGroups\] : mainToGroups\(main\)/,
+  '复用分支直接用已知分组，保证与列表显示一致',
+)
+assert.match(sourceSrc, /known\?: \{ groups\?: readonly StudentFieldGroup\[\]/, '客户端详情接口要能接收已知分组')
+assert.match(sourceSrc, /body: JSON\.stringify\(\{ groups: known\.groups, photoUrl/, '分组和照片都走 POST 体传')
+/*
+ * 弹窗必须拿到**分组 + 家庭情况 + 照片**三样。
+ *
+ * 这里出过两次 bug：
+ *   ① 只传 groups，照片没传 → 复用分支不请求主档，拿不到 xjimg，照片空
+ *   ② 传了 groups 和 photoUrl，但漏了 family → `ready` 判断为假 →
+ *      回退到请求分支，而那个分支又复用 groups 不再拉主档 → 照片又空
+ * 所以三样必须一起传，断言也按「都在」来锁。
+ */
+assert.match(viewSrc, /known=\{\{/, '弹窗要用 known 对象传预取数据')
+for (const field of ['groups', 'family', 'familyMembers', 'photoUrl']) {
+  assert.ok(
+    new RegExp(`known[\\s\\S]{0,400}${field}:`).test(viewSrc),
+    `known 里必须带 ${field}（缺任何一个都会让照片或家庭情况丢）`,
+  )
+}
+// 三样齐全时走零请求分支
+assert.match(
+  viewSrc,
+  /const ready = known\?\.groups !== undefined && known\.groups\.length > 0\s*\n?\s*&& known\.family !== undefined/,
+  '「三样齐全就直接渲染」的判断要在',
+)
+assert.match(viewSrc, /if \(ready\) return/, '齐全时不发请求')
+t('详情复用：三样（分组/家庭/照片）一起传，齐全则零请求渲染')
+
+/*
+ * 离开页面再回来不该重跑一遍。
+ *
+ * ## 根因（读自宿主 dsh-client-ui-layout 的实现）
+ *
+ *   function MainPanel({ usePanelInfo, renderSlot }) {
+ *     return renderSlot('main', {}, {
+ *       entryKey: usePanelInfo(info => info.activePanelId) ?? 'conversation',
+ *     })
+ *   }
+ *
+ * `selectPanel(null)` 只是把 activePanelId 改成 null，于是 entryKey 从我们的
+ * 面板 id 变成 'conversation' —— **渲染的是另一个插槽条目**，
+ * React 把工作台整棵子树卸载。再点回来是全新挂载，不是「切隐藏」。
+ *
+ * 所以「标签页没关闭」保住的只是标签列表（那份在 localStorage），
+ * 页面数据必须放到组件外面。用 localStorage 而不是模块级变量：
+ * 后者在页面刷新、DSH 重启、插件 HMR 重载模块后就没了。
+ */
+assert.match(viewSrc, /const STUDENT_CACHE_KEY = 'dcu-student-profile-cache-v1'/, '缓存 key 要固定')
+assert.match(viewSrc, /function readStudentCache/, '要有读缓存函数')
+assert.match(viewSrc, /function writeStudentCache/, '要有写缓存函数')
+assert.match(viewSrc, /window\.localStorage\.setItem\(STUDENT_CACHE_KEY/, '要写进 localStorage（跨刷新也有效）')
+assert.match(viewSrc, /Date\.now\(\) - parsed\.at >= STUDENT_CACHE_TTL_MS/, '取缓存前要判断有效期')
+assert.match(viewSrc, /useState<StudentListRow\[\]>\(restored\?\.students \?\? \[\]\)/, '列表要从缓存恢复')
+assert.match(viewSrc, /useState\(restored\?\.className \?\? ''\)/, '筛选条件要从缓存恢复')
+assert.match(viewSrc, /if \(restored !== undefined\) return/, '从缓存恢复后不再重跑加载链')
+assert.match(viewSrc, /writeStudentCache\(\{/, '要把当前这一屏写回缓存')
+/*
+ * `restored` 必须是「只取一次」的稳定值。
+ *
+ * 之前它是个普通表达式，每次 render 都重算：首屏 effect 依赖它，
+ * 而缓存又由 effect 写回 → 引用变了 → effect 重跑 → 又走一遍加载链。
+ * 用 useState 惰性初值锁死。
+ */
+assert.match(viewSrc, /const \[restored\] = useState\(\(\) =>/, 'restored 要只取一次，不能每次 render 重算')
+assert.doesNotMatch(
+  viewSrc,
+  /^  const restored = pageCache !== undefined/m,
+  '不能再写成每次 render 都重算的普通表达式',
+)
+// 选项卡也要记住
+assert.match(viewSrc, /readStudentCache\(\)\?\.tab \?\? 'yiban'/, '选项卡要从缓存恢复')
+t('回来不重载：模块级缓存记住筛选与列表，重挂时直接恢复')
+
+/*
+ * 界面细节（需求）：
+ *   ① 易班采集数据在第二栏
+ *   ② 去掉「本页筛选」
+ *   ③ 学院/专业/班级的下拉字色与输入框一致（不再染灰）
+ *   ④ 查询按钮常亮；条件全空时弹框提醒
+ */
+assert.ok(
+  viewSrc.indexOf("data-dcu-sp-tab=\"local\"") < viewSrc.indexOf("data-dcu-sp-tab=\"yiban\""),
+  '易班采集数据要排在第二栏',
+)
+assert.doesNotMatch(viewSrc, /student\.filterInList/, '「本页筛选」要去掉')
+assert.doesNotMatch(viewSrc, /data-dcu-sp-search/, '本页筛选的输入框要去掉')
+assert.match(
+  viewSrc,
+  /\.dcu-sp-field select\[data-empty=true\]\{color:inherit\}/,
+  '下拉未选时字色要和输入框一致，不能染灰',
+)
+assert.doesNotMatch(
+  viewSrc,
+  /data-dcu-sp-exact-search=""\s*\n\s*disabled=\{!hasExact\}/,
+  '查询按钮不能禁用，要常亮',
+)
+assert.match(viewSrc, /data-dcu-sp-needcondition/, '条件为空时要弹框提醒')
+assert.match(
+  viewSrc,
+  /if \(!hasExact && className === ''\) \{\s*\n\s*setNeedCondition\(true\)/,
+  '班级与三个精确条件都为空时拦下并弹框',
+)
+t('界面：易班排第二栏、去掉本页筛选、下拉字色统一、查询常亮且空条件弹框')
+
+/*
+ * **只有点「查询」才发请求**（需求）。
+ *
+ * 之前班级一变就自动拉，用户只是改了个筛选条件，就触发一轮 20 多秒的
+ * 逐人补主档，很难受。现在改条件只把上次结果作废，不查询。
+ */
+{
+  // 找到按班级/学院/专业清空结果的那个 effect
+  const effectStart = viewSrc.indexOf('}, [className, college, major])')
+  assert.ok(effectStart > 0, '改条件要有一个 effect')
+  const effectBlock = viewSrc.slice(Math.max(0, effectStart - 600), effectStart)
+  assert.match(effectBlock, /setStudents\(\[\]\)/, '改条件要清空上一次的结果')
+  assert.doesNotMatch(
+    effectBlock,
+    /loadStudents/,
+    '改条件的 effect 里不能调用 loadStudents（那会变成自动查询）',
+  )
+  // 全局只有「查询」按钮那一处发起查询
+  const calls = viewSrc.match(/void loadStudents\(/g) ?? []
+  assert.equal(calls.length, 1, '全页只有「查询」按钮这一处发起查询')
+  // clearExact 不再顺带重查
+  const clearStart = viewSrc.indexOf('const clearExact')
+  assert.ok(clearStart > 0, '要有 clearExact')
+  const clearBlock = viewSrc.slice(clearStart, clearStart + 500)
+  assert.doesNotMatch(clearBlock, /loadStudents/, '清空条件不应顺带查询')
+}
+t('只有点「查询」才发请求：改条件只作废结果，清空也不重查')
+
+
+
 
 t('列表：一次拉完一个班、按姓名本地筛选、三级级联放行')
 

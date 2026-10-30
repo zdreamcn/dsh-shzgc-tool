@@ -28,7 +28,8 @@ import {
 } from './yiban-credentials.ts'
 import {
   YibanFindStudentSessionExpiredError, fetchStudentClasses, fetchStudentColleges,
-  fetchStudentDetail, fetchStudentList, fetchStudentMajors,
+  fetchStudentDetail, fetchStudentList, fetchStudentListRows, fetchStudentMajors,
+  type StudentFieldGroup,
 } from './yiban-student.ts'
 import {
   LOCAL_STUDENT_FIELDS, addLocalStudent, importLocalStudents,
@@ -741,8 +742,12 @@ export function apply(ctx: Context): void {
           response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
           response.end(JSON.stringify(body))
         }
-        if (request.method !== 'GET' && request.method !== 'HEAD') {
-          response.writeHead(405, { allow: 'GET, HEAD' })
+        /*
+         * 绝大多数 mode 是只读 GET；只有 `detail` 允许 POST ——
+         * 列表已经补过主档时，前端把分组一起带过来，省掉一次主档请求。
+         */
+        if (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'POST') {
+          response.writeHead(405, { allow: 'GET, HEAD, POST' })
           response.end()
           return
         }
@@ -775,13 +780,72 @@ export function apply(ctx: Context): void {
             send(200, { ok: true, students })
             return
           }
+          /*
+           * 单人主档（列表逐条补字段用）。
+           *
+           * 上游没有批量接口、而且是**串行处理**：实测并发从 6 提到 24，
+           * 一个班 46 人的总耗时都是 22 秒，几乎不变。所以前端按人分批请求、
+           * 每回来一批就先填上，用户能看着表格一行行长出来，
+           * 而不是对着空白等 20 多秒。
+           */
+          if (mode === 'row') {
+            const id = text('id')
+            if (id === '') {
+              send(400, { ok: false, error: '缺少学生 id。' })
+              return
+            }
+            const [row] = await fetchStudentListRows([{ id, name: '' }])
+            send(200, { ok: true, row })
+            return
+          }
+          /*
+           * 一次拿全（保留给需要整体结果的场合，目前界面走上面的逐条模式）。
+           */
+          if (mode === 'rows') {
+            const students = await fetchStudentList({
+              college: text('college'),
+              major: text('major'),
+              className: text('className'),
+              studentNo: text('studentNo'),
+              name: text('name'),
+              idCard: text('idCard'),
+            })
+            const rows = await fetchStudentListRows(students)
+            send(200, { ok: true, rows })
+            return
+          }
           if (mode === 'detail') {
             const id = text('id')
             if (id === '') {
               send(400, { ok: false, error: '缺少学生 id。' })
               return
             }
-            send(200, { ok: true, detail: await fetchStudentDetail(id) })
+            /*
+             * 列表已经补过主档时，前端会把整理好的分组一起传过来，
+             * 这里就不再请求主档，只剩「家庭情况」那一个接口。
+             *
+             * 走 POST 是因为分组数据不小（十几个字段），塞 query 会很长。
+             */
+            let knownGroups: StudentFieldGroup[] | undefined
+            /** 列表里算好的照片地址：复用分支不请求主档，照片只能从这里来。 */
+            let knownPhotoUrl = ''
+            if (request.method === 'POST') {
+              const raw = await readRequestBody(request, 256 * 1024)
+              if (raw.trim() !== '') {
+                try {
+                  const parsed = JSON.parse(raw) as { groups?: unknown; photoUrl?: unknown }
+                  if (Array.isArray(parsed.groups)) {
+                    knownGroups = parsed.groups as StudentFieldGroup[]
+                  }
+                  if (typeof parsed.photoUrl === 'string') {
+                    knownPhotoUrl = parsed.photoUrl
+                  }
+                } catch {
+                  // 解析失败就当没传，回退到完整请求
+                }
+              }
+            }
+            send(200, { ok: true, detail: await fetchStudentDetail(id, knownGroups, knownPhotoUrl) })
             return
           }
           send(400, { ok: false, error: `未知的 mode：${mode}` })

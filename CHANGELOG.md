@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.2.1 (2026-10-31)
+
+Student-profile UI work, a richer list, and the root cause of "switching back reloads everything" — after several rounds of wrong guesses.
+
+- **Found the real cause of "coming back to the workspace reloads the data".** From the host's `dsh-client-ui-layout`:
+
+  ```js
+  function MainPanel({ usePanelInfo, renderSlot }) {
+    return renderSlot('main', {}, {
+      entryKey: usePanelInfo(info => info.activePanelId) ?? 'conversation',
+    })
+  }
+  ```
+
+  `selectPanel(null)` merely sets `activePanelId` to `null`, so **`entryKey` switches from our panel id to `'conversation'`** — `renderSlot` renders a **different slot entry**, and React unmounts the whole workspace subtree. Coming back is a **fresh mount**, not unhiding.
+
+  So "the tab was never closed" only preserves the **tab list** (kept in localStorage); the **page's data** has to live outside the component. Two earlier attempts missed: a module-level variable covered one page only and died on page refresh / DSH restart / plugin module reload; and it was read through an expression recomputed on every render, which made the effect re-run.
+
+  Student profile now caches the whole screen in **localStorage** (filters, enriched rows, page, active tab) for 30 minutes; returning restores it without running the load chain.
+- **List now shows 10 columns**: photo, name, student no., gender, ethnicity, political status, class, major, ID card, phone.
+
+  The upstream roster endpoint returns only `id` + name; everything else lives in the detail endpoint, which has **no batch form** (multiple ids return an empty object) and is **processed serially upstream** (2 concurrent requests take as long as 24: 22s for 46 students either way). Hence pagination plus per-row enrichment: **15 rows per page load in ~7.5s, with the first row visible at 0.6s**.
+- **Opening "details" no longer issues a second request.** Enrichment already produces the detail groups and family data, so the dialog renders straight from that — **zero requests**. Measured: 134ms reused vs 661ms refetching the main record, identical data.
+
+  Two regressions came from this: ① groups were passed without the photo, so the reuse path skipped the main record, had no `xjimg` and showed no photo; ② groups and photo were passed but family data was not, so the "ready" check failed, fell back to the request path — which reuses groups and therefore still skips the main record — losing the photo again. All three are now passed together.
+- **Requests only fire on "Search".** Changing the class used to auto-fetch, so tweaking a filter kicked off a 20-second per-row enrichment. Changing conditions now just invalidates the previous result; "Clear" no longer refetches either. The college → major → class cascade still loads automatically — that fetches options, not students.
+- **UI details**: Yiban tab moved to second position; "filter this list" removed; empty selects no longer tinted grey (same colour as inputs); "Search" stays enabled and pops a dialog when no condition is set ("fill in at least one of class, student no., name or ID card"); primary/secondary buttons now use the shared `TIMETABLE_SHARED_STYLE`.
+- Tests: new `tests/keep-alive.assert.ts` and `tests/student-cache.assert.ts` (simulating unmount→mount cache round-trips); `tests/student-profile.assert.ts` grew to 16 groups.
+- tsc clean, vitest 80 files / 641 passed / 1 skipped, 59 assertion scripts pass, build and bundle smoke pass.
+- Client-only change, so a **page refresh** is enough.
+
 ## 1.2.0 (2026-10-31)
 
 **When you are not signed in, a sign-in dialog now opens instead of a line of text asking you to go somewhere else.**

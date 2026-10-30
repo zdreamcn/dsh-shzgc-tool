@@ -14,13 +14,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { LOADING_STYLE, LoadingBar } from './LoadingBar.tsx'
+import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
+import { useKeepAlive } from './keep-alive.ts'
 import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
   YibanStudentNeedLoginError, addLocalStudent, fetchLocalStudentFields,
   fetchLocalStudents, fetchStudentClasses, fetchStudentColleges, fetchStudentDetail,
-  fetchStudentList, fetchStudentMajors, importLocalStudents, removeLocalStudent,
+  fetchStudentList, fetchStudentMajors, fetchStudentRow, importLocalStudents, removeLocalStudent,
   updateLocalStudent,
-  type LocalStudent, type LocalStudentField, type StudentBrief, type StudentDetail, type StudentOption,
+  type LocalStudent, type LocalStudentField, type StudentDetail, type StudentFieldGroup, type StudentListRow, type StudentOption,
 } from './student-source.ts'
 
 type Tab = 'yiban' | 'local'
@@ -33,6 +35,98 @@ type Tab = 'yiban' | 'local'
  * 实测这样能拿到该专业全部学生（含已毕业的班）。
  */
 const GRADUATED_CLASS = '__graduated__'
+
+/** 每页学生数（需求：默认 15）。 */
+const STUDENTS_PER_PAGE = 15
+
+/**
+ * 模块级缓存：让「离开页面再回来」不用重新拉数据。
+ *
+ * 为什么需要它：工作台内部已经做了「标签页常驻」（切标签不卸载），
+ * 但当用户从工作台切回对话区、再点侧栏进来时，宿主会重新挂载整个
+ * 工作台面板 —— 组件状态全丢，于是又跑一遍：角色探测 + 学院 + 逐人补主档，
+ * 一个班要 20 多秒。用户看到的就是「明明没关却重新加载」。
+ *
+ * 把结果放在模块级（模块只加载一次，组件重挂也在），
+ * 回到页面时先拿缓存渲染，用户立刻看到内容；需要刷新时点「刷新」即可。
+ *
+ * 只缓存「上次查过的那一屏」，不缓存整库 —— 数据量可控，也不会显示过期太久的列表。
+ */
+/**
+ * 学生资料的「这一屏」缓存。
+ *
+ * ## 为什么必须跨挂载存
+ *
+ * 宿主的主区域是这样渲染的（读自 `dsh-client-ui-layout`）：
+ *
+ * ```js
+ * function MainPanel({ usePanelInfo, renderSlot }) {
+ *   return renderSlot('main', {}, {
+ *     entryKey: usePanelInfo(info => info.activePanelId) ?? 'conversation',
+ *   })
+ * }
+ * ```
+ *
+ * `selectPanel(null)` 只是把 `activePanelId` 改成 `null`，于是 `entryKey`
+ * 从我们的面板 id 变成 `'conversation'` —— **渲染的是另一个插槽条目**，
+ * React 把工作台整棵子树卸载。再点回来是**全新挂载**，不是「切隐藏」。
+ *
+ * 所以「标签页没关闭」保住的只是标签列表（那份在 localStorage），
+ * 页面里的数据必须自己放到组件外面，否则每次回来都要重新拉。
+ *
+ * ## 为什么用 localStorage 而不是模块级变量
+ *
+ * 模块级变量在「同一个渲染进程内」确实能跨挂载存活，但：
+ *   - 页面刷新、DSH 重启后就没了（用户会觉得「还是又加载了一遍」）
+ *   - 宿主的 HMR / 插件重载会重新求值模块
+ * 写进 localStorage 两者都能覆盖，代价只是序列化一次（一个班几十行，很小）。
+ */
+const STUDENT_CACHE_KEY = 'dcu-student-profile-cache-v1'
+
+type StudentPageCache = {
+  colleges: StudentOption[]
+  majors: StudentOption[]
+  classes: StudentOption[]
+  college: string
+  major: string
+  className: string
+  /** 名单 + 已补齐的主档/家庭情况。 */
+  students: StudentListRow[]
+  /** 页码。 */
+  page: number
+  /** 缓存建立时刻，用于判断是否过期。 */
+  at: number
+  /** 用户停在哪个选项卡。 */
+  tab: 'yiban' | 'local'
+}
+
+/** 读缓存；损坏、过期都当没有。 */
+function readStudentCache(): StudentPageCache | undefined {
+  try {
+    const raw = window.localStorage.getItem(STUDENT_CACHE_KEY)
+    if (raw === null || raw === '') return undefined
+    const parsed = JSON.parse(raw) as StudentPageCache
+    if (typeof parsed?.at !== 'number') return undefined
+    if (Date.now() - parsed.at >= STUDENT_CACHE_TTL_MS) return undefined
+    if (!Array.isArray(parsed.students)) return undefined
+    return parsed
+  } catch {
+    // 隐私模式 / 配额满 / 数据损坏：当作没有，走正常加载
+    return undefined
+  }
+}
+
+/** 写缓存；失败静默（缓存不是关键路径）。 */
+function writeStudentCache(value: StudentPageCache): void {
+  try {
+    window.localStorage.setItem(STUDENT_CACHE_KEY, JSON.stringify(value))
+  } catch {
+    // 写不进去就算了，功能照常，只是下次得重新拉
+  }
+}
+
+/** 缓存有效期：30 分钟。学生数据变动不频繁，留久一点更省事。 */
+const STUDENT_CACHE_TTL_MS = 30 * 60 * 1000
 
 /** 级联下拉：禁用时给出原因，别让人对着空列表猜。 */
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -66,15 +160,49 @@ function Select({ value, options, onChange, disabled, hint }: {
 // ------------------------------------------------------------------ 易班采集
 
 function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
-  const [colleges, setColleges] = useState<StudentOption[]>([])
-  const [majors, setMajors] = useState<StudentOption[]>([])
-  const [classes, setClasses] = useState<StudentOption[]>([])
-  const [college, setCollege] = useState('')
-  const [major, setMajor] = useState('')
-  const [className, setClassName] = useState('')
-  const [students, setStudents] = useState<StudentBrief[]>([])
-  const [listState, setListState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  /*
+   * 初始值优先取模块级缓存：工作台被宿主重新挂载时（离开再回来），
+   * 这里能立刻恢复上次的筛选和列表，不用重新跑一遍 20 多秒的补全。
+   * 缓存过期或没有就是空，走正常加载。
+   */
+  /*
+   * 只在**首次挂载**时读缓存，之后不再重算。
+   *
+   * 之前这里是个普通表达式，每次 render 都重算：下面的 effect 依赖它，
+   * 而缓存又会被 effect 写回 → `restored` 引用变了 → effect 重跑 →
+   * 又走一遍加载链。用 useState 的惰性初值锁死，只取一次。
+   */
+  const [restored] = useState(() => readStudentCache())
+  const [colleges, setColleges] = useState<StudentOption[]>(restored?.colleges ?? [])
+  const [majors, setMajors] = useState<StudentOption[]>(restored?.majors ?? [])
+  const [classes, setClasses] = useState<StudentOption[]>(restored?.classes ?? [])
+  const [college, setCollege] = useState(restored?.college ?? '')
+  const [major, setMajor] = useState(restored?.major ?? '')
+  const [className, setClassName] = useState(restored?.className ?? '')
+  /**
+   * 列表数据 = 名单 + 每个人的主档字段。
+   *
+   * 上游名单接口只回 id + 姓名，照片/班级/学号/民族这些全在详情接口里，
+   * 且没有批量接口，一个班 40 多人要逐人拉一遍（约 20 秒）。
+   * 所以分两步：先拿名单立刻显示姓名，再拿补全结果把各列填上。
+   */
+  const [students, setStudents] = useState<StudentListRow[]>(restored?.students ?? [])
+  const [listState, setListState] = useState<'idle' | 'loading' | 'ready' | 'error'>(
+    restored !== undefined && restored.students.length > 0 ? 'ready' : 'idle')
+  /** 正在补全主档字段（此时姓名已可见，其余列还在路上）。 */
+  const [enriching, setEnriching] = useState(false)
+  /** 照片加载失败的 id 集合：失败就显示占位，避免反复触发 onError。 */
+  const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({})
   const [listError, setListError] = useState('')
+  /** 当前页码（1 基）。换班级/换查询条件时重置为 1。 */
+  const [page, setPage] = useState(restored?.page ?? 1)
+  /**
+   * 点了「查询」但一个条件都没填。
+   *
+   * 需求：按钮要**常亮**（不能禁用），所以拦在点击时用弹框提醒，
+   * 而不是灰掉按钮让人猜为什么点不动。
+   */
+  const [needCondition, setNeedCondition] = useState(false)
   const [needLogin, setNeedLogin] = useState(false)
   /**
    * 登录框是否打开。
@@ -121,6 +249,12 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
    * 让用户有一次显式登录的机会，比干等着强。
    */
   useEffect(() => {
+    /*
+     * 已经从缓存恢复过（说明刚才是「离开再回来」），就不再重跑一遍
+     * 角色探测 + 学院 + 逐人补主档 —— 用户要的就是「回来还是刚才那样」。
+     * 想看最新数据点「刷新」即可。
+     */
+    if (restored !== undefined) return
     void (async () => {
       let status: YibanLoginStatus | undefined
       try {
@@ -138,7 +272,7 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
       }
       await loadColleges()
     })()
-  }, [loadColleges])
+  }, [loadColleges, restored])
 
   // 学院 → 专业
   useEffect(() => {
@@ -198,7 +332,7 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
     setListState('loading')
     setListError('')
     try {
-      const next = await fetchStudentList({
+      const scope = {
         college: nextCollege,
         major: nextMajor,
         /*
@@ -207,11 +341,26 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
          */
         className: nextClass === GRADUATED_CLASS ? '' : nextClass,
         ...exact,
-      })
+      }
+      /*
+       * 第 1 步：先拿名单。这一步很快（一次请求），
+       * 立刻把姓名显示出来，用户不用对着空白表格等。
+       */
+      const briefs = await fetchStudentList(scope)
       if (!alive.current) return
-      setStudents(next)
+      setStudents(briefs.map(brief => ({
+        ...brief, photoUrl: '', className: '', studentNo: '', gender: '',
+        nation: '', politicalStatus: '', idCard: '', major: '', phone: '',
+        groups: [], family: [], familyMembers: [],
+      })))
       setListState('ready')
       setNeedLogin(false)
+      setPage(1)
+      /*
+       * 第 2 步：补主档**交给下面按页触发的 effect**。
+       * 这里不再整班拉一遍 —— 一页 15 人约 7 秒，整班 46 人 22 秒，
+       * 用户先看到第一页才有意义。
+       */
     } catch (cause) {
       if (!alive.current) return
       if (cause instanceof YibanStudentNeedLoginError) {
@@ -222,14 +371,22 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
       }
       setStudents([])
       setListState('error')
+    } finally {
+      if (alive.current) setEnriching(false)
     }
   }, [])
 
-  // 班级变了就自动拉 —— 只显示一个班，不用再点「查询」
+  /*
+   * **不自动查询**（需求）：改条件时不发任何请求，只有点「查询」才算数。
+   *
+   * 这里只负责「改条件就把上一次的结果作废」—— 否则用户换了班级
+   * 还看着上个班的学生，会以为已经查到新数据了。
+   */
   useEffect(() => {
-    if (className === '') { setStudents([]); setListState('idle'); return }
-    void loadStudents(college, major, className)
-  }, [className, college, major, loadStudents])
+    setStudents([])
+    setListState('idle')
+    setEnriching(false)
+  }, [className, college, major])
 
   /**
    * 精确查人：三个输入各管一种，填任一个就能跨班查。
@@ -250,31 +407,129 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
 
   /** 提交精确查询。 */
   const runExact = useCallback(() => {
-    if (!hasExact) return
+    /*
+     * 需求：查询按钮**常亮**（不再禁用），但条件为空时点下去要弹框提醒。
+     *
+     * 四个条件里任意一个都行：班级（下拉）、学号、姓名、身份证。
+     * 一个都没有就提示「请至少补充一个查询条件」，不发请求 ——
+     * 上游空条件会把整个专业甚至全校学生都吐回来，既慢又没意义。
+     */
+    if (!hasExact && className === '') {
+      setNeedCondition(true)
+      return
+    }
+    setNeedCondition(false)
     setExactActive(true)
-    void loadStudents(college, major, className, exact)
+    /*
+     * 只选了班级（没填精确条件）时，走「按班级列全部」；
+     * 填了精确条件就带上，服务端会按条件收窄。
+     */
+    void loadStudents(college, major, className, hasExact ? exact : {})
   }, [college, major, className, exact, hasExact, loadStudents])
 
-  /** 清掉精确条件，回到「按班级列」的视图。 */
+  /**
+   * 清掉精确条件，并**把结果也清空**回到空态。
+   *
+   * 不再顺带重查一次：需求是「只有点查询才查」，
+   * 让用户看着刚清空的条件又自动刷出一批数据，反而混乱。
+   */
   const clearExact = (): void => {
     setExact({ studentNo: '', name: '', idCard: '' })
     setExactActive(false)
-    if (className !== '') void loadStudents(college, major, className)
-    else { setStudents([]); setListState('idle') }
+    setStudents([])
+    setListState('idle')
+    setEnriching(false)
   }
 
-  const visible = useMemo(() => {
-    const keyword = query.trim()
-    if (keyword === '') return students
-    /*
-     * 上游名单接口只回 id + 姓名（title），不带学号和身份证，
-     * 所以这里的本地筛选只能按姓名。学号/身份证是**服务端精确查询**
-     * （见上方三个输入框），不是本地过滤。
-     */
-    return students.filter(item => item.name.includes(keyword))
-  }, [students, query])
+  /*
+   * 「本页筛选」已去掉（需求），列表就是查询结果本身。
+   * 精确查人走上面的学号/姓名/身份证三个输入框，由服务端筛选。
+   */
+  const visible = students
+
+  /*
+   * 分页：一页 15 人（需求）。
+   *
+   * 这个数字不只是排版考虑：每个人的主档要单独拉一次（上游没有批量接口、
+   * 且串行处理），一页 15 人约 7 秒，比整班 46 人的 22 秒好受得多。
+   * 所以**只补当前页的主档**，翻页再补下一页。
+   */
+  const pageCount = Math.max(1, Math.ceil(visible.length / STUDENTS_PER_PAGE))
+  /** 当前页（1 基）。筛选变化导致页数变少时自动夹到有效范围内。 */
+  const safePage = Math.min(page, pageCount)
+  const pagedRows = useMemo(
+    () => visible.slice((safePage - 1) * STUDENTS_PER_PAGE, safePage * STUDENTS_PER_PAGE),
+    [visible, safePage],
+  )
 
   const currentClassName = classes.find(item => item.value === className)?.label ?? ''
+
+  /*
+   * 把当前这一屏写进模块级缓存。
+   *
+   * **每次变化都写**（不只是补全完成后）：用户很可能在补主档的中途
+   * 就切走了，那时也应该把已经拿到的行存下来 —— 否则回来又从头拉一遍。
+   * 写入很便宜（只是赋值），不必精打细算。
+   */
+  useEffect(() => {
+    if (listState !== 'ready' || students.length === 0) return
+    /*
+     * 保留已有的 tab 字段：tab 由外层组件管，这里只负责列表那部分，
+     * 不能把它覆盖成固定值。
+     */
+    const previous = readStudentCache()
+    writeStudentCache({
+      colleges, majors, classes, college, major, className,
+      students, page: safePage, at: Date.now(),
+      tab: previous?.tab ?? 'yiban',
+    })
+  }, [listState, students, colleges, majors, classes, college, major, className, safePage])
+
+  /*
+   * 按页补主档：只拉当前页里还没补过的人。
+   *
+   * 上游没有批量接口、而且**串行处理**（实测并发 6→24，46 人总耗时都是 22 秒），
+   * 所以一次只补一页 15 人（约 7 秒），翻页再补下一页。
+   * 已经补过的记在 students 里，翻回来不会重复请求。
+   *
+   * 依赖里用 `pagedKey`（当前页 id 串）而不是数组本身，
+   * 避免每次 setStudents 都重跑这个 effect。
+   */
+  const enrichedIds = useMemo(
+    () => new Set(students.filter(row => row.studentNo !== '' || row.groups.length > 0).map(row => row.id)),
+    [students],
+  )
+  const pagedKey = pagedRows.map(row => row.id).join(',')
+  useEffect(() => {
+    if (listState !== 'ready' || pagedKey === '') return
+    const pending = pagedRows.filter(row => !enrichedIds.has(row.id))
+    if (pending.length === 0) { setEnriching(false); return }
+    let cancelled = false
+    setEnriching(true)
+    void (async () => {
+      let cursor = 0
+      const worker = async (): Promise<void> => {
+        while (cursor < pending.length) {
+          if (cancelled || !alive.current) return
+          const brief = pending[cursor]!
+          cursor += 1
+          try {
+            const row = await fetchStudentRow(brief.id)
+            if (cancelled || !alive.current) return
+            // 按 id 定位更新，避免等待期间换页导致写错行
+            setStudents(prev => prev.map(item => (item.id === row.id ? { ...item, ...row } : item)))
+          } catch {
+            // 单人失败保持空白格，不影响其它人
+          }
+        }
+      }
+      await Promise.all(Array.from({ length: 6 }, worker))
+      if (!cancelled && alive.current) setEnriching(false)
+    })()
+    return () => { cancelled = true }
+    // enrichedIds 故意不入依赖：它每次 setStudents 都会变，进来会打成死循环
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pagedKey, listState])
 
   return <>
     {/*
@@ -286,19 +541,19 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
     <div className="dcu-sp-filters" data-dcu-sp-filters="">
       <Field label={t('student.college')}>
         <Select value={college} options={colleges}
-          onChange={value => { setCollege(value); setMajor(''); setClassName(''); setQuery('') }} />
+          onChange={value => { setCollege(value); setMajor(''); setClassName('') }} />
       </Field>
       <Field label={t('student.major')}>
         <Select value={major} options={majors}
           disabled={college === ''}
           hint={college === '' ? t('student.pickUpperFirst') : undefined}
-          onChange={value => { setMajor(value); setClassName(''); setQuery('') }} />
+          onChange={value => { setMajor(value); setClassName('') }} />
       </Field>
       <Field label={t('student.class')}>
         <Select value={className} options={classes}
           disabled={major === ''}
           hint={major === '' ? t('student.pickUpperFirst') : undefined}
-          onChange={value => { setClassName(value); setQuery('') }} />
+          onChange={value => { setClassName(value) }} />
       </Field>
       {/*
         精确查人：学号 / 姓名 / 身份证各一个框，填任一个点「查询」即可跨班查。
@@ -320,21 +575,16 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
           onKeyDown={event => { if (event.key === 'Enter') runExact() }} />
       </Field>
       <div className="dcu-sp-actions-row">
+        {/* 常亮：不因条件为空而禁用（需求），条件不足时点下去弹框提醒 */}
         <button type="button" className="dcu-ttv-apply" data-dcu-sp-exact-search=""
-          disabled={!hasExact} onClick={runExact}>{t('student.doSearch')}</button>
+          onClick={runExact}>{t('student.doSearch')}</button>
         {hasExact && <button type="button" className="dcu-ttv-reload"
           onClick={clearExact}>{t('student.clearSearch')}</button>}
         {/* 未登录时自动弹框；这里再给一个手动入口，关掉弹框后也能回来 */}
         {needLogin && <button type="button" className="dcu-ttv-reload" data-dcu-sp-login=""
           onClick={() => setLoginOpen(true)}>{t('student.loginYiban')}</button>}
       </div>
-      {/*
-        班级内的快速筛选：列表已在内存里，边输边筛，不打接口。
-      */}
-      <Field label={t('student.filterInList')}>
-        <input value={query} data-dcu-sp-search="" placeholder={t('student.filterHint')}
-          onChange={event => setQuery(event.target.value)} />
-      </Field>
+      {/* 需求：去掉「本页筛选」—— 精确查询已经够用，多一个框反而干扰 */}
     </div>
 
     {listState === 'loading' && <LoadingBar testId="student-list" label={t('student.loadingStudents')} />}
@@ -354,6 +604,16 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
         ? <span>{t('student.exactResult')}</span>
         : currentClassName !== '' ? <span>{currentClassName}</span> : null}
       <span>{t('student.countOf').replace('{total}', String(students.length)).replace('{shown}', String(visible.length))}</span>
+      {/*
+        补齐主档字段期间给个进度提示。
+        姓名已经可见，只是照片/班级/学号等列还在路上（一个班几十人、
+        每人一次请求，约 20 秒），不提示会让人以为表格坏了。
+      */}
+      {enriching && <span className="dcu-sp-enriching" data-dcu-sp-enriching="">
+        {t('student.enriching')
+          .replace('{done}', String(students.filter(row => row.studentNo !== '').length))
+          .replace('{total}', String(students.length))}
+      </span>}
     </div>}
 
     {listError !== '' && <p className="dcu-sp-error" role="alert" data-dcu-sp-error="">{listError}</p>}
@@ -362,13 +622,39 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
       <table className="dcu-sp-table" data-dcu-sp-table="">
         <thead><tr>
           <th>{t('student.colIndex')}</th>
+          <th>{t('student.colPhoto')}</th>
           <th>{t('student.colName')}</th>
+          <th>{t('student.colStudentNo')}</th>
+          <th>{t('student.colGender')}</th>
+          <th>{t('student.colNation')}</th>
+          <th>{t('student.colPolitical')}</th>
+          <th>{t('student.colClass')}</th>
+          <th>{t('student.colMajor')}</th>
+          <th>{t('student.colIdCard')}</th>
+          <th>{t('student.colPhone')}</th>
           <th>{t('student.colAction')}</th>
         </tr></thead>
         <tbody>
-          {visible.map((item, index) => <tr key={item.id} data-dcu-sp-student={item.id}>
-            <td className="dcu-sp-num">{index + 1}</td>
+          {pagedRows.map((item, index) => <tr key={item.id} data-dcu-sp-student={item.id}>
+            {/* 序号按全局排，不按页内重排，方便对人数 */}
+            <td className="dcu-sp-num">{(safePage - 1) * STUDENTS_PER_PAGE + index + 1}</td>
+            <td>
+              {/* 照片列：有就显示；没有或加载失败都给占位，不留破图 */}
+              {item.photoUrl === '' || brokenPhotos[item.id] === true
+                ? <span className="dcu-sp-thumb dcu-sp-thumb-empty" data-dcu-sp-thumb="none">—</span>
+                : <img className="dcu-sp-thumb" src={item.photoUrl} alt={item.name} loading="lazy"
+                  data-dcu-sp-thumb="url"
+                  onError={() => setBrokenPhotos(prev => ({ ...prev, [item.id]: true }))} />}
+            </td>
             <td>{item.name}</td>
+            <td>{item.studentNo ?? ''}</td>
+            <td>{item.gender ?? ''}</td>
+            <td>{item.nation ?? ''}</td>
+            <td>{item.politicalStatus ?? ''}</td>
+            <td>{item.className ?? ''}</td>
+            <td>{item.major ?? ''}</td>
+            <td className="dcu-sp-idcard">{item.idCard ?? ''}</td>
+            <td>{item.phone ?? ''}</td>
             <td><button type="button" className="dcu-sp-link"
               onClick={() => setDetailId(item.id)}>{t('student.viewDetail')}</button></td>
           </tr>)}
@@ -376,11 +662,63 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
       </table>
     </div>}
 
+    {/* 分页：一页 15 人。只补当前页的主档，所以翻页才是可接受的等待 */}
+    {(className !== '' || exactActive) && listState === 'ready' && pageCount > 1 && <div className="dcu-sp-pager" data-dcu-sp-pager="">
+      <button type="button" className="dcu-ttv-reload" disabled={safePage <= 1}
+        onClick={() => setPage(safePage - 1)}>{t('student.prevPage')}</button>
+      <span className="dcu-sp-pager-text">
+        {t('student.pageOf').replace('{page}', String(safePage)).replace('{count}', String(pageCount))}
+      </span>
+      <button type="button" className="dcu-ttv-reload" disabled={safePage >= pageCount}
+        onClick={() => setPage(safePage + 1)}>{t('student.nextPage')}</button>
+    </div>}
+
     {className !== '' && listState === 'ready' && students.length > 0 && visible.length === 0 && <p className="dcu-sp-idle">
       {t('student.noMatch')}
     </p>}
 
-    {detailId !== '' && <StudentDetailDialog t={t} id={detailId} onClose={() => setDetailId('')} />}
+    {detailId !== '' && <StudentDetailDialog
+      t={t}
+      id={detailId}
+      /*
+       * 列表已补过主档时把**分组和照片**一起带上：
+       * 弹窗不再请求主档。照片必须一起传 —— 不请求主档就拿不到 xjimg，
+       * 照片会空着（之前就是这样丢的）。
+       */
+      known={{
+        groups: students.find(row => row.id === detailId)?.groups,
+        /*
+         * family 必须一起传。
+         *
+         * `ready` 的判断条件包含它，缺了就会回退到「请求详情」分支；
+         * 而那个分支复用已传的 groups 时不再请求主档 → 拿不到 xjimg
+         * → 照片是空的（之前就是这样丢的）。
+         */
+        family: students.find(row => row.id === detailId)?.family,
+        familyMembers: students.find(row => row.id === detailId)?.familyMembers,
+        photoUrl: students.find(row => row.id === detailId)?.photoUrl,
+      }}
+      onClose={() => setDetailId('')}
+    />}
+
+    {/* 条件不足时的提醒：按钮常亮，点下去才发现没填，所以要说清楚缺什么 */}
+    {needCondition && <div className="dcu-exp-mask" role="alertdialog" aria-modal="true"
+      aria-label={t('student.needConditionTitle')} data-dcu-sp-needcondition="">
+      <div className="dcu-exp-panel" style={{ maxWidth: 400 }}>
+        <div className="dcu-exp-head">
+          <strong>{t('student.needConditionTitle')}</strong>
+          <button type="button" className="dcu-exp-close" aria-label={t('student.close')}
+            onClick={() => setNeedCondition(false)}>×</button>
+        </div>
+        <div style={{ padding: '12px 16px 16px', fontSize: 12.5, lineHeight: '20px' }}>
+          {t('student.needConditionHint')}
+        </div>
+        <div className="dcu-sp-editor-actions" style={{ justifyContent: 'flex-end', padding: '0 16px 14px' }}>
+          <button type="button" className="dcu-ttv-apply"
+            onClick={() => setNeedCondition(false)}>{t('student.gotIt')}</button>
+        </div>
+      </div>
+    </div>}
 
     {/*
       易班登录框：未登录时自动弹出（需求），关掉后可用筛选区右侧「登录易班」再打开。
@@ -402,13 +740,41 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
 }
 
 /** 学生详情弹窗：按分组展示有值的字段。 */
-function StudentDetailDialog({ t, id, onClose }: {
+function StudentDetailDialog({ t, id, known, onClose }: {
   t: TranslateNS<typeof NS>
   id: string
+  /**
+   * 列表已经补过的主档信息：有 groups 就不再去请求主档，只补家庭情况；
+   * photoUrl 也一起带过来，否则复用分支拿不到照片。
+   */
+  known?: {
+    groups?: StudentFieldGroup[]
+    family?: StudentFieldGroup[]
+    familyMembers?: { label: string; value: string }[]
+    photoUrl?: string
+  }
   onClose: () => void
 }) {
-  const [detail, setDetail] = useState<StudentDetail | undefined>(undefined)
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+  /*
+   * 有预取数据就**一枪不发**，直接用它渲染。
+   *
+   * 列表补主档时已经把主档分组和家庭情况都拉好了，
+   * 点「详情」只是换一个展示形式，没必要再打一次接口。
+   * 只有没预取到（比如直接从别处打开）才回退到请求。
+   */
+  const ready = known?.groups !== undefined && known.groups.length > 0
+    && known.family !== undefined
+  const [detail, setDetail] = useState<StudentDetail | undefined>(() =>
+    ready
+      ? {
+        id,
+        name: known.groups!.flatMap(group => group.fields).find(f => f.label === '姓名')?.value ?? '',
+        groups: [...known.groups!, ...(known.family ?? [])],
+        familyMembers: known.familyMembers ?? [],
+        photoUrl: known.photoUrl ?? '',
+      }
+      : undefined)
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>(ready ? 'ready' : 'loading')
   /**
    * 照片加载失败标记。
    *
@@ -419,10 +785,12 @@ function StudentDetailDialog({ t, id, onClose }: {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    // 已经用预取数据渲染好了，不发请求
+    if (ready) return
     let mounted = true
     void (async () => {
       try {
-        const next = await fetchStudentDetail(id)
+        const next = await fetchStudentDetail(id, known)
         if (!mounted) return
         setDetail(next)
         setState('ready')
@@ -433,6 +801,8 @@ function StudentDetailDialog({ t, id, onClose }: {
       }
     })()
     return () => { mounted = false }
+    // known 只在打开时成型，不必进依赖（否则父组件每次渲染都会重新请求）
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
   // Esc 关闭
@@ -681,16 +1051,33 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
 // ------------------------------------------------------------------ 外层
 
 export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
-  const [tab, setTab] = useState<Tab>('yiban')
+  /*
+   * 选项卡状态也要跨挂载保留：宿主切回对话再进来是全新挂载，
+   * 用 keep-alive 记住上次停在哪一栏，不会跳回默认。
+   *
+   * 初值优先取 localStorage 里的 tab（刷新页面后也记得住），
+   * 其次才是 keep-alive 的内存缓存。
+   */
+  const [tab, setTabState] = useKeepAlive<Tab>(
+    'student-profile/tab',
+    () => readStudentCache()?.tab ?? 'yiban',
+  )
+  /** 切栏时同步写进 localStorage 缓存，保证刷新页面后也记得住。 */
+  const setTab = (next: Tab): void => {
+    setTabState(next)
+    const cached = readStudentCache()
+    if (cached !== undefined) writeStudentCache({ ...cached, tab: next })
+  }
   return <div className="dcu-sp-page" data-dcu-sp-page="">
-    <style>{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}</style>
+    <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}</style>
     <div className="dcu-sp-tabs" role="tablist" data-dcu-sp-tabs="">
-      <button type="button" role="tab" aria-selected={tab === 'yiban'}
-        data-dcu-sp-tab="yiban" data-active={tab === 'yiban'}
-        onClick={() => setTab('yiban')}>{t('student.tabYiban')}</button>
+      {/* 需求：本地自建数据在第一栏，易班采集数据在第二栏 */}
       <button type="button" role="tab" aria-selected={tab === 'local'}
         data-dcu-sp-tab="local" data-active={tab === 'local'}
         onClick={() => setTab('local')}>{t('student.tabLocal')}</button>
+      <button type="button" role="tab" aria-selected={tab === 'yiban'}
+        data-dcu-sp-tab="yiban" data-active={tab === 'yiban'}
+        onClick={() => setTab('yiban')}>{t('student.tabYiban')}</button>
     </div>
     {/* 两个面板都常驻，切回来不用重新拉数据 */}
     <div className="dcu-sp-panel" hidden={tab !== 'yiban'} data-dcu-sp-panel="yiban">
@@ -731,7 +1118,12 @@ body[data-ds-dark-theme] .dcu-sp-field{color:#c3cec7}
 body[data-ds-dark-theme] .dcu-sp-field select,body[data-ds-dark-theme] .dcu-sp-field input{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.04)}
 .dcu-sp-field select:focus,.dcu-sp-field input:focus{outline:none;border-color:#15a93c;box-shadow:0 0 0 2px rgba(21,169,60,.15)}
 .dcu-sp-field select:disabled{opacity:.6;cursor:not-allowed}
-.dcu-sp-field select[data-empty=true]{color:var(--dcu-ttv-slot,#a8b3ad)}
+/*
+ * 下拉框未选时**不再染灰**（需求：字体颜色要和后面的输入框一致）。
+ * 之前这里是 #a8b3ad 的浅灰，看起来像禁用态，和旁边的学号/姓名输入框
+ * 不是一个颜色。现在沿用输入框的字色，只有真正 disabled 才变淡。
+ */
+.dcu-sp-field select[data-empty=true]{color:inherit}
 .dcu-sp-summary{display:flex;gap:10px;align-items:baseline;font-size:12px;color:var(--dcu-ttv-slot,#5b6961)}
 .dcu-sp-summary span:first-child{font-weight:600;color:var(--dcu-ttw-head,#41524a)}
 body[data-ds-dark-theme] .dcu-sp-summary,body[data-ds-dark-theme] .dcu-sp-summary span:first-child{color:#c3cec7}
@@ -744,6 +1136,17 @@ body[data-ds-dark-theme] .dcu-sp-table th{background:rgba(21,169,60,.16);color:#
 body[data-ds-dark-theme] .dcu-sp-table td{border-top-color:rgba(255,255,255,.08)}
 .dcu-sp-table tbody tr:hover{background:rgba(21,169,60,.06)}
 .dcu-sp-num{color:var(--dcu-ttv-slot,#9aa0a1);width:44px}
+/* 列表缩略图：小方图，没照片时给个破折号占位 */
+.dcu-sp-thumb{width:28px;height:36px;border-radius:3px;object-fit:cover;display:block;background:rgba(0,0,0,.05)}
+body[data-ds-dark-theme] .dcu-sp-thumb{background:rgba(255,255,255,.08)}
+.dcu-sp-thumb-empty{display:grid;place-items:center;font-size:11px;color:var(--dcu-ttv-slot,#c0c8c3)}
+.dcu-sp-idcard{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 补齐详情期间的进度提示 */
+/* 分页条 */
+.dcu-sp-pager{display:flex;align-items:center;gap:10px;flex:none;padding:4px 0}
+.dcu-sp-pager-text{font-size:12px;color:var(--dcu-ttv-slot,#5b6961);font-variant-numeric:tabular-nums}
+.dcu-sp-enriching{font-size:11.5px;color:#a56a00;font-variant-numeric:tabular-nums}
+body[data-ds-dark-theme] .dcu-sp-enriching{color:#f0b455}
 .dcu-sp-link{appearance:none;font:inherit;font-size:12px;padding:1px 6px;border:0;border-radius:4px;background:transparent;color:#15a93c;cursor:pointer}
 .dcu-sp-link:hover{background:rgba(21,169,60,.1)}
 .dcu-sp-link:disabled{opacity:.5;cursor:not-allowed}
@@ -785,10 +1188,8 @@ body[data-ds-dark-theme] .dcu-sp-group h4{color:#7fd79a}
 .dcu-sp-row dt{flex:none;width:96px;color:var(--dcu-ttv-slot,#78857e)}
 .dcu-sp-row dd{margin:0;min-width:0;word-break:break-all}
 .dcu-sp-members{margin:0;padding-left:18px;font-size:12px;line-height:20px}
-.dcu-ttv-apply{appearance:none;font:inherit;font-size:12.5px;height:28px;padding:0 14px;border-radius:6px;border:1px solid #15a93c;background:#15a93c;color:#fff;cursor:pointer}
-.dcu-ttv-apply:hover{background:#127a2e;border-color:#127a2e}
-.dcu-ttv-apply:disabled{opacity:.55;cursor:not-allowed}
-.dcu-ttv-reload{appearance:none;font:inherit;font-size:12.5px;height:28px;padding:0 12px;border-radius:6px;border:1px solid rgba(0,0,0,.16);background:transparent;color:inherit;cursor:pointer}
-.dcu-ttv-reload:hover{border-color:#15a93c;color:#127a2e}
+/*
+  主按钮/次按钮统一用 TIMETABLE_SHARED_STYLE 里的 .dcu-ttv-apply / .dcu-ttv-reload，
+  这里不再重复定义，只补一个禁用态。 */
 .dcu-ttv-reload:disabled{opacity:.55;cursor:not-allowed}
 `

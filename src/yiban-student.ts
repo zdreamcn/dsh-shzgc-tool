@@ -479,56 +479,73 @@ function pickFields(
 }
 
 /**
- * 取一名学生的完整资料。
+ * 列表行需要的那几个字段。
  *
- * 主档和家庭情况是两个接口，一起发（互不依赖）；其余四个列表接口
- * （借阅/考试/资助/惩处/消费）在实测数据里经常是空数组，
- * 而且每个都要多一次往返，所以**不默认调用** —— 需要时再单独取。
+ * 需求：查询结果列表要直接显示照片、班级、学号、姓名、性别、民族、
+ * 政治面貌、身份证号、专业、本人联系电话。
+ *
+ * 上游的名单接口只回 `id` + 姓名，其它字段全在详情接口里，
+ * 而且**没有批量接口**（实测传多个 id 只回空对象），所以只能逐人拉。
+ * 但列表不需要家庭情况，所以专门走「只拉主档」的轻量路径：
+ * 省掉一次 `findStudentFamilyDetails` 请求，快将近一倍。
  */
-export async function fetchStudentDetail(id: string): Promise<StudentDetail> {
-  if (id === '') throw new Error('缺少学生 id。')
-  const [mainPayload, familyPayload] = await Promise.all([
-    postJsonp('teacherfindstu/findStudentByIdDetails.do', { id }, DETAIL_REFERER),
-    postJsonp('teacherfindstu/findStudentFamilyDetails.do', { id }, DETAIL_REFERER).catch(() => undefined),
-  ])
-
-  const main = (mainPayload !== null && typeof mainPayload === 'object')
-    ? mainPayload as Record<string, unknown>
-    : {}
-  const base = main.dzxjStudentInfo
-  const extra = main.dzxjStudentInfoSsqx
-
-  const groups: StudentFieldGroup[] = []
-  // 基本信息：主档里挑出来的字段
-  const basic = pickFields(base, MAIN_FIELDS)
-  /*
-   * 宿舍：手机端把「校区 / 宿舍楼 / 单元 / 宿舍号」拼成一行显示，这里照做。
-   * 四个都不为空才拼，避免出现「宿舍：--」这种噪音。
+export type StudentListRow = StudentBrief & {
+  /** 照片完整 URL；空串表示没有。 */
+  photoUrl: string
+  className: string
+  studentNo: string
+  gender: string
+  nation: string
+  politicalStatus: string
+  idCard: string
+  major: string
+  phone: string
+  /**
+   * 已经整理好的详情分组（基本信息 + 籍贯联系方式）。
+   *
+   * 列表补主档时顺手就生成好了，点「详情」可以直接用。
    */
-  const dorm = pickFields(base, DORM_FIELDS)
-  if (dorm.length > 0) {
-    basic.push({ label: '宿舍', value: dorm.map(field => field.value).join(' ') })
-  }
-  if (basic.length > 0) groups.push({ title: '基本信息', fields: basic })
-  // 联系与籍贯：社区扩展里的字段
-  const extraFields = pickFields(extra, EXTRA_FIELDS)
-  if (extraFields.length > 0) groups.push({ title: '籍贯与联系方式', fields: extraFields })
+  groups: StudentFieldGroup[]
+  /**
+   * 家庭情况分组与家庭成员。
+   *
+   * 列表阶段就**一并拉好**，这样点「详情」时**一个请求都不用发**，
+   * 直接拿这条数据渲染。代价是列表补主档时每人多一次请求
+   *（并发跑，不以串联方式串成两倍时间）。
+   */
+  family: StudentFieldGroup[]
+  familyMembers: { label: string; value: string }[]
+}
 
-  // 家庭情况
-  const family = (familyPayload !== null && typeof familyPayload === 'object')
-    ? familyPayload as Record<string, unknown>
+/**
+ * 主档 JSON → 详情分组。
+ *
+ * 列表和详情共用这一份，保证两边字段、标签、顺序完全一致，
+ * 也避免「列表里有的字段详情里没有」这种错位。
+ */
+/**
+ * 家庭情况 JSON → 分组 + 成员行。
+ *
+ * 列表和详情共用同一份，保证「列表里补好的家庭情况和详情里的一模一样」。
+ */
+function familyToParts(payload: unknown): {
+  family: StudentFieldGroup[]
+  members: { label: string; value: string }[]
+} {
+  const raw = (payload !== null && typeof payload === 'object')
+    ? payload as Record<string, unknown>
     : {}
-  const familyFields = pickFields(family.dzxjStudentInfoJt, FAMILY_FIELDS)
-  if (familyFields.length > 0) groups.push({ title: '家庭情况', fields: familyFields })
+  const family: StudentFieldGroup[] = []
+  const familyFields = pickFields(raw.dzxjStudentInfoJt, FAMILY_FIELDS)
+  if (familyFields.length > 0) family.push({ title: '家庭情况', fields: familyFields })
 
-  // 家庭成员
   const members: { label: string; value: string }[] = []
-  const memberRaw = family.dzxjStudentInfoJtcy
+  const memberRaw = raw.dzxjStudentInfoJtcy
   if (Array.isArray(memberRaw)) {
     for (const item of memberRaw) {
       const fields = pickFields(item, FAMILY_MEMBER_FIELDS)
       if (fields.length === 0) continue
-      // 每个成员压成一行：姓名（关系）· 年龄 · 电话
+      // 每个成员压成一行：姓名（关系）· 年龄 · 工作单位 · 电话
       const get = (label: string): string => fields.find(f => f.label === label)?.value ?? ''
       const parts = [
         get('姓名') + (get('关系') === '' ? '' : `（${get('关系')}）`),
@@ -539,9 +556,162 @@ export async function fetchStudentDetail(id: string): Promise<StudentDetail> {
       if (parts.length > 0) members.push({ label: '成员', value: parts.join(' · ') })
     }
   }
+  return { family, members }
+}
 
-  const baseRecord = (base !== null && typeof base === 'object') ? base as Record<string, unknown> : {}
-  const name = str(baseRecord.dzxj_studentinfo_xm)
+function mainToGroups(main: Record<string, unknown>): StudentFieldGroup[] {
+  const base = main.dzxjStudentInfo
+  const extra = main.dzxjStudentInfoSsqx
+  const groups: StudentFieldGroup[] = []
+  const basic = pickFields(base, MAIN_FIELDS)
+  /*
+   * 宿舍：手机端把「校区 / 宿舍楼 / 单元 / 宿舍号」拼成一行显示，这里照做。
+   * 四个都不为空才拼，避免出现「宿舍：--」这种噪音。
+   */
+  const dorm = pickFields(base, DORM_FIELDS)
+  if (dorm.length > 0) {
+    basic.push({ label: '宿舍', value: dorm.map(field => field.value).join(' ') })
+  }
+  if (basic.length > 0) groups.push({ title: '基本信息', fields: basic })
+  const extraFields = pickFields(extra, EXTRA_FIELDS)
+  if (extraFields.length > 0) groups.push({ title: '籍贯与联系方式', fields: extraFields })
+  return groups
+}
+
+/** 从主档原始 JSON 里抽列表行需要的字段。 */
+function toListRow(id: string, main: Record<string, unknown>): StudentListRow {
+  const base = (main.dzxjStudentInfo !== null && typeof main.dzxjStudentInfo === 'object')
+    ? main.dzxjStudentInfo as Record<string, unknown>
+    : {}
+  const photoPath = str(main.xjimg)
+  const photoUrl = photoPath === ''
+    ? ''
+    : /^https?:\/\//i.test(photoPath) ? photoPath : `${BASE}/xj/${photoPath.replace(/^\/+/, '')}`
+  return {
+    id,
+    name: str(base.dzxj_studentinfo_xm),
+    photoUrl,
+    className: str(base.dzxj_studentinfo_bj),
+    studentNo: str(base.dzxj_studentinfo_xh),
+    gender: str(base.dzxj_studentinfo_xb),
+    nation: str(base.dzxj_studentinfo_mz),
+    politicalStatus: str(base.dzxj_studentinfo_zzmm),
+    idCard: str(base.dzxj_studentinfo_sfzh),
+    major: str(base.dzxj_studentinfo_zymc),
+    phone: str(base.dzxj_studentinfo_brlxdh),
+    // 详情分组顺手生成，点「详情」就不用再请求主档了
+    groups: mainToGroups(main),
+    // 家庭情况要额外一次请求，由调用方补；这里先给空
+    family: [],
+    familyMembers: [],
+  }
+}
+
+/**
+ * 批量取列表行：逐人拉主档，**受限并发**。
+ *
+ * 实测单个主档约 550~1200ms，串行拉 46 人要 28 秒。并发 6 路约 24 秒 ——
+ * 上游本身慢，并发收益有限，但也不会因为并发被限流（试过 6 路稳定）。
+ *
+ * 所以界面那边**先显示名单（姓名即时可见），字段随每人的详情陆续填上**，
+ * 而不是让用户干等 20 多秒看着空表格。
+ */
+export async function fetchStudentListRows(
+  students: readonly StudentBrief[],
+  options: { concurrency?: number; onRow?: (row: StudentListRow) => void } = {},
+): Promise<StudentListRow[]> {
+  const rows: StudentListRow[] = []
+  const concurrency = Math.max(1, Math.min(options.concurrency ?? 6, 10))
+  let cursor = 0
+  const worker = async (): Promise<void> => {
+    while (cursor < students.length) {
+      const index = cursor
+      cursor += 1
+      const student = students[index]!
+      try {
+        /*
+         * 主档和家庭情况**一起发**（互不依赖）。
+         *
+         * 家庭情况本来只在详情里用，现在列表阶段就一并拉了 ——
+         * 这样点「详情」时一个请求都不用发，直接拿这条数据渲染。
+         * 两个请求并发，不会让列表补主档的时间变成两倍。
+         */
+        const [payload, familyPayload] = await Promise.all([
+          postJsonp('teacherfindstu/findStudentByIdDetails.do', { id: student.id }, DETAIL_REFERER),
+          postJsonp('teacherfindstu/findStudentFamilyDetails.do', { id: student.id }, DETAIL_REFERER)
+            .catch(() => undefined),
+        ])
+        const main = (payload !== null && typeof payload === 'object')
+          ? payload as Record<string, unknown>
+          : {}
+        const row = toListRow(student.id, main)
+        // 上游主档里姓名可能为空，用名单里的兜底
+        if (row.name === '') row.name = student.name
+        const parts = familyToParts(familyPayload)
+        row.family = parts.family
+        row.familyMembers = parts.members
+        rows.push(row)
+        options.onRow?.(row)
+      } catch {
+        // 单人失败不影响整批：先放一条只有姓名+照片占位的记录
+        const fallback: StudentListRow = {
+          ...student, photoUrl: '', className: '', studentNo: '', gender: '',
+          nation: '', politicalStatus: '', idCard: '', major: '', phone: '',
+          groups: [], family: [], familyMembers: [],
+        }
+        rows.push(fallback)
+        options.onRow?.(fallback)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: concurrency }, worker))
+  return rows
+}
+
+/**
+ * 取一名学生的完整资料。
+ *
+ * 主档和家庭情况是两个接口，一起发（互不依赖）；其余四个列表接口
+ * （借阅/考试/资助/惩处/消费）在实测数据里经常是空数组，
+ * 而且每个都要多一次往返，所以**不默认调用** —— 需要时再单独取。
+ *
+ * `knownGroups`：列表补主档时已经拿到的分组。传了就不再去请求主档，
+ * 只补家庭情况那一个接口 —— 点「详情」因此不用二次拉一遍主档。
+ */
+export async function fetchStudentDetail(
+  id: string,
+  knownGroups?: readonly StudentFieldGroup[],
+  /** 列表里已经算好的照片地址。复用分支必须带，否则照片会丢。 */
+  knownPhotoUrl?: string,
+): Promise<StudentDetail> {
+  if (id === '') throw new Error('缺少学生 id。')
+  const reuse = knownGroups !== undefined && knownGroups.length > 0
+  const [mainPayload, familyPayload] = await Promise.all([
+    // 已经有的主档就不再请求（等同省掉一次 550~1200ms 的往返）
+    reuse ? Promise.resolve(undefined) : postJsonp('teacherfindstu/findStudentByIdDetails.do', { id }, DETAIL_REFERER),
+    postJsonp('teacherfindstu/findStudentFamilyDetails.do', { id }, DETAIL_REFERER).catch(() => undefined),
+  ])
+
+  const main = (mainPayload !== null && typeof mainPayload === 'object')
+    ? mainPayload as Record<string, unknown>
+    : {}
+  // 有已知分组就直接用，保证和列表里显示的完全一致
+  const groups: StudentFieldGroup[] = reuse ? [...knownGroups] : mainToGroups(main)
+
+  // 家庭情况 + 家庭成员：和列表共用同一份解析
+  const { family: familyGroups, members } = familyToParts(familyPayload)
+  groups.push(...familyGroups)
+
+  /*
+   * 姓名：主档在复用分支里可能没请求，所以从已生成的分组里取「姓名」，
+   * 拿不到再看原始主档。
+   */
+  const baseRecord = (main.dzxjStudentInfo !== null && typeof main.dzxjStudentInfo === 'object')
+    ? main.dzxjStudentInfo as Record<string, unknown>
+    : {}
+  const name = groups
+    .flatMap(group => group.fields)
+    .find(field => field.label === '姓名')?.value ?? str(baseRecord.dzxj_studentinfo_xm)
   /*
    * 照片：顶层 `xjimg` 是相对路径，但**基址是 `/xj`，不是站点根**。
    *
@@ -549,17 +719,19 @@ export async function fetchStudentDetail(id: string): Promise<StudentDetail> {
    *   var BASE_URL = "https://yiban.shzvce.cn/xj";
    * 所以正确地址是 `https://yiban.shzvce.cn/xj/uploadsrinfodir/.../xxx.jpg`。
    *
-   * 之前拼成 `${BASE}/xjimg...`（漏了 `/xj`），实测 404 —— 照片明明存在，
-   * 就是显示不出来。补上 `/xj` 后 200 image/jpeg。
-   *
-   * 空串表示这个人没有照片，界面自己决定显示默认头像。
+   * **复用分支里 `main` 是空的**（没请求主档），所以照片要由调用方
+   * 通过 `knownPhotoUrl` 传进来 —— 列表补主档时已经算好过了。
+   * 之前漏了这一步，导致「点详情照片不显示」。
    */
   const photoPath = str(main.xjimg)
-  const photoUrl = photoPath === ''
-    ? ''
-    : /^https?:\/\//i.test(photoPath)
-      ? photoPath
-      // 照片挂在 /xj 下，和接口同一个上下文
-      : `${BASE}/xj/${photoPath.replace(/^\/+/, '')}`
+  const photoUrl = knownPhotoUrl !== undefined && knownPhotoUrl !== ''
+    // 列表已经拼好的绝对地址，直接用
+    ? knownPhotoUrl
+    : photoPath === ''
+      ? ''
+      : /^https?:\/\//i.test(photoPath)
+        ? photoPath
+        // 照片挂在 /xj 下，和接口同一个上下文
+        : `${BASE}/xj/${photoPath.replace(/^\/+/, '')}`
   return { id, name, groups, familyMembers: members, photoUrl }
 }
