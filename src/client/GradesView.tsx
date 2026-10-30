@@ -25,6 +25,7 @@ import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { EXPORT_STYLE } from './BatchExportDialog.tsx'
 import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
 import { openJwDialog } from './jw-guard.ts'
+import { usePersistentState } from './persist-state.ts'
 import {
   fetchGradeCascade, fetchGradeMeta, fetchGradesAll, fetchGradesPage, fetchRoles,
   readStoredRole, storeRole,
@@ -149,17 +150,45 @@ function Picker({
 }
 
 export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
-  const [filter, setFilter] = useState<GradeFilter>({ ...EMPTY_GRADE_FILTER })
+  /*
+   * 筛选条件与查询结果都做持久化（`usePersistentState`）。
+   *
+   * 宿主切回对话时会把工作台整棵子树卸载，再点回来是全新挂载 ——
+   * 不持久化的话，用户查好的成绩一离开就没了，回来要重查（一次 13~29 秒）。
+   * 这里把「填了什么条件、查出哪一页」都记住，回来直接还原。
+   */
+  const [filter, setFilter] = usePersistentState<GradeFilter>(
+    'grades/filter', () => ({ ...EMPTY_GRADE_FILTER }))
   /** 已应用的筛选：点「查询」才从 filter 复制过来。 */
-  const [applied, setApplied] = useState<GradeFilter>({ ...EMPTY_GRADE_FILTER })
-  const [state, setState] = useState<LoadState>('idle')
-  const [rows, setRows] = useState<GradeRow[]>([])
-  const [total, setTotal] = useState(0)
-  const [totalPage, setTotalPage] = useState(0)
-  const [pageNum, setPageNum] = useState(1)
-  const [pageSize, setPageSize] = useState<number>(PAGE_SIZE_OPTIONS[0])
+  const [applied, setApplied] = usePersistentState<GradeFilter>(
+    'grades/applied', () => ({ ...EMPTY_GRADE_FILTER }))
+  /*
+   * 加载状态也持久化：恢复时若停在 'loading'（用户切走时正在查），
+   * 就退回 'ready'（已有 rows 就照常显示）或 'idle'，
+   * 避免回来看到一个永远转不完的加载态。
+   */
+  const [state, setState] = usePersistentState<LoadState>(
+    'grades/state',
+    () => 'idle' as LoadState,
+  )
+  const [rows, setRows] = usePersistentState<GradeRow[]>('grades/rows', [])
+  /*
+   * 上次是在查询途中被卸载的话，持久化下来的 state 会停在 'loading'，
+   * 回来就会看到一个永远转不完的加载态。挂载后修正一次：
+   * 有结果当 ready，没结果退回 idle。
+   */
+  useEffect(() => {
+    if (state !== 'loading') return
+    setState(rows.length > 0 ? 'ready' : 'idle')
+    // 只在挂载时修一次
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const [total, setTotal] = usePersistentState('grades/total', 0)
+  const [totalPage, setTotalPage] = usePersistentState('grades/totalPage', 0)
+  const [pageNum, setPageNum] = usePersistentState('grades/pageNum', 1)
+  const [pageSize, setPageSize] = usePersistentState<number>('grades/pageSize', PAGE_SIZE_OPTIONS[0])
   const [error, setError] = useState('')
-  const [searched, setSearched] = useState(false)
+  const [searched, setSearched] = usePersistentState('grades/searched', false)
 
   // 角色：优先教师角色（能查全校班级），没有才让用户挑
   const [roles, setRoles] = useState<JwRole[]>([])

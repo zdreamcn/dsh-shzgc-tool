@@ -15,7 +15,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { LOADING_STYLE, LoadingBar } from './LoadingBar.tsx'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
-import { useKeepAlive } from './keep-alive.ts'
+import { usePersistentState } from './persist-state.ts'
 import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
   YibanStudentNeedLoginError, addLocalStudent, fetchLocalStudentFields,
@@ -100,28 +100,55 @@ type StudentPageCache = {
   tab: 'yiban' | 'local'
 }
 
-/** 读缓存；损坏、过期都当没有。 */
+/**
+ * 读缓存；损坏、过期都当没有。
+ *
+ * 打了诊断日志：`localStorage` 在插件宿主里**不一定可用**
+ *（沙箱、隐私模式、配额满都可能抛异常），而那会让缓存静默失效 ——
+ * 表现就是「明明加了缓存还是每次重新加载」，且完全看不出原因。
+ * 用 console.info 而不是 warn，正常情况不吵，需要排查时能捞到。
+ */
 function readStudentCache(): StudentPageCache | undefined {
   try {
+    if (typeof window === 'undefined' || window.localStorage === undefined) {
+      console.info('[student-cache] localStorage 不可用，无法读缓存')
+      return undefined
+    }
     const raw = window.localStorage.getItem(STUDENT_CACHE_KEY)
-    if (raw === null || raw === '') return undefined
+    if (raw === null || raw === '') {
+      console.info('[student-cache] 没有缓存')
+      return undefined
+    }
     const parsed = JSON.parse(raw) as StudentPageCache
-    if (typeof parsed?.at !== 'number') return undefined
-    if (Date.now() - parsed.at >= STUDENT_CACHE_TTL_MS) return undefined
-    if (!Array.isArray(parsed.students)) return undefined
+    if (typeof parsed?.at !== 'number' || !Array.isArray(parsed.students)) {
+      console.info('[student-cache] 缓存结构不对，忽略')
+      return undefined
+    }
+    const age = Date.now() - parsed.at
+    if (age >= STUDENT_CACHE_TTL_MS) {
+      console.info('[student-cache] 缓存过期（%d 秒前），忽略', Math.round(age / 1000))
+      return undefined
+    }
+    console.info('[student-cache] 命中缓存：%d 行，%d 秒前', parsed.students.length, Math.round(age / 1000))
     return parsed
-  } catch {
+  } catch (error) {
     // 隐私模式 / 配额满 / 数据损坏：当作没有，走正常加载
+    console.info('[student-cache] 读缓存失败：', error)
     return undefined
   }
 }
 
-/** 写缓存；失败静默（缓存不是关键路径）。 */
+/** 写缓存；失败打日志（缓存不是关键路径，但失败要能查）。 */
 function writeStudentCache(value: StudentPageCache): void {
   try {
+    if (typeof window === 'undefined' || window.localStorage === undefined) {
+      console.info('[student-cache] localStorage 不可用，无法写缓存')
+      return
+    }
     window.localStorage.setItem(STUDENT_CACHE_KEY, JSON.stringify(value))
-  } catch {
+  } catch (error) {
     // 写不进去就算了，功能照常，只是下次得重新拉
+    console.info('[student-cache] 写缓存失败：', error)
   }
 }
 
@@ -381,8 +408,19 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
    *
    * 这里只负责「改条件就把上一次的结果作废」—— 否则用户换了班级
    * 还看着上个班的学生，会以为已经查到新数据了。
+   *
+   * ⚠️ **必须跳过首次执行**。
+   * effect 在挂载后会立刻跑一次，如果无条件清空，就会把刚从缓存
+   * 恢复出来的列表抹掉 —— 表现是「缓存明明命中了，界面还是空的」。
+   * 这正是「切回工作台依旧重新加载」反复修不好的真正原因：
+   * 缓存读写都没问题，是被这个 effect 清掉了。
    */
+  const firstConditionRun = useRef(true)
   useEffect(() => {
+    if (firstConditionRun.current) {
+      firstConditionRun.current = false
+      return
+    }
     setStudents([])
     setListState('idle')
     setEnriching(false)
@@ -1055,10 +1093,10 @@ export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
    * 选项卡状态也要跨挂载保留：宿主切回对话再进来是全新挂载，
    * 用 keep-alive 记住上次停在哪一栏，不会跳回默认。
    *
-   * 初值优先取 localStorage 里的 tab（刷新页面后也记得住），
-   * 其次才是 keep-alive 的内存缓存。
+   * 初值优先取整屏缓存里的 tab（那份已含筛选与列表），
+   * 再用通用持久化记住，两者都失效时回到易班栏。
    */
-  const [tab, setTabState] = useKeepAlive<Tab>(
+  const [tab, setTabState] = usePersistentState<Tab>(
     'student-profile/tab',
     () => readStudentCache()?.tab ?? 'yiban',
   )

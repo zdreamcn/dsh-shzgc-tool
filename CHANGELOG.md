@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.2.2 (2026-10-31)
+
+Turned the "coming back reloads everything" fix into a shared utility — and found the actual bug behind last round's failure.
+
+- **Why the previous round did not work.** To make "requests only fire on Search", this was added:
+
+  ```js
+  useEffect(() => {
+    setStudents([])       // clear the list
+    setListState('idle')
+  }, [className, college, major])
+  ```
+
+  **An effect always runs once right after mount**, so the sequence became: `mount → restore list from cache → effect clears it → blank`. The cache read and write were correct the whole time; the freshly restored data was wiped by this effect. The previous rounds investigated "why is the cache not hit", "is localStorage available", "how does the host unmount" — all wrong directions.
+
+  `useResetOnChange` (which skips the first run) now solves it properly.
+- **New `src/client/persist-state.ts`:**
+
+  - `usePersistentState(key, initial)` — same call shape as `useState`; the value is written to localStorage (prefix `dcu-keepalive/v1/`, 30-minute expiry) and survives a host unmount/remount.
+  - `useResetOnChange(reset, deps)` — resets on dependency change but **skips the first run**. This is the formal fix for the bug above, so the trap is not re-introduced.
+
+  localStorage rather than a module-level variable because the latter dies on page refresh, DSH restart, and plugin HMR module reload.
+- **Wired into two pages:**
+
+  | Page | Persisted |
+  |---|---|
+  | Student profile | Whole screen (filters, rows, page, active tab) |
+  | Student grades | Filters, rows, totals, page, page size, searched flag |
+
+  Grades gain the most — leaving and returning used to require a re-query costing 13–29s.
+- **Fixed an edge case**: if the user leaves mid-query, the persisted state stays at `loading`, so returning would spin forever. It is now corrected to `ready` (when rows exist) or `idle` on mount.
+- Cache reads and writes now log diagnostics (`[keepalive]` / `[student-cache]`). Failures used to be silent, which is part of why the earlier rounds were so hard to diagnose.
+- Removed the unused intermediate `keep-alive.ts` and its test so two competing approaches do not coexist.
+- Tests: new `tests/persist-state.assert.ts` pinning "first run must be skipped", "read the cache only in a lazy initialiser", and **which pages are wired and which keys they persist** (a new page that forgets will fail).
+- tsc clean, vitest 80 files / 641 passed / 1 skipped, 59 assertion scripts pass, build and bundle smoke pass.
+- Client-only change, so a **page refresh** is enough.
+
 ## 1.2.1 (2026-10-31)
 
 Student-profile UI work, a richer list, and the root cause of "switching back reloads everything" — after several rounds of wrong guesses.

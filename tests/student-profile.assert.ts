@@ -343,7 +343,7 @@ assert.match(viewSrc, /const STUDENT_CACHE_KEY = 'dcu-student-profile-cache-v1'/
 assert.match(viewSrc, /function readStudentCache/, '要有读缓存函数')
 assert.match(viewSrc, /function writeStudentCache/, '要有写缓存函数')
 assert.match(viewSrc, /window\.localStorage\.setItem\(STUDENT_CACHE_KEY/, '要写进 localStorage（跨刷新也有效）')
-assert.match(viewSrc, /Date\.now\(\) - parsed\.at >= STUDENT_CACHE_TTL_MS/, '取缓存前要判断有效期')
+assert.match(viewSrc, /const age = Date\.now\(\) - parsed\.at/, '取缓存前要判断有效期')
 assert.match(viewSrc, /useState<StudentListRow\[\]>\(restored\?\.students \?\? \[\]\)/, '列表要从缓存恢复')
 assert.match(viewSrc, /useState\(restored\?\.className \?\? ''\)/, '筛选条件要从缓存恢复')
 assert.match(viewSrc, /if \(restored !== undefined\) return/, '从缓存恢复后不再重跑加载链')
@@ -423,6 +423,31 @@ t('界面：易班排第二栏、去掉本页筛选、下拉字色统一、查�
   assert.doesNotMatch(clearBlock, /loadStudents/, '清空条件不应顺带查询')
 }
 t('只有点「查询」才发请求：改条件只作废结果，清空也不重查')
+
+/*
+ * 「改条件清空结果」的 effect **必须跳过首次执行**。
+ *
+ * 这是「切回工作台依旧重新加载」反复修不好的真正原因：
+ *
+ *   effect 在组件挂载后会立刻跑一次。如果它无条件 `setStudents([])`，
+ *   就会把刚从缓存恢复出来的列表当场抹掉 —— 缓存读写全都正常，
+ *   但用户看到的还是空表格 + 重新加载。
+ *
+ * 前两轮都在查缓存为什么不命中，方向完全错了。现在用 ref 跳过首次，
+ * 只有条件**真的变化**时才清空。
+ */
+{
+  const flagIdx = viewSrc.indexOf('const firstConditionRun = useRef(true)')
+  assert.ok(flagIdx > 0, '改条件的 effect 要用 ref 记录「是否首次」')
+  const block = viewSrc.slice(flagIdx, flagIdx + 500)
+  assert.match(
+    block,
+    /if \(firstConditionRun\.current\) \{\s*\n\s*firstConditionRun\.current = false\s*\n\s*return/,
+    '首次执行必须直接 return，不能清空恢复出来的列表',
+  )
+}
+t('首次挂载不清空：改条件的 effect 跳过首跑，缓存恢复的数据不被抹掉')
+
 
 
 
