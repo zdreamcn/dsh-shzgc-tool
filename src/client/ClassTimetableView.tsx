@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { TimetableGrid } from './TimetableGrid.tsx'
@@ -7,6 +7,7 @@ import { matchClassName } from './class-search.ts'
 import { useClassTimetable, fetchClassSheet, type ClassFilter, type ClassOption } from './class-timetable-source.ts'
 import { BatchExportDialog, EXPORT_STYLE, type ExportCandidate } from './BatchExportDialog.tsx'
 import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
+import { openJwDialog } from './jw-guard.ts'
 import { ExportResultDialog } from './ExportResultDialog.tsx'
 import { useTimetableExport } from './use-timetable-export.ts'
 import type { PrintSheet } from './timetable-print.ts'
@@ -89,12 +90,14 @@ export function ClassTimetableView({ t, pickDirectory, scopeToMyClasses = false 
     }
   }
 
-  if (needsCredentials) {
-    return <div className="dcu-ttv-notice" role="alert" data-dcu-class-need-login="">
-      <strong>{t('school.timetable.needLoginTitle')}</strong>
-      <span>{t('school.timetable.needLoginHint')}</span>
-    </div>
-  }
+  /*
+   * 未登录教务时**直接弹登录框**（需求），不再只写一行文字。
+   * 已经保存过账号密码的情况由 Host 端自动登录，走不到这里。
+   */
+  useEffect(() => {
+    if (!needsCredentials) return
+    openJwDialog(t('school.timetable.needLoginHint'))
+  }, [needsCredentials, t])
 
   /*
    * 「只看我带的班级」模式下，还没设置过清单时先让老师勾选。

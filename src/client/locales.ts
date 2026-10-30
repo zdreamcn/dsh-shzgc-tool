@@ -1,4 +1,4 @@
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+﻿import type {} from '@deepseek-ai/dsh-client-ui-slots'
 
 /** 本插件独占的界面文案命名空间。 */
 export const NS = 'michengai.codexUi'
@@ -240,7 +240,6 @@ export const zh = {
   'school.timetable.classNoneHint': '换一下学年、学期或年级再试。',
   'school.timetable.classEmpty': '{term} 该班没有排课。',
   'school.timetable.classError': '无法读取班级课表',
-  'school.timetable.needLoginTitle': '需要先登录教务平台',
   'school.timetable.needLoginHint': '请到「设置 → 本校账号」填写帐号密码后再查看班级课表。',
   'school.timetable.apply': '筛选',
   'school.timetable.dirty': '筛选条件已修改，点「筛选」后生效。',
@@ -440,8 +439,6 @@ export const zh = {
   /* ---- 学生资料 ---- */
   'student.tabYiban': '易班采集数据',
   'student.tabLocal': '本地自建数据',
-  'student.needLoginTitle': '尚未登录易班',
-  'student.needLoginHint': '学生资料来自易班学工系统，请先到「请假审批」里登录易班，再回到这里。',
   'student.college': '学院',
   'student.major': '专业',
   'student.class': '班级',
@@ -456,6 +453,7 @@ export const zh = {
   'student.filterHint': '按姓名筛选',
   'student.pickUpperFirst': '请先选上一级',
   'student.graduatedClass': '毕业班',
+  'student.loginYiban': '登录易班',
   'student.pickClassFirst': '选择班级后即可列出该班学生。',
   'student.loadingStudents': '正在加载学生名单…',
   'student.loadingDetail': '正在加载学生详情…',
@@ -531,6 +529,7 @@ export const zh = {
   'grades.loading': '正在查询成绩…',
   'grades.loadFailed': '成绩查询失败。',
   'grades.preparingRoles': '正在确认账号角色…',
+  'grades.needLoginHint': '尚未配置本校教务账号密码，登录后即可查询学生成绩。',
   'grades.preparingFilters': '正在加载筛选条件（校区、学院、年级、专业、班级）…',
   'grades.idleHint': '两种查法：① 选齐校区/学院/年级/专业/班级；② 只填学号或姓名（适合不知道学生在哪个班时）。「只看挂科」默认开启。',
   'grades.narrowHint': '共 {total} 条，当前只显示前 {shown} 条。请加学号、姓名或课程条件缩小范围。',
@@ -1061,7 +1060,6 @@ export const en: Record<keyof typeof zh, string> = {
   'school.timetable.classNoneHint': 'Try another year, term, or grade.',
   'school.timetable.classEmpty': 'No classes scheduled for {term}.',
   'school.timetable.classError': 'Cannot load class timetables',
-  'school.timetable.needLoginTitle': 'Academic sign-in required',
   'school.timetable.needLoginHint': 'Set your campus account under Settings → Campus account first.',
   'school.timetable.apply': 'Filter',
   'school.timetable.dirty': 'Filters changed. Click Filter to apply.',
@@ -1247,8 +1245,6 @@ export const en: Record<keyof typeof zh, string> = {
   /* ---- Student profile ---- */
   'student.tabYiban': 'From Yiban',
   'student.tabLocal': 'Local data',
-  'student.needLoginTitle': 'Not signed in to Yiban',
-  'student.needLoginHint': 'Student records come from the Yiban student system. Sign in to Yiban under "Leave approval" first, then come back.',
   'student.college': 'College',
   'student.major': 'Major',
   'student.class': 'Class',
@@ -1263,6 +1259,7 @@ export const en: Record<keyof typeof zh, string> = {
   'student.filterHint': 'Filter by name',
   'student.pickUpperFirst': 'Choose the level above first',
   'student.graduatedClass': 'Graduated',
+  'student.loginYiban': 'Sign in to Yiban',
   'student.pickClassFirst': 'Pick a class to list its students.',
   'student.loadingStudents': 'Loading students…',
   'student.loadingDetail': 'Loading student details…',
@@ -1330,6 +1327,7 @@ export const en: Record<keyof typeof zh, string> = {
   'grades.loading': 'Loading grades…',
   'grades.loadFailed': 'Could not load grades.',
   'grades.preparingRoles': 'Confirming account role…',
+  'grades.needLoginHint': 'No academic account configured yet. Sign in to query student grades.',
   'grades.preparingFilters': 'Loading filter options (campus, college, grade, major, class)…',
   'grades.idleHint': 'Two ways to search: 1) fill campus/college/grade/major/class; 2) enter just a student no. or name (useful when you do not know the class). "Failing only" is on by default.',
   'grades.narrowHint': '{total} rows in total; showing the first {shown}. Add a student number, name or course to narrow it down.',

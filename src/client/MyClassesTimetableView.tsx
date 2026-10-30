@@ -11,7 +11,7 @@
  * 同一套 --kt-bg / --kt-bg-dark / --kt-bar 变量、同一个 COURSE_PALETTE、
  * 同样的表头高度与字号层级，避免两处课表观感割裂。
  */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import {
@@ -27,6 +27,7 @@ import { MyClassesDialog } from './MyClassesDialog.tsx'
 // 否则弹窗会没有遮罩与面板样式，看起来像浮在页面上的散乱文字。
 import { EXPORT_STYLE } from './BatchExportDialog.tsx'
 import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
+import { openJwDialog } from './jw-guard.ts'
 // 按钮、提示条、加载态等通用件；不引入按钮就没有样式
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 
@@ -104,12 +105,21 @@ export function MyClassesTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
     setPickerOpen(false)
   }
 
-  if (needsCredentials) {
-    return <div className="dcu-ttv-notice" role="alert" data-dcu-my-need-login="">
-      <strong>{t('school.timetable.needLoginTitle')}</strong>
-      <span>{t('school.timetable.needLoginHint')}</span>
-    </div>
-  }
+  /*
+   * 未登录教务时**直接弹登录框**（需求），不再只写一行文字让用户自己找路。
+   *
+   * 弹框是全局挂在侧栏的 `JwCredentialDialog`，这里调用 `openJwDialog()`
+   * 把它拉起来即可。已经保存过账号密码的话，登录由 Host 端自动完成，
+   * 根本走不到这里。
+   *
+   * 页面本身仍然渲染（而不是 return 一个提示页），
+   * 这样用户关掉弹框后还能看到页面骨架，再点「重新加载」会重新弹。
+   */
+  useEffect(() => {
+    if (!needsCredentials) return
+    openJwDialog(t('school.timetable.needLoginHint'))
+    // 只在「从不需要变成需要」时弹一次，避免每次 render 都弹
+  }, [needsCredentials, t])
 
   // 首次进入：先让老师勾选自己带的班
   if (myIds === undefined && status === 'ready' && classes.length > 0) {

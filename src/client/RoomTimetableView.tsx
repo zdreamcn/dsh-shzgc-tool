@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { TimetableGrid } from './TimetableGrid.tsx'
@@ -7,6 +7,7 @@ import { matchRoomName, useRoomTimetable, fetchRoomSheet, type RoomFilter, type 
 import { BatchExportDialog, EXPORT_STYLE, type ExportCandidate } from './BatchExportDialog.tsx'
 import { ExportResultDialog } from './ExportResultDialog.tsx'
 import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
+import { openJwDialog } from './jw-guard.ts'
 import { useTimetableExport } from './use-timetable-export.ts'
 import type { PrintSheet } from './timetable-print.ts'
 
@@ -66,12 +67,14 @@ export function RoomTimetableView({ t, pickDirectory }: { t: TranslateNS<typeof 
     }
   }
 
-  if (needsCredentials) {
-    return <div className="dcu-ttv-notice" role="alert" data-dcu-room-need-login="">
-      <strong>{t('school.timetable.needLoginTitle')}</strong>
-      <span>{t('school.timetable.needLoginHint')}</span>
-    </div>
-  }
+  /*
+   * 未登录教务时**直接弹登录框**（需求），不再只写一行文字。
+   * 已经保存过账号密码的情况由 Host 端自动登录，走不到这里。
+   */
+  useEffect(() => {
+    if (!needsCredentials) return
+    openJwDialog(t('school.timetable.needLoginHint'))
+  }, [needsCredentials, t])
 
   if (status === 'error') {
     return <div className="dcu-ttv-notice" role="alert" data-dcu-room-error="">

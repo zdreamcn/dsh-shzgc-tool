@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.2.0 (2026-10-31)
+
+**When you are not signed in, a sign-in dialog now opens instead of a line of text asking you to go somewhere else.**
+
+Every page used to do its own thing: student profile showed an amber "sign in to Yiban under Leave approval first", student grades showed a red "not configured yet", and the timetable pages `return`ed a whole page of explanatory text, replacing the feature entirely. All of them now open a dialog so you can sign in on the spot.
+
+| Page | Dialog |
+|---|---|
+| Student profile, Leave approval | Yiban sign-in |
+| Student grades, teacher/class/room/my-classes timetables | Academic system sign-in |
+
+Details:
+
+- **Student profile** checks the Yiban session on entry and opens the dialog **immediately** when signed out. A mid-session "expired" response reopens it too — not just the first load. Closing the dialog leaves a "Sign in to Yiban" button in the filter bar.
+- **The five academic-system pages** call `openJwDialog()` as soon as `needsCredentials` becomes true.
+- **When credentials are already saved, the Host signs in automatically** and the dialog never appears — that behaviour predates this change and was confirmed to still hold.
+- The old `if (needsCredentials) return <notice>` pattern is gone. **The page renders normally** and only the dialog opens, so closing it leaves the page skeleton visible and "Reload" reopens it.
+- **Student grades now raises a dedicated `GradesNeedCredentialsError` for 428.** All four request paths previously wrapped 428 in a generic `Error('not configured')`, which the UI could only render as red text — it had no way to tell "not signed in" from any other failure.
+- Removed three now-unused locale keys: `school.timetable.needLoginTitle`, `student.needLoginTitle`, `student.needLoginHint`.
+- Tests: new `tests/login-prompt.assert.ts` pinning the two rules — sign-in must be a dialog, and no page may explain the situation in text instead.
+- tsc clean, vitest 80 files / 641 passed / 1 skipped, 57 assertion scripts pass, build and bundle smoke pass.
+- Client-only change, so a **page refresh** is enough.
+
 ## 1.1.99 (2026-10-30)
 
 Student work → Student profile. Two tabs: "From Yiban" reads the school's Yiban student system; "Local data" lives on this machine and is yours to maintain.

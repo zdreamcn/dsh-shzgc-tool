@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { LOADING_STYLE, LoadingBar } from './LoadingBar.tsx'
+import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
   YibanStudentNeedLoginError, addLocalStudent, fetchLocalStudentFields,
   fetchLocalStudents, fetchStudentClasses, fetchStudentColleges, fetchStudentDetail,
@@ -75,6 +76,15 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const [listState, setListState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [listError, setListError] = useState('')
   const [needLogin, setNeedLogin] = useState(false)
+  /**
+   * 登录框是否打开。
+   *
+   * 需求：**未登录时直接弹登录框**，不要在界面上写一段文字让用户自己找路。
+   * 用户关掉弹框后，可以用筛选区右上角的「登录易班」再打开。
+   */
+  const [loginOpen, setLoginOpen] = useState(false)
+  /** 已保存的易班账号信息，用于预填与「已保存密码」判断。 */
+  const [loginStatus, setLoginStatus] = useState<YibanLoginStatus | undefined>(undefined)
   /** 姓名/学号本地搜索：整个班已在内存里，边输边筛。 */
   const [query, setQuery] = useState('')
   /** 正在看详情的学生 id；空串表示没打开。 */
@@ -85,20 +95,50 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
     return () => { alive.current = false }
   }, [])
 
-  // 首屏取学院
+  /** 拉学院（登录成功后也会重跑一次）。 */
+  const loadColleges = useCallback(async () => {
+    try {
+      const next = await fetchStudentColleges()
+      if (!alive.current) return
+      setColleges(next)
+      setNeedLogin(false)
+    } catch (cause) {
+      if (!alive.current) return
+      if (cause instanceof YibanStudentNeedLoginError) {
+        setNeedLogin(true)
+        setLoginOpen(true)
+      }
+    }
+  }, [])
+
+  /*
+   * 首屏：先看易班登录状态。
+   *
+   *   已登录（或已保存密码、能自动登录）→ 直接拉学院
+   *   未登录 → **立刻弹登录框**
+   *
+   * 拿状态本身失败（比如接口不通）就当未登录处理，同样弹框，
+   * 让用户有一次显式登录的机会，比干等着强。
+   */
   useEffect(() => {
     void (async () => {
+      let status: YibanLoginStatus | undefined
       try {
-        const next = await fetchStudentColleges()
+        status = await fetchYibanStatus()
         if (!alive.current) return
-        setColleges(next)
-        setNeedLogin(false)
-      } catch (cause) {
+        setLoginStatus(status)
+      } catch {
         if (!alive.current) return
-        if (cause instanceof YibanStudentNeedLoginError) setNeedLogin(true)
+        setLoginOpen(true)
+        return
       }
+      if (!status.loggedIn) {
+        setLoginOpen(true)
+        return
+      }
+      await loadColleges()
     })()
-  }, [])
+  }, [loadColleges])
 
   // 学院 → 专业
   useEffect(() => {
@@ -111,7 +151,7 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
         setNeedLogin(false)
       } catch (cause) {
         if (!alive.current) return
-        if (cause instanceof YibanStudentNeedLoginError) setNeedLogin(true)
+        if (cause instanceof YibanStudentNeedLoginError) { setNeedLogin(true); setLoginOpen(true) }
         setMajors([])
       }
     })()
@@ -137,7 +177,7 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
         setNeedLogin(false)
       } catch (cause) {
         if (!alive.current) return
-        if (cause instanceof YibanStudentNeedLoginError) setNeedLogin(true)
+        if (cause instanceof YibanStudentNeedLoginError) { setNeedLogin(true); setLoginOpen(true) }
         setClasses([])
       }
     })()
@@ -176,6 +216,7 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
       if (!alive.current) return
       if (cause instanceof YibanStudentNeedLoginError) {
         setNeedLogin(true)
+        setLoginOpen(true)
       } else {
         setListError(cause instanceof Error ? cause.message : '学生名单加载失败。')
       }
@@ -236,10 +277,11 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const currentClassName = classes.find(item => item.value === className)?.label ?? ''
 
   return <>
-    {needLogin && <div className="dcu-sp-notice" data-dcu-sp-needlogin="">
-      <strong>{t('student.needLoginTitle')}</strong>
-      <span>{t('student.needLoginHint')}</span>
-    </div>}
+    {/*
+      未登录时**不再用文字提示**，而是直接弹易班登录框（需求）。
+      弹框由下面的 `needLogin &&` 渲染，这里只保留一个可点的状态条，
+      方便用户手动关掉弹框后再打开。
+    */}
 
     <div className="dcu-sp-filters" data-dcu-sp-filters="">
       <Field label={t('student.college')}>
@@ -282,6 +324,9 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
           disabled={!hasExact} onClick={runExact}>{t('student.doSearch')}</button>
         {hasExact && <button type="button" className="dcu-ttv-reload"
           onClick={clearExact}>{t('student.clearSearch')}</button>}
+        {/* 未登录时自动弹框；这里再给一个手动入口，关掉弹框后也能回来 */}
+        {needLogin && <button type="button" className="dcu-ttv-reload" data-dcu-sp-login=""
+          onClick={() => setLoginOpen(true)}>{t('student.loginYiban')}</button>}
       </div>
       {/*
         班级内的快速筛选：列表已在内存里，边输边筛，不打接口。
@@ -336,6 +381,23 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
     </p>}
 
     {detailId !== '' && <StudentDetailDialog t={t} id={detailId} onClose={() => setDetailId('')} />}
+
+    {/*
+      易班登录框：未登录时自动弹出（需求），关掉后可用筛选区右侧「登录易班」再打开。
+      登录成功后重新拉学院，并把 needLogin 清掉。
+    */}
+    {loginOpen && <YibanLoginDialog
+      t={t}
+      initialUsername={loginStatus?.username ?? ''}
+      hasSavedPassword={loginStatus?.hasSavedPassword === true}
+      onClose={() => setLoginOpen(false)}
+      onSuccess={() => {
+        setLoginOpen(false)
+        setNeedLogin(false)
+        void loadColleges()
+        void fetchYibanStatus().then(setLoginStatus).catch(() => { /* 状态拿不到不影响使用 */ })
+      }}
+    />}
   </>
 }
 

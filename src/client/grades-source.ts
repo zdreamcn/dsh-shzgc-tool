@@ -55,6 +55,19 @@ export type JwRole = {
   isTeacher: boolean
 }
 
+/**
+ * 未配置教务账号密码（Host 回 428）时抛这个。
+ *
+ * 界面据此**直接弹登录框**，而不是在页面上写一行「尚未配置…」让用户自己找路。
+ * 已经保存过账号密码的情况由 Host 端自动登录，走不到这里。
+ */
+export class GradesNeedCredentialsError extends Error {
+  constructor(message = '尚未配置本校教务账号密码，请先登录。') {
+    super(message)
+    this.name = 'GradesNeedCredentialsError'
+  }
+}
+
 /** 本地存角色选择用的 key。 */
 const ROLE_STORAGE_KEY = 'dcu-jw-grades-role'
 
@@ -85,7 +98,7 @@ export async function fetchRoles(signal?: AbortSignal): Promise<JwRole[]> {
     { cache: 'no-store', signal },
   )
   if (response.status === 404) throw new Error('成绩服务未启用：插件后端未加载，请重启 DSH 后重试。')
-  if (response.status === 428) throw new Error('尚未配置本校教务账号密码。')
+  if (response.status === 428) throw new GradesNeedCredentialsError()
   if (!response.ok) throw new Error(`角色服务返回 ${response.status}。`)
   const data = await response.json() as { ok?: boolean; error?: string; roles?: JwRole[] }
   if (data.ok !== true) throw new Error(data.error ?? '角色获取失败。')
@@ -148,7 +161,7 @@ export async function fetchGradesPage(input: {
     { cache: 'no-store', signal: input.signal },
   )
   if (response.status === 404) throw new Error('成绩服务未启用：插件后端未加载，请重启 DSH 后重试。')
-  if (response.status === 428) throw new Error('尚未配置本校教务账号密码。')
+  if (response.status === 428) throw new GradesNeedCredentialsError()
   /*
    * 504 是超时：上游在数据量大的角色下（如院级辅导员要扫全校成绩）
    * 60 秒也出不来。这种情况要说清楚「怎么办」，而不是只丢一个状态码。
@@ -186,7 +199,7 @@ export async function fetchGradesAll(input: {
     { cache: 'no-store', signal: input.signal },
   )
   if (response.status === 404) throw new Error('成绩服务未启用：插件后端未加载，请重启 DSH 后重试。')
-  if (response.status === 428) throw new Error('尚未配置本校教务账号密码。')
+  if (response.status === 428) throw new GradesNeedCredentialsError()
   if (!response.ok) throw new Error(`成绩查询服务返回 ${response.status}。`)
   const data = await response.json() as {
     ok?: boolean; error?: string; rows?: GradeRow[]; total?: number; truncated?: boolean
@@ -220,7 +233,7 @@ export async function fetchGradeMeta(role?: string, signal?: AbortSignal): Promi
     { cache: 'no-store', signal },
   )
   if (response.status === 404) throw new Error('成绩服务未启用：插件后端未加载，请重启 DSH 后重试。')
-  if (response.status === 428) throw new Error('尚未配置本校教务账号密码。')
+  if (response.status === 428) throw new GradesNeedCredentialsError()
   if (!response.ok) throw new Error(`筛选项服务返回 ${response.status}。`)
   const data = await response.json() as { ok?: boolean; error?: string; meta?: GradeMeta }
   if (data.ok !== true || data.meta === undefined) throw new Error(data.error ?? '筛选项加载失败。')

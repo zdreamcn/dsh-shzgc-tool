@@ -24,10 +24,12 @@ import { NS } from './locales.ts'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { EXPORT_STYLE } from './BatchExportDialog.tsx'
 import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
+import { openJwDialog } from './jw-guard.ts'
 import {
   fetchGradeCascade, fetchGradeMeta, fetchGradesAll, fetchGradesPage, fetchRoles,
   readStoredRole, storeRole,
   EMPTY_GRADE_FILTER,
+  GradesNeedCredentialsError,
   type GradeFilter, type GradeMeta, type GradeOption, type GradeRow, type JwRole,
 } from './grades-source.ts'
 import {
@@ -277,7 +279,19 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
         setLoadingStage('done')
       } catch (cause) {
         if (!alive.current) return
-        // 探测失败不阻断：直接用默认角色查，真不行会在查询时报错
+        /*
+         * 未配置教务账号密码 → **直接弹登录框**（需求），
+         * 不在页面上写一行文字让用户自己找路。
+         * 登录成功后由弹框回调重新走一遍探测。
+         */
+        if (cause instanceof GradesNeedCredentialsError) {
+          openJwDialog(t('grades.needLoginHint'))
+          setMetaLoading(false)
+          setLoadingStage('done')
+          setRoleReady(false)
+          return
+        }
+        // 其它失败不阻断：直接用默认角色查，真不行会在查询时报错
         setRoleError(cause instanceof Error ? cause.message : '角色获取失败')
         setRole('js')
         setRoleReady(true)
