@@ -64,26 +64,29 @@ export type StudentDetail = {
   photoUrl: string
 }
 
-/** 本地学生允许的字段（与 Host 端 LOCAL_STUDENT_FIELDS 对应）。 */
+/**
+ * 本地学生记录：71 个字段（与 Host 端 `STUDENT_FIELDS` 对应）。
+ *
+ * 字段名不在这里重复定义 —— Host 会下发 `fields` 元数据（含中文名、
+ * 类型、字典），界面按它渲染。这里只声明「有哪些键」的宽松形态，
+ * 避免两边各写一份清单然后慢慢对不上。
+ */
 export type LocalStudent = {
   id: string
-  name: string
-  studentNo?: string
-  gender?: string
-  idCard?: string
-  className?: string
-  major?: string
-  phone?: string
-  parentPhone?: string
-  address?: string
-  note?: string
-}
+  createdAt: string
+  updatedAt: string
+} & Record<string, string>
 
-/** 本地学生字段定义（界面列表头用，由 Host 下发，避免两边写死不同步）。 */
+/** 本地学生字段定义（界面渲染用，由 Host 下发）。 */
 export type LocalStudentField = {
-  key: keyof Omit<LocalStudent, 'id'>
+  key: string
   label: string
-  required: boolean
+  kind: string
+  required?: boolean
+  options?: readonly string[]
+  dictCategory?: string
+  dependsOn?: string
+  hint?: string
 }
 
 /** 易班会话过期时抛这个，界面据此提示去登录。 */
@@ -273,6 +276,32 @@ export async function fetchLocalStudentFields(signal?: AbortSignal): Promise<Loc
   )
   const data = await readJson<{ fields?: LocalStudentField[] }>(response)
   return data.fields ?? []
+}
+
+/**
+ * 一次取回全部可维护字典（民族/学院/专业/班级/校区/宿舍楼/宿舍号）。
+ *
+ * 一次请求而不是十几次：界面初始化时本来就要等，串行拉十来个字典
+ * 会让打开编辑框明显发顿。
+ */
+export async function fetchLocalDicts(signal?: AbortSignal): Promise<Record<string, string[]>> {
+  const response = await fetch(
+    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'dicts' })}`,
+    { cache: 'no-store', signal },
+  )
+  const data = await readJson<{ dicts?: Record<string, string[]> }>(response)
+  return data.dicts ?? {}
+}
+
+/** 新增一个字典项，返回更新后的全部字典。 */
+export async function addLocalDict(category: string, value: string): Promise<Record<string, string[]>> {
+  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'dict-add' })}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ category, value }),
+  })
+  const data = await readJson<{ dicts?: Record<string, string[]> }>(response)
+  return data.dicts ?? {}
 }
 
 /** 全部本地学生。 */

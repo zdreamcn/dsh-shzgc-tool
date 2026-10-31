@@ -1,5 +1,96 @@
 # Changelog
 
+## 1.3.0 (2026-11-01)
+
+"Local self-built data" moved from a 7-field JSON file to **71 fields in SQLite plus a photo directory**. A full rebuild, hence 1.2.x → 1.3.0.
+
+### Storage
+
+Data lives in **`C:\shzgczyjsxy_tool\`** (a fixed path, as requested):
+
+```
+C:\shzgczyjsxy_tool\
+  students.db    SQLite (74 columns = 3 system + 71 business fields)
+  photos\        Student photos (file name = student number)
+```
+
+A fixed path rather than the profile directory: this is the school's business data, and it should survive a DSH reinstall or a profile switch; backing it up is a folder copy.
+
+**Uses Node 24's built-in `node:sqlite`** (`DatabaseSync`) — **no native dependency**. better-sqlite3 needs compilation and ABI matching, which breaks easily inside a host like DSH.
+
+### The 71 fields
+
+Each item from the school's list was implemented with a type, required flag, enum dictionary and validation rule:
+
+- **7 groups**: basic / admissions & enrolment / department & class / address & household / family / aid & fees / contact & notes
+- **Validation**: student number alphanumeric and required, ID card 18 or 15 digits (trailing X allowed), dates `yyyy-MM-dd`, months `yyyy年MM月`, scores to 2 decimals, phones accepting landlines, fixed enums restricted to their options
+- **ID card auto-fill**: gender (parity of digit 17/15) and birth date (chars 7–14 for 18-digit, `19xx` prefix for 15-digit)
+- **Insert-· button** on every name field, so minority names need no IME hunting
+
+Validation lives in the **data layer, not the UI** — bulk import goes through the same rules, otherwise the UI blocks bad input while imported rows sail straight in.
+
+### Province / city / district cascade
+
+`src/data/region-3.json` comes from `china-division`, which scrapes the **National Bureau of Statistics "statistical division codes"** — the same coding the civil affairs ministry and household-registration systems use. Trimmed of township/street level it is 131 KB: **31 provinces / 342 cities / 2978 districts**.
+
+Several sources were tested: direct access to the ministry and statistics sites returned 404 or failed DNS, jsdelivr returned 403, and **unpkg worked**.
+
+**Hong Kong, Macau and Taiwan are not included** — the statistical codes only cover the 31 mainland province-level divisions, and inventing their sub-divisions would make the data non-authoritative. Such students can be described in the free-text address field.
+
+Values store the **joined full names** (`新疆维吾尔自治区/乌鲁木齐市/天山区/幸福路1号`) rather than codes: exports stay human-readable, and a future division reshuffle cannot blank out historical rows through a code mismatch.
+
+### Photos
+
+Pick a file → read as base64 → Host writes it to `photos\` → returns a **relative path** (as requested), so it survives a machine or drive change.
+
+**Uploading writes only the file, never the record**: the path is persisted when the user clicks Save. Otherwise cancelling halfway leaves a swapped photo pointing at an untouched record.
+
+**Photos are named by student number**, so uploading is refused until the number is filled in.
+
+### Zip export
+
+```
+学生数据-2026-11-01.zip
+  ├─ 学生数据.csv      71 columns, Chinese headers
+  └─ photos/
+       ├─ 2025001.jpg
+       └─ 2025002.jpg
+```
+
+**The zip is assembled by hand**: the project has no zip library, so `zlib`'s `deflateRawSync` plus a hand-written zip structure keeps it dependency-free.
+
+**CSV rather than xlsx**: xlsx would need a third-party library; CSV opens on a double-click in Excel. It **must carry a UTF-8 BOM** or the Chinese text is mojibake.
+
+**Missing photos do not fail the export**: a path without a file (new machine, manual cleanup) is routine, so it is skipped and counted so the user learns how many were left out.
+
+**Verified with an actual system tool**: `Expand-Archive` extracts it cleanly, the BOM is correct, and both headers and content are readable.
+
+### Dictionary management
+
+Eight maintainable dictionaries (college / major / major code / class / campus / dorm building / dorm room / ethnicity), categories on the left and values on the right, with add and delete.
+
+Entry fields use `datalist` (**typeable and selectable**) rather than a plain `select`: teachers routinely meet values missing from the dictionary, and a plain select would block them. The two entry points split the work — free typing never interrupts the workflow, and the dictionary screen is where common values get promoted.
+
+### Legacy migration
+
+`.dsh-student-local.json` (7 fields) migrates automatically: field mapping (`address → hukouAddress`), parent phone preserved in the notes, per-row validation, a marker so it never runs twice, the old file kept, and a migration report written.
+
+### Also
+
+- The list shows 8 key columns plus a thumbnail — 71 columns would scroll sideways for screens and hide the point
+- Student numbers are **not forced unique**: historical data has duplicates from major changes and grade retention, and a unique constraint would block entry
+- Columns are added with idempotent `ALTER TABLE ADD COLUMN`, so future fields appear in existing databases without a migration script
+
+### An honest caveat
+
+The backend was measured for real (74 columns created, all 71 fields round-tripped, photo storage, 14 migration checks, zip extraction, CSV encoding).
+
+**The rendered UI was not verified** — jsdom performs no layout. This project has already been burned three times that way (a lightbox whose tests were green but which rendered black or clipped), so the interface parts **need a visual check**.
+
+tsc clean, vitest 80 files / 641 passed / 1 skipped, 65 assertion scripts pass, build and bundle smoke pass.
+
+**Host-side change, so DSH must be restarted.**
+
 ## 1.2.6 (2026-10-31)
 
 Photo zoom, saving, password reuse, mandatory terms — and one revert after getting it wrong.

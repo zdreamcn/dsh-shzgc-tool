@@ -1,0 +1,382 @@
+﻿/**
+ * 「本地自建数据」的读写操作。
+ *
+ * 建立在 `local-db.ts` 之上：所有字段都在 `student` 表里（TEXT），
+ * 可维护字典在 `dict` 表里。这里只做数据操作，不碰 HTTP。
+ *
+ * ## 校验放在这一层
+ *
+ * 需求给了不少校验规则（学号仅字母数字、身份证 18/15 位、手机号…）。
+ * 放在数据层而不是界面层，是因为**导入 Excel 也要走同一套规则** ——
+ * 界面拦住了但导进来的脏数据照样入库，那校验就形同虚设。
+ */
+import { randomUUID } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { DatabaseSync } from 'node:sqlite'
+import { openDatabase, photoDir } from './local-db.ts'
+import {
+  STUDENT_FIELDS, STUDENT_FIELD_BY_KEY, STUDENT_FIELD_BY_LABEL, type StudentFieldKey,
+} from './local-student-schema.ts'
+
+/** 一条学生记录：71 个字段都是字符串（照片是相对路径）。 */
+export type LocalStudentRecord = { id: string; createdAt: string; updatedAt: string }
+  & Record<StudentFieldKey, string>
+
+/** 单字段最大长度，避免异常输入把库撑爆。 */
+const MAX_FIELD_LENGTH = 2000
+
+/** 校验结果：第一个错误足以提示用户，不必一次性列全。 */
+export type ValidateResult = { ok: true } | { ok: false; error: string }
+
+/**
+ * 按字段类型校验一个值。
+ *
+ * 只校验「清单里明确写了规则」的那些；其余一律放行 ——
+ * 学校自己都没提要求的字段（如备注、各种社交账号），
+ * 我们加上限制只会碍事。
+ */
+export function validateField(key: string, raw: string): ValidateResult {
+  const value = raw.trim()
+  if (value === '') return { ok: true }
+  const field = STUDENT_FIELD_BY_KEY.get(key)
+  if (field === undefined) return { ok: true }
+
+  if (value.length > MAX_FIELD_LENGTH) return { ok: false, error: `${field.label}过长（上限 ${MAX_FIELD_LENGTH} 字）。` }
+
+  switch (field.kind) {
+    case 'idCard': {
+      /*
+       * 18 位：17 位数字 + 末位数字或 X（大小写都能填，存大写）
+       * 15 位：纯数字（老身份证，无校验位）
+       * 需求说「可空（外籍、港澳台）」，所以空值在上面已经放行。
+       */
+      if (!/^\d{17}[\dXx]$/.test(value) && !/^\d{15}$/.test(value)) {
+        return { ok: false, error: '身份证号应为 18 位（末位可为 X）或 15 位。' }
+      }
+      return { ok: true }
+    }
+    case 'date':
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { ok: false, error: `${field.label}格式应为 yyyy-MM-dd。` }
+      return { ok: true }
+    case 'yearMonth':
+      // 允许「yyyy年MM月」，也接受 yyyy-MM（手输常见）
+      if (!/^\d{4}年\d{1,2}月$/.test(value) && !/^\d{4}-\d{1,2}$/.test(value)) {
+        return { ok: false, error: `${field.label}格式应为 yyyy年MM月。` }
+      }
+      return { ok: true }
+    case 'decimal':
+      if (!/^\d+(\.\d{1,2})?$/.test(value)) return { ok: false, error: `${field.label}应为数字，最多 2 位小数。` }
+      return { ok: true }
+    case 'digits':
+      if (!/^\d+$/.test(value)) return { ok: false, error: `${field.label}只能是数字。` }
+      return { ok: true }
+    case 'phone':
+      /*
+       * 需求：优先 11 位手机号，兼容座机。
+       * 座机常见形态：010-12345678 / 0993-1234567 / 12345678。
+       * 不做「必须以 1 开头」的硬限制 —— 学校有大量座机要录。
+       */
+      if (!/^1\d{10}$/.test(value) && !/^0\d{2,3}-?\d{7,8}$/.test(value) && !/^\d{7,8}$/.test(value)) {
+        return { ok: false, error: `${field.label}应为 11 位手机号或座机号。` }
+      }
+      return { ok: true }
+    case 'select': {
+      // 定长枚举：允许空，但填了就必须是选项之一
+      const options = field.options ?? []
+      if (options.length > 0 && !options.includes(value)) {
+        return { ok: false, error: `${field.label}只能是：${options.join('、')}。` }
+      }
+      return { ok: true }
+    }
+    default:
+      return { ok: true }
+  }
+}
+
+/** 站号字段：清单要求仅字母数字。 */
+const ALNUM_FIELDS = new Set(['studentNo', 'examNo', 'noticeNo'])
+
+/** 校验整条记录，返回第一个错误。 */
+export function validateRecord(input: Record<string, string>): ValidateResult {
+  for (const field of STUDENT_FIELDS) {
+    if (field.required === true && (input[field.key] ?? '').trim() === '') {
+      return { ok: false, error: `${field.label}不可为空。` }
+    }
+  }
+  for (const [key, raw] of Object.entries(input)) {
+    if (ALNUM_FIELDS.has(key) && raw.trim() !== '' && !/^[A-Za-z0-9]+$/.test(raw.trim())) {
+      const label = STUDENT_FIELD_BY_KEY.get(key)?.label ?? key
+      return { ok: false, error: `${label}只能包含字母和数字。` }
+    }
+    const result = validateField(key, raw)
+    if (!result.ok) return result
+  }
+  return { ok: true }
+}
+
+/** 把数据库行整理成记录（列都是 TEXT，缺失补空串）。 */
+function toRecord(row: Record<string, unknown>): LocalStudentRecord {
+  const base = {
+    id: String(row.id ?? ''),
+    createdAt: String(row.createdAt ?? ''),
+    updatedAt: String(row.updatedAt ?? ''),
+  } as LocalStudentRecord
+  for (const field of STUDENT_FIELDS) {
+    base[field.key] = String(row[field.key] ?? '')
+  }
+  return base
+}
+
+/** 只保留已知字段，其余丢弃（防止前端多传导致 SQL 拼错）。 */
+function pickFields(input: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const field of STUDENT_FIELDS) {
+    const value = input[field.key]
+    if (typeof value === 'string') out[field.key] = value.trim()
+  }
+  return out
+}
+
+/** 查列表。`keyword` 匹配学号/姓名/班级（本地筛选，数据量不大）。 */
+export function listStudents(
+  db: DatabaseSync,
+  keyword = '',
+): LocalStudentRecord[] {
+  const rows = db.prepare('SELECT * FROM student ORDER BY studentNo, name').all() as Record<string, unknown>[]
+  const records = rows.map(toRecord)
+  const needle = keyword.trim()
+  if (needle === '') return records
+  return records.filter(row =>
+    row.studentNo.includes(needle) || row.name.includes(needle) || row.className.includes(needle))
+}
+
+/** 查单条。 */
+export function getStudent(db: DatabaseSync, id: string): LocalStudentRecord | undefined {
+  const row = db.prepare('SELECT * FROM student WHERE id = ?').get(id) as Record<string, unknown> | undefined
+  return row === undefined ? undefined : toRecord(row)
+}
+
+/**
+ * 新增。返回新 id。
+ *
+ * 学号**不强制唯一**：学校的学号在历史数据里偶有重复（转专业、留级），
+ * 强制唯一会让用户无法录入。真要查重交给界面提示。
+ */
+export function addStudent(db: DatabaseSync, input: Record<string, unknown>): { id: string } | { error: string } {
+  const fields = pickFields(input)
+  const check = validateRecord(fields)
+  if (!check.ok) return { error: check.error }
+  const id = randomUUID()
+  const now = new Date().toISOString()
+  const keys = Object.keys(fields)
+  const columns = ['id', 'createdAt', 'updatedAt', ...keys].join(', ')
+  const placeholders = ['?', '?', '?', ...keys.map(() => '?')].join(', ')
+  db.prepare(`INSERT INTO student (${columns}) VALUES (${placeholders})`)
+    .run(id, now, now, ...keys.map(key => fields[key] ?? ''))
+  return { id }
+}
+
+/** 更新。只更新传进来的字段。 */
+export function updateStudent(db: DatabaseSync, id: string, input: Record<string, unknown>): { ok: true } | { error: string } {
+  const existing = getStudent(db, id)
+  if (existing === undefined) return { error: '记录不存在。' }
+  const fields = pickFields(input)
+  // 校验时按「合并后的结果」判，避免只传部分字段导致必填被误判
+  const merged: Record<string, string> = { ...existing, ...fields }
+  const check = validateRecord(merged)
+  if (!check.ok) return { error: check.error }
+  const keys = Object.keys(fields)
+  if (keys.length === 0) return { ok: true }
+  const assignments = keys.map(key => `${key} = ?`).join(', ')
+  db.prepare(`UPDATE student SET ${assignments}, updatedAt = ? WHERE id = ?`)
+    .run(...keys.map(key => fields[key] ?? ''), new Date().toISOString(), id)
+  return { ok: true }
+}
+
+/** 删除（连同照片文件）。 */
+export function removeStudent(db: DatabaseSync, id: string): boolean {
+  const existing = getStudent(db, id)
+  if (existing === undefined) return false
+  deletePhotoFile(existing.photo)
+  db.prepare('DELETE FROM student WHERE id = ?').run(id)
+  return true
+}
+
+/** 照片相对路径形如 `photos/2025001.jpg`；取不到就跳过。 */
+function deletePhotoFile(relative: string): void {
+  if (relative.trim() === '') return
+  const name = relative.replace(/^photos[\\/]/, '')
+  const full = join(photoDir(), name)
+  try {
+    if (existsSync(full)) unlinkSync(full)
+  } catch {
+    // 文件被占用 / 已删除：不影响记录删除
+  }
+}
+
+/**
+ * 保存照片：写入 `photos\` 并返回**相对路径**。
+ *
+ * 存相对路径而不是绝对路径（需求）：换机器、换盘符后依然能找到，
+ * 导出时也不用改写路径。
+ */
+export function savePhoto(studentNo: string, data: Uint8Array, ext: string): string {
+  mkdirSync(photoDir(), { recursive: true })
+  // 文件名用学号，非法字符替换掉（学号本身只允许字母数字，兜底一下）
+  const safe = studentNo.replace(/[^\w.-]/g, '_') || randomUUID()
+  const normalized = ext.toLowerCase() === 'jpeg' ? 'jpg' : ext.toLowerCase()
+  const name = `${safe}.${normalized}`
+  writeFileSync(join(photoDir(), name), data)
+  return `photos/${name}`
+}
+
+/** 读照片文件内容；没有就返回 undefined。 */
+export function readPhoto(relative: string): Uint8Array | undefined {
+  if (relative.trim() === '') return undefined
+  const name = relative.replace(/^photos[\\/]/, '')
+  const full = join(photoDir(), name)
+  try {
+    if (!existsSync(full)) return undefined
+    return readFileSync(full)
+  } catch {
+    return undefined
+  }
+}
+
+// ---------------------------------------------------------------- 批量导入
+
+/**
+ * 批量导入。
+ *
+ * 支持两种输入：
+ *   - `{ rows: [...] }`：每行是「中文表头 → 值」的对象（Excel/CSV 转来的）
+ *   - `{ csv: '...' }`：原始 CSV 文本，第一行是表头
+ *
+ * **表头用中文名匹配**（需求里给的就是中文清单），也接受英文键，
+ * 两者混用都行。匹配不到的列直接忽略，避免多一列就整批失败。
+ *
+ * 逐行独立校验：某条不合格就跳过并记原因，不影响其它行 ——
+ * 批量导入最怕「一条脏数据导致整批白做」。
+ */
+export function importStudents(db: DatabaseSync, input: { rows?: unknown[]; csv?: string }): {
+  imported: number
+  skipped: number
+  problems: string[]
+} {
+  const rawRows = Array.isArray(input.rows)
+    ? input.rows
+    : typeof input.csv === 'string' ? parseCsvRows(input.csv) : []
+
+  let imported = 0
+  let skipped = 0
+  const problems: string[] = []
+
+  for (const item of rawRows) {
+    if (item === null || typeof item !== 'object') { skipped += 1; continue }
+    const source = item as Record<string, unknown>
+    // 中文表头 → 英文键
+    const mapped: Record<string, string> = {}
+    for (const [key, value] of Object.entries(source)) {
+      if (typeof value !== 'string' && typeof value !== 'number') continue
+      const text = String(value).trim()
+      if (text === '') continue
+      const field = STUDENT_FIELD_BY_LABEL.get(key.trim()) ?? STUDENT_FIELD_BY_KEY.get(key.trim())
+      if (field === undefined) continue
+      mapped[field.key] = text
+    }
+    if (Object.keys(mapped).length === 0) { skipped += 1; continue }
+    const result = addStudent(db, mapped)
+    if ('error' in result) {
+      skipped += 1
+      if (problems.length < 20) {
+        const who = `${mapped.studentNo ?? '?'} ${mapped.name ?? '?'}`
+        problems.push(`${who}：${result.error}`)
+      }
+    } else {
+      imported += 1
+    }
+  }
+
+  return { imported, skipped, problems }
+}
+
+/** 最简 CSV 解析：支持双引号包裹与转义引号。 */
+function parseCsvRows(csv: string): Record<string, string>[] {
+  const lines = csv.split(/\r?\n/).filter(line => line.trim() !== '')
+  if (lines.length < 2) return []
+  const header = splitCsvLine(lines[0]!)
+  const rows: Record<string, string>[] = []
+  for (const line of lines.slice(1)) {
+    const cells = splitCsvLine(line)
+    const row: Record<string, string> = {}
+    header.forEach((name, index) => { row[name] = cells[index] ?? '' })
+    rows.push(row)
+  }
+  return rows
+}
+
+function splitCsvLine(line: string): string[] {
+  const out: string[] = []
+  let current = ''
+  let quoted = false
+  for (let i = 0; i < line.length; i += 1) {
+    const char = line[i]!
+    if (quoted) {
+      if (char === '"') {
+        if (line[i + 1] === '"') { current += '"'; i += 1 } else { quoted = false }
+      } else {
+        current += char
+      }
+      continue
+    }
+    if (char === '"') { quoted = true; continue }
+    if (char === ',') { out.push(current); current = ''; continue }
+    current += char
+  }
+  out.push(current)
+  return out.map(cell => cell.trim())
+}
+
+// ---------------------------------------------------------------- 字典
+
+/** 读某类字典（按 sortOrder）。 */
+export function listDict(db: DatabaseSync, category: string): string[] {
+  if (category.trim() === '') return []
+  const rows = db.prepare('SELECT value FROM dict WHERE category = ? ORDER BY sortOrder, value')
+    .all(category) as { value: string }[]
+  return rows.map(row => row.value)
+}
+
+/** 一次读全部字典，界面初始化用（省得发十几次请求）。 */
+export function listAllDicts(db: DatabaseSync): Record<string, string[]> {
+  const rows = db.prepare('SELECT category, value FROM dict ORDER BY category, sortOrder, value')
+    .all() as { category: string; value: string }[]
+  const out: Record<string, string[]> = {}
+  for (const row of rows) {
+    (out[row.category] ??= []).push(row.value)
+  }
+  return out
+}
+
+/** 加一个字典项；已存在则忽略。 */
+export function addDict(db: DatabaseSync, category: string, value: string): { ok: true } | { error: string } {
+  const trimmed = value.trim()
+  if (category.trim() === '' || trimmed === '') return { error: '字典分类和值都不能为空。' }
+  const max = db.prepare('SELECT COALESCE(MAX(sortOrder), -1) AS m FROM dict WHERE category = ?')
+    .get(category) as { m: number }
+  db.prepare('INSERT OR IGNORE INTO dict (category, value, sortOrder) VALUES (?, ?, ?)')
+    .run(category, trimmed, max.m + 1)
+  return { ok: true }
+}
+
+/** 删一个字典项。 */
+export function removeDict(db: DatabaseSync, category: string, value: string): boolean {
+  const result = db.prepare('DELETE FROM dict WHERE category = ? AND value = ?').run(category, value)
+  return Number(result.changes) > 0
+}
+
+/** 便捷：开库后直接返回操作句柄（供 Host 路由复用同一个连接）。 */
+export function createLocalStore(): { db: DatabaseSync } {
+  return { db: openDatabase() }
+}

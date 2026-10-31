@@ -1,4 +1,4 @@
-/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -32,10 +32,18 @@ import {
   fetchStudentDetail, fetchStudentList, fetchStudentListRows, fetchStudentMajors,
   type StudentFieldGroup,
 } from './yiban-student.ts'
+/*
+ * 本地自建数据：SQLite（`C:\shzgczyjsxy_tool\students.db`）。
+ * 旧的 7 字段 JSON 实现（local-student.ts）保留给迁移用，不再直接读写。
+ */
+import { openDatabase, photoDir, toolHome } from './local-db.ts'
+import { migrateLegacyStudents } from './local-migrate.ts'
+import { exportStudents } from './local-export.ts'
 import {
-  LOCAL_STUDENT_FIELDS, addLocalStudent, importLocalStudents,
-  readLocalStudents, removeLocalStudent, updateLocalStudent,
-} from './local-student.ts'
+  addDict, addStudent, getStudent, importStudents, listAllDicts, listStudents,
+  readPhoto, removeDict, removeStudent, savePhoto, updateStudent,
+} from './local-store.ts'
+import { STUDENT_FIELDS } from './local-student-schema.ts'
 
 const connectorsEndpoint = CODEX_UI_API_ENDPOINTS.connectors
 const dependenciesEndpoint = CODEX_UI_API_ENDPOINTS.dependencies
@@ -932,6 +940,22 @@ export function apply(ctx: Context): void {
      * 写入的鉴权沿用统一的一套（与其它业务接口一致），
      * 数据本身不含密码之类的敏感信息，但仍然是本机私有文件（0600）。
      */
+    /*
+     * 本地自建数据：**SQLite**（`C:\shzgczyjsxy_tool\students.db`）。
+     *
+     * 从原来的「7 字段 JSON 文件」升级到「71 字段 SQLite + 照片目录」：
+     *   - 数据库和照片都放在固定路径，重装 DSH / 换 profile 都不丢
+     *   - 用 Node 24 内置的 `node:sqlite`，不引入原生依赖
+     *   - 首次启动自动迁移旧 JSON（迁移完打标记，不重复）
+     *
+     * 连接在路由注册时建一次并复用 —— `DatabaseSync` 是同步的，
+     * 每次请求都开关库既慢又容易在并发下抢锁。
+     */
+    const localStoreDb = openDatabase()
+    const migrateReport = migrateLegacyStudents(localStoreDb)
+    if (migrateReport.status === 'migrated') {
+      ctx.logger.info('本地学生数据已迁移：导入 %d 条，跳过 %d 条', migrateReport.imported, migrateReport.skipped)
+    }
     const disposeStudentLocal = registerRouteSafely(ctx, host, 'student-local', {
       kind: 'exact',
       path: studentLocalEndpoint,
@@ -947,11 +971,57 @@ export function apply(ctx: Context): void {
         try {
           if (request.method === 'GET' || request.method === 'HEAD') {
             if (mode === 'fields') {
-              send(200, { ok: true, fields: LOCAL_STUDENT_FIELDS })
+              send(200, { ok: true, fields: STUDENT_FIELDS })
+              return
+            }
+            if (mode === 'dicts') {
+              // 一次返回全部可维护字典，界面初始化只需一个请求
+              send(200, { ok: true, dicts: listAllDicts(localStoreDb) })
               return
             }
             if (mode === 'list') {
-              send(200, { ok: true, students: await readLocalStudents() })
+              const keyword = (url.searchParams.get('keyword') ?? '').trim()
+              send(200, { ok: true, students: listStudents(localStoreDb, keyword), home: toolHome() })
+              return
+            }
+            if (mode === 'export') {
+              /*
+               * 导出 zip：CSV（71 列中文表头）+ photos\ 照片。
+               * 走 GET，浏览器直接下载；文件名带日期便于区分。
+               */
+              const result = exportStudents(listStudents(localStoreDb, ''))
+              const stamp = new Date().toISOString().slice(0, 10)
+              response.writeHead(200, {
+                'content-type': 'application/zip',
+                'content-disposition': `attachment; filename="students-${stamp}.zip"; filename*=UTF-8''${encodeURIComponent(`学生数据-${stamp}.zip`)}`,
+                'content-length': String(result.zip.byteLength),
+                'cache-control': 'no-store',
+                /* 让前端能显示「几张照片没带上」 */
+                'x-export-students': String(result.students),
+                'x-export-photos': String(result.photos),
+                'x-export-missing': String(result.missingPhotos),
+              })
+              ;(response as unknown as { end(chunk: Buffer): void }).end(result.zip)
+              return
+            }
+            if (mode === 'photo') {
+              /*
+               * 照片以二进制回给前端（同源）。
+               * 照片目录在 C 盘根目录，不在静态资源里，只能走这条路由。
+               */
+              const relative = url.searchParams.get('path') ?? ''
+              const bytes = readPhoto(relative)
+              if (bytes === undefined) {
+                send(404, { ok: false, error: '照片不存在。' })
+                return
+              }
+              const ext = relative.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg'
+              response.writeHead(200, {
+                'content-type': ext,
+                'content-length': String(bytes.byteLength),
+                'cache-control': 'no-store',
+              })
+              ;(response as unknown as { end(chunk: Uint8Array): void }).end(bytes)
               return
             }
             send(400, { ok: false, error: `未知的 mode：${mode}` })
@@ -962,8 +1032,8 @@ export function apply(ctx: Context): void {
             response.end()
             return
           }
-          // 请求体上限：批量导入一个班也就几十行，1MB 足够
-          const raw = await readRequestBody(request, 1024 * 1024)
+          // 请求体上限：带照片 base64 的也能进来，给 12MB
+          const raw = await readRequestBody(request, 12 * 1024 * 1024)
           let payload: unknown = undefined
           if (raw.trim() !== '') {
             try {
@@ -973,8 +1043,16 @@ export function apply(ctx: Context): void {
               return
             }
           }
+          const body = (payload !== null && typeof payload === 'object')
+            ? payload as Record<string, unknown>
+            : {}
           if (mode === 'add') {
-            send(200, { ok: true, students: await addLocalStudent(payload) })
+            const result = addStudent(localStoreDb, body)
+            if ('error' in result) {
+              send(400, { ok: false, error: result.error })
+              return
+            }
+            send(200, { ok: true, id: result.id, students: listStudents(localStoreDb) })
             return
           }
           if (mode === 'update') {
@@ -982,7 +1060,12 @@ export function apply(ctx: Context): void {
               send(400, { ok: false, error: '缺少 id。' })
               return
             }
-            send(200, { ok: true, students: await updateLocalStudent(id, payload) })
+            const result = updateStudent(localStoreDb, id, body)
+            if ('error' in result) {
+              send(400, { ok: false, error: result.error })
+              return
+            }
+            send(200, { ok: true, students: listStudents(localStoreDb) })
             return
           }
           if (mode === 'remove') {
@@ -990,15 +1073,63 @@ export function apply(ctx: Context): void {
               send(400, { ok: false, error: '缺少 id。' })
               return
             }
-            send(200, { ok: true, students: await removeLocalStudent(id) })
+            send(200, { ok: true, removed: removeStudent(localStoreDb, id), students: listStudents(localStoreDb) })
+            return
+          }
+          /*
+           * 上传照片：前端把图片读成 base64 传过来，这里落盘并**返回相对路径**。
+           * 存相对路径（需求）：换机器、换盘符都能找到，导出时不用改写。
+           */
+          if (mode === 'photo') {
+            const studentNo = typeof body.studentNo === 'string' ? body.studentNo.trim() : ''
+            const base64 = typeof body.data === 'string' ? body.data : ''
+            const ext = typeof body.ext === 'string' ? body.ext : 'jpg'
+            if (studentNo === '' || base64 === '') {
+              send(400, { ok: false, error: '缺少学号或图片数据。' })
+              return
+            }
+            if (!['jpg', 'jpeg', 'png'].includes(ext.toLowerCase())) {
+              send(400, { ok: false, error: '照片只支持 jpg / png。' })
+              return
+            }
+            const bytes = Buffer.from(base64, 'base64')
+            if (bytes.byteLength > 8 * 1024 * 1024) {
+              send(400, { ok: false, error: '照片过大（上限 8MB）。' })
+              return
+            }
+            const relative = savePhoto(studentNo, bytes, ext)
+            send(200, { ok: true, photo: relative })
+            return
+          }
+          if (mode === 'dict-add') {
+            const category = typeof body.category === 'string' ? body.category : ''
+            const value = typeof body.value === 'string' ? body.value : ''
+            const result = addDict(localStoreDb, category, value)
+            if ('error' in result) {
+              send(400, { ok: false, error: result.error })
+              return
+            }
+            send(200, { ok: true, dicts: listAllDicts(localStoreDb) })
+            return
+          }
+          if (mode === 'dict-remove') {
+            const category = typeof body.category === 'string' ? body.category : ''
+            const value = typeof body.value === 'string' ? body.value : ''
+            removeDict(localStoreDb, category, value)
+            send(200, { ok: true, dicts: listAllDicts(localStoreDb) })
             return
           }
           if (mode === 'import') {
-            const input = (payload !== null && typeof payload === 'object')
-              ? payload as { rows?: unknown[]; csv?: string }
-              : {}
-            const result = await importLocalStudents(input)
-            send(200, { ok: true, ...result })
+            /*
+             * 批量导入：CSV 文本或「中文表头 → 值」的行数组。
+             * 表头按需求清单里的中文名匹配，逐行独立校验 ——
+             * 一条不合格不拖累其它行。
+             */
+            const result = importStudents(localStoreDb, {
+              rows: Array.isArray(body.rows) ? body.rows : undefined,
+              csv: typeof body.csv === 'string' ? body.csv : undefined,
+            })
+            send(200, { ok: true, ...result, students: listStudents(localStoreDb) })
             return
           }
           send(400, { ok: false, error: `未知的 mode：${mode}` })

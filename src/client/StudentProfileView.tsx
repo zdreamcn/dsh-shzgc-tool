@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 学生资料。
  *
  * 两个选项卡：
@@ -13,14 +13,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
+import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { LOADING_STYLE, LoadingBar } from './LoadingBar.tsx'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { usePersistentState } from './persist-state.ts'
+import { StudentFormPanel, type DictMap } from './StudentFormPanel.tsx'
 import { DIALOG_SHARED_STYLE } from './dialog-style.ts'
 import { ImageLightbox } from './ImageLightbox.tsx'
+import { DictManager } from './DictManager.tsx'
 import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
-  YibanStudentNeedLoginError, addLocalStudent, fetchLocalStudentFields,
+  YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, fetchLocalStudentFields,
   fetchLocalStudents, fetchStudentClasses, fetchStudentColleges, fetchStudentDetail,
   fetchStudentList, fetchStudentMajors, fetchStudentRow, importLocalStudents, removeLocalStudent,
   updateLocalStudent,
@@ -928,6 +931,10 @@ const EMPTY_FORM: Record<string, string> = {}
 
 function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const [fields, setFields] = useState<LocalStudentField[]>([])
+  /** 可维护字典（民族/学院/专业/班级/校区/宿舍楼…），由 Host 一次下发。 */
+  const [dicts, setDicts] = useState<DictMap>({})
+  /** 字典管理弹层是否打开。 */
+  const [dictOpen, setDictOpen] = useState(false)
   const [students, setStudents] = useState<LocalStudent[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
@@ -945,10 +952,18 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
 
   const reload = useCallback(async () => {
     try {
-      const [nextFields, nextStudents] = await Promise.all([fetchLocalStudentFields(), fetchLocalStudents()])
+      /*
+       * 字段元数据、学生列表、可维护字典一起拉（三个并行请求）。
+       * 字典单独一次拿全：编辑框里的民族/学院/专业等下拉都要用，
+       * 串行拉十几次会让打开编辑明显发顿。
+       */
+      const [nextFields, nextStudents, nextDicts] = await Promise.all([
+        fetchLocalStudentFields(), fetchLocalStudents(), fetchLocalDicts(),
+      ])
       if (!alive.current) return
       setFields(nextFields)
       setStudents(nextStudents)
+      setDicts(nextDicts)
       setState('ready')
       setError('')
     } catch (cause) {
@@ -976,6 +991,67 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     setEditing(form)
     setEditingId(student.id)
     setNotice('')
+  }
+
+  /**
+   * 上传照片：交给 Host 落盘到 `photos\`，拿回相对路径填进表单。
+   *
+   * 只写文件、不改记录 —— 用户点了「保存」才会把路径存进数据库。
+   * 这样中途取消编辑不会留下「照片换了但记录没变」的错位。
+   * 文件名用学号，所以**没填学号时不允许上传**（否则命名无从下手）。
+   */
+  const uploadPhoto = async (base64: string, ext: string): Promise<void> => {
+    const studentNo = (editing?.studentNo ?? '').trim()
+    if (studentNo === '') {
+      setError('请先填写学号，照片按学号命名。')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=photo`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ studentNo, data: base64, ext }),
+      })
+      const data = await response.json() as { ok?: boolean; photo?: string; error?: string }
+      if (data.ok !== true || typeof data.photo !== 'string') {
+        throw new Error(data.error ?? '照片上传失败。')
+      }
+      if (!alive.current) return
+      setEditing(prev => ({ ...(prev ?? {}), photo: data.photo ?? '' }))
+    } catch (cause) {
+      if (!alive.current) return
+      setError(cause instanceof Error ? cause.message : '照片上传失败。')
+    } finally {
+      if (alive.current) setBusy(false)
+    }
+  }
+
+  /**
+   * 字典增删。成功后 Host 会回传**全量字典**，直接替换本地状态 ——
+   * 不必再发一次查询，也避免「加了一条却看不全」的问题。
+   */
+  const changeDict = async (action: 'add' | 'remove', category: string, value: string): Promise<void> => {
+    setBusy(true)
+    setError('')
+    try {
+      const mode = action === 'add' ? 'dict-add' : 'dict-remove'
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=${mode}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ category, value }),
+      })
+      const data = await response.json() as { ok?: boolean; dicts?: DictMap; error?: string }
+      if (data.ok !== true) throw new Error(data.error ?? '字典操作失败。')
+      if (!alive.current) return
+      if (data.dicts !== undefined) setDicts(data.dicts)
+    } catch (cause) {
+      if (!alive.current) return
+      setError(cause instanceof Error ? cause.message : '字典操作失败。')
+    } finally {
+      if (alive.current) setBusy(false)
+    }
   }
 
   const save = async (): Promise<void> => {
@@ -1052,6 +1128,17 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       </label>
       <button type="button" className="dcu-ttv-reload" onClick={() => { void reload() }}
         disabled={busy}>{t('student.reload')}</button>
+      {/* 字典管理：把录入时临时输入的值正式沉淀下来 */}
+      <button type="button" className="dcu-ttv-reload" data-dcu-sp-dict-open=""
+        onClick={() => setDictOpen(true)}>字典管理</button>
+      {/*
+        导出：浏览器直接下载 zip（数据 CSV + photos\）。
+        用 <a href> 而不是 fetch —— 下载交给浏览器处理，
+        不必把几 MB 的 zip 读进内存再转 Blob。
+      */}
+      <a className="dcu-ttv-reload dcu-sp-export" data-dcu-sp-export=""
+        href={`${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=export`}
+        download>导出（zip）</a>
     </div>
 
     <p className="dcu-sp-hint" data-dcu-sp-local-hint="">{t('student.localHint')}</p>
@@ -1060,21 +1147,32 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     {error !== '' && <p className="dcu-sp-error" role="alert" data-dcu-sp-error="">{error}</p>}
     {state === 'loading' && <LoadingBar testId="student-local" label={t('student.loadingLocal')} />}
 
+    {/*
+      71 字段编辑区。分组切换、按类型渲染控件、身份证自动带出性别与生日
+      都在 StudentFormPanel 里 —— 塞在这里会让本文件失控。
+    */}
     {editing !== undefined && <div className="dcu-sp-editor" data-dcu-sp-editor="">
-      <div className="dcu-sp-editor-grid">
-        {fields.map(field => <Field key={field.key} label={field.label + (field.required ? ' *' : '')}>
-          <input value={editing[field.key] ?? ''}
-            onChange={event => setEditing(prev => ({ ...(prev ?? {}), [field.key]: event.target.value }))} />
-        </Field>)}
-      </div>
-      <div className="dcu-sp-editor-actions">
-        <button type="button" className="dcu-ttv-apply" onClick={() => { void save() }}
-          disabled={busy}>{(editingId === '' ? t('student.create') : t('student.save'))}</button>
-        <button type="button" className="dcu-ttv-reload"
-          onClick={() => { setEditing(undefined); setEditingId('') }}
-          disabled={busy}>{t('student.cancel')}</button>
-      </div>
+      <StudentFormPanel
+        t={t}
+        form={editing}
+        dicts={dicts}
+        onChange={(key, value) => setEditing(prev => ({ ...(prev ?? {}), [key]: value }))}
+        onSave={() => { void save() }}
+        onCancel={() => { setEditing(undefined); setEditingId('') }}
+        busy={busy}
+        error={error}
+        onUploadPhoto={(base64, ext) => { void uploadPhoto(base64, ext) }}
+      />
     </div>}
+
+    {dictOpen && <DictManager
+      t={t}
+      dicts={dicts}
+      busy={busy}
+      onAdd={(category, value) => { void changeDict('add', category, value) }}
+      onRemove={(category, value) => { void changeDict('remove', category, value) }}
+      onClose={() => setDictOpen(false)}
+    />}
 
     {state === 'ready' && students.length === 0 && <p className="dcu-sp-idle" data-dcu-sp-local-empty="">
       {t('student.localEmpty')}
@@ -1083,12 +1181,35 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     {state === 'ready' && students.length > 0 && <div className="dcu-sp-table-wrap">
       <table className="dcu-sp-table" data-dcu-sp-local-table="">
         <thead><tr>
-          {fields.map(field => <th key={field.key}>{field.label}</th>)}
+          {/*
+            列表只放**关键几列**，不是全部 71 个字段。
+            71 列横向要滚几屏，反而看不出重点；完整信息在「编辑」里看。
+          */}
+          <th>{t('student.colPhoto')}</th>
+          <th>学号</th>
+          <th>姓名</th>
+          <th>性别</th>
+          <th>班级</th>
+          <th>专业</th>
+          <th>本人联系电话</th>
           <th>{t('student.colAction')}</th>
         </tr></thead>
         <tbody>
           {visible.map(student => <tr key={student.id} data-dcu-sp-local-id={student.id}>
-            {fields.map(field => <td key={field.key}>{student[field.key] ?? ''}</td>)}
+            <td>
+              {/* 照片走同源代理：照片目录在 C 盘，不在静态资源里 */}
+              {student.photo === undefined || student.photo === ''
+                ? <span className="dcu-sp-thumb dcu-sp-thumb-empty" data-dcu-sp-local-thumb="none">—</span>
+                : <img className="dcu-sp-thumb" loading="lazy" data-dcu-sp-local-thumb="url"
+                  src={`${CODEX_UI_API_ENDPOINTS.studentLocal}?${new URLSearchParams({ mode: 'photo', path: student.photo })}`}
+                  alt={student.name ?? ''} />}
+            </td>
+            <td>{student.studentNo ?? ''}</td>
+            <td>{student.name ?? ''}</td>
+            <td>{student.gender ?? ''}</td>
+            <td>{student.className ?? ''}</td>
+            <td>{student.major ?? ''}</td>
+            <td>{student.phone ?? ''}</td>
             <td className="dcu-sp-actions">
               <button type="button" className="dcu-sp-link"
                 onClick={() => startEdit(student)}>{t('student.edit')}</button>
