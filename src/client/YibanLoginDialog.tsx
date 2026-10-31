@@ -143,7 +143,12 @@ export function YibanLoginDialog({
   const submit = async (): Promise<void> => {
     if (busy) return
     if (username.trim() === '') { setMessage(t('yiban.needUsername')); return }
-    if (password === '') { setMessage(t('yiban.needPassword')); return }
+    /*
+     * 密码留空是**允许**的：勾过「保存密码」时 Host 会用已存的那份。
+     * 之前这里强制非空，导致「明明保存了密码还得手输一遍」。
+     * 只有既没保存、又没填，才提示必填。
+     */
+    if (password === '' && !hasSavedPassword) { setMessage(t('yiban.needPassword')); return }
     if (captcha.trim().length < 4) { setMessage(t('yiban.needCaptcha')); return }
     setBusy(true)
     setMessage('')
@@ -202,6 +207,8 @@ export function YibanLoginDialog({
             value={password}
             data-dcu-yiban-password=""
             autoComplete="current-password"
+            /* 已保存密码时明确告诉用户「不用再输」，否则他会以为必须重填 */
+            placeholder={hasSavedPassword ? t('yiban.passwordSaved') : ''}
             onChange={event => setPassword(event.target.value)}
             onKeyDown={event => { if (event.key === 'Enter') void submit() }}
           />

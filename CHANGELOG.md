@@ -1,5 +1,63 @@
 # Changelog
 
+## 1.2.6 (2026-10-31)
+
+Photo zoom, saving, password reuse, mandatory terms — and one revert after getting it wrong.
+
+### The lightbox became a shared component
+
+New `src/client/ImageLightbox.tsx` serves both the student-photo viewer and the leave-attachment preview, so zoom/rotate/pan/multi-image behave identically. The ~400-line implementation in the leave page (plus 53 lines of CSS) was removed; the component carries its own styles.
+
+Two capabilities lost during that extraction were restored (caught by the existing 96 tests): keyboard shortcuts (`+ - R 0`) and the `data-pan-x/y` attributes.
+
+### Small images could not be fully shown when zoomed — took three attempts
+
+The user reported that zooming a small photo left only a middle strip visible, even though the container had plenty of room.
+
+**Cause**: `transform: scale` only scales *visually* and does not change layout size. The image still occupies its original box, so the enlarged content is clipped by the parent's `overflow`.
+
+Two dead ends, both documented in the code:
+
+| Attempt | Outcome |
+|---|---|
+| Measure the stage, set layout width/height to `fit × zoom` | Image grew the stage → ResizeObserver recomputed → feedback loop, image vanished at some ratios |
+| Switch to `position: absolute` to break the loop | Stage only had `flex:1` with nothing to give it height → collapsed to 0 and the **whole stage went black** |
+
+**Final fix**: the CSS `zoom` property. It changes layout size and triggers reflow, **without any JS measurement**, so neither failure mode can occur. The stage now uses `overflow:auto`, so over-sized images can be scrolled.
+
+### Save to device
+
+The Yiban image server **sends no CORS headers** (verified: `content-type: image/jpeg`, no `access-control-*`), so `<img>` renders while `fetch` is blocked — the photo is visible but cannot be saved.
+
+Solution: a **same-origin proxy in Host** (`mode=image`) that fetches with the Yiban cookie and returns the bytes, restricted by a hostname allowlist (`yiban.shzvce.cn` only).
+
+Two bugs fixed along the way:
+
+- **`.gnd` extension**: the extension was scraped from the URL, so `...jpg?sign=xx.gnd` yielded `.gnd`. It now comes from the response `content-type` only.
+- **Saves failing**: `revokeObjectURL` ran via `setTimeout(..., 0)`, revoking immediately while the browser's download is asynchronous — the data was gone before it was read. Now delayed by 60 seconds.
+
+### "Remember password" did not actually spare the typing
+
+The password **was** stored, but the login flow never used it: the dialog started empty and Host only honoured the request body. When the field is blank, Host now falls back to the saved password (username must match), and the dialog allows an empty submission with a hint.
+
+The captcha still has to be typed — that is a hard limitation of Yiban, which is why the 正方-style silent re-login is impossible here.
+
+### Academic terms are mandatory, and end ≥ start
+
+Both terms are required with no "all" option, and the end dropdown only lists terms not earlier than the start.
+
+The upstream dictionary turned out to be **descending** (51 entries, `203316` first and `201703` last), which would render the range upside down, so the UI sorts ascending.
+
+### Also
+
+- Student grades: removed "graduated only" and its "graduation year" companion; both are forced empty on submit so a stale cached value cannot keep affecting queries.
+- Student grades: the loading bar no longer reappears — the role and readiness flags are persisted, so an already-probed account skips the ~6s "identify role → load campuses/colleges" pass.
+- Tests: new `tests/lightbox-layout.assert.ts` (guards against CSS combinations that make the image invisible), plus `tests/grades-terms.assert.ts` and `tests/login-and-lightbox.assert.ts`.
+
+tsc clean, vitest 80 files / 641 passed / 1 skipped, 65 assertion scripts pass, build and bundle smoke pass.
+
+**Host-side change (image proxy) — DSH must be restarted.**
+
 ## 1.2.5 (2026-10-31)
 
 Two UI-consistency fixes.

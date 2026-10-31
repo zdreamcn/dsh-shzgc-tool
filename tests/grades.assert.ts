@@ -110,8 +110,11 @@ const filters = [
   ['filterStudentKind', 'xslbdm'],
   ['filterStudentNo', 'xh'],
   ['filterName', 'xm'],
-  ['filterGraduated', 'sfbys'],
-  ['filterGraduationYear', 'bynf'],
+  /*
+   * 需求：删除「只看已毕业」和「毕业年份」—— 上游 sfbys 只有
+   * 「只看毕业生 / 全部」两态（没有反向筛选），实际用处不大。
+   * 对应的 `sfbys` / `bynf` 参数仍保留在过滤器类型里（查询时强制传空）。
+   */
   ['filterCourse', 'kcmc'],
   ['filterTeacher', 'jsxm'],
   ['filterFailing', 'failingOnly'],
@@ -121,29 +124,25 @@ for (const [key, param] of filters) {
 }
 // 参数侧
 for (const param of ['xnxq_s', 'xnxq_e', 'xqh_id', 'jg_id', 'njdm_id', 'zyh_id', 'bh_id',
-  'xjztdm', 'sfzx', 'xslbdm', 'xh', 'xm', 'sfbys', 'bynf', 'kcmc', 'jsxm']) {
+  'xjztdm', 'sfzx', 'xslbdm', 'xh', 'xm', 'kcmc', 'jsxm']) {
   assert.ok(gradesSrc.includes(`${param}:`) || gradesSrc.includes(`'${param}'`), `缺少参数 ${param}`)
 }
-t('17 个筛选条件：文案与上游参数都在')
+t('15 个筛选条件：文案与上游参数都在（已去掉只看已毕业）')
 
-// ---- 毕业年份联动 ----
 
-assert.match(viewSrc, /\{filter\.graduated && <Picker[\s\S]{0,200}graduationYear/, '毕业年份必须仅在勾选毕业后渲染')
-assert.match(viewSrc, /graduated: checked, graduationYear: checked/, '取消勾选时要清空毕业年份')
-assert.match(gradesSrc, /bynf: filter\.graduated \? filter\.graduationYear : ''/, '未勾选毕业不传 bynf')
 /*
- * 文案必须是「只看已毕业」而不是「是否已毕业」。
+ * 「只看已毕业」已删除（需求）。
  *
- * 实测上游 `sfbys` 只判断「有没有传」：传 bys / 1 / 0 / 否 都返回
- * 同一批 2080 条，不传返回 2667 条。也就是说它只有
- * 「只看毕业生」和「全部」两态，**没有「只看未毕业」**。
- * 叫「是否已毕业」会让人以为不勾选就该反过来，那是上游做不到的。
+ * 上游 sfbys 本来只有「只看毕业生 / 全部」两态（没有反向筛选），
+ * 对实际使用意义不大，用户要求去掉。
+ *
+ * 注意别和 includeGraduated（「含毕业班」）搞混 —— 那个是级联里补毕业班用的，
+ * 仍然保留。
  */
-assert.match(localeSrc, /'grades\.filterGraduated': '只看已毕业'/, '文案必须是「只看已毕业」')
-assert.doesNotMatch(localeSrc, /'grades\.filterGraduated': '是否已毕业'/, '不能叫「是否已毕业」（上游无反向筛选）')
-assert.ok(localeSrc.includes("'grades.filterGraduatedHint'"), '必须有「不勾选时显示全部」的说明')
-assert.match(viewSrc, /title=\{t\('grades\.filterGraduatedHint'\)\}/, '勾选框要带上说明 tooltip')
-t('只看已毕业：文案与上游两态能力一致，并说明不勾选＝全部')
+assert.doesNotMatch(viewSrc, /data-dcu-grade-graduated/, '界面不得再渲染「只看已毕业」')
+assert.doesNotMatch(viewSrc, /filterGraduated/, '不得再引用只看已毕业的文案')
+assert.match(viewSrc, /graduated: false, graduationYear: ''/, '提交时要强制清掉旧值（缓存里可能还留着）')
+t('只看已毕业：已从界面移除，提交时强制清空')
 
 // ---- 显示列 ----
 
@@ -336,7 +335,11 @@ t('角色：一律用教师角色，没有教师角色才弹框让用户选')
  * 现在用 metaLoading + loadingStage 在筛选区上方显示统一进度条，
  * 按阶段给出文字（探测角色 → 加载筛选条件），同时把筛选区淡下去并禁掉交互。
  */
-assert.match(viewSrc, /const \[metaLoading, setMetaLoading\] = useState\(true\)/, '必须有筛选加载态')
+assert.match(
+  viewSrc,
+  /const \[metaLoading, setMetaLoading\] = useState\(\(\) => !roleReady\)/,
+  '必须有筛选加载态；且已探测过角色时不再进加载态（切走再回来不该重放进度条）',
+)
 assert.match(viewSrc, /setMetaLoading\(false\)/, '字典到位后要撤掉加载态')
 assert.match(viewSrc, /<LoadingBar/, '加载时要渲染统一进度条')
 assert.match(viewSrc, /grades\.preparingRoles/, '角色探测阶段要有对应文案')

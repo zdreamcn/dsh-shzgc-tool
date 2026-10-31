@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 请假审批页面：登录态 + 请假列表 + 筛选 + 详情 + 单条审核。
  *
  * 写操作只有一个：**单条**审核通过 / 退回（`mode=approve`）。
@@ -17,6 +17,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { fetchYibanStatus, logoutYiban, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import { YibanLoginDialog } from './YibanLoginDialog.tsx'
+import { ImageLightbox } from './ImageLightbox.tsx'
 import { EXPORT_STYLE } from './BatchExportDialog.tsx'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import {
@@ -27,8 +28,7 @@ import {
 import { buildPageList, clampPageInput } from './leave-pager.ts'
 import { shouldLoadThumbnail } from './leave-attachment-policy.ts'
 import {
-  clampZoom, daysLevel, formatDays, leaveTypeIcon, leaveTypeTone,
-  normalizeAngle, ROTATE_STEP, travelIcon, travelTone, ZOOM_STEP,
+  daysLevel, formatDays, leaveTypeIcon, leaveTypeTone, travelIcon, travelTone,
 } from './leave-list-style.ts'
 
 /** 出行类型：学校给的是固定三项（1/2/3），照抄即可。 */
@@ -314,136 +314,10 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
     })
   }, [previewGroup])
 
-  /**
-   * 图片的缩放倍率与旋转角度。
-   *
-   * 学生截图常是歪的、或字太小，需要放大看清、转正再读。
-   * 用 CSS transform 做，不动原图；换图片或重新打开时复位到 1 / 0。
-   */
-  const [zoom, setZoom] = useState(1)
-  const [rotate, setRotate] = useState(0)
-
-  /**
-   * 图片的平移偏移（像素）。
-   *
-   * 为什么需要它：`transform: scale()` 只做视觉放大，**不改变元素布局尺寸**，
-   * 所以外层 `overflow:auto` 不会产生可滚动区域 —— 放大后超出视口的部分
-   * 直接被裁掉，看不到也拖不动。改成手动平移，用户才能拖到任意角落。
-   */
-  const [pan, setPan] = useState({ x: 0, y: 0 })
-  /** 是否正在拖动（用于切换 cursor）。 */
-  const [panning, setPanning] = useState(false)
-  /** 拖动起点：指针位置与当时的偏移，用 ref 避免每次移动都触发渲染。 */
-  const panOrigin = useRef({ pointerX: 0, pointerY: 0, panX: 0, panY: 0 })
-
-  /** 切换图片时复位视图，避免上一张的缩放/角度/位置带到下一张。 */
-  useEffect(() => {
-    setZoom(1)
-    setRotate(0)
-    setPan({ x: 0, y: 0 })
-  }, [preview?.id])
-
-  /**
-   * 开始拖动。
-   *
-   * 只有放大后才允许拖 —— 100% 时图片本来就完整可见，
-   * 拖动没有意义，还会让人误以为图在乱跑。
-   */
-  const startPan = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (zoom <= 1) return
-    event.preventDefault()
-    setPanning(true)
-    panOrigin.current = {
-      pointerX: event.clientX,
-      pointerY: event.clientY,
-      panX: pan.x,
-      panY: pan.y,
-    }
-    // 捕获指针：拖出图片区域也能继续跟手
-    event.currentTarget.setPointerCapture?.(event.pointerId)
-  }, [zoom, pan.x, pan.y])
-
-  const movePan = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (!panning) return
-    event.preventDefault()
-    const origin = panOrigin.current
-    setPan({
-      x: origin.panX + (event.clientX - origin.pointerX),
-      y: origin.panY + (event.clientY - origin.pointerY),
-    })
-  }, [panning])
-
-  const endPan = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (!panning) return
-    setPanning(false)
-    event.currentTarget.releasePointerCapture?.(event.pointerId)
-  }, [panning])
-
-  /** 滚轮缩放：向上放大、向下缩小。 */
-  const wheelZoom = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
-    event.preventDefault()
-    const factor = event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP
-    setZoom(current => {
-      const next = clampZoom(current * factor)
-      // 缩回 100% 以内时把平移也归零，避免图片跑出视野
-      if (next <= 1) setPan({ x: 0, y: 0 })
-      return next
-    })
-  }, [])
-
   useEffect(() => {
     alive.current = true
     return () => { alive.current = false }
   }, [])
-
-  /*
-   * 灯箱键盘操作：
-   *   Esc 关闭、←/→ 切换图片、+/- 缩放、R 旋转 90°、0 复位。
-   * 只挂一个 window 监听、且在 preview 有值时才处理，
-   * 避免常驻监听影响其它页面。
-   */
-  useEffect(() => {
-    if (preview === undefined) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        setPreview(undefined)
-        return
-      }
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault()
-        stepPreview(-1)
-        return
-      }
-      if (event.key === 'ArrowRight') {
-        event.preventDefault()
-        stepPreview(1)
-        return
-      }
-      if (event.key === '+' || event.key === '=') {
-        event.preventDefault()
-        setZoom(current => clampZoom(current * ZOOM_STEP))
-        return
-      }
-      if (event.key === '-' || event.key === '_') {
-        event.preventDefault()
-        setZoom(current => clampZoom(current / ZOOM_STEP))
-        return
-      }
-      if (event.key === 'r' || event.key === 'R') {
-        event.preventDefault()
-        setRotate(current => normalizeAngle(current + ROTATE_STEP))
-        return
-      }
-      if (event.key === '0') {
-        event.preventDefault()
-        setZoom(1)
-        setRotate(0)
-        setPan({ x: 0, y: 0 })
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => { window.removeEventListener('keydown', onKeyDown) }
-  }, [preview, stepPreview])
 
   const reload = useCallback(async () => {
     try {
@@ -1267,146 +1141,17 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
     </div>}
 
     {/*
-      图片灯箱：在应用内放大看，不跳浏览器。
-      层级要高于详情弹窗（dcu-exp-mask 是 z-index 80），所以给 120。
-      点遮罩或按 Esc 关闭，图片本身点击不关闭（避免误触）。
+      图片灯箱：改用共享的 ImageLightbox。
+      之前这段实现是请假审批独有的，学生资料要用时只能复制 ——
+      两份很快就会不一样（弹框样式那次已经吃过这个亏）。
+      现在两边用同一个组件，缩放/旋转/拖动/多图切换完全一致。
     */}
-    {preview !== undefined && <div
-      className="dcu-leave-lightbox"
-      role="dialog"
-      aria-modal="true"
-      aria-label={preview.name}
-      data-dcu-leave-lightbox=""
-      onClick={() => setPreview(undefined)}
-    >
-      <div className="dcu-leave-lightbox-inner" onClick={event => event.stopPropagation()}>
-        <div className="dcu-leave-lightbox-head">
-          <strong data-dcu-leave-lightbox-name="">{preview.name}</strong>
-          {/* 组内序号：告诉用户这是第几张、一共几张 */}
-          {previewGroup.length > 1 && <span className="dcu-leave-lightbox-count" data-dcu-leave-lightbox-count="">
-            {`${previewGroup.findIndex(entry => entry.id === preview.id) + 1} / ${previewGroup.length}`}
-          </span>}
-          <div className="dcu-leave-lightbox-actions">
-            {/* 想存原图时仍可开新页，但不是唯一途径 */}
-            <a
-              className="dcu-leave-lightbox-open"
-              data-dcu-leave-lightbox-open=""
-              href={preview.url}
-              target="_blank"
-              rel="noreferrer"
-            >{t('yiban.openOriginal')}</a>
-            <button
-              type="button"
-              className="dcu-exp-close"
-              data-dcu-leave-lightbox-close=""
-              aria-label={t('timetable.export.close')}
-              onClick={() => setPreview(undefined)}
-            >×</button>
-          </div>
-        </div>
-        <div className="dcu-leave-lightbox-body">
-          {/* 多张时给左右按钮，配合方向键切换 */}
-          {previewGroup.length > 1 && <button
-            type="button"
-            className="dcu-leave-lightbox-nav"
-            data-dcu-leave-lightbox-prev=""
-            aria-label={t('yiban.prevImage')}
-            onClick={() => stepPreview(-1)}
-          >‹</button>}
-          {/*
-            缩放 + 旋转 + 平移：
-            学生截图常是歪的或字很小，需要放大看清、转正再读。
-            用 transform 做，不改动原图；切换图片时自动复位。
-
-            关键：`transform: scale()` **不改变元素布局尺寸**，
-            所以单靠外层 overflow:auto 滚不动 —— 放大后超出视口的部分
-            会被直接裁掉、看不到。因此额外用 translate 做拖动平移，
-            让用户可以拖到任意角落看细节。
-          */}
-          <div
-            className="dcu-leave-lightbox-stage"
-            data-dcu-leave-lightbox-stage=""
-            data-panning={panning ? 'true' : 'false'}
-            onPointerDown={startPan}
-            onPointerMove={movePan}
-            onPointerUp={endPan}
-            onPointerCancel={endPan}
-            /*
-             * 滚轮缩放：放大后想细看某个角落时，滚轮比反复点「＋」更顺手。
-             * 必须 preventDefault，否则页面/遮罩会跟着滚。
-             */
-            onWheel={wheelZoom}
-          >
-            <img
-              className="dcu-leave-lightbox-img"
-              src={preview.url}
-              alt={preview.name}
-              data-dcu-leave-lightbox-img=""
-              style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom}) rotate(${rotate}deg)` }}
-              data-zoom={zoom}
-              data-rotate={rotate}
-              data-pan-x={Math.round(pan.x)}
-              data-pan-y={Math.round(pan.y)}
-              draggable={false}
-            />
-          </div>
-          {previewGroup.length > 1 && <button
-            type="button"
-            className="dcu-leave-lightbox-nav"
-            data-dcu-leave-lightbox-next=""
-            aria-label={t('yiban.nextImage')}
-            onClick={() => stepPreview(1)}
-          >›</button>}
-        </div>
-
-        {/* 缩放 / 旋转工具栏 */}
-        <div className="dcu-leave-lightbox-tools" data-dcu-leave-lightbox-tools="">
-          <button
-            type="button"
-            className="dcu-leave-lightbox-tool"
-            data-dcu-leave-lightbox-zoom-out=""
-            title={t('yiban.zoomOut')}
-            aria-label={t('yiban.zoomOut')}
-            onClick={() => setZoom(current => clampZoom(current / ZOOM_STEP))}
-          >−</button>
-          <span className="dcu-leave-lightbox-zoomval" data-dcu-leave-lightbox-zoomval="">
-            {`${Math.round(zoom * 100)}%`}
-          </span>
-          <button
-            type="button"
-            className="dcu-leave-lightbox-tool"
-            data-dcu-leave-lightbox-zoom-in=""
-            title={t('yiban.zoomIn')}
-            aria-label={t('yiban.zoomIn')}
-            onClick={() => setZoom(current => clampZoom(current * ZOOM_STEP))}
-          >＋</button>
-          <button
-            type="button"
-            className="dcu-leave-lightbox-tool"
-            data-dcu-leave-lightbox-rotate-left=""
-            title={t('yiban.rotateLeft')}
-            aria-label={t('yiban.rotateLeft')}
-            onClick={() => setRotate(current => normalizeAngle(current - ROTATE_STEP))}
-          >↺</button>
-          <button
-            type="button"
-            className="dcu-leave-lightbox-tool"
-            data-dcu-leave-lightbox-rotate-right=""
-            title={t('yiban.rotateRight')}
-            aria-label={t('yiban.rotateRight')}
-            onClick={() => setRotate(current => normalizeAngle(current + ROTATE_STEP))}
-          >↻</button>
-          <button
-            type="button"
-            className="dcu-leave-lightbox-tool"
-            data-dcu-leave-lightbox-reset=""
-            title={t('yiban.resetView')}
-            aria-label={t('yiban.resetView')}
-            onClick={() => { setZoom(1); setRotate(0); setPan({ x: 0, y: 0 }) }}
-          >{t('yiban.resetView')}</button>
-        </div>
-      </div>
-    </div>}
+    {preview !== undefined && <ImageLightbox
+      t={t}
+      images={previewGroup.map(entry => ({ id: entry.id, name: entry.name, url: entry.url }))}
+      initialId={preview.id}
+      onClose={() => setPreview(undefined)}
+    />}
 
     {dialogOpen && <YibanLoginDialog
       t={t}
@@ -1759,52 +1504,7 @@ body[data-ds-dark-theme] .dcu-leave-attachment-name-btn{color:#7fd79a}
 .dcu-leave-attach-badge:hover{border-color:#15a93c;color:#127a2e;background:rgba(21,169,60,.06)}
 body[data-ds-dark-theme] .dcu-leave-attach-badge{background:#242827;border-color:rgba(255,255,255,.18);color:#c3cec7}
 body[data-ds-dark-theme] .dcu-leave-attach-badge:hover{color:#7fd79a;border-color:rgba(21,169,60,.5)}
-
-/* ---- 图片灯箱（应用内预览，不跳浏览器） ---- */
-.dcu-leave-lightbox{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:32px;background:rgba(8,12,10,.82);cursor:zoom-out}
-.dcu-leave-lightbox-inner{display:flex;flex-direction:column;gap:8px;max-width:100%;max-height:100%;cursor:default}
-.dcu-leave-lightbox-head{display:flex;align-items:center;gap:12px;min-width:0}
-.dcu-leave-lightbox-head strong{font-size:12.5px;font-weight:600;color:#e8efeb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.dcu-leave-lightbox-actions{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
-.dcu-leave-lightbox-open{font-size:11.5px;color:#a8d8b8;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid rgba(168,216,184,.4);white-space:nowrap}
-.dcu-leave-lightbox-open:hover{background:rgba(168,216,184,.14)}
-.dcu-leave-lightbox .dcu-exp-close{color:#e8efeb;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
-.dcu-leave-lightbox .dcu-exp-close:hover{background:rgba(255,255,255,.2)}
-/*
- * 图片舞台。
- *
- * 注意不能靠 overflow:auto 来滚 —— transform: scale() 只做视觉放大，
- * 不改变元素布局尺寸，所以不会产生可滚动区域，超出部分会被直接裁掉。
- * 这里用「拖动平移」（translate）来解决，见 startPan/movePan。
- *
- * overflow:hidden 是为了放大后不让图片溢出到工具栏上；
- * 平移由 JS 控制，所以不需要原生滚动条。
- */
-.dcu-leave-lightbox-stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;min-height:0;max-width:100%;max-height:calc(100vh - 190px);cursor:grab;touch-action:none}
-/* 放大后切换成抓手，提示可以拖动 */
-.dcu-leave-lightbox-stage[data-panning=true]{cursor:grabbing}
-/* 拖动中不要选中文字或触发图片原生拖拽 */
-.dcu-leave-lightbox-stage[data-panning=true] *{user-select:none}
-/*
- * 图片本身：默认限制在视口内并保持比例，不裁切 ——
- * 灯箱的目的就是看完整内容。放大/旋转/平移由内联 transform 控制。
- *
- * 拖动时关掉过渡，否则会跟手迟滞；不拖时保留短过渡让缩放更顺滑。
- */
-.dcu-leave-lightbox-img{max-width:100%;max-height:calc(100vh - 190px);object-fit:contain;border-radius:8px;background:#fff;display:block;transform-origin:center center;transition:transform .12s ease;user-select:none;-webkit-user-drag:none}
-.dcu-leave-lightbox-stage[data-panning=true] .dcu-leave-lightbox-img{transition:none}
-/* 组内序号，如「2 / 3」 */
-.dcu-leave-lightbox-count{font-size:11.5px;color:#a8b8ae;flex:none}
-/* 图片区：左右导航按钮夹着图片 */
-.dcu-leave-lightbox-body{display:flex;align-items:center;gap:10px;min-height:0;max-width:100%}
-.dcu-leave-lightbox-nav{flex:none;width:36px;height:56px;display:grid;place-items:center;font-size:26px;line-height:1;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#e8efeb;cursor:pointer;transition:background .14s ease,border-color .14s ease}
-.dcu-leave-lightbox-nav:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.4)}
-
-/* ---- 灯箱工具栏：缩放 / 旋转 ---- */
-.dcu-leave-lightbox-tools{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
-.dcu-leave-lightbox-tool{font:inherit;font-size:12px;line-height:18px;min-width:30px;height:26px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#e8efeb;cursor:pointer;transition:background .14s ease,border-color .14s ease}
-.dcu-leave-lightbox-tool:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.4)}
-.dcu-leave-lightbox-zoomval{font-size:11.5px;color:#c3cec7;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+/* 灯箱样式已移到 ImageLightbox.tsx —— 学生资料与请假审批共用，不再各写一份。 */
 body[data-ds-dark-theme] .dcu-leave-history-title{border-color:rgba(255,255,255,.1)}
 .dcu-leave-history{width:100%;border-collapse:collapse;font-size:12px}
 .dcu-leave-history th,.dcu-leave-history td{padding:6px 8px;text-align:left;border-bottom:1px solid rgba(0,0,0,.06)}

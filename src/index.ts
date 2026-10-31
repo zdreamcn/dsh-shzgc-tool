@@ -1,4 +1,4 @@
-﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -755,6 +755,71 @@ export function apply(ctx: Context): void {
         const url = new URL(request.url ?? '/', 'http://localhost')
         const mode = url.searchParams.get('mode') ?? 'colleges'
         const text = (name: string): string => (url.searchParams.get(name) ?? '').trim()
+        /*
+         * 图片代理（`mode=image`）：把易班站点上的照片以**同源**方式回给前端。
+         *
+         * ## 为什么需要
+         *
+         * 易班图片服务器**不下发 CORS 头**（实测：`content-type: image/jpeg`，
+         * 没有任何 `access-control-*`）。所以浏览器里：
+         *   - `<img src>` 能正常显示（渲染不受限）
+         *   - 但 `fetch()` 会被拦截、`canvas.toDataURL()` 会抛 SecurityError
+         * 结果就是「照片看得见，却存不下来」。
+         *
+         * Host 是 Node 进程，**没有 CORS 限制**，它本来就用易班 Cookie 拉图。
+         * 这里让 Host 代取一次、原样回给前端，前端拿到的就是同源响应。
+         *
+         * ## 为什么只给「保存」用，不给渲染用
+         *
+         * 渲染直连更快（46 个缩略图就是 46 次额外请求）；
+         * 保存是低频操作，多一跳值得。
+         *
+         * 注意这条分支**直接写二进制**，不能用上面那个 `send`（它会 JSON 序列化）。
+         */
+        if (mode === 'image') {
+          const target = text('url')
+          if (target === '') {
+            send(400, { ok: false, error: '缺少图片地址。' })
+            return
+          }
+          /*
+           * 只允许易班站点：这是个把 URL 原样取回来的接口，
+           * 不限定目标就等于给页面开了个任意请求通道。
+           */
+          let parsed: URL
+          try {
+            parsed = new URL(target)
+          } catch {
+            send(400, { ok: false, error: '图片地址无效。' })
+            return
+          }
+          if (parsed.hostname !== 'yiban.shzvce.cn') {
+            send(400, { ok: false, error: '只允许取易班站点的图片。' })
+            return
+          }
+          const session = await readYibanSession()
+          const imageResponse = await fetch(parsed.toString(), {
+            headers: session === undefined ? {} : { Cookie: session.cookie },
+          })
+          if (!imageResponse.ok) {
+            send(imageResponse.status, { ok: false, error: `图片返回 ${imageResponse.status}。` })
+            return
+          }
+          const body = Buffer.from(await imageResponse.arrayBuffer())
+          response.writeHead(200, {
+            /*
+             * 类型以**上游给的内容为准**：前端据此定扩展名。
+             * 之前前端从 URL 里抠扩展名，遇上 `...jpg?sign=xx.gnd`
+             * 会取到 `.gnd` —— 那正是「保存成 .gnd 文件」的原因。
+             */
+            'content-type': imageResponse.headers.get('content-type') ?? 'image/jpeg',
+            'content-length': String(body.byteLength),
+            'cache-control': 'no-store',
+          })
+          // 写二进制：这个 res 的类型声明只接 string，但运行时接受 Buffer
+          ;(response as unknown as { end(chunk: Buffer): void }).end(body)
+          return
+        }
         try {
           if (mode === 'colleges') {
             send(200, { ok: true, options: await fetchStudentColleges() })
@@ -1315,9 +1380,32 @@ export function apply(ctx: Context): void {
           if (action === 'login') {
             const sessionId = typeof record.sessionId === 'string' ? record.sessionId : ''
             const username = typeof record.username === 'string' ? record.username : ''
-            const password = typeof record.password === 'string' ? record.password : ''
+            let password = typeof record.password === 'string' ? record.password : ''
             const captcha = typeof record.captcha === 'string' ? record.captcha : ''
             const remember = record.remember === true
+            /*
+             * 密码留空时回落到已保存的那份（`remember` 勾过就会存）。
+             *
+             * 之前勾了「保存密码」也照样要手输：密码确实存下来了，
+             * 但登录时**从来没用过它** —— 前端密码框是空的，Host 也只认
+             * 请求体里的值。既然密码本来就在本地，会话过期后没必要再让
+             * 用户敲一遍。
+             *
+             * 验证码仍然必须人工输入（易班的硬限制），所以这里省掉的只是
+             * 密码这一个字段。
+             *
+             * 只在「用户没填」时回落：用户主动填了新密码，以他填的为准。
+             */
+            if (password === '') {
+              const saved = await readYibanCredentials()
+              if (saved !== undefined && (username === '' || saved.credentials.username === username.trim())) {
+                password = saved.credentials.password
+              }
+            }
+            if (password === '') {
+              sendJson(200, { ok: false, error: '请输入密码。' })
+              return
+            }
             const result = await submitLogin(sessionId, username, password, captcha)
             if (!result.ok) {
               sendJson(200, { ok: false, error: result.error })

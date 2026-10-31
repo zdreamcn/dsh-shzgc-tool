@@ -18,7 +18,7 @@
  * 上游页面「重修成绩」列渲染的正是 90.4。
  * 同时保留「考试性质」列，用来标出「毕业清考」这类重修列表达不了的信息。
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
@@ -192,15 +192,52 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
 
   // 角色：优先教师角色（能查全校班级），没有才让用户挑
   const [roles, setRoles] = useState<JwRole[]>([])
-  const [role, setRole] = useState<string>('')
-  /** 角色还没定下来时先别查数据，避免用错角色白跑一趟。 */
-  const [roleReady, setRoleReady] = useState(false)
+  /*
+   * 角色也持久化：重新挂载时如果还是空的，下面「探测角色」的 effect
+   * 会重跑一遍（实测 ~6s），用户看到的就是「进度条又转了一次」。
+   * 记住角色后，探测流程可以直接跳过。
+   */
+  const [role, setRole] = usePersistentState('grades/role', '')
+  /**
+   * 角色还没定下来时先别查数据，避免用错角色白跑一趟。
+   *
+   * **持久化**（需求）：界面没关闭、只是切走再回来时，不该重新走
+   * 「判断身份 → 加载校区/学院」这一整套。有缓存就直接就绪。
+   */
+  const [roleReady, setRoleReady] = usePersistentState('grades/roleReady', false)
   const [roleError, setRoleError] = useState('')
   /** 没有教师角色、又有多个可选角色时，弹框让用户挑一个。 */
   const [rolePickerOpen, setRolePickerOpen] = useState(false)
 
   // 字典与级联
   const [meta, setMeta] = useState<GradeMeta>(EMPTY_META)
+  /*
+   * 学年学期下拉的选项。
+   *
+   * 教务字典**是降序的**（实测 51 项，`203316` 在最前、`201703` 在最后），
+   * 直接照搬会让「区间」看起来上下颠倒。这里统一按 value 升序排列
+   *（`202603` → `203316`），符合「从早到晚」的直觉。
+   *
+   * `GradeOption.value` 是 6 位「年+学期」（如 202612），
+   * 直接比字符串就是时间先后，不必解析。
+   */
+  const termFromOptions = useMemo(
+    () => [...meta.terms].sort((a, b) => a.value.localeCompare(b.value)),
+    [meta.terms],
+  )
+  /*
+   * 终止学年学期的可选范围：只保留**不早于**起始学期的那些。
+   *
+   * 需求：终止下拉的内容必须在起始下拉之后。
+   * 这样用户不可能选出反区间 —— 反区间上游会返回空结果，
+   * 而且从界面上看不出是自己填反了。
+   *
+   * 起始学期没选时给全量（此时无从比较，拦在这里只会让人莫名其妙）。
+   */
+  const termToOptions = useMemo(() => {
+    if (filter.termFrom === '') return termFromOptions
+    return termFromOptions.filter(option => option.value >= filter.termFrom)
+  }, [termFromOptions, filter.termFrom])
   const [metaError, setMetaError] = useState('')
   /**
    * 筛选项是否还在加载。
@@ -208,8 +245,11 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
    * 进页面要串行做三件事：探测角色（~6s）→ 拉筛选字典（~2.2s）→ 拉级联（~0.5s），
    * 全程近 9 秒。之前这段时间筛选区就是一堆空下拉框，用户会以为没数据。
    * 现在用这个标记在筛选区盖一层加载遮罩，明确告诉用户「正在准备筛选条件」。
+   *
+   * 初值看缓存：已经探测过角色就不再进加载态（需求：界面没关闭时
+   * 不该反复显示进度条）。
    */
-  const [metaLoading, setMetaLoading] = useState(true)
+  const [metaLoading, setMetaLoading] = useState(() => !roleReady)
   /**
    * 加载到了哪一步，用于进度条文字与进度。
    *
@@ -217,7 +257,9 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
    *   filters 拉筛选字典（~2.2s）
    *   done    可以用了
    */
-  const [loadingStage, setLoadingStage] = useState<'roles' | 'filters' | 'done'>('roles')
+  const [loadingStage, setLoadingStage] = useState<'roles' | 'filters' | 'done'>(
+    () => (roleReady ? 'done' : 'roles'),
+  )
   /**
    * 逐级级联选项：校区 → 学院 → 年级 → 专业 → 班级。
    * 上一级没选，后面几级就是空数组，对应下拉框会被禁用。
@@ -265,6 +307,14 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
    *   3. 记住的选择失效（账号角色变了）时重新判断。
    */
   useEffect(() => {
+    /*
+     * 已经探测过（角色和就绪标记都来自缓存）就**不再重跑**。
+     *
+     * 这一趟要 6 秒，界面切走再回来时重跑一遍毫无意义 ——
+     * 用户看到的就是「我没关页面，为什么又在转圈」。
+     * 需要重新判断时，用户点「查询」或改条件即可。
+     */
+    if (roleReady && role !== '') return
     void (async () => {
       try {
         const list = await fetchRoles()
@@ -464,6 +514,21 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
           ? t('grades.requireMajor')
           : t('grades.requireClass')
 
+  /*
+   * 学年学期区间是**无条件必填**（需求）—— 连「按人查」也要选。
+   *
+   * 和上面的学院/年级不同：那两个在「按人查」时可以放宽（上游按学号
+   * 查得动），而学年学期是上游的硬性入参，不传会按「全部学期」扫，
+   * 既慢又容易超时。所以单独判，不受 needScope 影响。
+   */
+  const missingTermText = filter.termFrom === '' && filter.termTo === ''
+    ? t('grades.requireTerm')
+    : filter.termFrom === ''
+      ? t('grades.requireTermFrom')
+      : filter.termTo === ''
+        ? t('grades.requireTermTo')
+        : ''
+
   /**
    * 用户点查询被拦下的次数。
    *
@@ -473,6 +538,16 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
   const [invalidPulse, setInvalidPulse] = useState(0)
 
   const submit = useCallback(() => {
+    /*
+     * 学年学期先查：它是无条件必填，而且不传会按「全部学期」扫全校，
+     * 实测会超时。先拦这个，提示更具体。
+     */
+    if (missingTermText !== '') {
+      setInvalidPulse(value => value + 1)
+      setState('error')
+      setError(missingTermText)
+      return
+    }
     // 缺必选项直接拦下，避免撞上 60 秒超时
     if (missingScopeText !== '') {
       // 每拦一次就让必填项再闪一下，提示「这里没填」
@@ -481,9 +556,15 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
       setError(missingScopeText)
       return
     }
-    setApplied({ ...filter })
-    void load(filter, 1, pageSize)
-  }, [filter, load, pageSize, missingScopeText])
+    /*
+     * 「只看已毕业」已从界面移除（需求），这里强制清掉它和毕业年份。
+     * 否则持久化缓存里可能还留着旧值（用户以前勾过），
+     * 界面看不到了却仍在影响查询，排查起来很费劲。
+     */
+    const effective: GradeFilter = { ...filter, graduated: false, graduationYear: '' }
+    setApplied(effective)
+    void load(effective, 1, pageSize)
+  }, [filter, load, pageSize, missingScopeText, missingTermText])
 
   const reset = useCallback(() => {
     const next = { ...EMPTY_GRADE_FILTER }
@@ -581,10 +662,33 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
         progress={loadingStage === 'roles' ? 0.15 : loadingStage === 'filters' ? 0.7 : 0.9}
       />}
       <div className="dcu-grade-filters" data-dcu-grade-filters="" data-loading={metaLoading}>
+        {/*
+          学年学期区间：两个都必选（需求）。
+
+          终止学期的选项要在起始学期「之后」—— 否则用户可能选出反区间，
+          上游返回空结果，还看不出是自己填反了。
+          `meta.terms` 的 value 是 6 位「年+学期」（如 202612），
+          直接比字符串就是时间先后，不必再解析。
+          起始学期没选时，终止学期给全量选项（此时还无从比较）。
+        */}
         <Picker testId="termFrom" label={t('grades.filterTermFrom')} value={filter.termFrom}
-          options={meta.terms} onChange={value => set('termFrom', value)} />
+          allowAll={false} required invalidPulse={invalidPulse}
+          options={termFromOptions} onChange={value => {
+            setFilter(prev => ({
+              ...prev,
+              termFrom: value,
+              /*
+               * 起始学期往后调之后，原来的终止学期可能就「早于起始」了。
+               * 那种情况下把它清空，让用户重选 —— 留着反而会提交一个反区间。
+               */
+              termTo: prev.termTo !== '' && value !== '' && prev.termTo < value ? '' : prev.termTo,
+            }))
+          }} />
         <Picker testId="termTo" label={t('grades.filterTermTo')} value={filter.termTo}
-          options={meta.terms} onChange={value => set('termTo', value)} />
+          allowAll={false} required invalidPulse={invalidPulse}
+          options={termToOptions}
+          disabled={meta.terms.length === 0}
+          onChange={value => set('termTo', value)} />
         {/*
           逐级级联：学院 → 年级 → 专业 → 班级。
           上一级没选，下一级就是空的并被禁用（不给「全部」）。
@@ -662,22 +766,9 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
           {t('grades.byPersonHint')}
         </div>}
 
-        {/*
-          文案是「只看已毕业」而不是「是否已毕业」：上游 sfbys 只有
-          「传 = 只看毕业生 / 不传 = 全部」两态，**没有**「只看未毕业」。
-          用 title 说明不勾选时的含义，避免被误解成三态开关。
-        */}
-        <label className="dcu-grade-check" title={t('grades.filterGraduatedHint')}>
-          <input type="checkbox" checked={filter.graduated} data-dcu-grade-graduated=""
-            onChange={event => {
-              const checked = event.target.checked
-              setFilter(prev => ({ ...prev, graduated: checked, graduationYear: checked ? prev.graduationYear : '' }))
-            }} />
-          <span>{t('grades.filterGraduated')}</span>
-        </label>
-        {filter.graduated && <Picker testId="graduationYear" label={t('grades.filterGraduationYear')}
-          value={filter.graduationYear} options={meta.graduationYears}
-          onChange={value => set('graduationYear', value)} />}
+        {/* 需求：去掉「只看已毕业」及其连带的「毕业年份」。
+            `graduated` / `graduationYear` 仍留在过滤器类型里（上游 sfbys
+            参数还在），只是界面不再暴露 —— 永远按「全部」查。 */}
 
         <label className="dcu-grade-field">
           <span>{t('grades.filterCourse')}</span>

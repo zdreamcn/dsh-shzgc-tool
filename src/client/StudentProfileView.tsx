@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 学生资料。
  *
  * 两个选项卡：
@@ -17,6 +17,7 @@ import { LOADING_STYLE, LoadingBar } from './LoadingBar.tsx'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { usePersistentState } from './persist-state.ts'
 import { DIALOG_SHARED_STYLE } from './dialog-style.ts'
+import { ImageLightbox } from './ImageLightbox.tsx'
 import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
   YibanStudentNeedLoginError, addLocalStudent, fetchLocalStudentFields,
@@ -221,6 +222,8 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const [enriching, setEnriching] = useState(false)
   /** 照片加载失败的 id 集合：失败就显示占位，避免反复触发 onError。 */
   const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({})
+  /** 正在放大查看的照片所属学生 id；空串表示没开灯箱。 */
+  const [lightboxId, setLightboxId] = useState('')
   const [listError, setListError] = useState('')
   /** 当前页码（1 基）。换班级/换查询条件时重置为 1。 */
   const [page, setPage] = useState(restored?.page ?? 1)
@@ -678,11 +681,14 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
             {/* 序号按全局排，不按页内重排，方便对人数 */}
             <td className="dcu-sp-num">{(safePage - 1) * STUDENTS_PER_PAGE + index + 1}</td>
             <td>
-              {/* 照片列：有就显示；没有或加载失败都给占位，不留破图 */}
+              {/* 照片列：有就显示；没有或加载失败都给占位，不留破图。
+                  点开走与请假审批附件同一个灯箱（缩放/旋转/拖动、多图切换） */}
               {item.photoUrl === '' || brokenPhotos[item.id] === true
                 ? <span className="dcu-sp-thumb dcu-sp-thumb-empty" data-dcu-sp-thumb="none">—</span>
-                : <img className="dcu-sp-thumb" src={item.photoUrl} alt={item.name} loading="lazy"
+                : <img className="dcu-sp-thumb dcu-sp-thumb-clickable" src={item.photoUrl} alt={item.name} loading="lazy"
                   data-dcu-sp-thumb="url"
+                  title={t('student.clickPhoto')}
+                  onClick={() => setLightboxId(item.id)}
                   onError={() => setBrokenPhotos(prev => ({ ...prev, [item.id]: true }))} />}
             </td>
             <td>{item.name}</td>
@@ -715,6 +721,20 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
     {className !== '' && listState === 'ready' && students.length > 0 && visible.length === 0 && <p className="dcu-sp-idle">
       {t('student.noMatch')}
     </p>}
+
+    {/*
+      照片灯箱：和请假审批的附件预览是同一个组件（ImageLightbox），
+      缩放/旋转/拖动/多图切换都一致。
+      传整页有照片的学生，这样看的时候可以左右翻看其他人。
+    */}
+    {lightboxId !== '' && <ImageLightbox
+      t={t}
+      images={students
+        .filter(row => row.photoUrl !== '' && brokenPhotos[row.id] !== true)
+        .map(row => ({ id: row.id, name: row.name, url: row.photoUrl }))}
+      initialId={lightboxId}
+      onClose={() => setLightboxId('')}
+    />}
 
     {detailId !== '' && <StudentDetailDialog
       t={t}
@@ -1179,6 +1199,9 @@ body[data-ds-dark-theme] .dcu-sp-table td{border-top-color:rgba(255,255,255,.08)
 .dcu-sp-thumb{width:28px;height:36px;border-radius:3px;object-fit:cover;display:block;background:rgba(0,0,0,.05)}
 body[data-ds-dark-theme] .dcu-sp-thumb{background:rgba(255,255,255,.08)}
 .dcu-sp-thumb-empty{display:grid;place-items:center;font-size:11px;color:var(--dcu-ttv-slot,#c0c8c3)}
+/* 可点开看大图：给指针和悬停反馈，不然没人知道能点 */
+.dcu-sp-thumb-clickable{cursor:zoom-in}
+.dcu-sp-thumb-clickable:hover{outline:2px solid rgba(21,169,60,.55);outline-offset:1px}
 .dcu-sp-idcard{font-variant-numeric:tabular-nums;white-space:nowrap}
 /* 补齐详情期间的进度提示 */
 /* 分页条 */

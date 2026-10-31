@@ -622,7 +622,7 @@ test('附件列：点数量标记才真正加载图片', async () => {
     await settle()
 
     // 点之后：灯箱里出现 img，src 指向附件
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')
     expect(img).not.toBeNull()
     expect(img!.getAttribute('src')).toBe(IMAGE_ATTACHMENT.url)
   } finally {
@@ -668,9 +668,9 @@ test('附件列：折叠的数量标记必须可点，点了打开灯箱', async
     act(() => { (badge as HTMLButtonElement).click() })
     await settle()
 
-    const lightbox = view.container.querySelector('[data-dcu-leave-lightbox]')
+    const lightbox = view.container.querySelector('[data-dcu-lightbox]')
     expect(lightbox).not.toBeNull()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src'))
+    expect(view.container.querySelector('[data-dcu-lightbox-img]')!.getAttribute('src'))
       .toBe(IMAGE_ATTACHMENT.url)
   } finally {
     view.unmount()
@@ -696,24 +696,24 @@ test('附件列：多张时点标记能左右翻看全部', async () => {
     await settle()
 
     // 打开的是第一张，并显示 1 / 3
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src')).toBe(images[0]!.url)
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-count]')!.textContent).toContain('1 / 3')
+    expect(view.container.querySelector('[data-dcu-lightbox-img]')!.getAttribute('src')).toBe(images[0]!.url)
+    expect(view.container.querySelector('[data-dcu-lightbox-count]')!.textContent).toContain('1 / 3')
 
     // 点「下一张」切到第二张
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-next]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-next]') as HTMLButtonElement).click() })
     await settle()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src')).toBe(images[1]!.url)
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-count]')!.textContent).toContain('2 / 3')
+    expect(view.container.querySelector('[data-dcu-lightbox-img]')!.getAttribute('src')).toBe(images[1]!.url)
+    expect(view.container.querySelector('[data-dcu-lightbox-count]')!.textContent).toContain('2 / 3')
 
     // 点「上一张」回到第一张
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-prev]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-prev]') as HTMLButtonElement).click() })
     await settle()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src')).toBe(images[0]!.url)
+    expect(view.container.querySelector('[data-dcu-lightbox-img]')!.getAttribute('src')).toBe(images[0]!.url)
 
     // 末张再「下一张」应循环回第一张
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-prev]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-prev]') as HTMLButtonElement).click() })
     await settle()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-img]')!.getAttribute('src')).toBe(images[2]!.url)
+    expect(view.container.querySelector('[data-dcu-lightbox-img]')!.getAttribute('src')).toBe(images[2]!.url)
   } finally {
     view.unmount()
     restore()
@@ -737,21 +737,30 @@ test('灯箱：可以放大和缩小，百分比同步显示', async () => {
     await settle()
     await openLightbox(view)
 
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
-    const zoomVal = view.container.querySelector('[data-dcu-leave-lightbox-zoomval]')!
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')!
+    const zoomVal = view.container.querySelector('[data-dcu-lightbox-zoomval]')!
     // 初始 100%
     expect(zoomVal.textContent).toBe('100%')
 
     // 放大一次
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-zoom-in]') as HTMLButtonElement).click() })
     await settle()
     expect(zoomVal.textContent).toBe('125%')
     expect(img.getAttribute('data-zoom')).toBe('1.25')
-    expect(img.getAttribute('style')).toContain('scale(1.25)')
+    /*
+     * 缩放走 CSS `zoom`，**不再用 transform:scale**。
+     *
+     * transform:scale 只做视觉放大、不改变布局尺寸：容器里明明有空位，
+     * 图片仍按原尺寸占位，放大后的部分被父级 overflow 裁掉 ——
+     * 就是「小图放大后显示不全」。
+     * `zoom` 会改变布局尺寸、触发重新排版，放大后真的占更大空间。
+     */
+    expect((img as HTMLElement).style.zoom).toBe('1.25')
+    expect(img.getAttribute('style')).not.toContain('scale(')
 
     // 缩小两次回到 80%
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-out]') as HTMLButtonElement).click() })
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-out]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-zoom-out]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-zoom-out]') as HTMLButtonElement).click() })
     await settle()
     expect(zoomVal.textContent).toBe('80%')
     expect(img.getAttribute('data-zoom')).toBe('0.8')
@@ -767,21 +776,21 @@ test('灯箱：可以左右旋转，角度累加到 transform', async () => {
   try {
     await settle()
     await openLightbox(view)
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')!
 
     // 右转一次 90°
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-right]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-rotate-right]') as HTMLButtonElement).click() })
     await settle()
     expect(img.getAttribute('data-rotate')).toBe('90')
     expect(img.getAttribute('style')).toContain('rotate(90deg)')
 
     // 再右转一次 180°
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-right]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-rotate-right]') as HTMLButtonElement).click() })
     await settle()
     expect(img.getAttribute('data-rotate')).toBe('180')
 
     // 左转回到 90°
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-left]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-rotate-left]') as HTMLButtonElement).click() })
     await settle()
     expect(img.getAttribute('data-rotate')).toBe('90')
   } finally {
@@ -796,8 +805,8 @@ test('灯箱：左转一次等价于 270°，不会出现负角度', async () =>
   try {
     await settle()
     await openLightbox(view)
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-left]') as HTMLButtonElement).click() })
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')!
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-rotate-left]') as HTMLButtonElement).click() })
     await settle()
     // 归一化到 270，而不是 -90
     expect(img.getAttribute('data-rotate')).toBe('270')
@@ -813,21 +822,21 @@ test('灯箱：缩放与旋转可以叠加，复位按钮一次还原', async ()
   try {
     await settle()
     await openLightbox(view)
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')!
 
     // 放大 + 旋转
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-right]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-rotate-right]') as HTMLButtonElement).click() })
     await settle()
     expect(img.getAttribute('data-zoom')).toBe('1.25')
     expect(img.getAttribute('data-rotate')).toBe('90')
 
     // 复位
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-reset]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-reset]') as HTMLButtonElement).click() })
     await settle()
     expect(img.getAttribute('data-zoom')).toBe('1')
     expect(img.getAttribute('data-rotate')).toBe('0')
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-zoomval]')!.textContent).toBe('100%')
+    expect(view.container.querySelector('[data-dcu-lightbox-zoomval]')!.textContent).toBe('100%')
   } finally {
     view.unmount()
     restore()
@@ -848,18 +857,18 @@ test('灯箱：切换图片时缩放和旋转要复位，不带到下一张', as
     await openLightbox(view)
 
     // 放大 + 旋转
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-rotate-right]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-rotate-right]') as HTMLButtonElement).click() })
     await settle()
 
     // 切到下一张
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-next]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-next]') as HTMLButtonElement).click() })
     await settle()
 
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')!
     expect(img.getAttribute('data-zoom')).toBe('1')
     expect(img.getAttribute('data-rotate')).toBe('0')
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-zoomval]')!.textContent).toBe('100%')
+    expect(view.container.querySelector('[data-dcu-lightbox-zoomval]')!.textContent).toBe('100%')
   } finally {
     view.unmount()
     restore()
@@ -877,11 +886,11 @@ test('灯箱：放大后可以拖动查看任意角落', async () => {
   try {
     await settle()
     await openLightbox(view)
-    const stage = view.container.querySelector('[data-dcu-leave-lightbox-stage]') as HTMLElement
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    const stage = view.container.querySelector('[data-dcu-lightbox-stage]') as HTMLElement
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')!
 
     // 先放大
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-zoom-in]') as HTMLButtonElement).click() })
     await settle()
     expect(img.getAttribute('data-pan-x')).toBe('0')
 
@@ -915,26 +924,32 @@ test('灯箱：放大后可以拖动查看任意角落', async () => {
   }
 })
 
-test('灯箱：未放大时不响应拖动（图片本来完整可见）', async () => {
+/*
+ * 需求：不管放大缩小到多少，都应该能拖动。
+ *
+ * 早先限制「只有 zoom > 1 才能拖」，理由是 100% 时图片完整可见、拖没意义。
+ * 但用户缩小后图片被固定在正中，想挪到更方便看的位置就做不到 ——
+ * 所以改成一律可拖。
+ */
+test('灯箱：未放大时也能拖动（需求：任何比例都可拖）', async () => {
   const restore = installFetch({ rowAttachments: [IMAGE_ATTACHMENT] })
   const view = render()
   try {
     await settle()
     await openLightbox(view)
-    const stage = view.container.querySelector('[data-dcu-leave-lightbox-stage]') as HTMLElement
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    const stage = view.container.querySelector('[data-dcu-lightbox-stage]') as HTMLElement
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')!
 
-    // 100% 时拖动应该没有效果
+    // 100% 时拖动也要生效
     act(() => {
       stage.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true, pointerId: 1 }))
     })
     act(() => {
-      stage.dispatchEvent(new PointerEvent('pointermove', { clientX: 200, clientY: 200, bubbles: true, pointerId: 1 }))
+      stage.dispatchEvent(new PointerEvent('pointermove', { clientX: 160, clientY: 140, bubbles: true, pointerId: 1 }))
     })
     await settle()
-    expect(img.getAttribute('data-pan-x')).toBe('0')
-    expect(img.getAttribute('data-pan-y')).toBe('0')
-    expect(stage.getAttribute('data-panning')).toBe('false')
+    expect(img.getAttribute('data-pan-x')).toBe('60')
+    expect(img.getAttribute('data-pan-y')).toBe('40')
   } finally {
     view.unmount()
     restore()
@@ -947,11 +962,11 @@ test('灯箱：复位要同时清除平移', async () => {
   try {
     await settle()
     await openLightbox(view)
-    const stage = view.container.querySelector('[data-dcu-leave-lightbox-stage]') as HTMLElement
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    const stage = view.container.querySelector('[data-dcu-lightbox-stage]') as HTMLElement
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')!
 
     // 放大 + 拖动
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-zoom-in]') as HTMLButtonElement).click() })
     await settle()
     act(() => {
       stage.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true, pointerId: 1 }))
@@ -963,7 +978,7 @@ test('灯箱：复位要同时清除平移', async () => {
     expect(img.getAttribute('data-pan-x')).toBe('50')
 
     // 复位
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-reset]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-reset]') as HTMLButtonElement).click() })
     await settle()
     expect(img.getAttribute('data-pan-x')).toBe('0')
     expect(img.getAttribute('data-pan-y')).toBe('0')
@@ -986,9 +1001,9 @@ test('灯箱：切换图片要清除平移', async () => {
   try {
     await settle()
     await openLightbox(view)
-    const stage = view.container.querySelector('[data-dcu-leave-lightbox-stage]') as HTMLElement
+    const stage = view.container.querySelector('[data-dcu-lightbox-stage]') as HTMLElement
 
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-zoom-in]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-zoom-in]') as HTMLButtonElement).click() })
     await settle()
     act(() => {
       stage.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true, pointerId: 1 }))
@@ -999,9 +1014,9 @@ test('灯箱：切换图片要清除平移', async () => {
     await settle()
 
     // 切到下一张
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-next]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-next]') as HTMLButtonElement).click() })
     await settle()
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')!
     expect(img.getAttribute('data-pan-x')).toBe('0')
     expect(img.getAttribute('data-pan-y')).toBe('0')
   } finally {
@@ -1016,8 +1031,8 @@ test('灯箱：滚轮可以缩放', async () => {
   try {
     await settle()
     await openLightbox(view)
-    const stage = view.container.querySelector('[data-dcu-leave-lightbox-stage]') as HTMLElement
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    const stage = view.container.querySelector('[data-dcu-lightbox-stage]') as HTMLElement
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')!
 
     // 向上滚 → 放大
     act(() => { stage.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true })) })
@@ -1040,7 +1055,7 @@ test('灯箱：键盘也能缩放和旋转', async () => {
   try {
     await settle()
     await openLightbox(view)
-    const img = view.container.querySelector('[data-dcu-leave-lightbox-img]')!
+    const img = view.container.querySelector('[data-dcu-lightbox-img]')!
 
     // + 放大
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true })) })
@@ -1077,9 +1092,9 @@ test('附件列：单张时不出左右切换按钮', async () => {
     })
     await settle()
     // 只有一张，不该出现导航按钮和序号
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-next]')).toBeNull()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-prev]')).toBeNull()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-count]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-lightbox-next]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-lightbox-prev]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-lightbox-count]')).toBeNull()
   } finally {
     view.unmount()
     restore()
@@ -1113,7 +1128,7 @@ test('附件列：多张图片只给一个总数标记，不在列表出图', as
     // 点开能看到全部三张
     act(() => { (badge as HTMLButtonElement).click() })
     await settle()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-count]')!.textContent).toContain('1 / 3')
+    expect(view.container.querySelector('[data-dcu-lightbox-count]')!.textContent).toContain('1 / 3')
   } finally {
     view.unmount()
     restore()
@@ -1744,20 +1759,20 @@ test('附件：点缩略图在应用内放大，不跳浏览器', async () => {
     await settle()
 
     // 一开始没有灯箱
-    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-lightbox]')).toBeNull()
 
     const thumb = view.container.querySelector('[data-dcu-leave-preview]') as HTMLButtonElement
     act(() => { thumb.click() })
     await settle()
 
     // 灯箱出现，大图 src 指向附件
-    const box = view.container.querySelector('[data-dcu-leave-lightbox]')
+    const box = view.container.querySelector('[data-dcu-lightbox]')
     expect(box).not.toBeNull()
-    const big = view.container.querySelector('[data-dcu-leave-lightbox-img]') as HTMLImageElement
+    const big = view.container.querySelector('[data-dcu-lightbox-img]') as HTMLImageElement
     expect(big).not.toBeNull()
     expect(big.getAttribute('src')).toBe(IMAGE_ATTACHMENT.url)
     // 标题显示文件名
-    expect(view.container.querySelector('[data-dcu-leave-lightbox-name]')!.textContent).toBe(IMAGE_ATTACHMENT.name)
+    expect(view.container.querySelector('[data-dcu-lightbox-name]')!.textContent).toBe(IMAGE_ATTACHMENT.name)
   } finally {
     view.unmount()
     restore()
@@ -1778,16 +1793,16 @@ test('附件：灯箱可以关闭（按钮 / 遮罩 / Esc）', async () => {
     // 关闭按钮
     open()
     await settle()
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox-close]') as HTMLButtonElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox-close]') as HTMLButtonElement).click() })
     await settle()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-lightbox]')).toBeNull()
 
     // 点遮罩关闭
     open()
     await settle()
-    act(() => { (view.container.querySelector('[data-dcu-leave-lightbox]') as HTMLElement).click() })
+    act(() => { (view.container.querySelector('[data-dcu-lightbox]') as HTMLElement).click() })
     await settle()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-lightbox]')).toBeNull()
 
     // Esc 关闭
     open()
@@ -1796,7 +1811,7 @@ test('附件：灯箱可以关闭（按钮 / 遮罩 / Esc）', async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
     await settle()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-lightbox]')).toBeNull()
   } finally {
     view.unmount()
     restore()
@@ -1812,13 +1827,13 @@ test('附件：关详情弹窗时一并收掉灯箱，不留孤立浮层', async
     await settle()
     act(() => { (view.container.querySelector('[data-dcu-leave-preview]') as HTMLButtonElement).click() })
     await settle()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).not.toBeNull()
+    expect(view.container.querySelector('[data-dcu-lightbox]')).not.toBeNull()
 
     // 关详情
     act(() => { (view.container.querySelector('[data-dcu-leave-detail] .dcu-exp-close') as HTMLButtonElement).click() })
     await settle()
     expect(view.container.querySelector('[data-dcu-leave-detail]')).toBeNull()
-    expect(view.container.querySelector('[data-dcu-leave-lightbox]')).toBeNull()
+    expect(view.container.querySelector('[data-dcu-lightbox]')).toBeNull()
   } finally {
     view.unmount()
     restore()
