@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.2.4 (2026-10-31)
+
+Fixes the contradiction where the page said "logged in" while the list below reported an expired session.
+
+**Root cause**: the status endpoint only checked whether a local file existed:
+
+```js
+loggedIn: session !== undefined    // merely means "a session file was saved once"
+```
+
+The session had long expired on the server while the file remained, so the two places disagreed and the user had no way to tell which to trust.
+
+**Fix**: actually ask the server. The session cookie is used against the smallest endpoint (the department dictionary, `getGxqtDeptAllForStu.do`); being bounced to the login page means the session is dead.
+
+Verified against a real session: the local one was 2021011 (signed in the previous evening at 18:40), the probe reported "expired", matching the screenshot; a forged cookie is also correctly rejected.
+
+Three safeguards:
+
+- **Results cached for 60s** so opening pages does not hammer the endpoint (measured: 235ms first, 0ms after)
+- **Cache cleared on login/logout**, otherwise stale verdicts linger for a minute
+- **Network errors never mark the session dead**, so a flaky connection is not reported as being logged out
+
+**On automatic re-login**: not possible, because of the captcha. The 正方 system needs no captcha, so `jw-session` silently re-authenticates with the stored password and the user never notices. Yiban login **requires a human to type a captcha**, so the only honest option is to report the real state and let the UI pop the login dialog (captcha already loaded, one glance and a few keystrokes).
+
+Tests: new `tests/yiban-session-probe.assert.ts` pinning "hit a real endpoint", "recognise all three expiry signals", "network errors are not misjudged", and "the status endpoint uses the probe rather than file existence".
+
+tsc clean, vitest 80 files / 641 passed / 1 skipped, 60 assertion scripts pass, build and bundle smoke pass.
+
+**Host-side change, so DSH must be restarted.**
+
 ## 1.2.3 (2026-10-31)
 
 Persistence rolled out to **all seven pages**.

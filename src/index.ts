@@ -1,4 +1,4 @@
-/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -23,7 +23,8 @@ import {
   YibanEmptyResultError, YibanSessionExpiredError, type LeaveApprovalVerdict, type LeaveFilter,
 } from './yiban-leave.ts'
 import {
-  clearYibanCredentials, clearYibanSession, readYibanCredentials, readYibanSession,
+  clearYibanCredentials, clearYibanSession, invalidateYibanProbe, probeYibanSessionAlive,
+  readYibanCredentials, readYibanSession,
   writeYibanCredentials, writeYibanSession,
 } from './yiban-credentials.ts'
 import {
@@ -1272,9 +1273,20 @@ export function apply(ctx: Context): void {
         }
         if (request.method === 'GET' || request.method === 'HEAD') {
           const [session, saved] = await Promise.all([readYibanSession(), readYibanCredentials()])
+          /*
+           * **真的去服务器问一次会话还活着没**，而不是只看本地文件在不在。
+           *
+           * 之前 `loggedIn: session !== undefined` 只表示「本地存过会话」，
+           * 于是出现过「上方显示已登录、下方列表报会话已过期」——
+           * 用户不知道该信哪个。现在实测一次，两个地方说法一致。
+           *
+           * 易班登录要验证码，做不到正方那种静默重登，所以这里只负责
+           * 诚实报告；界面拿到 false 会自动弹登录框让用户填一次。
+           */
+          const alive = session === undefined ? false : await probeYibanSessionAlive(session.cookie)
           sendJson(200, {
             ok: true,
-            loggedIn: session !== undefined,
+            loggedIn: alive,
             username: session?.username ?? saved?.credentials.username ?? '',
             loggedInAt: session?.loggedInAt ?? '',
             hasSavedPassword: saved !== undefined,
@@ -1316,6 +1328,8 @@ export function apply(ctx: Context): void {
               username: username.trim(),
               loggedInAt: new Date().toISOString(),
             })
+            // 刚登录：清掉旧的探测结果，否则 60 秒内还按「已过期」显示
+            invalidateYibanProbe()
             // 用户勾了「记住密码」才保存，否则清掉旧的，避免与界面预期不符
             if (remember) {
               await writeYibanCredentials({ username: username.trim(), password })
@@ -1328,6 +1342,8 @@ export function apply(ctx: Context): void {
 
           if (action === 'logout') {
             await clearYibanSession()
+            // 退出后清掉探测缓存，否则状态可能还显示「已登录」
+            invalidateYibanProbe()
             sendJson(200, { ok: true })
             return
           }
