@@ -14,6 +14,7 @@ import { useMemo, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import type { PrintSheet } from './timetable-print.ts'
+import { DIALOG_SHARED_STYLE } from './dialog-style.ts'
 import { printFallback, runTimetableExport, type DirectoryPicker } from './timetable-export.ts'
 
 /** 一个可导出的对象（老师 / 班级 / 场地）。 */
@@ -289,18 +290,21 @@ export function BatchExportDialog({
   </div>
 }
 
-/** 弹窗与按钮的样式，三个视图共用一份。 */
-export const EXPORT_STYLE = `
+/**
+ * 弹窗与按钮的样式，三个视图共用一份。
+ *
+ * 开头拼上 DIALOG_SHARED_STYLE：弹框骨架（遮罩 / 面板 / 头部 / 底部）
+ * 在登录框和导出框之间必须一致，否则同一个插槽里的两种弹框看起来不像一家的。
+ */
+export const EXPORT_STYLE = DIALOG_SHARED_STYLE + `
 .dcu-exp-btn{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12px;padding:4px 9px;border-radius:6px;border:1px solid rgba(21,169,60,.45);background:rgba(21,169,60,.08);color:#127a2e;cursor:pointer;white-space:nowrap}
 .dcu-exp-btn:hover{background:rgba(21,169,60,.16)}
+/*
+  弹框骨架（遮罩 / 面板 / 头部 / 底部）统一用 dialog-style.ts 那一份。
+  之前这里自己定义过一套：z-index 80、圆角 12px，
+  和登录框用的 1200 / 14px 不一致 —— 同一个插槽里两种弹框看起来不像一家的。 */
 .dcu-exp-btn:disabled{opacity:.5;cursor:default}
 body[data-ds-dark-theme] .dcu-exp-btn{color:#7fd79a;border-color:rgba(21,169,60,.5);background:rgba(21,169,60,.16)}
-.dcu-exp-mask{position:fixed;inset:0;background:rgba(16,24,20,.42);display:flex;align-items:center;justify-content:center;z-index:80;padding:24px}
-.dcu-exp-panel{width:min(720px,100%);max-height:min(82vh,720px);display:flex;flex-direction:column;background:var(--dsw-alias-bg-base,#fff);border-radius:12px;box-shadow:0 18px 48px rgba(0,0,0,.28);overflow:hidden}
-body[data-ds-dark-theme] .dcu-exp-panel{background:#1e2222}
-.dcu-exp-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(0,0,0,.08);font-size:13px}
-body[data-ds-dark-theme] .dcu-exp-head{border-color:rgba(255,255,255,.1)}
-.dcu-exp-head strong{flex:1}
 .dcu-exp-close{border:0;background:transparent;font-size:18px;line-height:1;cursor:pointer;color:inherit;padding:0 4px}
 .dcu-exp-filters{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.06)}
 body[data-ds-dark-theme] .dcu-exp-filters{border-color:rgba(255,255,255,.08)}

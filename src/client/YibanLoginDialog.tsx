@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
+import { DIALOG_SHARED_STYLE, YIBAN_LOGIN_STYLE } from './dialog-style.ts'
 
 export type YibanLoginStatus = {
   loggedIn: boolean
@@ -168,6 +169,14 @@ export function YibanLoginDialog({
   }
 
   return <div className="dcu-exp-mask" role="dialog" aria-modal="true" aria-label={t('yiban.title')} data-dcu-yiban-login="">
+    {/*
+      登录框**自带样式**，不再依赖宿主页面。
+
+      之前 `.dcu-exp-*` 在两个页面各定义了一份、`.dcu-yiban-*` 只在请假审批里，
+      结果同一个组件在请假审批（宽 460px）和学生资料（宽 720px、圆角 14px、
+      还缺一半样式）里长得不一样。现在无论从哪里打开都一致。
+    */}
+    <style>{DIALOG_SHARED_STYLE}{YIBAN_LOGIN_STYLE}</style>
     <div className="dcu-exp-panel dcu-yiban-panel">
       <div className="dcu-exp-head">
         <strong>{t('yiban.title')}</strong>

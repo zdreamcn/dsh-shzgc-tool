@@ -31,7 +31,7 @@ type Translator = TranslateNS<typeof NS>
 type Key = CodexUiKey
 
 const STYLE = `
-.dcu-ld{--ld-card:var(--dsw-alias-bg-base,#fff);--ld-line:var(--dsw-alias-border-l2,rgba(0,0,0,.1));--ld-soft:rgba(20,60,35,.04);--ld-text:var(--dsw-alias-label-primary,#23292b);--ld-muted:var(--dsw-alias-label-secondary,#5b6263);--ld-faint:var(--dsw-alias-label-tertiary,#8b9490);--ld-brand:#15a93c;--ld-brand-strong:#0e6d28;--ld-brand-soft:rgba(21,169,60,.1);--ld-danger:#c0392b;display:flex;flex-direction:column;gap:14px;width:100%;max-width:920px;margin:0 auto;color:var(--ld-text);font:14px/20px var(--dsw-font-family,system-ui);box-sizing:border-box}
+.dcu-ld{--ld-card:var(--dsw-alias-bg-base,#fff);--ld-line:var(--dsw-alias-border-l2,rgba(0,0,0,.1));--ld-soft:rgba(20,60,35,.04);--ld-text:var(--dsw-alias-label-primary,#23292b);--ld-muted:var(--dsw-alias-label-secondary,#5b6263);--ld-faint:var(--dsw-alias-label-tertiary,#8b9490);--ld-brand:#15a93c;--ld-brand-strong:#0e6d28;--ld-brand-soft:rgba(21,169,60,.1);--ld-danger:#c0392b;display:flex;flex-direction:column;gap:14px;width:100%;color:var(--ld-text);font:14px/20px var(--dsw-font-family,system-ui);box-sizing:border-box}
 body[data-ds-dark-theme] .dcu-ld{--ld-card:#1e2222;--ld-line:rgba(255,255,255,.12);--ld-soft:rgba(255,255,255,.04);--ld-text:#e6ebe8;--ld-muted:#9aa9a0;--ld-faint:#8b9490;--ld-brand:#3fbb5e;--ld-brand-strong:#a8e0b8;--ld-brand-soft:rgba(63,187,94,.14);--ld-danger:#f0a8a8}
 .dcu-ld *{box-sizing:border-box}
 .dcu-ld-head{display:flex;flex-direction:column;gap:4px;padding:2px 2px 0}

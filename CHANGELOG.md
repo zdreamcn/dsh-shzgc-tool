@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.2.5 (2026-10-31)
+
+Two UI-consistency fixes.
+
+### The same login dialog looked different on two pages
+
+The user noticed that the **same** `YibanLoginDialog` rendered differently in the student-profile page and the leave-approval page.
+
+The cause was **duplicated CSS**, not props (my first guess blamed `hasSavedPassword`, which was wrong):
+
+| class | Defined in | Difference |
+|---|---|---|
+| `.dcu-exp-mask/panel/head/close` | `BatchExportDialog` **and** `StudentProfileView` | z-index 80 vs 1200, radius 12px vs 14px |
+| `.dcu-yiban-*` (login-dialog only) | **only** `LeaveApprovalView` | nothing at all in the student-profile page |
+
+CSS is global, so:
+
+- opened from **leave approval** → `.dcu-yiban-panel{width:460px}` applies → **460px wide**
+- opened from **student profile** → that rule is absent → **720px wide**, 14px radius, half the styles missing
+
+Fix: a new `dialog-style.ts` holds `DIALOG_SHARED_STYLE` and `YIBAN_LOGIN_STYLE`, and **the dialog component injects its own styles** instead of relying on whichever page happens to be mounted. All three duplicated blocks were removed.
+
+Also fixed a latent issue: the export dialog's mask used `z-index:80` while the login dialog used `1200`, so layering broke when both appeared. Unified now.
+
+### Timetable and lesson-design pages no longer leave side gutters
+
+Two width caps:
+
+- `WorkspaceContainer`: `.dcu-ws-timetable{max-width:1080px;margin:0 auto}`
+- `LessonDesignView`: `.dcu-ld{...max-width:920px;margin:0 auto}`
+
+The student-work pages (`.dcu-sp-page`) have no such cap, which is why they filled the width. Both are now `width:100%`.
+
+Remaining `max-width` occurrences are `@media` breakpoints (single column on narrow screens) and were left alone.
+
+Tests: new `tests/dialog-style.assert.ts` (one definition only, dialog injects its own styles, pages do not redefine) and `tests/layout-fullwidth.assert.ts` (both pages fill the width and keep their breakpoints).
+
+tsc clean, vitest 80 files / 641 passed / 1 skipped, 62 assertion scripts pass, build and bundle smoke pass.
+
+Client-only change, so a **page refresh** is enough.
+
 ## 1.2.4 (2026-10-31)
 
 Fixes the contradiction where the page said "logged in" while the list below reported an expired session.

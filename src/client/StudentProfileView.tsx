@@ -16,6 +16,7 @@ import { NS } from './locales.ts'
 import { LOADING_STYLE, LoadingBar } from './LoadingBar.tsx'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { usePersistentState } from './persist-state.ts'
+import { DIALOG_SHARED_STYLE } from './dialog-style.ts'
 import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
   YibanStudentNeedLoginError, addLocalStudent, fetchLocalStudentFields,
@@ -1128,14 +1129,14 @@ export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
 }
 
 /** 弹窗样式复用导出对话框的 `dcu-exp-*`，这里只补本页面自己的。 */
-const EXPORT_STYLE = `
-.dcu-exp-mask{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:24px;background:rgba(12,20,16,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-.dcu-exp-panel{width:min(720px,100%);max-height:86vh;display:flex;flex-direction:column;border-radius:14px;background:var(--dsw-alias-bg-base,#fff);box-shadow:0 24px 64px rgba(16,24,20,.28);overflow:hidden}
-.dcu-exp-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(0,0,0,.08)}
-.dcu-exp-head strong{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dcu-exp-close{appearance:none;display:grid;place-items:center;width:26px;height:26px;flex:none;padding:0;border:0;border-radius:7px;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer}
-.dcu-exp-close:hover{background:rgba(0,0,0,.06)}
-`
+/*
+ * 弹框样式已统一到 dialog-style.ts。
+ *
+ * 之前这里自己定义了一份 `.dcu-exp-*`，和 BatchExportDialog 那份**不一致**
+ *（圆角 14px vs 12px、头部内边距也不同），于是同一个登录框在
+ * 学生资料和请假审批里长得不一样。现在统一引用同一份。
+ */
+const EXPORT_STYLE = DIALOG_SHARED_STYLE
 
 const SP_STYLE = `
 .dcu-sp-page{display:flex;flex-direction:column;gap:10px;min-height:0;height:100%}

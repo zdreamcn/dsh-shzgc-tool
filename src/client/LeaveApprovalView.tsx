@@ -1811,25 +1811,8 @@ body[data-ds-dark-theme] .dcu-leave-history-title{border-color:rgba(255,255,255,
 body[data-ds-dark-theme] .dcu-leave-history th,body[data-ds-dark-theme] .dcu-leave-history td{border-color:rgba(255,255,255,.08)}
 .dcu-leave-history th{font-weight:600;font-size:11.5px;color:var(--dcu-ttw-slot,#5b6961)}
 
-/* ---- 登录弹窗 ---- */
-.dcu-yiban-panel{width:min(460px,100%)}
-.dcu-yiban-body{display:flex;flex-direction:column;gap:12px;padding:14px}
-.dcu-yiban-field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--dcu-ttw-slot,#5b6961)}
-.dcu-yiban-field input[type=text],.dcu-yiban-field input[type=password]{font:inherit;font-size:13px;padding:6px 9px;border-radius:6px;border:1px solid rgba(0,0,0,.14);background:var(--dsw-alias-bg-base,#fff);color:inherit;outline:none}
-.dcu-yiban-field input:focus{border-color:#15a93c;box-shadow:0 0 0 3px rgba(21,169,60,.16)}
-body[data-ds-dark-theme] .dcu-yiban-field input[type=text],body[data-ds-dark-theme] .dcu-yiban-field input[type=password]{background:#242827;border-color:rgba(255,255,255,.18);color:#e6ebe8}
-.dcu-yiban-captcha-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-/*
- * 验证码放大显示：原图 75×30 直接看几乎认不出。
- * pixelated 让放大后边缘保持硬朗，而不是插值糊成一团。
- */
-.dcu-yiban-captcha{width:260px;height:104px;object-fit:fill;image-rendering:pixelated;border-radius:6px;border:1px solid rgba(0,0,0,.12);background:#fff;cursor:pointer}
-body[data-ds-dark-theme] .dcu-yiban-captcha{border-color:rgba(255,255,255,.18)}
-.dcu-yiban-captcha-empty{display:inline-flex;align-items:center;justify-content:center;width:260px;height:104px;border-radius:6px;border:1px dashed rgba(0,0,0,.14);font-size:12px;color:var(--dcu-ttw-slot,#5b6961)}
-.dcu-yiban-remember{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dcu-ttw-head,#41524a)}
-body[data-ds-dark-theme] .dcu-yiban-remember{color:#c3cec7}
-.dcu-yiban-hint{margin:0;font-size:11px;line-height:1.6;color:var(--dcu-ttw-slot,#78857e)}
-.dcu-yiban-msg{margin:0;padding:0 14px 10px;font-size:12px;color:#b0546e}
-.dcu-yiban-msg[data-ok=true]{color:#127a2e}
+/* ---- 登录弹窗样式已移到 dialog-style.ts ---- */
+/* 由 YibanLoginDialog 自己引入，任何页面打开都一致；这里不再重复定义，
+   否则会出现「请假审批里窄、学生资料里宽」这种同组件不同样的问题。 */
 body[data-ds-dark-theme] .dcu-yiban-msg[data-ok=true]{color:#7fd79a}
 `

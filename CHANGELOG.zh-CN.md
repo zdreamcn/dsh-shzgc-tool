@@ -1,5 +1,46 @@
 # 更新日志
 
+## 1.2.5 (2026-10-31)
+
+两件界面一致性的事。
+
+### 同一个登录框，两个页面长得不一样
+
+用户发现「学生资料」和「请假审批」弹出的**同一个** `YibanLoginDialog`，UI 不同。
+
+查明原因是 **CSS 重复定义**，不是参数问题（我一开始误判成 `hasSavedPassword` 造成的，错了）：
+
+| class | 定义在哪 | 差异 |
+|---|---|---|
+| `.dcu-exp-mask/panel/head/close` | `BatchExportDialog` **和** `StudentProfileView` **各一份** | z-index 80 vs 1200、圆角 12px vs 14px |
+| `.dcu-yiban-*`（登录框专用） | **只在** `LeaveApprovalView` | 学生资料页根本没定义 |
+
+CSS 是全局的，于是：
+
+- **请假审批**打开 → `.dcu-yiban-panel{width:460px}` 生效 → 宽 **460px**
+- **学生资料**打开 → 那份样式不存在 → 宽 **720px**、圆角 14px，还缺一半样式
+
+改法：新建 `dialog-style.ts` 集中定义 `DIALOG_SHARED_STYLE` 与 `YIBAN_LOGIN_STYLE`，并让**弹框组件自己引入** —— 不再依赖「碰巧挂载了哪个页面」。三个页面里的重复定义全部删掉。
+
+顺带修好一个隐藏问题：导出弹框的遮罩 `z-index` 是 80、登录框是 1200，同时出现时层级会乱，现在统一。
+
+### 学校课表与教学设计不用两边留白
+
+两处宽度限制：
+
+- `WorkspaceContainer`：`.dcu-ws-timetable{max-width:1080px;margin:0 auto}`
+- `LessonDesignView`：`.dcu-ld{...max-width:920px;margin:0 auto}`
+
+学生工作的页面（`.dcu-sp-page`）没有这类限制，所以能撑满。现在两处都改为 `width:100%`，与之一致。
+
+其余 `max-width` 都是 `@media` 响应式断点（窄屏切单列），属于正常设计，未改动。
+
+测试：新增 `tests/dialog-style.assert.ts`（钉住「骨架只定义一次」「弹框自带样式」「页面不重复定义」）和 `tests/layout-fullwidth.assert.ts`（钉住两个页面撑满、且仍保留响应式断点）。
+
+tsc 0 错误、vitest 80 文件 641 通过 1 跳过、62 个断言脚本通过、构建与冒烟通过。
+
+纯客户端改动，**刷新页面即可生效**。
+
 ## 1.2.4 (2026-10-31)
 
 修掉「上方显示已登录、下方却报会话已过期」的自相矛盾。

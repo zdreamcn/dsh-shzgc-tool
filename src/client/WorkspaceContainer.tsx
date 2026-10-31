@@ -36,8 +36,12 @@ const STYLE = `
 /*
  * 课表页头。此前这三个 class 只有名字、没有任何样式规则，
  * 导致「学校课表」与副标题挤在同一行同字号，没有层级。
+ *
+ * 宽度：不再限制 max-width、不再居中（需求）。
+ * 之前限了 1080px 并居中，宽屏下左右各留一大块空白；
+ * 现在和学生工作那些页面一致，撑满内容区。
  */
-.dcu-ws-timetable{max-width:1080px;margin:0 auto}
+.dcu-ws-timetable{width:100%}
 .dcu-ws-timetable-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:0 0 12px}
 .dcu-ws-timetable-title{font-size:16px;line-height:24px;font-weight:600;color:var(--dsw-alias-label-primary,#23292b)}
 .dcu-ws-timetable-sub{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#5b6263)}
