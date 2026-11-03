@@ -19,7 +19,8 @@ import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { usePersistentState } from './persist-state.ts'
 import { GROUP_OF, StudentFormPanel, type DictMap } from './StudentFormPanel.tsx'
 import type { DictNode } from './DictManager.tsx'
-import { STUDENT_FIELD_BY_KEY } from '../local-student-schema.ts'
+import { STUDENT_FIELDS, STUDENT_FIELD_BY_KEY, type StudentFieldKey } from '../local-student-schema.ts'
+import { checkField } from './field-check.ts'
 import { DIALOG_SHARED_STYLE, Z } from './dialog-style.ts'
 import { ImageLightbox } from './ImageLightbox.tsx'
 import { DictManager } from './DictManager.tsx'
@@ -1002,7 +1003,17 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       || (item.className ?? '').includes(keyword))
   }, [students, query])
 
-  const startAdd = (): void => { setEditing({ ...EMPTY_FORM }); setEditingId(''); setNotice('') }
+  /*
+   * 新建时先填好默认值（需求）：
+   *   校区   → 「本校区」（学校只有一个校区）
+   *   班级职务 → 「无」
+   * 其余留空。
+   */
+  const startAdd = (): void => {
+    setEditing({ ...EMPTY_FORM, campus: '本校区', classDuty: '无' })
+    setEditingId('')
+    setNotice('')
+  }
   const startEdit = (student: LocalStudent): void => {
     const form: Record<string, string> = {}
     for (const field of fields) form[field.key] = student[field.key] ?? ''
@@ -1133,6 +1144,33 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     setNotice('')
     setError('')
     setFieldErrors({})
+
+    /*
+     * 保存前**先在前端全量校验一遍**，不依赖「失焦时设置的错误状态」。
+     *
+     * 为什么必须这样：用户直接点保存时，最后一个输入框可能还有焦点、
+     * 从没触发过 onBlur，它的错误就没被记录 —— 那样会漏过校验。
+     * 这里把每个字段重新算一次，有错立刻拦下，一次请求都不发。
+     */
+    const localErrors: Record<string, string> = {}
+    for (const field of STUDENT_FIELDS) {
+      const issue = checkField(field.key, editing[field.key as StudentFieldKey] ?? '')
+      if (issue !== undefined) localErrors[field.key] = issue.message
+    }
+    if (Object.keys(localErrors).length > 0) {
+      setFieldErrors(localErrors)
+      setSaveFailure({
+        message: '有几项内容不符合规则，已标在对应输入框下面。',
+        items: Object.entries(localErrors).map(([key, text]) => ({
+          label: STUDENT_FIELD_BY_KEY.get(key)?.label ?? key,
+          tab: GROUP_OF.get(key as StudentFieldKey) ?? '',
+          text,
+        })),
+      })
+      setBusy(false)
+      return
+    }
+
     try {
       const next = editingId === ''
         ? await addLocalStudent(editing)
@@ -1277,6 +1315,19 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
                 if (prev[key] === undefined) return prev
                 const next = { ...prev }
                 delete next[key]
+                return next
+              })
+            }}
+            /*
+             * 失焦即校验（需求）：不让用户等到点保存才知道哪里不对。
+             * 规则在 schema 里，纯前端判断，不发请求。
+             */
+            onBlurField={(key, value) => {
+              const issue = checkField(key, value)
+              setFieldErrors(prev => {
+                const next = { ...prev }
+                if (issue === undefined) delete next[key]
+                else next[key] = issue.message
                 return next
               })
             }}

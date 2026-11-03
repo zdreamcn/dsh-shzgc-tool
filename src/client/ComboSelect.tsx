@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 可输入 + 可滚动的下拉选择器。
  *
  * ## 为什么不用原生控件
@@ -25,10 +25,12 @@ import { Z } from './dialog-style.ts'
 /** 面板最大高度（px）。超过就出滚动条。 */
 const PANEL_MAX_HEIGHT = 260
 
-export function ComboSelect({ value, options, onChange, placeholder, testId }: {
+export function ComboSelect({ value, options, onChange, onBlur, placeholder, testId }: {
   value: string
   options: readonly string[]
   onChange: (next: string) => void
+  /** 失焦回调（用于即时校验）。参数是当前值。 */
+  onBlur?: (current: string) => void
   placeholder?: string
   testId?: string
 }) {
@@ -110,8 +112,16 @@ export function ComboSelect({ value, options, onChange, placeholder, testId }: {
       onClick={() => setOpen(true)}
       onChange={event => { setDraft(event.target.value); setOpen(true); setActive(-1) }}
       onKeyDown={onKeyDown}
-      /* 失焦不立刻关：否则点选项时面板先消失，点不到 */
-      onBlur={() => { setTimeout(() => { setOpen(false) }, 120) }}
+      /*
+       * 失焦不立刻关：否则点选项时面板先消失，点不到。
+       * 同时触发上层校验 —— 但要等一会儿再报，因为点选项时也算失焦，
+       * 立刻校验会在用户还没选完就闪一下错误。
+       */
+      onBlur={() => {
+        const current = draft
+        setTimeout(() => setOpen(false), 120)
+        if (onBlur !== undefined) setTimeout(() => onBlur(current), 160)
+      }}
     />
     <button type="button" className="dcu-combo-arrow" tabIndex={-1}
       aria-label="展开" onClick={() => setOpen(previous => !previous)}>▾</button>

@@ -1,5 +1,110 @@
 # Changelog
 
+## 1.5.0 (2026-11-03)
+
+Field rules for the create-student form now follow the school's list item by item, plus uniqueness constraints. The central change is **when validation happens**: it moved from "you only find out on save" to **checked when a field loses focus**, with a full pass again before saving.
+
+### Validation timing
+
+**Validate on blur** (by request): the moment an input loses focus it is judged, and the error appears directly beneath it.
+
+Rules live in `local-student-schema.ts` as `pattern` / `patternHint` / `extraCheck`, and both the frontend (`field-check.ts`) and the backend (`local-store.ts`) **read the same copy**:
+
+- the blur-time message and the save-time error are **identical**
+- a new field is one edit, never "the UI lets it through but the backend rejects it"
+
+The check runs in the frontend without a request — the rules are pure string tests, and a request per blur would make typing feel sluggish and break offline. The backend still validates (the frontend can be bypassed); the frontend is only an early warning.
+
+**A full re-check before saving**: blur alone is not enough — when the user fills the last box and clicks Save directly, that box **still has focus and never fired `onBlur`**, so its error was never recorded and bad data went straight in. `save()` therefore recomputes every field and refuses before issuing any request.
+
+### Field rules (item by item)
+
+Expressed as `pattern` + `patternHint` instead of scattered across a switch:
+
+| Field | Rule | Required |
+|---|---|---|
+| Student number | `^[A-Za-z0-9]+$` | yes |
+| Name / former name / counsellor / head teacher / parents / village officer | ≥2 Han characters, only Han and `·` | name, counsellor, head teacher |
+| ID card | `^\d{17}[\dXx]$` (18 digits) | yes |
+| Personal phone | `^1[3-9]\d{9}$` (current numbering plan) | yes |
+| WeChat | `^[a-zA-Z][a-zA-Z0-9_-]{5,19}$` | no |
+| QQ | `^[1-9]\d{4,10}$` | no |
+| Douyin | `^[a-z0-9_]{4,20}$` | no |
+| Xiaohongshu | `^[a-zA-Z0-9_]{6,15}$` | no |
+| Middle school | ≥4 Han characters | no |
+| Admission score | integer or decimal | no |
+| Exam number / notice number | alphanumeric | no |
+| Police station | **must contain** 公安局 / 派出所 / 分局 | no |
+| Bank card | `^\d{16,19}$` | no |
+| Bank branch code | `^\d{12}$` | no |
+| Bank name | ≥6 Han characters | no |
+
+**Political status became optional** (it was required).
+
+Rules a regex cannot express (the police-station keyword) use an `extraCheck` function.
+
+### Uniqueness
+
+Student number, ID card, personal phone, WeChat, QQ, Douyin, Xiaohongshu, exam number, notice number and bank card — **10 fields must not repeat**.
+
+Two easy mistakes:
+
+**1. Empty values must not collide.** A plain unique index treats the empty string as a value, so "the second student without a WeChat id" cannot be saved. Hence a **partial index**:
+
+```sql
+CREATE UNIQUE INDEX uniq_wechat ON student (wechat) WHERE wechat <> ''
+```
+
+**2. Editing must exclude itself.** When updating a record its own student number is already in the table; without excluding it, "change only the name" reports "student number already in use".
+
+**Two layers**: the application checks first and produces a readable message (「学号「2025001」已被 张三（学号 2025001） 使用」, positioned on the offending field), and the database index is the last line of defence (concurrency, writes that bypass the app). The index alone is not enough — `UNIQUE constraint failed: student.studentNo` means nothing to a user.
+
+If historical data already contains duplicates the index cannot be created; that case is caught and skipped (deleting data automatically would be destructive) and the application check still applies.
+
+### Household registration
+
+**Southern Xinjiang** (南疆四地州) became a **two-level test** (by request):
+
+```
+prefecture ∈ {Kashgar, Hotan, Aksu, Kizilsu}                                   → yes
+or prefecture == 自治区直辖县级行政区划 and county ∈ {阿拉尔, 图木舒克, 昆玉, 草湖} → yes
+```
+
+The difficulty: Aral, Tumxuk, Kunyu and Caohu are **geographically southern Xinjiang but administratively sit under 自治区直辖县级行政区划** — the second segment (prefecture) does not reveal it, so the third segment (county-level city) must be consulted.
+
+**Bingtuan household is now computed automatically** (by request): all **13 cities** under 自治区直辖县级行政区划 count as "yes":
+
+```
+石河子, 阿拉尔, 图木舒克, 五家渠, 北屯, 铁门关, 双河,
+可克达拉, 昆玉, 胡杨河, 新星, 白杨, 草湖
+```
+
+The field changed from a manual choice to `computed`.
+
+**Correcting an earlier conclusion of mine**: a code comment claimed "bingtuan and civilian areas interleave, division names cannot tell them apart" — that was about **prefectures** (Aksu prefecture contains both bingtuan farms and civilian counties). The 自治区直辖县级行政区划 layer itself consists of the bingtuan's city-farm units, with an explicit list, so it can be judged directly. Comment corrected.
+
+### Empty campus dropdown (bug fix)
+
+Two inconsistencies:
+
+1. **Schema and dictionary management read different tables** — the form read the flat dictionary (`dictCategory: 'campus'`) while dictionary management had already moved campuses to the hierarchy node table. The user added to `node`, the form read `dict`, so it was always empty.
+2. **The migration deleted `campus` from `dict` without creating it in `node`**.
+
+Fix: campuses read `nodeKind: 'campus'`; the database seeds 「本校区」; a new form pre-fills campus and class duty.
+
+### Verified
+
+- field rules: 67 checks against the list
+- blur validation: 43 rules plus wiring checks
+- pre-save full validation: 18 checks (including "several bad fields are all reported")
+- uniqueness: 17 checks (10 fields tried for duplicates, empties do not collide, editing excludes itself, all 10 indexes created)
+- household rules: 41 checks (4 prefectures, 4 southern-Xinjiang county-level cities, 13 bingtuan cities, 9 non-southern county-level cities, other prefectures, other provinces, empty)
+- campus: old database gains 本校区 automatically, existing students and colleges untouched
+
+tsc clean, vitest 80 files / 641 passed / 1 skipped, 74 assertion scripts pass, build and bundle smoke pass.
+
+**Host-side change, so DSH must be restarted.**
+
 ## 1.4.0 (2026-11-02)
 
 Dictionary management grew from "a list of names" into **hierarchical trees**, and three real datasets were brought in: the academic-affairs scrape, the dorm spreadsheet, and the national major catalogue. The UI was reworked too — creating a student opens a modal, and save validation now reports both in a dialog and inline.

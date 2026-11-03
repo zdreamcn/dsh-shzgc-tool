@@ -30,11 +30,14 @@ const MAX_FIELD_LENGTH = 2000
 export type ValidateResult = { ok: true } | { ok: false; error: string }
 
 /**
- * 按字段类型校验一个值。
+ * 校验一个字段（不判必填，只看「填了的话格式对不对」）。
  *
- * 只校验「清单里明确写了规则」的那些；其余一律放行 ——
- * 学校自己都没提要求的字段（如备注、各种社交账号），
- * 我们加上限制只会碍事。
+ * 规则优先级：
+ *   1. schema 里显式写的 `pattern`（需求逐条给定）
+ *   2. schema 里显式写的 `extraCheck`（正则表达不了的，如「必须含某个词」）
+ *   3. 按 `kind` 的默认规则（没写 pattern 的字段用）
+ *
+ * 空值一律放行 —— 是否允许为空由 `required` 决定，由 requiredError 负责。
  */
 export function validateField(key: string, raw: string): ValidateResult {
   const value = raw.trim()
@@ -42,50 +45,54 @@ export function validateField(key: string, raw: string): ValidateResult {
   const field = STUDENT_FIELD_BY_KEY.get(key)
   if (field === undefined) return { ok: true }
 
-  if (value.length > MAX_FIELD_LENGTH) return { ok: false, error: `${field.label}过长（上限 ${MAX_FIELD_LENGTH} 字）。` }
+  if (value.length > MAX_FIELD_LENGTH) return { ok: false, error: `${field.label}过长（上限 ${MAX_FIELD_LENGTH} 字）` }
 
-  switch (field.kind) {
-    case 'idCard': {
-      /*
-       * 18 位：17 位数字 + 末位数字或 X（大小写都能填，存大写）
-       * 15 位：纯数字（老身份证，无校验位）
-       * 需求说「可空（外籍、港澳台）」，所以空值在上面已经放行。
-       */
-      if (!/^\d{17}[\dXx]$/.test(value) && !/^\d{15}$/.test(value)) {
-        return { ok: false, error: '身份证号应为 18 位（末位可为 X）或 15 位。' }
-      }
-      return { ok: true }
+  /* ① 显式正则（需求逐条给定的那批） */
+  if (field.pattern !== undefined) {
+    if (!field.pattern.test(value)) {
+      return { ok: false, error: field.patternHint ?? `${field.label}格式不正确` }
     }
+    /* 正则过了还要过 extraCheck（两者可以同时存在） */
+    const extra = field.extraCheck?.(value)
+    return extra === undefined ? { ok: true } : { ok: false, error: extra }
+  }
+
+  /* ② 额外检查（没有正则时也可能单独存在） */
+  if (field.extraCheck !== undefined) {
+    const extra = field.extraCheck(value)
+    if (extra !== undefined) return { ok: false, error: extra }
+    return { ok: true }
+  }
+
+  /* ③ 按 kind 的默认规则 */
+  switch (field.kind) {
+    case 'idCard':
+      if (!/^\d{17}[\dXx]$/.test(value)) return { ok: false, error: '身份证号应为 18 位（末位可为 X）' }
+      return { ok: true }
     case 'date':
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { ok: false, error: `${field.label}格式应为 yyyy-MM-dd。` }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { ok: false, error: `${field.label}格式应为 yyyy-MM-dd` }
       return { ok: true }
     case 'yearMonth':
-      // 允许「yyyy年MM月」，也接受 yyyy-MM（手输常见）
       if (!/^\d{4}年\d{1,2}月$/.test(value) && !/^\d{4}-\d{1,2}$/.test(value)) {
-        return { ok: false, error: `${field.label}格式应为 yyyy年MM月。` }
+        return { ok: false, error: `${field.label}格式应为 yyyy年MM月` }
       }
       return { ok: true }
     case 'decimal':
-      if (!/^\d+(\.\d{1,2})?$/.test(value)) return { ok: false, error: `${field.label}应为数字，最多 2 位小数。` }
+      if (!/^\d+(\.\d+)?$/.test(value)) return { ok: false, error: `${field.label}应为整数或浮点数` }
       return { ok: true }
     case 'digits':
-      if (!/^\d+$/.test(value)) return { ok: false, error: `${field.label}只能是数字。` }
+      if (!/^\d+$/.test(value)) return { ok: false, error: `${field.label}只能是数字` }
       return { ok: true }
     case 'phone':
-      /*
-       * 需求：优先 11 位手机号，兼容座机。
-       * 座机常见形态：010-12345678 / 0993-1234567 / 12345678。
-       * 不做「必须以 1 开头」的硬限制 —— 学校有大量座机要录。
-       */
-      if (!/^1\d{10}$/.test(value) && !/^0\d{2,3}-?\d{7,8}$/.test(value) && !/^\d{7,8}$/.test(value)) {
-        return { ok: false, error: `${field.label}应为 11 位手机号或座机号。` }
+      /* 没写 pattern 的电话字段（如留空的电话）：只放宽校验，不改必填 */
+      if (!/^1[3-9]\d{9}$/.test(value) && !/^0\d{2,3}-?\d{7,8}$/.test(value)) {
+        return { ok: false, error: `${field.label}应为 11 位手机号或座机号` }
       }
       return { ok: true }
     case 'select': {
-      // 定长枚举：允许空，但填了就必须是选项之一
       const options = field.options ?? []
       if (options.length > 0 && !options.includes(value)) {
-        return { ok: false, error: `${field.label}只能是：${options.join('、')}。` }
+        return { ok: false, error: `${field.label}只能是：${options.join('、')}` }
       }
       return { ok: true }
     }
@@ -94,14 +101,16 @@ export function validateField(key: string, raw: string): ValidateResult {
   }
 }
 
-/** 站号字段：清单要求仅字母数字。 */
-const ALNUM_FIELDS = new Set(['studentNo', 'examNo', 'noticeNo'])
+/** 必填但为空时的提示。 */
+export function requiredError(key: string): string | undefined {
+  const field = STUDENT_FIELD_BY_KEY.get(key)
+  /* computed 字段由别处算出，不该报「未填写」 */
+  if (field === undefined || field.required !== true) return undefined
+  return `${field.label}未填写`
+}
 
 /**
  * 逐字段校验，返回**所有**错误（不只第一个）。
- *
- * 为什么不复用 validateRecord：那个只回第一条，界面就没法在对应输入框
- * 下面标红提示 —— 用户改了第一处、点保存，又冒出第二处，来回试很烦。
  *
  * 返回值：字段键 → 错误文案。空对象表示全部通过。
  */
@@ -109,20 +118,13 @@ export function validateFields(input: Record<string, string>): Record<string, st
   const errors: Record<string, string> = {}
   // 先查必填，再查格式；同一字段只留第一条，避免两条提示叠在一起
   for (const field of STUDENT_FIELDS) {
-    if (field.required !== true) continue
-    if ((input[field.key] ?? '').trim() === '') errors[field.key] = `${field.label}未填写`
+    const missing = requiredError(field.key)
+    if (missing !== undefined && (input[field.key] ?? '').trim() === '') errors[field.key] = missing
   }
   for (const [key, raw] of Object.entries(input)) {
     if (errors[key] !== undefined) continue
-    const text = raw.trim()
-    if (text === '') continue
-    if (ALNUM_FIELDS.has(key) && !/^[A-Za-z0-9]+$/.test(text)) {
-      const label = STUDENT_FIELD_BY_KEY.get(key)?.label ?? key
-      errors[key] = `${label}只能包含字母和数字`
-      continue
-    }
-    const result = validateField(key, text)
-    if (!result.ok) errors[key] = result.error.replace(/。$/, '')
+    const result = validateField(key, raw)
+    if (!result.ok) errors[key] = result.error
   }
   return errors
 }
@@ -182,6 +184,54 @@ export function getStudent(db: DatabaseSync, id: string): LocalStudentRecord | u
  * 学号**不强制唯一**：学校的学号在历史数据里偶有重复（转专业、留级），
  * 强制唯一会让用户无法录入。真要查重交给界面提示。
  */
+/**
+ * 唯一性检查（需求）：某字段的值是否已被**其它记录**占用。
+ *
+ * 为什么不能只靠数据库唯一索引：
+ *   索引报的是「UNIQUE constraint failed: student.studentNo」这种底层错误，
+ *   用户看不懂是哪一列、跟谁重复了。这里先查一次，给出
+ *    「学号「2025001」已被「张三」使用」这种可读提示。
+ *
+ * 数据库索引仍然保留 —— 它是最后一道防线（防并发、防绕过应用的写入）。
+ *
+ * @param excludeId 编辑时要排除自己，否则「什么都没改」也会报重复
+ */
+function checkUnique(
+  db: DatabaseSync,
+  fieldKey: string,
+  value: string,
+  excludeId: string,
+): string | undefined {
+  const field = STUDENT_FIELD_BY_KEY.get(fieldKey)
+  if (field?.unique !== true) return undefined
+  /* 空值不参与唯一性 —— 多个学生都可以不填微信 */
+  if (value.trim() === '') return undefined
+
+  const row = db.prepare(`SELECT name, studentNo FROM student WHERE ${fieldKey} = ? AND id <> ? LIMIT 1`)
+    .get(value.trim(), excludeId) as { name: string; studentNo: string } | undefined
+  if (row === undefined) return undefined
+
+  /* 说明跟谁撞了，便于用户核对（只显示姓名和学号，不泄露其它信息） */
+  const who = row.name !== '' ? row.name : '（未填姓名）'
+  const no = row.studentNo !== '' ? `（学号 ${row.studentNo}）` : ''
+  return `${field.label}「${value.trim()}」已被 ${who}${no} 使用`
+}
+
+/** 检查所有唯一字段，返回「字段 → 错误」。 */
+export function checkUniqueFields(
+  db: DatabaseSync,
+  fields: Record<string, string>,
+  excludeId = '',
+): Record<string, string> {
+  const errors: Record<string, string> = {}
+  for (const field of STUDENT_FIELDS) {
+    if (field.unique !== true) continue
+    const problem = checkUnique(db, field.key, fields[field.key] ?? '', excludeId)
+    if (problem !== undefined) errors[field.key] = problem
+  }
+  return errors
+}
+
 export function addStudent(db: DatabaseSync, input: Record<string, unknown>): { id: string } | { error: string; fieldErrors?: Record<string, string> } {
   const fields = pickFields(input)
   /*
@@ -192,6 +242,11 @@ export function addStudent(db: DatabaseSync, input: Record<string, unknown>): { 
   const fieldErrors = validateFields(fields)
   const firstError = Object.values(fieldErrors)[0]
   if (firstError !== undefined) return { error: `${firstError}。`, fieldErrors }
+
+  /* 格式都对了，再查唯一性（重复值也是「保存失败」，要一起报给用户） */
+  const uniqueErrors = checkUniqueFields(db, fields)
+  const firstUnique = Object.values(uniqueErrors)[0]
+  if (firstUnique !== undefined) return { error: `${firstUnique}。`, fieldErrors: uniqueErrors }
   const id = randomUUID()
   const now = new Date().toISOString()
   const keys = Object.keys(fields)
@@ -216,6 +271,15 @@ export function updateStudent(
   const fieldErrors = validateFields(merged)
   const firstError = Object.values(fieldErrors)[0]
   if (firstError !== undefined) return { error: `${firstError}。`, fieldErrors }
+
+  /*
+   * 唯一性检查要**排除自己** —— 编辑一条记录时它的学号本来就在库里，
+   * 不排除的话「什么都没改」也会报「学号已被 xxx 使用」。
+   */
+  const uniqueErrors = checkUniqueFields(db, merged, id)
+  const firstUnique = Object.values(uniqueErrors)[0]
+  if (firstUnique !== undefined) return { error: `${firstUnique}。`, fieldErrors: uniqueErrors }
+
   const keys = Object.keys(fields)
   if (keys.length === 0) return { ok: true }
   const assignments = keys.map(key => `${key} = ?`).join(', ')

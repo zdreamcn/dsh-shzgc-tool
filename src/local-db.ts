@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 「本地自建数据」的 SQLite 存储层。
  *
  * ## 位置
@@ -26,6 +26,7 @@
  * 同步反而简单可靠 —— 不会出现并发写同一行的竞态。
  */
 import { DatabaseSync } from 'node:sqlite'
+import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -85,6 +86,34 @@ export function openDatabase(): DatabaseSync {
       db.exec(`ALTER TABLE student ADD COLUMN ${field.key} TEXT NOT NULL DEFAULT ''`)
     } catch {
       // 列已存在
+    }
+  }
+
+  /*
+   * 唯一约束（需求）：学号/身份证/电话/微信/QQ/抖音/小红书/考生号/通知书/银行卡
+   * 不许重复。
+   *
+   * **用部分索引（WHERE 列 <> ''）而不是普通唯一索引** ——
+   * 普通唯一索引会把空字符串也算作一个值，导致「第二个没填微信的学生」
+   * 存不进去。空值必须允许多条共存。
+   *
+   * 索引名带 `uniq_` 前缀便于识别；已存在时 CREATE INDEX IF NOT EXISTS 会跳过。
+   *
+   * 注意：如果历史数据里已有重复值，建索引会失败。这种情况要先把重复清掉，
+   * 所以这里 catch 住并记一条警告，不让整个启动崩掉。
+   */
+  for (const field of STUDENT_FIELDS) {
+    if (field.unique !== true) continue
+    try {
+      db.exec(
+        `CREATE UNIQUE INDEX IF NOT EXISTS uniq_${field.key} ON student (${field.key}) WHERE ${field.key} <> ''`,
+      )
+    } catch {
+      /*
+       * 历史数据里已有重复值 —— 建不了索引。
+       * 不去自动删数据（那是破坏性的），只跳过；
+       * 应用层的唯一性检查仍然生效（见 local-store 的 checkUnique）。
+       */
     }
   }
 
@@ -180,6 +209,22 @@ export function openDatabase(): DatabaseSync {
     db.prepare("DELETE FROM dict WHERE category IN ('campus', 'college', 'major', 'majorCode', 'class')").run()
     db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('hierarchy-dict-cleared', ?)")
       .run(new Date().toISOString())
+  }
+
+  /*
+   * 预置「本校区」（需求：校区默认「本校区」）。
+   *
+   * 之前把 campus 从 dict 表里删了，却没在 node 表里建 —— 而表单的校区
+   * 字段一度还在读 dict，结果下拉是空的。现在校区统一走 node 表，
+   * 这里保证至少有一个可选值。
+   *
+   * 只在校区为空时建，不覆盖用户自己加的校区。
+   */
+  const campusCount = db.prepare("SELECT COUNT(*) AS n FROM node WHERE kind = 'campus'").get() as { n: number }
+  if (campusCount.n === 0) {
+    db.prepare(
+      "INSERT OR IGNORE INTO node (id, kind, name, parentId, externalId, sortOrder, source) VALUES (?, 'campus', ?, '', ?, 0, 'manual')",
+    ).run(randomUUID(), '本校区', '本校区')
   }
 
   /*

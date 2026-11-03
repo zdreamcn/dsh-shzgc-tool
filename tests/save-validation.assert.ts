@@ -37,10 +37,19 @@ assert.match(
   /const errors: Record<string, string> = \{\}/,
   '校验结果按字段收集，不是只留第一条',
 )
-assert.match(store, /errors\[field\.key\] = `\$\{field\.label\}未填写`/, '必填缺失要指出字段名')
+// 必填判断集中在 requiredError 里（validateFields 和前端都复用）
+assert.match(store, /export function requiredError/, '要有必填判断函数')
+assert.match(store, /return `\$\{field\.label\}未填写`/, '必填缺失要指出字段名')
 // add/update 都要带 fieldErrors 回去
 assert.match(store, /\{ error: string; fieldErrors\?: Record<string, string> \}/, 'add/update 要能返回字段级错误')
 t('Host 校验：一次算出所有字段的错误，并随结果返回')
+
+// 新增：规则写在 schema 里，前后端共用同一份
+const schema = read('local-student-schema.ts')
+assert.match(schema, /pattern\?: RegExp/, 'schema 要能声明正则')
+assert.match(schema, /patternHint\?: string/, '正则不匹配时要有可读提示')
+assert.match(schema, /extraCheck\?: \(value: string\) => string \| undefined/, '要有额外检查（正则表达不了的）')
+t('规则集中：pattern / patternHint / extraCheck 都写在 schema 里')
 
 // ② Host 路由把 fieldErrors 下发
 assert.ok(

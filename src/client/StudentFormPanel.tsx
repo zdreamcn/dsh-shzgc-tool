@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 「本地自建数据」的 71 字段表单。
  *
  * ## 为什么单独一个文件
@@ -113,9 +113,42 @@ const HAS_SYNC = new Set(['hukouAddress', 'homeAddress'])
 /** 新疆维吾尔自治区的省级名（与 region 数据里一致）。 */
 const XINJIANG = '新疆维吾尔自治区'
 
-/** 南疆四地州的市级名（需求指定）。 */
+/** 新疆的「自治区直辖县级行政区划」节点名（在第二段）。 */
+const XJ_DIRECT = '新疆维吾尔自治区-自治区直辖县级行政区划'
+
+/**
+ * 南疆四地州（需求）：**地级层**就是这四个。
+ *
+ * 注意还有一批县级市挂在「自治区直辖县级行政区划」下，也属于南疆
+ *（见 SOUTH_XINJIANG_DIRECT）—— 这个集合只覆盖地级判断。
+ */
 const SOUTH_XINJIANG = new Set([
   '喀什地区', '和田地区', '阿克苏地区', '克孜勒苏柯尔克孜自治州',
+])
+
+/**
+ * 「自治区直辖县级行政区划」里属于南疆的县级市（需求）。
+ *
+ * 阿拉尔、图木舒克、昆玉、草湖 —— 地理上属于南疆，
+ * 但它们挂在「自治区直辖县级行政区划」下（第二段是那个长名字），
+ * 所以必须看**第三段（区县）**才判得出来。
+ */
+const SOUTH_XINJIANG_DIRECT = new Set([
+  '阿拉尔市', '图木舒克市', '昆玉市', '草湖市',
+])
+
+/**
+ * 兵团城市（需求）：新疆「自治区直辖县级行政区划」下的这 13 个市
+ * 全部判定为兵团户口。
+ *
+ * 为什么现在能自动判：之前说「兵团与地方在同一地市交错，光凭区划名
+ * 分不出来」—— 那是针对**地级**说的（比如阿克苏地区既有兵团团场也有
+ * 地方县市）。但「自治区直辖县级行政区划」这一层本身就是兵团师市合一的市，
+ * 名单明确，可以直接判。
+ */
+const BINGTUAN_CITIES = new Set([
+  '石河子市', '阿拉尔市', '图木舒克市', '五家渠市', '北屯市', '铁门关市',
+  '双河市', '可克达拉市', '昆玉市', '胡杨河市', '新星市', '白杨市', '草湖市',
 ])
 
 /** 民族等字典由外部传入（来自数据库）。 */
@@ -141,7 +174,7 @@ export function photoSrc(relative: string): string {
 }
 
 export function StudentFormPanel({
-  t, form, dicts, nodes, fieldErrors, onChange, onSave, onCancel, busy, error, onUploadPhoto, onSync,
+  t, form, dicts, nodes, fieldErrors, onChange, onBlurField, onSave, onCancel, busy, error, onUploadPhoto, onSync,
 }: {
   t: TranslateNS<typeof NS>
   form: StudentForm
@@ -151,6 +184,8 @@ export function StudentFormPanel({
   /** 字段级校验错误：字段键 → 提示，显示在对应输入框下面。 */
   fieldErrors: Record<string, string>
   onChange: (key: StudentFieldKey, value: string) => void
+  /** 字段失焦时触发即时校验（需求：不等点保存）。 */
+  onBlurField: (key: StudentFieldKey, value: string) => void
   onSave: () => void
   onCancel: () => void
   busy: boolean
@@ -195,26 +230,46 @@ export function StudentFormPanel({
     }
   }
 
-  /*
-   * 户口本地址变化时，重算三个户籍判断（需求）。
+  /**
+   * 根据户口本地址算出三个户籍判断（需求）。
    *
-   *   是否新疆户籍  = 省级 == 新疆
-   *   是否南疆四地州 = 市级 ∈ {喀什、和田、阿克苏、克孜勒苏}
-   *   是否兵团户籍  = **不自动判**，只在非新疆时强制清成「否」
+   * 值形如 `省/市/区/详细地址`，三段分别对应 省 / 地级 / 县级：
    *
-   * 兵团为什么不一并算：兵团团场与地方县市在同一地市交错，
-   * 光看区划名分不出来，需要实地信息。所以新疆时留给用户选，
-   * 只做「非新疆不能选是」这一条约束。
+   * | 判断 | 规则 |
+   * |---|---|
+   * | 是否新疆户籍 | 省级 == 新疆 |
+   * | 是否南疆四地州 | 地级 ∈ {喀什,和田,阿克苏,克孜勒苏} **或** 县级 ∈ {阿拉尔,图木舒克,昆玉,草湖} |
+   * | 是否兵团户籍 | 地级 == 「自治区直辖县级行政区划」**且** 县级 ∈ 13 个兵团市 |
+   *
+   * ## 为什么南疆要分两级判
+   *
+   * 阿拉尔/图木舒克/昆玉/草湖地理上属南疆，但区划上挂在
+   * 「自治区直辖县级行政区划」下 —— 第二段是那个长名字，看不出来，
+   * 必须看第三段（县级市）才判得对。
+   *
+   * ## 兵团为什么能自动判
+   *
+   * 「自治区直辖县级行政区划」这一层本身就是兵团师市合一的市，名单明确。
+   * 之前说的「交错分不出来」是针对地级（阿克苏地区之类）说的 ——
+   * 那些仍然不做自动判断。
    */
   const setHukouAddress = (next: string): void => {
     onChange('hukouAddress', next)
-    // 值形如 `省/市/区/详细地址`，前两段就是省和市
     const parts = splitRegion(next).region.split('/')
     const province = parts[0] ?? ''
     const city = parts[1] ?? ''
+    const district = parts[2] ?? ''
+
     onChange('xinjiangHukou', province === XINJIANG ? '是' : '否')
-    onChange('southXinjiang', SOUTH_XINJIANG.has(city) ? '是' : '否')
-    if (province !== XINJIANG) onChange('bingtuanHukou', '否')
+
+    /* 南疆：地级四地州，或直辖县级里的四个南疆市 */
+    const south = SOUTH_XINJIANG.has(city)
+      || (city === XJ_DIRECT && SOUTH_XINJIANG_DIRECT.has(district))
+    onChange('southXinjiang', south ? '是' : '否')
+
+    /* 兵团：只在「自治区直辖县级行政区划」下，且县级市在 13 个名单里 */
+    const bingtuan = province === XINJIANG && city === XJ_DIRECT && BINGTUAN_CITIES.has(district)
+    onChange('bingtuanHukou', bingtuan ? '是' : '否')
   }
 
   /**
@@ -279,7 +334,9 @@ export function StudentFormPanel({
         )}
         {field.kind === 'select' && (
           <select value={value} data-dcu-stf-input={field.key}
-            onChange={event => onChange(field.key, event.target.value)}>
+            onChange={event => onChange(field.key, event.target.value)}
+            /* 下拉选完即算「失焦」，立刻校验 */
+            onBlur={event => onBlurField(field.key, event.target.value)}>
             <option value="">（未填）</option>
             {(field.options ?? []).map(option => <option key={option} value={option}>{option}</option>)}
           </select>
@@ -316,19 +373,23 @@ export function StudentFormPanel({
                 })
               }
             }}
+            onBlur={next => onBlurField(field.key, next)}
           />
         )}
         {field.kind === 'date' && (
           <input type="date" value={value} data-dcu-stf-input={field.key}
-            onChange={event => onChange(field.key, event.target.value)} />
+            onChange={event => onChange(field.key, event.target.value)}
+            onBlur={event => onBlurField(field.key, event.target.value)} />
         )}
         {field.kind === 'yearMonth' && (
           <input type="month" value={value} data-dcu-stf-input={field.key}
-            onChange={event => onChange(field.key, event.target.value)} />
+            onChange={event => onChange(field.key, event.target.value)}
+            onBlur={event => onBlurField(field.key, event.target.value)} />
         )}
         {field.kind === 'textarea' && (
           <textarea rows={3} value={value} data-dcu-stf-input={field.key}
-            onChange={event => onChange(field.key, event.target.value)} />
+            onChange={event => onChange(field.key, event.target.value)}
+            onBlur={event => onBlurField(field.key, event.target.value)} />
         )}
         {field.kind === 'photo' && (
           /*
@@ -388,7 +449,8 @@ export function StudentFormPanel({
                 const next = joinRegion(splitRegion(value).region, event.target.value)
                 if (field.key === 'hukouAddress') setHukouAddress(next)
                 else onChange(field.key, next)
-              }} />}
+              }}
+              onBlur={() => onBlurField(field.key, form[field.key] ?? '')} />}
             {HAS_SYNC.has(field.key) && <>
               <label className="dcu-stf-same">
                 <input type="checkbox" data-dcu-stf-same={field.key}
@@ -418,7 +480,9 @@ export function StudentFormPanel({
               onChange={event => {
                 if (field.key === 'idCard') setIdCard(event.target.value)
                 else onChange(field.key, event.target.value)
-              }} />
+              }}
+              /* 失焦即校验（需求）：不等点保存就告诉用户哪里不对 */
+              onBlur={event => onBlurField(field.key, event.target.value)} />
             {/* 少数民族姓名常带间隔符，需求要求提供按钮（省得找输入法） */}
             {isName && <button type="button" className="dcu-stf-insert"
               title="插入间隔符"

@@ -63,6 +63,29 @@ export type StudentFieldDef = {
     | 'majorSection' | 'majorCategory' | 'majorClass' | 'majorCode'
   /** 关联上级字典（如「宿舍号」依赖「宿舍楼」），用于界面联动提示。 */
   dependsOn?: string
+  /**
+   * 正则校验规则（需求逐条给定）。
+   *
+   * 放在 schema 里而不是散在 store 的 switch 里：71 个字段的规则一眼能对完，
+   * 也不会出现「界面提示一套、后端校验另一套」。
+   *
+   * 只对**非空值**生效 —— 空值是否允许由 `required` 决定。
+   */
+  pattern?: RegExp
+  /** 正则不匹配时显示的话（要能指导用户怎么改）。 */
+  patternHint?: string
+  /** 额外校验函数，用于正则表达不了的规则（如「必须包含某个词」）。 */
+  extraCheck?: (value: string) => string | undefined
+  /**
+   * 唯一约束（需求）：同一个值不能出现在两条记录里。
+   *
+   * **只对非空值生效** —— 空字符串不参与唯一性，
+   * 否则「多个学生都没填微信号」会互相冲突，全都存不进去。
+   *
+   * 数据库层面也建了唯一索引（见 local-db.ts 的 uniqueNonEmpty），
+   * 这里标记是为了让界面能提前提示、也让校验能给出可读的字段名。
+   */
+  unique?: boolean
   /** 字段说明（界面上作为提示文字）。 */
   hint?: string
 }
@@ -138,102 +161,101 @@ const FEE_BOOK = ['未缴纳', '已缴清', '书费减免', '其他'] as const
  * 序号 0「个人照片」也在列表里，但它的编辑走单独的上传控件。
  */
 export const STUDENT_FIELDS: readonly StudentFieldDef[] = [
-  { key: 'photo', label: '个人照片', kind: 'photo', hint: '学信网学籍采集照片，jpg/jpeg' },
-  { key: 'studentNo', label: '学号', kind: 'text', required: true, hint: '仅字母、数字' },
-  { key: 'name', label: '姓名', kind: 'name', required: true, hint: '一般不少于 2 个字' },
-  { key: 'formerName', label: '曾用名', kind: 'name' },
-  { key: 'idCard', label: '身份证号', kind: 'idCard', required: true, hint: '18 位或 15 位' },
-  /* 需求：性别/出生日期由身份证算出，**不可人工修改**（原先是可改的下拉） */
+  { key: 'photo', label: '个人照片', kind: 'photo', hint: '可留空' },
+  /* 学号：只允许字母数字，不可留空 */
+  { key: 'studentNo', label: '学号', kind: 'text', required: true, unique: true, pattern: /^[A-Za-z0-9]+$/, patternHint: '只能输入字母、数字' },
+  /* 姓名：至少两个汉字，只允许汉字和间隔符 ·，不可留空 */
+  { key: 'name', label: '姓名', kind: 'name', required: true, pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  /* 曾用名：规则同姓名，但可留空 */
+  { key: 'formerName', label: '曾用名', kind: 'name', pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  /* 身份证：18 位，数字 + 末位可为 X，不可留空 */
+  { key: 'idCard', label: '身份证号', kind: 'idCard', required: true, unique: true, pattern: /^\d{17}[\dXx]$/, patternHint: '应为 18 位，最后一位可为字母 X' },
+  /* 需求：性别/出生日期由身份证算出，**不可人工修改** */
   { key: 'gender', label: '性别', kind: 'computed', hint: '由身份证号计算' },
   { key: 'nation', label: '民族', kind: 'dict', dictCategory: 'nation', required: true },
   { key: 'birthday', label: '出生日期', kind: 'computed', hint: '由身份证号计算' },
-  { key: 'political', label: '政治面貌', kind: 'select', options: POLITICAL, required: true },
+  /* 需求：政治面貌可留空（原先是必填） */
+  { key: 'political', label: '政治面貌', kind: 'select', options: POLITICAL },
   { key: 'leagueAt', label: '入团时间', kind: 'date' },
   { key: 'partyAt', label: '入党时间', kind: 'date' },
-  /* 需求：籍贯只要省市区，不要详细地址 */
   { key: 'birthplace', label: '籍贯', kind: 'regionOnly' },
-  /* 需求：高考报名地也是省市区三级，不要详细地址 */
-  { key: 'examProvince', label: '高考报名省市', kind: 'regionOnly' },
+  { key: 'examProvince', label: '高考报名省市区', kind: 'regionOnly' },
   { key: 'sourceKind', label: '生源类型', kind: 'select', options: SOURCE_KIND },
   { key: 'admitKind', label: '高考录取方式', kind: 'select', options: ADMIT_KIND },
-  { key: 'middleSchool', label: '中学校名', kind: 'text' },
-  { key: 'enrollScore', label: '入学分数', kind: 'decimal', hint: '投档成绩，保留 2 位小数' },
-  { key: 'examNo', label: '考生号', kind: 'text', hint: '仅字母、数字' },
-  { key: 'noticeNo', label: '通知书编号', kind: 'text', hint: '仅字母、数字' },
+  /* 中学校名：长度不少于 4 个中文字符 */
+  { key: 'middleSchool', label: '中学校名', kind: 'text', pattern: /^[\u4e00-\u9fa5]{4,}$/, patternHint: '不少于 4 个中文字符' },
+  /* 入学分数：必须是整数或浮点数 */
+  { key: 'enrollScore', label: '入学分数', kind: 'decimal', pattern: /^\d+(\.\d+)?$/, patternHint: '只能是整数或浮点数' },
+  /* 考生号 / 通知书编号：只能字母数字 */
+  { key: 'examNo', label: '考生号', kind: 'text', unique: true, pattern: /^[A-Za-z0-9]+$/, patternHint: '只能输入字母、数字' },
+  { key: 'noticeNo', label: '通知书编号', kind: 'text', unique: true, pattern: /^[A-Za-z0-9]+$/, patternHint: '只能输入字母、数字' },
   { key: 'enrollMonth', label: '入学年月', kind: 'yearMonth', required: true },
-  /* 入学年级改成字典（需求）：下拉可选，新年级在字典管理里加 */
   { key: 'enrollYear', label: '入学年级', kind: 'dict', dictCategory: 'enrollYear', required: true, hint: '新年级到「字典管理」里加' },
   { key: 'schoolLength', label: '学制', kind: 'select', options: SCHOOL_LENGTH, required: true },
   { key: 'eduLevel', label: '学历层次', kind: 'select', options: EDU_LEVEL, required: true },
   { key: 'enrollStatus', label: '学籍状态', kind: 'select', options: ENROLL_STATUS, required: true },
   { key: 'college', label: '学院', kind: 'dict', nodeKind: 'college', required: true },
   { key: 'major', label: '专业', kind: 'dict', nodeKind: 'major', dependsOn: 'college', required: true },
-  /*
-   * 专业代码：来自《职业教育专业目录（2021年）》，四层结构
-   *（区块 → 大类 → 类 → 专业，1469 个）。
-   *
-   * **不挂 dependsOn**：专业代码不按「哪个专业」过滤，而是反过来 ——
-   * 选了专业会自动匹配出代码（见 matchMajorCode）。这里列全部 1469 个，
-   * 用户也能手动改。
-   */
-  { key: 'majorCode', label: '专业代码', kind: 'dict', nodeKind: 'majorCode', hint: '选专业后自动带出，可手动更正' },
+  { key: 'majorCode', label: '专业代码', kind: 'dict', nodeKind: 'majorCode', required: true, hint: '选专业后自动带出，可手动更正' },
   { key: 'className', label: '班级', kind: 'dict', nodeKind: 'class', dependsOn: 'major', required: true },
-  { key: 'counselor', label: '辅导员姓名', kind: 'name', required: true },
-  { key: 'headTeacher', label: '班主任姓名', kind: 'name', required: true },
-  { key: 'classDuty', label: '班级职务', kind: 'select', options: CLASS_DUTY },
-  { key: 'campus', label: '校区', kind: 'dict', dictCategory: 'campus', required: true, hint: '默认「本校区」' },
+  { key: 'counselor', label: '辅导员姓名', kind: 'name', required: true, pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  { key: 'headTeacher', label: '班主任姓名', kind: 'name', required: true, pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  /* 班级职务：默认「无」，可留空 */
+  { key: 'classDuty', label: '班级职务', kind: 'select', options: CLASS_DUTY, hint: '默认「无」' },
+  /*
+   * 校区：走层级节点表（不是扁平字典）。
+   *
+   * 之前写的是 dictCategory: 'campus'，但字典管理界面里校区已经改成
+   * 层级节点了（{ type: 'node', key: 'campus' }）—— 用户在 node 表里加，
+   * 表单却去 dict 表里读，所以下拉永远是空的。
+   */
+  { key: 'campus', label: '校区', kind: 'dict', nodeKind: 'campus', required: true, hint: '默认「本校区」' },
   { key: 'dormBuilding', label: '宿舍楼', kind: 'dict', nodeKind: 'dormBuilding', required: true },
   { key: 'dormRoom', label: '宿舍号', kind: 'dict', nodeKind: 'dormRoom', dependsOn: 'dormBuilding', required: true },
-  /*
-   * 地址三兄弟（需求）：先填「身份证地址」，户口本/现居住各带一个
-   * 「同身份证地址」勾选框，勾上自动带出、之后仍可手工改。
-   * 户口本地址是**三个户籍判断的依据**，所以它必须在前面能先填。
-   */
   { key: 'idCardAddress', label: '身份证地址', kind: 'region', hint: '身份证印刷地址' },
   { key: 'hukouAddress', label: '户口本地址', kind: 'region', hint: '下面三个户籍判断的依据' },
   { key: 'homeAddress', label: '现居住家庭地址', kind: 'region', hint: '走访地址' },
   { key: 'hukouKind', label: '户口性质', kind: 'select', options: HUKOU_KIND },
   { key: 'familyKind', label: '家庭类别', kind: 'select', options: FAMILY_KIND },
-  { key: 'fatherName', label: '父亲姓名', kind: 'name' },
-  { key: 'fatherPhone', label: '父亲电话', kind: 'phone' },
+  { key: 'fatherName', label: '父亲姓名', kind: 'name', pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  { key: 'fatherPhone', label: '父亲电话', kind: 'phone', pattern: /^1\d{10}$/, patternHint: '应为 11 位手机号' },
   { key: 'fatherWork', label: '父亲工作单位', kind: 'text' },
-  { key: 'motherName', label: '母亲姓名', kind: 'name' },
-  { key: 'motherPhone', label: '母亲电话', kind: 'phone' },
+  { key: 'motherName', label: '母亲姓名', kind: 'name', pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  { key: 'motherPhone', label: '母亲电话', kind: 'phone', pattern: /^1\d{10}$/, patternHint: '应为 11 位手机号' },
   { key: 'motherWork', label: '母亲工作单位', kind: 'text' },
   { key: 'guardianName', label: '监护人姓名', kind: 'name' },
-  { key: 'guardianPhone', label: '监护人电话', kind: 'phone' },
-  /* 需求：原来只有村干部电话，缺姓名，这里补上（放在电话前，符合「先人后号」） */
-  { key: 'villageName', label: '村干部（社区）姓名', kind: 'name' },
-  { key: 'villagePhone', label: '村干部（社区）联系电话', kind: 'phone' },
-  /*
-   * 三个户籍判断（需求）：
-   *   - 是否新疆户籍：户口本地址省级 == 新疆维吾尔自治区 → 是；否则否。**自动，不可改**
-   *   - 是否南疆四地州：户口本地址市级 ∈ 喀什/和田/阿克苏/克孜勒苏 → 是；否则否。**自动，不可改**
-   *   - 是否兵团户籍：**新疆时允许手选**（默认否），其他省锁定为否。
-   *     为什么不自动判：兵团与地方在同一地市交错，光凭区划名分不出来，
-   *     需要实地信息，所以留给用户判断，只做「非新疆不能选是」的限制。
-   */
+  { key: 'guardianPhone', label: '监护人电话', kind: 'phone', pattern: /^1\d{10}$/, patternHint: '应为 11 位手机号' },
+  { key: 'villageName', label: '村干部（社区）姓名', kind: 'name', pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  { key: 'villagePhone', label: '村干部（社区）联系电话', kind: 'phone', pattern: /^1\d{10}$/, patternHint: '应为 11 位手机号' },
   { key: 'xinjiangHukou', label: '是否新疆户籍', kind: 'computed', hint: '户口本地址在新疆则为「是」' },
   { key: 'southXinjiang', label: '是否南疆四地州户籍', kind: 'computed', hint: '喀什/和田/阿克苏/克孜勒苏 → 是' },
-  { key: 'bingtuanHukou', label: '是否兵团户籍', kind: 'select', options: YES_NO, hint: '仅新疆户籍可选「是」' },
+  { key: 'bingtuanHukou', label: '是否兵团户籍', kind: 'computed', hint: '自治区直辖县级行政区划下的13个兵团市 → 是' },
   { key: 'disabled', label: '是否残疾学生', kind: 'select', options: YES_NO },
   { key: 'dibao', label: '是否低保学生', kind: 'select', options: YES_NO },
-  { key: 'povertyMonitor', label: '是否防止返贫监测对象', kind: 'select', options: YES_NO, hint: '原建档立卡，兼容历史数据' },
-  { key: 'veteran', label: '是否退役士兵', kind: 'select', options: YES_NO, hint: '对应退役士兵助学金' },
-  { key: 'difficultyLevel', label: '困难生等级', kind: 'select', options: DIFFICULTY, hint: '建议放年度资助子表' },
-  { key: 'grantLevel', label: '助学金等级', kind: 'select', options: GRANT, hint: '建议放年度资助子表' },
+  { key: 'povertyMonitor', label: '是否防止返贫监测对象', kind: 'select', options: YES_NO, hint: '原建档立卡户' },
+  { key: 'veteran', label: '是否退役士兵', kind: 'select', options: YES_NO },
+  { key: 'difficultyLevel', label: '困难生等级', kind: 'select', options: DIFFICULTY },
+  { key: 'grantLevel', label: '助学金等级', kind: 'select', options: GRANT },
   { key: 'tuitionFee', label: '学费缴纳情况', kind: 'select', options: FEE_TUITION },
   { key: 'dormFee', label: '住宿费缴纳情况', kind: 'select', options: FEE_DORM },
   { key: 'bookFee', label: '书本费缴纳情况', kind: 'select', options: FEE_BOOK },
-  { key: 'bankCard', label: '本人社保卡/银行卡号', kind: 'digits' },
-  { key: 'bankNo', label: '开户行行号', kind: 'digits' },
-  { key: 'bankName', label: '开户行名称', kind: 'text', hint: '仅中文汉字' },
-  { key: 'phone', label: '本人联系电话', kind: 'phone' },
-  { key: 'wechat', label: '微信号', kind: 'text' },
-  { key: 'qq', label: 'QQ号', kind: 'text' },
-  { key: 'douyin', label: '抖音号', kind: 'text' },
-  { key: 'xiaohongshu', label: '小红书账号', kind: 'text' },
-  { key: 'policeStation', label: '户口所在地派出所名称', kind: 'text' },
+  /* 银行卡 16~19 位数字；行号 12 位数字 */
+  { key: 'bankCard', label: '本人社保卡/银行卡号', kind: 'digits', unique: true, pattern: /^\d{16,19}$/, patternHint: '应为 16~19 位数字' },
+  { key: 'bankNo', label: '开户行行号', kind: 'digits', pattern: /^\d{12}$/, patternHint: '应为 12 位数字' },
+  /* 开户行名称：不少于 6 个中文字符 */
+  { key: 'bankName', label: '开户行名称', kind: 'text', pattern: /^[\u4e00-\u9fa5]{6,}$/, patternHint: '不少于 6 个中文字符' },
+  /* 本人联系方式：11 位手机号，符合最新号段规则 */
+  { key: 'phone', label: '本人联系电话', kind: 'phone', required: true, unique: true, pattern: /^1[3-9]\d{9}$/, patternHint: '应为 11 位手机号（1 开头，第二位 3~9）' },
+  /* 社媒账号：规则由需求给定 */
+  { key: 'wechat', label: '微信号', kind: 'text', unique: true, pattern: /^[a-zA-Z][a-zA-Z0-9_-]{5,19}$/, patternHint: '以字母开头，6~20 位字母/数字/下划线/减号' },
+  { key: 'qq', label: 'QQ号', kind: 'text', unique: true, pattern: /^[1-9]\d{4,10}$/, patternHint: '5~11 位数字，且不以 0 开头' },
+  { key: 'douyin', label: '抖音号', kind: 'text', unique: true, pattern: /^[a-z0-9_]{4,20}$/, patternHint: '4~20 位小写字母/数字/下划线' },
+  { key: 'xiaohongshu', label: '小红书账号', kind: 'text', unique: true, pattern: /^[a-zA-Z0-9_]{6,15}$/, patternHint: '6~15 位字母/数字/下划线' },
+  /* 派出所名称：必须包含「公安局」或「派出所」或「分局」 */
+  {
+    key: 'policeStation', label: '户口所在地派出所名称', kind: 'text',
+    extraCheck: value => (/公安局|派出所|分局/.test(value) ? undefined : '名称需包含「公安局」「派出所」或「分局」'),
+  },
   { key: 'note', label: '备注', kind: 'textarea' },
 ] as const
 
