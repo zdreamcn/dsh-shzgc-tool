@@ -32,6 +32,13 @@ import {
 import { SEED_DICTS } from './local-student-schema.ts'
 import DORM_DATA from './data/dorm.json' with { type: 'json' }
 import MAJOR_CATALOG from './data/major-codes.json' with { type: 'json' }
+import SCHOOL_TREE from './data/school-tree.json' with { type: 'json' }
+
+/** 学校树（校区/学院/专业/班级）的结构。 */
+type SchoolTree = {
+  campuses: string[]
+  colleges: { name: string; majors: { name: string; classes: string[] }[] }[]
+}
 
 /** 专业目录的原始结构。 */
 type Catalog = {
@@ -59,12 +66,58 @@ function newNode(
   return { id: randomUUID(), kind, name, parentId, externalId, sortOrder, source }
 }
 
-/** 用内置数据生成初始字典（不含学院/专业/班级 —— 那些靠采集）。 */
+/**
+ * 用内置数据生成初始字典。
+ *
+ * ## 内置了什么
+ *
+ * | 数据 | 来源 | 为什么内置 |
+ * |---|---|---|
+ * | 校区/学院/专业/班级 | `school-tree.json` | 别人装插件后**直接就有**，不用自己采集 |
+ * | 专业代码四层 | `major-codes.json` | 国标目录，全体一样 |
+ * | 宿舍楼/宿舍号 | `dorm.json` | 学校实际宿舍，全体一样 |
+ * | 民族/入学年级 | `SEED_DICTS` | 固定清单 |
+ *
+ * ## 为什么学院/专业/班级也内置
+ *
+ * 原来这几项要靠「从教务采集」才有，别人装了插件一片空白。
+ * 同一学校的基础数据是相同的，做成「出厂快照」更合理 ——
+ * 之后教务有变化，用户再点采集更新。
+ */
 function buildSeed(): DictFile {
   const nodes: DictNodeRow[] = []
 
-  /* ① 校区：预置「本校区」（需求：只有一个校区，默认它） */
-  nodes.push(newNode('campus', '本校区', '', '本校区', 0, 'manual'))
+  /*
+   * ① 校区 / 学院 / 专业 / 班级：来自内置的学校树。
+   *
+   * 这是**出厂快照**，不是实时数据。教务后续调整（新增班级、撤销专业）
+   * 由用户点「从教务采集」来更新 —— 采集会以教务为准覆盖这几项。
+   */
+  const tree = SCHOOL_TREE as SchoolTree
+  for (const [ci, campusName] of tree.campuses.entries()) {
+    nodes.push(newNode('campus', campusName, '', campusName, ci, 'manual'))
+  }
+  for (const [gi, college] of tree.colleges.entries()) {
+    const collegeId = randomUUID()
+    nodes.push({
+      id: collegeId, kind: 'college', name: college.name,
+      parentId: '', externalId: college.name, sortOrder: gi, source: 'jw',
+    })
+    for (const [mi, major] of college.majors.entries()) {
+      const majorId = randomUUID()
+      const majorKey = `${college.name}/${major.name}`
+      nodes.push({
+        id: majorId, kind: 'major', name: major.name,
+        parentId: collegeId, externalId: majorKey, sortOrder: mi, source: 'jw',
+      })
+      for (const [ki, className] of major.classes.entries()) {
+        nodes.push({
+          id: randomUUID(), kind: 'class', name: className,
+          parentId: majorId, externalId: `${majorKey}/${className}`, sortOrder: ki, source: 'jw',
+        })
+      }
+    }
+  }
 
   /* ② 专业代码四层：区块 → 大类 → 类 → 专业 */
   const catalog = MAJOR_CATALOG as Catalog
@@ -100,9 +153,15 @@ function buildSeed(): DictFile {
     }
   }
 
-  /* ④ 扁平字典：民族、入学年级 */
+  /*
+   * ④ 扁平字典：民族、入学年级。
+   *
+   * `SEED_DICTS` 里还留着 campus/college/major/class 等空数组 ——
+   * 那些是层级字典，已经走 node 表了，写进文件只会留下一堆空分类。
+   */
   const dicts: Record<string, string[]> = {}
   for (const [category, values] of Object.entries(SEED_DICTS)) {
+    if (values.length === 0) continue
     dicts[category] = [...values]
   }
 
@@ -149,6 +208,15 @@ function sortRooms(rooms: readonly string[]): string[] {
  * 用户已经采集的学院/专业/班级不会白采。
  */
 function migrateFromDb(db: DatabaseSync): DictFile | undefined {
+  /*
+   * 表可能已经被删了（字典搬到文件之后，openDatabase 会 DROP 掉旧的
+   * node/dict 表）。先确认表存在，不然 prepare 会直接抛错。
+   */
+  const hasNode = db.prepare(
+    "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='node'",
+  ).get() as { n: number }
+  if (hasNode.n === 0) return undefined
+
   const row = db.prepare('SELECT COUNT(*) AS n FROM node').get() as { n: number } | undefined
   if (row === undefined || row.n === 0) return undefined
 
@@ -158,8 +226,13 @@ function migrateFromDb(db: DatabaseSync): DictFile | undefined {
   if (rows.length === 0) return undefined
 
   const dicts: Record<string, string[]> = {}
-  const dictRows = db.prepare('SELECT category, value FROM dict ORDER BY category, sortOrder').all() as
-    { category: string; value: string }[]
+  /* dict 表也可能已被删掉，先确认存在 */
+  const hasDict = db.prepare(
+    "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='dict'",
+  ).get() as { n: number }
+  const dictRows = hasDict.n === 0 ? [] : db.prepare(
+    'SELECT category, value FROM dict ORDER BY category, sortOrder',
+  ).all() as { category: string; value: string }[]
   for (const item of dictRows) {
     (dicts[item.category] ??= []).push(item.value)
   }

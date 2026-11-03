@@ -334,6 +334,14 @@ export type KeptClass = {
   studentCount: number
 }
 
+/** 归属变化了的班级（字典会换，但学生记录不会自动改）。 */
+export type MovedClass = {
+  name: string
+  from: { collegeName: string; majorName: string }
+  to: { collegeName: string; majorName: string }
+  studentCount: number
+}
+
 /** 采集预览：用户在界面上看的东西。 */
 export type CollectPreview = {
   data: CollectedData
@@ -343,6 +351,13 @@ export type CollectPreview = {
   current: { campuses: number; colleges: number; majors: number; classes: number }
   kept: KeptClass[]
   dropped: string[]
+  /**
+   * 归属变化了的班级（只提示，不改学生数据）。
+   *
+   * 字典会自动换成新归属，但学生记录里的 college/major 是旧字符串。
+   * 要不要同步改学生，由用户在界面上决定。
+   */
+  moved: MovedClass[]
   /** 算学年范围用的时间，以及来源（network = 国家授时中心，local = 降级到本机）。 */
   clock: { source: 'network' | 'local'; iso: string }
 }
@@ -390,6 +405,25 @@ export async function applyCollectLocalNodes(preview: CollectPreview): Promise<C
     },
   )
   return await readJson<CollectApplyResult>(response)
+}
+
+/**
+ * 采集后同步学生的学院/专业（需求 C：只提示，用户点了我才改）。
+ *
+ * 采集本身只替换字典，不动学生记录。班级换了归属之后，
+ * 学生资料里的 college/major 还是旧字符串 —— 用户点这个才会改。
+ */
+export async function syncStudentOwner(moves: MovedClass[]): Promise<{ updated: number; students: LocalStudent[] }> {
+  const response = await fetch(
+    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'student-sync-owner' })}`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ moves }),
+    },
+  )
+  return await readJson<{ updated?: number; students?: LocalStudent[] }>(response)
+    .then(data => ({ updated: data.updated ?? 0, students: data.students ?? [] }))
 }
 
 /**

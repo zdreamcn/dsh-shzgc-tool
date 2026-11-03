@@ -1212,6 +1212,31 @@ export function apply(ctx: Context): void {
             return
           }
           /*
+           * 采集后同步学生归属（需求 C：只提示，用户点了我才改）。
+           *
+           * 采集只替换字典，**不动学生记录** —— 学生表里的 college/major
+           * 是独立存的字符串。班级换了学院/专业后，要不要把该班学生的
+           * 这两个字段也改掉，由用户看完提示后自己决定。
+           */
+          if (mode === 'student-sync-owner') {
+            const moves = Array.isArray(body.moves) ? body.moves : []
+            let updated = 0
+            for (const item of moves) {
+              if (item === null || typeof item !== 'object') continue
+              const row = item as { name?: unknown; to?: { collegeName?: unknown; majorName?: unknown } }
+              const className = typeof row.name === 'string' ? row.name : ''
+              const collegeName = typeof row.to?.collegeName === 'string' ? row.to.collegeName : ''
+              const majorName = typeof row.to?.majorName === 'string' ? row.to.majorName : ''
+              if (className === '' || collegeName === '' || majorName === '') continue
+              const r = localStoreDb.prepare(
+                'UPDATE student SET college = ?, major = ?, updatedAt = ? WHERE className = ?',
+              ).run(collegeName, majorName, new Date().toISOString(), className)
+              updated += Number(r.changes)
+            }
+            send(200, { ok: true, updated, students: listStudents(localStoreDb) })
+            return
+          }
+          /*
            * 按专业名查专业代码（A+B 混合里的「B：自动匹配」）。
            *
            * 界面选了专业后调这个接口自动带出代码。匹配逻辑放在 Host 侧：

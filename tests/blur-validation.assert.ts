@@ -156,12 +156,17 @@ t('保存前全量校验：不依赖失焦状态，有错就拦下不发请求')
 // 出过的问题：schema 写的是 dictCategory: 'campus'（读扁平字典表），
 // 但字典管理界面早把校区改成层级节点了 —— 用户在 node 表里加，
 // 表单却去 dict 表里读，下拉永远是空的。
+/*
+ * 校区的预置位置变过：字典从数据库搬到 data/dict.json 之后，
+ * 「本校区」是在 local-dict-store.ts 的 buildSeed 里生成的
+ *（从内置的 school-tree.json 读）。
+ */
 const schema2 = read('local-student-schema.ts')
 assert.match(schema2, /key: 'campus'[^}]*nodeKind: 'campus'/, '校区要读层级节点表')
 assert.doesNotMatch(schema2, /key: 'campus'[^}]*dictCategory/, '校区不能再读扁平字典')
-const localDb = read('local-db.ts')
-assert.match(localDb, /INSERT OR IGNORE INTO node .*'campus'/, '建库时要预置校区')
-assert.match(localDb, /'本校区'/, '默认校区是「本校区」')
-t('校区：读 node 表，且建库时预置「本校区」')
+const dictStore = read('local-dict-store.ts')
+assert.match(dictStore, /newNode\('campus', campusName/, '字典初始化时要预置校区')
+assert.match(dictStore, /SCHOOL_TREE/, '校区来自内置学校树')
+t('校区：读层级节点，initialize 时从内置学校树预置')
 
 console.log('\n✓ 失焦即时校验：规则齐全、接线到位、前后端同源、保存前兜底、校区有值')

@@ -55,15 +55,18 @@ assert.match(nodes, /externalId: `\$\{buildingName\}\/\$\{roomName\}`/, '房间�
 assert.match(nodes, /upsertNode/, '用 upsert 保证幂等')
 t('导入：按外部 id 幂等，房间号拼楼名避免跨楼冲突')
 
-// ⑤ 建库时灌入，并用**版本号**支持重排
-const db = read('local-db.ts')
+/*
+ * ⑤ 宿舍的内置位置变过：字典从数据库搬到 data/dict.json 之后，
+ * 宿舍楼/宿舍号是在 local-dict-store.ts 的 buildSeed 里生成的
+ *（从 src/data/dorm.json 读），不再由 local-db.ts 灌进 node 表。
+ */
+const dictStore = read('local-dict-store.ts')
 const manager = read('client/DictManager.tsx')
-assert.match(db, /DORM_DATA/, '要引入宿舍数据')
-assert.match(db, /dorm-imported/, '要打标记，记录已导入过')
-assert.match(db, /const DORM_VERSION = '\d+'/, '要有版本号 —— 排序规则变了要能重排')
-assert.match(db, /seededVersion !== DORM_VERSION/, '版本不一致就重建，否则老库永远停在旧顺序')
-assert.match(db, /rebuildDorms/, '重建走 rebuildDorms（只清宿舍，不碰学院树）')
-t('建库：按版本号灌入/重排，改排序规则时自动生效')
+assert.match(dictStore, /DORM_DATA/, '要引入宿舍数据')
+assert.match(dictStore, /kind: 'dormBuilding'/, '要生成宿舍楼节点')
+assert.match(dictStore, /kind: 'dormRoom'/, '要生成宿舍号节点')
+assert.match(dictStore, /sortRooms\(/, '房间要按编号排序')
+t('初始化：从内置 dorm.json 生成宿舍楼/宿舍号（按房间号排序）')
 
 // ⑥ 来源标记要准，不能靠 externalId 猜
 assert.match(manager, /node\.source === 'jw'/, '教务来源标「教务」')

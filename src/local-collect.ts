@@ -240,6 +240,22 @@ export type KeptClass = {
   studentCount: number
 }
 
+/**
+ * 归属变化了的班级。
+ *
+ * 采集之后字典里会变成「新的」归属，但学生记录里还是「旧的」——
+ * 这个差异要摆给用户看，让他决定要不要同步改学生。
+ */
+export type MovedClass = {
+  name: string
+  /** 本地原来的归属。 */
+  from: { collegeName: string; majorName: string }
+  /** 教务里的新归属。 */
+  to: { collegeName: string; majorName: string }
+  /** 有多少学生在这个班（同步时会改到他们）。 */
+  studentCount: number
+}
+
 /** 预览结果：用户在界面上看的东西。 */
 export type CollectPreview = {
   /** 采集到的数据（确认后原样写入）。 */
@@ -256,6 +272,17 @@ export type CollectPreview = {
   kept: KeptClass[]
   /** 新数据里没有、本地也没学生用 → 会被清掉。 */
   dropped: string[]
+  /**
+   * 归属发生变化的班级（需求 C：只提示，让用户决定要不要同步学生）。
+   *
+   * 比如「大数据高25-1班」原来挂在「人工智能学院/大数据技术」下，
+   * 教务调整后挂到了「计算机学院/大数据技术」。
+   *
+   * **字典会自动换成新归属**（采集以教务为准），
+   * 但**学生记录里的 college/major 字符串不会自动改** ——
+   * 那属于改学生数据，要用户明确同意。这里把差异列出来给他看。
+   */
+  moved: MovedClass[]
   /**
    * 用来算学年范围的时间，以及来源（network = 联网取的，local = 降级到本机）。
    *
@@ -414,8 +441,44 @@ export async function previewCollect(db: DatabaseSync): Promise<CollectPreview> 
 
   const kept: KeptClass[] = []
   const dropped: string[] = []
+  const moved: MovedClass[] = []
+
+  /*
+   * 建立「班级名 → 新归属」的索引，用来判断哪些班换了学院/专业。
+   *
+   * 用班级名做键：同一个学校内班级名是唯一的（教务那边也当唯一标识用）。
+   */
+  const incomingOwner = new Map<string, { collegeName: string; majorName: string }>()
+  for (const college of data.colleges) {
+    for (const major of college.majors) {
+      for (const className of major.classes) {
+        incomingOwner.set(className, { collegeName: college.name, majorName: major.name })
+      }
+    }
+  }
+
   for (const row of localClasses) {
-    if (incomingClassNames.has(row.className)) continue
+    if (incomingClassNames.has(row.className)) {
+      /*
+       * 这个班新数据里也有 —— 看看归属有没有变。
+       *
+       * 变了就记下来提示用户：字典会换成新的，但学生记录里的
+       * college/major 是旧字符串，要不要同步由他决定。
+       */
+      const next = incomingOwner.get(row.className)
+      if (next !== undefined
+        && (next.collegeName !== row.collegeName || next.majorName !== row.majorName)) {
+        const usage = db.prepare('SELECT COUNT(*) AS n FROM student WHERE className = ?')
+          .get(row.className) as { n: number }
+        moved.push({
+          name: row.className,
+          from: { collegeName: row.collegeName, majorName: row.majorName },
+          to: { collegeName: next.collegeName, majorName: next.majorName },
+          studentCount: usage.n,
+        })
+      }
+      continue
+    }
     /* 有多少学生用这个班 */
     const usage = db.prepare('SELECT COUNT(*) AS n FROM student WHERE className = ?')
       .get(row.className) as { n: number }
@@ -435,6 +498,7 @@ export async function previewCollect(db: DatabaseSync): Promise<CollectPreview> 
     data, terms, failures, incoming, current,
     kept,
     dropped: dropped.sort((a, b) => a.localeCompare(b, 'zh-CN')),
+    moved: moved.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN')),
     clock,
   }
 }

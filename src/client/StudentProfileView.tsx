@@ -28,7 +28,8 @@ import { CollectPreviewDialog } from './CollectPreviewDialog.tsx'
 import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
   LocalFieldError, YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, applyCollectLocalNodes, fetchLocalStudentFields, postLocalNode, previewCollectLocalNodes,
-  type CollectPreview,
+  type CollectPreview, type MovedClass,
+  syncStudentOwner as syncStudentOwnerApi,
   fetchLocalStudents, fetchStudentClasses, fetchStudentColleges, fetchStudentDetail,
   fetchStudentList, fetchStudentMajors, fetchStudentRow, importLocalStudents, removeLocalStudent,
   updateLocalStudent,
@@ -1151,6 +1152,36 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     }
   }
 
+  /**
+   * 采集后同步学生的学院/专业（需求 C）。
+   *
+   * 只在用户**明确点了按钮**时才改学生数据 —— 采集本身不动学生记录。
+   */
+  const syncStudentOwner = async (moves: MovedClass[]): Promise<void> => {
+    if (moves.length === 0) return
+    setCollecting(true)
+    setError('')
+    try {
+      const result = await syncStudentOwnerApi(moves)
+      if (!alive.current) return
+      setStudents(result.students)
+      setNotice(`已同步 ${result.updated} 个学生的学院和专业。`)
+      /*
+       * 同步完把这几条从预览里去掉，避免用户重复点。
+       * 采集预览本身还在（用户可能还没点「确认替换」）。
+       */
+      setCollectPreview(prev => prev === undefined ? prev : {
+        ...prev,
+        moved: prev.moved.filter(item => !moves.some(m => m.name === item.name)),
+      })
+    } catch (cause) {
+      if (!alive.current) return
+      setError(cause instanceof Error ? cause.message : '同步失败。')
+    } finally {
+      if (alive.current) setCollecting(false)
+    }
+  }
+
   const changeDict = async (action: 'add' | 'remove', category: string, value: string): Promise<void> => {
     setBusy(true)
     setError('')
@@ -1444,6 +1475,7 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       busy={collecting}
       onConfirm={() => { void confirmCollect() }}
       onCancel={() => setCollectPreview(undefined)}
+      onSyncStudents={moves => { void syncStudentOwner(moves) }}
     />}
 
     {state === 'ready' && students.length === 0 && <p className="dcu-sp-idle" data-dcu-sp-local-empty="">

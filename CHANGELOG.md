@@ -1,5 +1,66 @@
 # Changelog
 
+## 1.6.1 (2026-11-03)
+
+School-wide base data is now built in, the database no longer stores dictionaries, and student ownership can be synced after collection.
+
+### Colleges / majors / classes are present out of the box
+
+Previously campuses, colleges, majors and classes only appeared after running collection, so a fresh install showed a blank dictionary.
+
+Now `src/data/school-tree.json` (**10 KB**) ships with the plugin:
+
+```
+1 campus, 6 colleges, 51 majors, 219 classes
+```
+
+On first start it is combined with the built-in major codes, dorms and ethnicities to generate `data/dict.json` — **usable straight after install**.
+
+This is a **factory snapshot**, not live data — later changes at the academic-affairs system are applied by running collection.
+
+### The database no longer stores dictionaries at all
+
+`openDatabase()` used to seed dorms and major codes into the `node` table, duplicating `dict.json`. One odd consequence: deleting `dict.json` made it grow back from the database.
+
+Now `openDatabase()` only creates `student` and `meta`, and **drops the legacy `node`/`dict` tables**.
+
+The drop is guarded: it only happens **after confirming `dict.json` already holds data**; otherwise the data is left for the migration path to move over.
+
+### Ownership changes are reported, student records are not touched
+
+When academic affairs moves a class to another college, the dictionary follows, but **the strings stored in student records do not** (they are snapshots, not foreign keys).
+
+The preview now lists these separately:
+
+```
+1 class changed ownership (the dictionary follows academic affairs,
+but student records are not changed automatically)
+
+  大数据高25-1班
+  人工智能学院/大数据技术 → 计算机学院/大数据技术   2 students
+
+  [Sync these students' college and major]
+  You can save without syncing; student records will just disagree
+  with the dictionary.
+```
+
+**Collection itself never touches the student table** — changing students only happens through that button, via a separate `student-sync-owner` endpoint.
+
+### Two fixes
+
+- `migrateFromDb` threw `no such table` once the `node` table had been dropped, breaking startup. Existence checks added.
+- `dict.json` gained six empty categories (`college: 0` etc.) from empty arrays in `SEED_DICTS`. Empty values are now filtered out.
+
+### Verified
+
+- fresh install: built-in data yields 1 campus / 6 colleges / 51 majors / 219 classes / 1518 major codes / 911 dorm rooms
+- ownership change: detected "人工智能学院 → 计算机学院" affecting 2 students; student data untouched during collection, changed only after pressing sync (7 checks)
+- database cleanup: `node`/`dict` dropped, `student`/`meta` kept, idempotent on re-run
+
+tsc clean, vitest 80 files / 641 passed / 1 skipped, 74 assertion scripts pass, build and bundle smoke pass.
+
+**Host-side change, so DSH must be restarted.**
+
 ## 1.6.0 (2026-11-03)
 
 Dictionary data moved from the database into a **JSON file inside the plugin directory**, collection became "preview first, replace only after confirmation", and dictionary management is now read-only. Collection ranges are derived from the current date, using national time.

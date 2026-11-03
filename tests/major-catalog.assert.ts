@@ -73,12 +73,18 @@ assert.doesNotMatch(nodes, /\+ '技术'/, '不允许自动补字，容易补错'
 assert.doesNotMatch(nodes, /'中职'\]\)/, '不去中职里找（学制不同，代码会填错）')
 t('匹配：原名 → 去括号 → 同义词表 → 高职优先本科兜底 → 不碰中职')
 
-// ⑤ 版本号
-const db = read('local-db.ts')
-assert.match(db, /const CATALOG_VERSION = '\d+'/, '要有目录版本号')
-assert.match(db, /importMajorCatalog\(db, MAJOR_CATALOG/, '建库时导入')
-assert.match(db, /DELETE FROM node WHERE kind = 'majorCode'/, '更新时先清空旧目录')
-t('建库：按版本号导入，重复运行幂等')
+/*
+ * ⑤ 专业目录的内置位置变过：字典从数据库搬到 data/dict.json 之后，
+ * 四层目录是在 local-dict-store.ts 的 buildSeed 里生成的
+ *（从 src/data/major-codes.json 读），不再由 local-db.ts 灌进 node 表。
+ */
+const dictStore = read('local-dict-store.ts')
+assert.match(dictStore, /MAJOR_CATALOG/, '要引入专业目录')
+assert.match(dictStore, /kind: 'majorSection'/, '要生成区块')
+assert.match(dictStore, /kind: 'majorCategory'/, '要生成大类')
+assert.match(dictStore, /kind: 'majorClass'/, '要生成类')
+assert.match(dictStore, /kind: 'majorCode'/, '要生成专业代码')
+t('初始化：从内置目录生成四层（区块→大类→类→专业代码）')
 
 // ⑥ 界面：四个导航项 + 自动匹配
 const manager = read('client/DictManager.tsx')

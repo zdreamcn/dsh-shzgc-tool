@@ -137,3 +137,23 @@ assert.match(dialog, /未能连接国家授时中心/, '降级时要提醒用户
 t('降级：联网失败用本机时间，并在预览框里明确提示')
 
 console.log('\n✓ 采集：两段式预览确认、自动备份、保护有学生的班级、字典只读、国家授时中心取时')
+
+// ⑫ 内置学校树：别人装完就有学院/专业/班级（需求）
+const store = read('local-dict-store.ts')
+assert.match(store, /import SCHOOL_TREE from '\.\/data\/school-tree\.json'/, '要引入内置学校树')
+assert.match(store, /for \(const \[gi, college\] of tree\.colleges\.entries\(\)\)/, '内置学院/专业/班级要生成节点')
+assert.match(store, /kind: 'class', name: className/, '班级要生成')
+t('内置学校树：装完就有校区/学院/专业/班级，不用自己采集')
+
+// ⑬ 归属变化只提示，用户决定要不要改学生（需求 C）
+assert.match(collect, /export type MovedClass/, '要有「归属变化」类型')
+assert.match(collect, /const moved: MovedClass\[\] = \[\]/, '要收集归属变化')
+assert.match(collect, /next\.collegeName !== row\.collegeName/, '要能检测出归属变了')
+assert.match(collect, /studentCount: usage\.n/, '要统计涉及多少学生')
+assert.doesNotMatch(applyBody, /UPDATE student/, '采集时绝不能改学生记录')
+assert.match(index, /mode === 'student-sync-owner'/, '要有单独的同步接口')
+assert.match(index, /UPDATE student SET college = \?, major = \?/, '同步才改学生学院/专业')
+assert.match(dialog, /data-dcu-cpv-sync/, '预览框要有同步按钮')
+t('归属变化：采集只换字典，改学生要用户单独点「同步」')
+
+console.log('\n✓ 全部通过：两段式采集 + 备份 + 保护学生 + 只读 + 国家授时 + 内置学校树 + 归属只提示')

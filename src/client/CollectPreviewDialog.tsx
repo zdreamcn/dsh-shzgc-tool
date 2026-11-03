@@ -23,19 +23,23 @@ import { useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { Z } from './dialog-style.ts'
-import type { CollectPreview } from './student-source.ts'
+import type { CollectPreview, MovedClass } from './student-source.ts'
 
-export function CollectPreviewDialog({ t, preview, busy, onConfirm, onCancel }: {
+export function CollectPreviewDialog({
+  t, preview, busy, onConfirm, onCancel, onSyncStudents,
+}: {
   t: TranslateNS<typeof NS>
   preview: CollectPreview
   busy: boolean
   onConfirm: () => void
   onCancel: () => void
+  /** 用户点「同步这些学生的学院和专业」时调用（需求 C）。 */
+  onSyncStudents: (moved: MovedClass[]) => void
 }) {
   /** 展开/收起「会被清掉的班级」长列表（可能几十个）。 */
   const [showDropped, setShowDropped] = useState(false)
 
-  const { incoming, current, kept, dropped, failures, terms } = preview
+  const { incoming, current, kept, dropped, moved, failures, terms } = preview
   const totalIncoming = incoming.classes
 
   return <div className="dcu-exp-mask" role="dialog" aria-modal="true"
@@ -114,6 +118,39 @@ export function CollectPreviewDialog({ t, preview, busy, onConfirm, onCancel }: 
           {showDropped && <ul className="dcu-cpv-list dcu-cpv-dropped">
             {dropped.map(name => <li key={name}><span className="dcu-cpv-name">{name}</span></li>)}
           </ul>}
+        </section>}
+
+        {/*
+          归属变化（需求 C：只提示，用户自己决定要不要同步学生）。
+
+          字典会自动换成新归属（采集以教务为准），但学生记录里的
+          college/major 是旧字符串 —— 这里把差异摆出来，
+          用户点「同步」才改学生。
+        */}
+        {moved.length > 0 && <section className="dcu-cpv-section dcu-cpv-moved">
+          <h4>
+            以下 {moved.length} 个班级的归属变了（字典会按教务更新，但
+            <strong>学生记录不会自动改</strong>）
+          </h4>
+          <ul className="dcu-cpv-list">
+            {moved.map(item => <li key={item.name}>
+              <span className="dcu-cpv-name">{item.name}</span>
+              <span className="dcu-cpv-meta">
+                {item.from.collegeName} / {item.from.majorName} → {item.to.collegeName} / {item.to.majorName}
+              </span>
+              <span className="dcu-cpv-count">{item.studentCount} 个学生</span>
+            </li>)}
+          </ul>
+          <div className="dcu-cpv-sync">
+            <button type="button" className="dcu-ttv-reload" data-dcu-cpv-sync=""
+              disabled={busy || moved.every(item => item.studentCount === 0)}
+              onClick={() => onSyncStudents(moved.filter(item => item.studentCount > 0))}>
+              同步这些学生的学院和专业
+            </button>
+            <span className="dcu-cpv-hint">
+              不改也能继续保存，只是学生资料里的学院/专业会和字典不一致。
+            </span>
+          </div>
         </section>}
 
         {/* 采集失败的部分 */}
@@ -222,6 +259,9 @@ body[data-ds-dark-theme] .dcu-cpv-count{background:rgba(127,215,154,.15);color:#
   border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;cursor:pointer;
 }
 .dcu-cpv-toggle:hover{border-color:#15a93c;color:#127a2e}
+.dcu-cpv-moved .dcu-cpv-list li{background:rgba(245,158,11,.08)}
+.dcu-cpv-sync{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.dcu-cpv-hint{font-size:11.5px;color:var(--dcu-ttv-slot,#7d8c84)}
 .dcu-cpv-warn h4{color:#b45309}
 body[data-ds-dark-theme] .dcu-cpv-warn h4{color:#fbbf24}
 
