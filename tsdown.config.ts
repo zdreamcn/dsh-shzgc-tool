@@ -21,8 +21,10 @@ export default [
     // React 由 DSH 的客户端模块表提供；内联会生成第二份 React 实例，导致 Hooks 失效。
     deps: {
       neverBundle: ['react', 'react-dom', 'react/jsx-runtime', '@deepseek-ai/dsh-client-ui-primitives'],
-      alwaysBundle: ['lucide-react', 'flatpickr'],
-      onlyBundle: ['lucide-react', 'flatpickr'],
+      // flatpickr 用正则匹配整个包（含子路径 flatpickr/dist/l10n/zh.js）。
+      // 只写 'flatpickr' 只匹配主包名，zh.js 会被当成外部依赖 → 浏览器加载时 import failed。
+      alwaysBundle: ['lucide-react', /^flatpickr/],
+      onlyBundle: ['lucide-react', /^flatpickr/],
     },
     // CJS 根入口会带入全部图标；固定到 ESM 入口以保留摇树优化。
     alias: {

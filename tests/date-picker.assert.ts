@@ -109,8 +109,13 @@ assert.match(picker, /locale: Mandarin/, '设置成中文')
 t('中文化：月份名「十一月」而不是「November」')
 
 // ⑧ 依赖已加入打包白名单（否则会被当成外部依赖，运行时找不到）
-assert.match(tsdown, /alwaysBundle: \[[^\]]*'flatpickr'/, 'flatpickr 要打进 bundle')
-assert.match(tsdown, /onlyBundle: \[[^\]]*'flatpickr'/, 'onlyBundle 白名单也要有')
-t('打包：flatpickr 已列入 alwaysBundle / onlyBundle')
+//
+// 踩过的第三个真实 bug：只写 'flatpickr' 只匹配主包名，
+// 子路径 flatpickr/dist/l10n/zh.js 被当成外部 require，
+// 浏览器加载时找不到模块 → 整个插件 import failed。
+// 必须用正则 /^flatpickr/ 匹配所有子路径。
+assert.match(tsdown, /alwaysBundle: \[[^\]]*\/\^flatpickr\//, 'alwaysBundle 要用正则匹配子路径')
+assert.match(tsdown, /onlyBundle: \[[^\]]*\/\^flatpickr\//, 'onlyBundle 也要用正则匹配子路径')
+t('打包：flatpickr 用 /^flatpickr/ 匹配子路径（zh.js 必须内联，否则 import failed）')
 
 console.log('\n✓ 日历控件：4 处统一替换，输入框和弹层都按主题重画，中文、深浅色、窄屏齐备')
