@@ -149,6 +149,7 @@
     "workflow-yaml": "npm:yaml@2.9.0"
   },
   "dependencies": {
+    "flatpickr": "4.6.13",
     "lucide-react": "^1.39.0"
   }
 }

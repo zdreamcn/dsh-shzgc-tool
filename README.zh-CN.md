@@ -65,6 +65,30 @@
 - 运行环境需满足 Node.js `^22.19.0 || >=24.0.0`；从源码构建还需 pnpm。
 - 下文示例使用 `web` profile，请替换为实际目标 profile。
 
+## 依赖安装说明（重要）
+
+本仓库的 `pnpm-workspace.yaml` 只包含 `packages/*`，在插件目录内直接 `pnpm add` 会报
+`ERR_PNPM_UNEXPECTED_STORE`。若 `node_modules` 里缺少依赖（尤其是 `flatpickr`），用以下方式手动补齐：
+
+```powershell
+# 以 flatpickr 为例（registry 用 npmmirror，可换成官方源）
+$py = 'C:\Users\55185\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+& $py -c @"
+import urllib.request, tarfile, io, os
+url = 'https://registry.npmmirror.com/flatpickr/-/flatpickr-4.6.13.tgz'
+data = urllib.request.urlopen(url, timeout=60).read()
+tf = tarfile.open(fileobj=io.BytesIO(data))
+os.makedirs('node_modules/flatpickr', exist_ok=True)
+tf.extractall('node_modules/flatpickr')
+"@
+# 解压后若在 node_modules\flatpickr\package 下，移出来：
+# Move-Item node_modules\flatpickr\package node_modules\_fp_tmp -Force
+# Remove-Item node_modules\flatpickr -Recurse -Force
+# Move-Item node_modules\_fp_tmp node_modules\flatpickr -Force
+```
+
+依赖版本以 `package.json` 的 `dependencies` 为准；安装后跑一次 `pnpm build` 确认能内联进产物。
+
 ## 安装
 
 ### 从本地目录安装（当前推荐）
