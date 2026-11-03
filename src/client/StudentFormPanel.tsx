@@ -20,7 +20,9 @@ import { useMemo, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
+import { matchLocalMajorCode } from './student-source.ts'
 import { RegionPicker, joinRegion, splitRegion } from './RegionPicker.tsx'
+import { ComboSelect, COMBO_STYLE } from './ComboSelect.tsx'
 import {
   STUDENT_FIELDS, type StudentFieldDef, type StudentFieldKey,
 } from '../local-student-schema.ts'
@@ -28,43 +30,110 @@ import {
 /** 表单值：字段键 → 字符串。 */
 export type StudentForm = Partial<Record<StudentFieldKey, string>>
 
-/** 分组定义：标题 + 包含的字段。 */
+/**
+ * 选项卡分组（需求给定的 7 个）。
+ *
+ * 分组只影响**界面呈现**，数据库仍是一张表 —— 这样调整归类不用改存储。
+ * 每个字段必须出现在某一组里，否则不会渲染（之前 villageName 就漏过）。
+ */
 const GROUPS: { title: string; keys: StudentFieldKey[] }[] = [
   {
-    title: '基本信息',
-    keys: ['photo', 'studentNo', 'name', 'formerName', 'idCard', 'gender', 'nation', 'birthday', 'political', 'leagueAt', 'partyAt', 'birthplace'],
+    title: '基础信息',
+    /*
+     * 学籍、班级、宿舍、辅导员这些都归到「基础信息」——
+     * 需求把它们放在同一个选项卡里，属于「学生在校的基本身份」。
+     * 性别、出生日期、专业代码是 computed（只读）。
+     */
+    keys: [
+      'photo', 'studentNo', 'name', 'formerName', 'idCard', 'gender', 'nation', 'birthday',
+      'political', 'phone', 'enrollMonth', 'enrollYear', 'college', 'major', 'majorCode',
+      'className', 'campus', 'dormBuilding', 'dormRoom', 'counselor', 'headTeacher',
+      'classDuty', 'schoolLength', 'eduLevel', 'enrollStatus', 'leagueAt', 'partyAt',
+    ],
   },
   {
-    title: '招生与学籍',
-    keys: ['examProvince', 'sourceKind', 'admitKind', 'middleSchool', 'enrollScore', 'examNo', 'noticeNo', 'enrollMonth', 'enrollYear', 'schoolLength', 'eduLevel', 'enrollStatus'],
+    title: '社媒信息',
+    keys: ['wechat', 'qq', 'douyin', 'xiaohongshu'],
   },
   {
-    title: '院系与班级',
-    keys: ['college', 'major', 'majorCode', 'className', 'counselor', 'headTeacher', 'classDuty', 'campus', 'dormBuilding', 'dormRoom'],
+    title: '招生信息',
+    /* 高考报名地只要三级（regionOnly），不要详细地址 */
+    keys: ['examProvince', 'sourceKind', 'admitKind', 'middleSchool', 'enrollScore', 'examNo', 'noticeNo'],
   },
   {
-    title: '地址与户籍',
-    keys: ['hukouAddress', 'idCardAddress', 'addrSame', 'homeAddress', 'hukouKind', 'policeStation', 'xinjiangHukou', 'southXinjiang', 'bingtuanHukou'],
+    title: '户籍与地址',
+    /*
+     * 顺序：身份证 → 户口本 → 现居住 → 籍贯。
+     * 户口本地址是三个户籍判断的依据，必须能被用户先填；
+     * 它和现居住都带「同身份证地址」勾选框。
+     */
+    keys: ['idCardAddress', 'hukouAddress', 'homeAddress', 'birthplace', 'hukouKind', 'policeStation', 'xinjiangHukou', 'southXinjiang', 'bingtuanHukou'],
   },
   {
-    title: '家庭情况',
-    keys: ['familyKind', 'fatherName', 'fatherPhone', 'fatherWork', 'motherName', 'motherPhone', 'motherWork', 'guardianName', 'guardianPhone', 'villagePhone'],
+    title: '家校联系',
+    keys: ['familyKind', 'fatherName', 'fatherPhone', 'fatherWork', 'motherName', 'motherPhone', 'motherWork', 'guardianName', 'guardianPhone', 'villageName', 'villagePhone'],
   },
   {
     title: '资助与缴费',
-    keys: ['disabled', 'dibao', 'povertyMonitor', 'veteran', 'difficultyLevel', 'grantLevel', 'tuitionFee', 'dormFee', 'bookFee'],
+    keys: ['bankCard', 'bankNo', 'bankName', 'tuitionFee', 'dormFee', 'bookFee', 'disabled', 'dibao', 'povertyMonitor', 'veteran', 'difficultyLevel', 'grantLevel'],
   },
   {
-    title: '联系与备注',
-    keys: ['bankCard', 'bankNo', 'bankName', 'phone', 'wechat', 'qq', 'douyin', 'xiaohongshu', 'note'],
+    title: '备注',
+    keys: ['note'],
   },
 ]
 
 /** 字段定义按 key 索引，渲染时用。 */
 const BY_KEY = new Map(STUDENT_FIELDS.map(field => [field.key, field] as const))
 
+/**
+ * 字段 → 所属选项卡标题。
+ *
+ * 保存校验失败时，界面用它告诉用户「这个字段在哪个选项卡里」——
+ * 71 个字段分 7 页，只说「学号未填写」用户还得自己翻。
+ */
+export const GROUP_OF = new Map<StudentFieldKey, string>(
+  GROUPS.flatMap(group => group.keys.map(key => [key, group.title] as const)),
+)
+
+/**
+ * 「同身份证地址」勾选框（需求）。
+ *
+ * 勾选框挂在 **户口本地址** 和 **现居住地址** 上，来源统一是身份证地址。
+ * **身份证地址自己不带勾选框** —— 它是被同步的那一方。
+ *
+ * 之前误把勾选框挂在身份证地址上（方向反了），所以用户在户口本/现居住
+ * 后面根本看不到。
+ */
+const SYNC_SOURCE: StudentFieldKey = 'idCardAddress'
+
+/** 哪些字段带「同身份证地址」勾选框。 */
+const HAS_SYNC = new Set(['hukouAddress', 'homeAddress'])
+
+/** 新疆维吾尔自治区的省级名（与 region 数据里一致）。 */
+const XINJIANG = '新疆维吾尔自治区'
+
+/** 南疆四地州的市级名（需求指定）。 */
+const SOUTH_XINJIANG = new Set([
+  '喀什地区', '和田地区', '阿克苏地区', '克孜勒苏柯尔克孜自治州',
+])
+
 /** 民族等字典由外部传入（来自数据库）。 */
 export type DictMap = Record<string, string[]>
+
+/**
+ * 「上级 → 下级」的反向索引，用于换上级时清空下级。
+ *
+ * 数据源是 schema 里的 `dependsOn`，不另写一份清单 ——
+ * 加新字段时只要写 dependsOn，联动自动生效。
+ */
+const DEPENDENTS_OF = new Map<string, StudentFieldKey[]>()
+for (const field of STUDENT_FIELDS) {
+  if (field.dependsOn === undefined) continue
+  const list = DEPENDENTS_OF.get(field.dependsOn) ?? []
+  list.push(field.key as StudentFieldKey)
+  DEPENDENTS_OF.set(field.dependsOn, list)
+}
 
 /** 照片相对路径 → 同源代理 URL（照片在 C 盘，不在静态资源里）。 */
 export function photoSrc(relative: string): string {
@@ -72,11 +141,15 @@ export function photoSrc(relative: string): string {
 }
 
 export function StudentFormPanel({
-  t, form, dicts, onChange, onSave, onCancel, busy, error, onUploadPhoto,
+  t, form, dicts, nodes, fieldErrors, onChange, onSave, onCancel, busy, error, onUploadPhoto, onSync,
 }: {
   t: TranslateNS<typeof NS>
   form: StudentForm
   dicts: DictMap
+  /** 层级节点（学院/专业/班级/宿舍楼/宿舍号），用于联动的下拉选项。 */
+  nodes: readonly { id: string; kind: string; name: string; parentId: string }[]
+  /** 字段级校验错误：字段键 → 提示，显示在对应输入框下面。 */
+  fieldErrors: Record<string, string>
   onChange: (key: StudentFieldKey, value: string) => void
   onSave: () => void
   onCancel: () => void
@@ -84,6 +157,8 @@ export function StudentFormPanel({
   error: string
   /** 上传照片：传 base64 + 扩展名，由上层调 Host 落盘。 */
   onUploadPhoto: (base64: string, ext: string) => void
+  /** 「同身份证地址」勾选后批量写入多个字段。 */
+  onSync: (key: StudentFieldKey, value: string) => void
 }) {
   /** 当前展开的分组（一次只看一组，71 个字段平铺太长）。 */
   const [openGroup, setOpenGroup] = useState(0)
@@ -120,16 +195,88 @@ export function StudentFormPanel({
     }
   }
 
+  /*
+   * 户口本地址变化时，重算三个户籍判断（需求）。
+   *
+   *   是否新疆户籍  = 省级 == 新疆
+   *   是否南疆四地州 = 市级 ∈ {喀什、和田、阿克苏、克孜勒苏}
+   *   是否兵团户籍  = **不自动判**，只在非新疆时强制清成「否」
+   *
+   * 兵团为什么不一并算：兵团团场与地方县市在同一地市交错，
+   * 光看区划名分不出来，需要实地信息。所以新疆时留给用户选，
+   * 只做「非新疆不能选是」这一条约束。
+   */
+  const setHukouAddress = (next: string): void => {
+    onChange('hukouAddress', next)
+    // 值形如 `省/市/区/详细地址`，前两段就是省和市
+    const parts = splitRegion(next).region.split('/')
+    const province = parts[0] ?? ''
+    const city = parts[1] ?? ''
+    onChange('xinjiangHukou', province === XINJIANG ? '是' : '否')
+    onChange('southXinjiang', SOUTH_XINJIANG.has(city) ? '是' : '否')
+    if (province !== XINJIANG) onChange('bingtuanHukou', '否')
+  }
+
+  /**
+   * 算出一个字段的可选项。
+   *
+   * - 扁平字典（民族/入学年级）：直接取 dicts[category]
+   * - 层级字段（学院/专业/班级/宿舍楼/宿舍号）：从 nodes 里按 kind 取；
+   *   有 dependsOn 的还要按**上级当前选中的值**过滤
+   *   （选了「装备制造学院」，专业就只列这个学院的）
+   */
+  const fieldOptions = (field: StudentFieldDef): string[] => {
+    if (field.nodeKind === undefined) return dicts[field.dictCategory ?? ''] ?? []
+    const pool = nodes.filter(node => node.kind === field.nodeKind)
+    if (field.dependsOn === undefined) return pool.map(node => node.name)
+
+    const parentName = (form[field.dependsOn as StudentFieldKey] ?? '').trim()
+    /* 上级没选 → 下级不给选项（避免一次列出全校几百个班级） */
+    if (parentName === '') return []
+
+    /*
+     * 存的是名字不是 id（导出可直接读），所以要先把上级名字翻成 id。
+     * 上级种类从 schema 拿（dependsOn 指向的字段自己带 nodeKind），
+     * 不用在这里硬编码「哪个字段配哪种 kind」。
+     */
+    const parentKind = BY_KEY.get(field.dependsOn as StudentFieldKey)?.nodeKind
+    const parent = nodes.find(node => node.name === parentName
+      && (parentKind === undefined || node.kind === parentKind))
+    if (parent === undefined) return []
+    return pool.filter(node => node.parentId === parent.id).map(node => node.name)
+  }
+
   /** 按字段类型渲染控件。 */
   const renderField = (field: StudentFieldDef): React.ReactNode => {
     const value = form[field.key] ?? ''
     const isName = field.kind === 'name'
+    /** 这个字段的校验错误（空串表示没错误）。 */
+    const errorFor = fieldErrors[field.key] ?? ''
+    /**
+     * 「同身份证地址」勾选框是否打勾。
+     *
+     * 状态**不单独存**，而是由「本字段的值 == 身份证地址」推出来。
+     * 这样用户勾上后又手工改了本字段，勾选框会自动弹起 ——
+     * 不会出现「勾着但内容不一样」这种自相矛盾的状态。
+     */
+    const sourceValue = form[SYNC_SOURCE] ?? ''
+    const sameAs = HAS_SYNC.has(field.key) && value !== '' && value === sourceValue
     return <div className="dcu-stf-field" data-key={field.key} key={field.key}>
       <label>
         {field.label}
         {field.required === true && <span className="dcu-stf-req">*</span>}
       </label>
       <div className="dcu-stf-control">
+        {/*
+          自动计算字段（需求）：性别、出生日期由身份证算；
+          是否新疆户籍、是否南疆由户口本地址算。**界面只读**。
+          值本身在 setField 里算好写进表单，这里只负责展示。
+        */}
+        {field.kind === 'computed' && (
+          <span className="dcu-stf-locked" data-dcu-stf-computed={field.key}>
+            {value === '' ? '（自动计算）' : value}
+          </span>
+        )}
         {field.kind === 'select' && (
           <select value={value} data-dcu-stf-input={field.key}
             onChange={event => onChange(field.key, event.target.value)}>
@@ -139,16 +286,37 @@ export function StudentFormPanel({
         )}
         {field.kind === 'dict' && (
           /*
-           * 可维护字典：选项来自数据库。允许直接输入新值 ——
-           * 老师录数据时经常遇到字典里没有的项，不该卡在那里。
+           * 选项来自数据库，两种来源：
+           *   - nodeKind（学院/专业/班级/宿舍楼/宿舍号）：来自层级节点表，
+           *     **按上级过滤** —— 选了学院，专业下拉里就只剩这个学院的
+           *   - dictCategory（民族/入学年级）：扁平字典，直接列全部
+           *
+           * 用自建的 ComboSelect 而不是 `<datalist>`：后者的候选面板
+           * **样式和滚动全由浏览器控制**，民族 56 项展开后滚不动、
+           * 也拉不动（CSS 管不到原生弹层）。自建面板才能做出滚动条。
+           *
+           * 仍然允许直接输入字典里没有的值 —— 老师录数据时经常遇到，
+           * 不该卡在那里。
            */
-          <>
-            <input list={`dict-${field.dictCategory ?? ''}`} value={value} data-dcu-stf-input={field.key}
-              onChange={event => onChange(field.key, event.target.value)} />
-            <datalist id={`dict-${field.dictCategory ?? ''}`}>
-              {(dicts[field.dictCategory ?? ''] ?? []).map(option => <option key={option} value={option} />)}
-            </datalist>
-          </>
+          <ComboSelect
+            value={value}
+            options={fieldOptions(field)}
+            testId={field.key}
+            onChange={next => {
+              onChange(field.key, next)
+              /* 换了上级（学院/宿舍楼）就把下级的已选值清掉，避免残留不匹配 */
+              for (const child of DEPENDENTS_OF.get(field.key) ?? []) onChange(child, '')
+              /*
+               * 选完「专业」自动带出「专业代码」（A+B 混合里的 B）。
+               * 匹配不上（返回空串）就保持原值不动，让用户手动选。
+               */
+              if (field.key === 'major' && next.trim() !== '') {
+                void matchLocalMajorCode(next).then(code => {
+                  if (code !== '') onChange('majorCode', code)
+                })
+              }
+            }}
+          />
         )}
         {field.kind === 'date' && (
           <input type="date" value={value} data-dcu-stf-input={field.key}
@@ -193,21 +361,54 @@ export function StudentFormPanel({
           </span>
         )}
         {/*
-          省市区联动 + 详细地址。
-          `region` 是三级（省/市/区），`region2` 是两级（省/市，用于高考报名地）。
-          值统一存「区划/详细地址」，见 RegionPicker.splitRegion 的说明。
+          省市区三级联动（需求：籍贯、高考报名省市、三个地址都是三级）。
+
+          `regionOnly` 只给三级、不给详细地址（籍贯、高考报名地）；
+          `region` 额外带一个详细地址输入。
+
+          户口本地址另外会触发**三个户籍判断的重算**（见 setHukouAddress）。
         */}
-        {(field.kind === 'region' || field.kind === 'region2') && (
+        {(field.kind === 'region' || field.kind === 'regionOnly') && (
           <>
             <RegionPicker
               value={splitRegion(value).region}
-              levels={field.kind === 'region2' ? 2 : 3}
-              onChange={next => onChange(field.key, joinRegion(next, splitRegion(value).detail))}
+              levels={3}
+              onChange={next => {
+                const detail = splitRegion(value).detail
+                /* 户口本地址要连带重算户籍判断，其余字段走普通 onChange */
+                if (field.key === 'hukouAddress') setHukouAddress(joinRegion(next, detail))
+                else onChange(field.key, joinRegion(next, detail))
+              }}
             />
-            <input className="dcu-stf-detail" value={splitRegion(value).detail}
+            {/* regionOnly（籍贯、高考报名地）只要三级，不给详细地址 */}
+            {field.kind === 'region' && <input className="dcu-stf-detail" value={splitRegion(value).detail}
               data-dcu-stf-input={field.key}
               placeholder="详细地址"
-              onChange={event => onChange(field.key, joinRegion(splitRegion(value).region, event.target.value))} />
+              onChange={event => {
+                const next = joinRegion(splitRegion(value).region, event.target.value)
+                if (field.key === 'hukouAddress') setHukouAddress(next)
+                else onChange(field.key, next)
+              }} />}
+            {HAS_SYNC.has(field.key) && <>
+              <label className="dcu-stf-same">
+                <input type="checkbox" data-dcu-stf-same={field.key}
+                  checked={sameAs}
+                  onChange={event => {
+                    /*
+                     * 勾上 = 把身份证地址的内容复制到**本字段**。
+                     * 取消勾选**不动内容** —— 用户可能只是想去改它，
+                     * 清空反而把已经填好的地址弄丢了。
+                     *
+                     * 复制到户口本地址时同样要重算户籍判断，否则
+                     * 「户口本填了新疆」但「是否新疆户籍」还停在否。
+                     */
+                    if (!event.target.checked) return
+                    if (field.key === 'hukouAddress') setHukouAddress(sourceValue)
+                    else onSync(field.key, sourceValue)
+                  }} />
+                <span>同身份证地址</span>
+              </label>
+            </>}
           </>
         )}
         {['text', 'name', 'idCard', 'decimal', 'digits', 'phone'].includes(field.kind) && (
@@ -225,6 +426,11 @@ export function StudentFormPanel({
           </>
         )}
       </div>
+      {/*
+        校验错误：紧贴输入框下方标红。
+        用户改这个字段时上层会清掉对应错误（见 onChange），不会一直红着。
+      */}
+      {errorFor !== '' && <p className="dcu-stf-err" role="alert" data-dcu-stf-err={field.key}>{errorFor}</p>}
       {field.hint !== undefined && <p className="dcu-stf-hint">{field.hint}</p>}
     </div>
   }
@@ -235,35 +441,52 @@ export function StudentFormPanel({
   )
 
   return <>
-    <style>{FORM_STYLE}</style>
-    {/* 分组切换 */}
-    <div className="dcu-stf-tabs" data-dcu-stf-tabs="">
-      {GROUPS.map((item, index) => <button type="button" key={item.title}
-        data-dcu-stf-tab={index} data-active={index === openGroup}
-        onClick={() => setOpenGroup(index)}>{item.title}</button>)}
-    </div>
+    <style>{FORM_STYLE}{COMBO_STYLE}</style>
+    {/*
+      三段式：选项卡固定 → 字段区**滚动** → 按钮固定。
+      外层（模态框内容区）给了确定高度，所以中间那段 `flex:1 + min-height:0
+      + overflow-y:auto` 才能真正滚起来。字段再多也不会把按钮顶出屏幕。
+    */}
+    <div className="dcu-stf-wrap">
+      {/* 分组切换（固定） */}
+      <div className="dcu-stf-tabs" data-dcu-stf-tabs="">
+        {GROUPS.map((item, index) => <button type="button" key={item.title}
+          data-dcu-stf-tab={index} data-active={index === openGroup}
+          onClick={() => setOpenGroup(index)}>{item.title}</button>)}
+      </div>
 
-    <div className="dcu-stf-grid" data-dcu-stf-grid="">
-      {groupFields.map(renderField)}
-    </div>
+      {/* 字段区（只有这里滚） */}
+      <div className="dcu-stf-scroll" data-dcu-stf-scroll="">
+        <div className="dcu-stf-grid" data-dcu-stf-grid="">
+          {groupFields.map(renderField)}
+        </div>
+        {error !== '' && <p className="dcu-stf-error" role="alert" data-dcu-stf-error="">{error}</p>}
+      </div>
 
-    {error !== '' && <p className="dcu-stf-error" role="alert" data-dcu-stf-error="">{error}</p>}
-
-    <div className="dcu-stf-actions">
-      <button type="button" className="dcu-ttv-apply" disabled={busy}
-        data-dcu-stf-save="" onClick={onSave}>{busy ? t('student.saving') : t('student.doSave')}</button>
-      <button type="button" className="dcu-ttv-reload" onClick={onCancel}>{t('timetable.export.cancel')}</button>
+      {/* 底部按钮（固定） */}
+      <div className="dcu-stf-actions">
+        <button type="button" className="dcu-ttv-apply" disabled={busy}
+          data-dcu-stf-save="" onClick={onSave}>{busy ? t('student.saving') : t('student.doSave')}</button>
+        <button type="button" className="dcu-ttv-reload" onClick={onCancel}>{t('timetable.export.cancel')}</button>
+      </div>
     </div>
   </>
 }
 
 const FORM_STYLE = `
-.dcu-stf-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 0;border-bottom:1px solid rgba(0,0,0,.08)}
+/*
+  三段式外壳：撑满模态框内容区。
+  选项卡和按钮固定高度，中间 .dcu-stf-scroll 吃掉剩余空间并滚动。
+*/
+.dcu-stf-wrap{display:flex;flex-direction:column;min-height:0;flex:1}
+.dcu-stf-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 0;flex:none;border-bottom:1px solid rgba(0,0,0,.08)}
 body[data-ds-dark-theme] .dcu-stf-tabs{border-bottom-color:rgba(255,255,255,.1)}
 .dcu-stf-tabs button{appearance:none;font:inherit;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--dcu-ttv-slot,#5b6961);cursor:pointer}
 .dcu-stf-tabs button[data-active=true]{background:rgba(21,169,60,.12);border-color:rgba(21,169,60,.4);color:#127a2e}
 body[data-ds-dark-theme] .dcu-stf-tabs button[data-active=true]{color:#7fd79a}
-.dcu-stf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 14px;padding:12px 0;max-height:52vh;overflow:auto}
+/* 唯一的滚动区 */
+.dcu-stf-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px 8px;margin-right:-4px;padding-right:6px}
+.dcu-stf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 14px;padding:8px 0}
 .dcu-stf-field{display:flex;flex-direction:column;gap:3px;min-width:0}
 .dcu-stf-field label{font-size:11.5px;color:var(--dcu-ttv-slot,#5b6961)}
 .dcu-stf-req{color:#d9534f;margin-left:2px}
@@ -272,14 +495,16 @@ body[data-ds-dark-theme] .dcu-stf-tabs button[data-active=true]{color:#7fd79a}
 .dcu-stf-control textarea{resize:vertical}
 .dcu-stf-control input:focus,.dcu-stf-control select:focus,.dcu-stf-control textarea:focus{border-color:#15a93c;box-shadow:0 0 0 3px rgba(21,169,60,.16)}
 body[data-ds-dark-theme] .dcu-stf-control input,body[data-ds-dark-theme] .dcu-stf-control select,body[data-ds-dark-theme] .dcu-stf-control textarea{background:#242827;border-color:rgba(255,255,255,.18);color:#e6ebe8}
+.dcu-stf-same{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:11px;color:var(--dcu-ttv-slot,#5b6961);white-space:nowrap;cursor:pointer}
 .dcu-stf-insert{appearance:none;flex:none;font:inherit;font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid rgba(0,0,0,.16);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
 .dcu-stf-insert:hover{border-color:#15a93c;color:#127a2e}
 .dcu-stf-hint{margin:0;font-size:10.5px;line-height:1.5;color:var(--dcu-ttv-slot,#78857e)}
+.dcu-stf-err{margin:0;font-size:11px;line-height:1.5;color:#c0392b}
 .dcu-stf-photo img{width:40px;height:50px;object-fit:cover;border-radius:3px}
 .dcu-region{display:flex;gap:4px;flex:1;min-width:0}
 .dcu-region select{flex:1;min-width:0}
 .dcu-stf-detail{flex:1;min-width:0}
 .dcu-stf-error{margin:0;font-size:12px;color:#b0546e}
-.dcu-stf-actions{display:flex;gap:8px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08)}
+.dcu-stf-actions{display:flex;gap:8px;flex:none;padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}
 body[data-ds-dark-theme] .dcu-stf-actions{border-top-color:rgba(255,255,255,.1)}
 `

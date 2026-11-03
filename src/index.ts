@@ -39,6 +39,8 @@ import {
 import { openDatabase, photoDir, toolHome } from './local-db.ts'
 import { migrateLegacyStudents } from './local-migrate.ts'
 import { exportStudents } from './local-export.ts'
+import { addNode, listAllNodes, matchMajorCode, removeNode, type NodeKind } from './local-nodes.ts'
+import { collectFromJw } from './local-collect.ts'
 import {
   addDict, addStudent, getStudent, importStudents, listAllDicts, listStudents,
   readPhoto, removeDict, removeStudent, savePhoto, updateStudent,
@@ -975,8 +977,8 @@ export function apply(ctx: Context): void {
               return
             }
             if (mode === 'dicts') {
-              // 一次返回全部可维护字典，界面初始化只需一个请求
-              send(200, { ok: true, dicts: listAllDicts(localStoreDb) })
+              // 一次返回全部可维护字典 + 层级节点，界面初始化只需一个请求
+              send(200, { ok: true, dicts: listAllDicts(localStoreDb), nodes: listAllNodes(localStoreDb) })
               return
             }
             if (mode === 'list') {
@@ -1049,7 +1051,8 @@ export function apply(ctx: Context): void {
           if (mode === 'add') {
             const result = addStudent(localStoreDb, body)
             if ('error' in result) {
-              send(400, { ok: false, error: result.error })
+              /* fieldErrors 让界面能在每个输入框下分别标红，而不是只弹一条 */
+              send(400, { ok: false, error: result.error, fieldErrors: result.fieldErrors })
               return
             }
             send(200, { ok: true, id: result.id, students: listStudents(localStoreDb) })
@@ -1062,7 +1065,7 @@ export function apply(ctx: Context): void {
             }
             const result = updateStudent(localStoreDb, id, body)
             if ('error' in result) {
-              send(400, { ok: false, error: result.error })
+              send(400, { ok: false, error: result.error, fieldErrors: result.fieldErrors })
               return
             }
             send(200, { ok: true, students: listStudents(localStoreDb) })
@@ -1117,6 +1120,63 @@ export function apply(ctx: Context): void {
             const value = typeof body.value === 'string' ? body.value : ''
             removeDict(localStoreDb, category, value)
             send(200, { ok: true, dicts: listAllDicts(localStoreDb) })
+            return
+          }
+          /*
+           * 层级节点（学院 → 专业 → 班级）增删。
+           * 校区不参与层级，也走这里，只是 parentId 为空。
+           */
+          if (mode === 'node-add') {
+            const kind = typeof body.kind === 'string' ? body.kind : ''
+            const name = typeof body.name === 'string' ? body.name : ''
+            const parentId = typeof body.parentId === 'string' ? body.parentId : ''
+            if (!['campus', 'college', 'major', 'class'].includes(kind)) {
+              send(400, { ok: false, error: '节点类型不正确。' })
+              return
+            }
+            const result = addNode(localStoreDb, {
+              kind: kind as NodeKind,
+              name,
+              parentId,
+            })
+            if ('error' in result) {
+              send(400, { ok: false, error: result.error })
+              return
+            }
+            send(200, { ok: true, nodes: listAllNodes(localStoreDb) })
+            return
+          }
+          if (mode === 'node-remove') {
+            const nodeId = typeof body.id === 'string' ? body.id : ''
+            const result = removeNode(localStoreDb, nodeId)
+            if ('error' in result) {
+              send(400, { ok: false, error: result.error })
+              return
+            }
+            send(200, { ok: true, nodes: listAllNodes(localStoreDb) })
+            return
+          }
+          /*
+           * 从教务采集校区/学院/专业/班级（需求：手动点按钮才拉）。
+           *
+           * 采集要跑四次远程请求（两个学年各两学期），可能十几秒，
+           * 所以后端一次做完再回 —— 前端显示「采集中」即可，
+           * 不做轮询（为一个低频操作加状态机不值得）。
+           */
+          if (mode === 'node-collect') {
+            const result = await collectFromJw(localStoreDb)
+            send(200, { ok: true, ...result, nodes: listAllNodes(localStoreDb) })
+            return
+          }
+          /*
+           * 按专业名查专业代码（A+B 混合里的「B：自动匹配」）。
+           *
+           * 界面选了专业后调这个接口自动带出代码。匹配逻辑放在 Host 侧：
+           * 要遍历 1469 个节点，放前端得把整棵树传下去，不划算。
+           */
+          if (mode === 'match-major-code') {
+            const majorName = typeof body.majorName === 'string' ? body.majorName : ''
+            send(200, { ok: true, majorCode: matchMajorCode(localStoreDb, majorName) })
             return
           }
           if (mode === 'import') {

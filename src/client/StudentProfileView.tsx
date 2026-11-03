@@ -17,13 +17,15 @@ import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { LOADING_STYLE, LoadingBar } from './LoadingBar.tsx'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { usePersistentState } from './persist-state.ts'
-import { StudentFormPanel, type DictMap } from './StudentFormPanel.tsx'
-import { DIALOG_SHARED_STYLE } from './dialog-style.ts'
+import { GROUP_OF, StudentFormPanel, type DictMap } from './StudentFormPanel.tsx'
+import type { DictNode } from './DictManager.tsx'
+import { STUDENT_FIELD_BY_KEY } from '../local-student-schema.ts'
+import { DIALOG_SHARED_STYLE, Z } from './dialog-style.ts'
 import { ImageLightbox } from './ImageLightbox.tsx'
 import { DictManager } from './DictManager.tsx'
 import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
-  YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, fetchLocalStudentFields,
+  LocalFieldError, YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, collectLocalNodes, fetchLocalStudentFields, postLocalNode,
   fetchLocalStudents, fetchStudentClasses, fetchStudentColleges, fetchStudentDetail,
   fetchStudentList, fetchStudentMajors, fetchStudentRow, importLocalStudents, removeLocalStudent,
   updateLocalStudent,
@@ -933,8 +935,23 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const [fields, setFields] = useState<LocalStudentField[]>([])
   /** 可维护字典（民族/学院/专业/班级/校区/宿舍楼…），由 Host 一次下发。 */
   const [dicts, setDicts] = useState<DictMap>({})
+  /** 层级节点（校区/学院/专业/班级），与扁平字典分开管。 */
+  const [nodes, setNodes] = useState<DictNode[]>([])
   /** 字典管理弹层是否打开。 */
   const [dictOpen, setDictOpen] = useState(false)
+  /** 正在从教务采集（要跑四次远程请求，约 7 秒）。 */
+  const [collecting, setCollecting] = useState(false)
+  /** 字段级校验错误：字段键 → 提示。显示在对应输入框下面。 */
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  /**
+   * 保存失败汇总框。
+   *
+   * 除了在字段下标红，还要弹一个框 —— 字段散在 7 个选项卡里，
+   * 用户可能正在另一页，只标红看不见，会以为「点了保存没反应」。
+   */
+  const [saveFailure, setSaveFailure] = useState<
+    { message: string; items: { label: string; tab: string; text: string }[] } | undefined
+  >(undefined)
   const [students, setStudents] = useState<LocalStudent[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
@@ -963,7 +980,8 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       if (!alive.current) return
       setFields(nextFields)
       setStudents(nextStudents)
-      setDicts(nextDicts)
+      setDicts(nextDicts.dicts)
+      setNodes(nextDicts.nodes)
       setState('ready')
       setError('')
     } catch (cause) {
@@ -1032,6 +1050,61 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
    * 字典增删。成功后 Host 会回传**全量字典**，直接替换本地状态 ——
    * 不必再发一次查询，也避免「加了一条却看不全」的问题。
    */
+  /**
+   * 层级节点增删（校区/学院/专业/班级）。
+   *
+   * 与 changeDict 分开是因为走不同的表和接口：
+   * 节点要带 parentId，扁平字典只要 category+value。
+   */
+  const changeNode = async (
+    action: 'add' | 'remove',
+    kind: string,
+    name: string,
+    parentId: string,
+    id = '',
+  ): Promise<void> => {
+    setBusy(true)
+    setError('')
+    try {
+      const next = action === 'add'
+        ? await postLocalNode({ kind, name, parentId }, 'node-add')
+        : await postLocalNode({ id }, 'node-remove')
+      if (!alive.current) return
+      setNodes(next)
+    } catch (cause) {
+      if (!alive.current) return
+      setError(cause instanceof Error ? cause.message : '字典操作失败。')
+    } finally {
+      if (alive.current) setBusy(false)
+    }
+  }
+
+  /**
+   * 从教务采集校区/学院/专业/班级（需求：手动点按钮）。
+   *
+   * 后端要跑四次远程请求，约 7 秒。采集中禁用按钮并显示进度，
+   * 完成后报告结果 —— 用户看得见「新增了多少、哪些学期失败」。
+   */
+  const collectNodes = async (): Promise<void> => {
+    setCollecting(true)
+    setError('')
+    setNotice('')
+    try {
+      const result = await collectLocalNodes()
+      if (!alive.current) return
+      setNodes(result.nodes)
+      const c = result.created
+      const summary = `校区 ${c.campus ?? 0}、学院 ${c.college ?? 0}、专业 ${c.major ?? 0}、班级 ${c.class ?? 0}`
+      const failed = result.failures.length > 0 ? `；${result.failures.length} 个学期失败` : ''
+      setNotice(`采集完成：新增 ${summary}${failed}。`)
+    } catch (cause) {
+      if (!alive.current) return
+      setError(cause instanceof Error ? cause.message : '采集失败。')
+    } finally {
+      if (alive.current) setCollecting(false)
+    }
+  }
+
   const changeDict = async (action: 'add' | 'remove', category: string, value: string): Promise<void> => {
     setBusy(true)
     setError('')
@@ -1058,6 +1131,8 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     if (editing === undefined) return
     setBusy(true)
     setNotice('')
+    setError('')
+    setFieldErrors({})
     try {
       const next = editingId === ''
         ? await addLocalStudent(editing)
@@ -1069,7 +1144,28 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       setNotice(t('student.saved'))
     } catch (cause) {
       if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : '保存失败。')
+      /*
+       * 校验失败：把每个字段的错误摆到对应输入框下面，
+       * **同时**弹一个汇总框 —— 用户可能在另一个选项卡里，
+       * 只标红而看不到，会以为点了保存没反应。
+       */
+      if (cause instanceof LocalFieldError) {
+        setFieldErrors(cause.fieldErrors)
+        setSaveFailure({
+          message: cause.message,
+          items: Object.entries(cause.fieldErrors).map(([key, text]) => ({
+            label: STUDENT_FIELD_BY_KEY.get(key)?.label ?? key,
+            tab: GROUP_OF.get(key) ?? '',
+            text,
+          })),
+        })
+      } else {
+        setError(cause instanceof Error ? cause.message : '保存失败。')
+        setSaveFailure({
+          message: cause instanceof Error ? cause.message : '保存失败。',
+          items: [],
+        })
+      }
     } finally {
       if (alive.current) setBusy(false)
     }
@@ -1148,29 +1244,96 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     {state === 'loading' && <LoadingBar testId="student-local" label={t('student.loadingLocal')} />}
 
     {/*
-      71 字段编辑区。分组切换、按类型渲染控件、身份证自动带出性别与生日
-      都在 StudentFormPanel 里 —— 塞在这里会让本文件失控。
+      71 字段编辑区：**模态框**（需求）。
+
+      原来它是页内一块区域，字段一多就把下面的列表挤走、还得整页滚动。
+      现在是独立遮罩 + 居中面板：
+        - 面板宽高有上限（`min(1100px,100%)` / `min(820px,92vh)`）
+        - **中间内容区自己滚**（.dcu-stf-body 的 overflow-y:auto）
+        - 头（学生名）和底（取消/保存）固定，滚的时候始终可见
+
+      分组切换、按类型渲染控件、身份证自动带出、户籍判断都在
+      StudentFormPanel 里 —— 塞本文件会失控。
     */}
-    {editing !== undefined && <div className="dcu-sp-editor" data-dcu-sp-editor="">
-      <StudentFormPanel
-        t={t}
-        form={editing}
-        dicts={dicts}
-        onChange={(key, value) => setEditing(prev => ({ ...(prev ?? {}), [key]: value }))}
-        onSave={() => { void save() }}
-        onCancel={() => { setEditing(undefined); setEditingId('') }}
-        busy={busy}
-        error={error}
-        onUploadPhoto={(base64, ext) => { void uploadPhoto(base64, ext) }}
-      />
+    {editing !== undefined && <div className="dcu-sp-modal-mask" role="dialog" aria-modal="true"
+      aria-label={editingId === '' ? '新增学生' : '编辑学生'} data-dcu-sp-editor="">
+      <div className="dcu-sp-modal">
+        <div className="dcu-sp-modal-head">
+          <strong>{editingId === '' ? '新增学生' : '编辑学生'}</strong>
+          <button type="button" className="dcu-exp-close" aria-label={t('timetable.export.close')}
+            onClick={() => { setEditing(undefined); setEditingId('') }}>×</button>
+        </div>
+        <div className="dcu-sp-modal-body">
+          <StudentFormPanel
+            t={t}
+            form={editing}
+            dicts={dicts}
+            nodes={nodes}
+            fieldErrors={fieldErrors}
+            onChange={(key, value) => {
+              setEditing(prev => ({ ...(prev ?? {}), [key]: value }))
+              /* 用户一改就清掉这个字段的报错，别一直红着 */
+              setFieldErrors(prev => {
+                if (prev[key] === undefined) return prev
+                const next = { ...prev }
+                delete next[key]
+                return next
+              })
+            }}
+            onSave={() => { void save() }}
+            onCancel={() => { setEditing(undefined); setEditingId(''); setFieldErrors({}) }}
+            busy={busy}
+            error={error}
+            onUploadPhoto={(base64, ext) => { void uploadPhoto(base64, ext) }}
+            /* 「同身份证地址」：一次写多个字段，所以不能用单字段的 onChange */
+            onSync={(key, value) => setEditing(prev => ({ ...(prev ?? {}), [key]: value }))}
+          />
+        </div>
+      </div>
     </div>}
+
+    {/*
+      保存失败汇总。必须**盖在新增弹框之上** ——
+      挂 data-layer="alert" 走 Z.alert（1500）；通用弹框层是 1200、
+      新增弹框是 1260，之前它被压在下面，用户点了保存以为没反应。
+      层级统一由 dialog-style 的 Z 表管，不再各处写数字。
+    */}
+    {saveFailure !== undefined && <div className="dcu-exp-mask" role="alertdialog" aria-modal="true"
+        data-layer="alert"
+        data-dcu-sp-savefail="" onClick={() => setSaveFailure(undefined)}>
+        <div className="dcu-exp-panel" style={{ maxWidth: 460 }} onClick={event => event.stopPropagation()}>
+          <div className="dcu-exp-head">
+            <strong>无法保存</strong>
+            <button type="button" className="dcu-exp-close" aria-label={t('timetable.export.close')}
+              onClick={() => setSaveFailure(undefined)}>×</button>
+          </div>
+          <div style={{ padding: '12px 16px', fontSize: 12.5, lineHeight: '20px', maxHeight: '50vh', overflowY: 'auto' }}>
+            <p style={{ margin: '0 0 8px' }}>{saveFailure.message}</p>
+            {saveFailure.items.length > 0 && <ul style={{ margin: 0, paddingLeft: 18 }}>
+              {saveFailure.items.map(item => <li key={item.label} style={{ marginBottom: 4 }}>
+                <strong>{item.label}</strong>：{item.text}
+                {item.tab !== '' && <span style={{ color: '#78857e' }}>（在「{item.tab}」）</span>}
+              </li>)}
+            </ul>}
+          </div>
+          <div className="dcu-sp-editor-actions" style={{ justifyContent: 'flex-end', padding: '0 16px 14px' }}>
+            <button type="button" className="dcu-ttv-apply"
+              onClick={() => setSaveFailure(undefined)}>{t('student.gotIt')}</button>
+          </div>
+        </div>
+      </div>}
 
     {dictOpen && <DictManager
       t={t}
       dicts={dicts}
+      nodes={nodes}
       busy={busy}
-      onAdd={(category, value) => { void changeDict('add', category, value) }}
-      onRemove={(category, value) => { void changeDict('remove', category, value) }}
+      onAddFlat={(category, value) => { void changeDict('add', category, value) }}
+      onRemoveFlat={(category, value) => { void changeDict('remove', category, value) }}
+      onAddNode={(kind, name, parentId) => { void changeNode('add', kind, name, parentId) }}
+      onRemoveNode={id => { void changeNode('remove', '', '', '', id) }}
+      onCollect={() => { void collectNodes() }}
+      collecting={collecting}
       onClose={() => setDictOpen(false)}
     />}
 
@@ -1351,10 +1514,33 @@ body[data-ds-dark-theme] .dcu-sp-toolbar > input{border-color:rgba(255,255,255,.
 .dcu-sp-import{position:relative;overflow:hidden;font-size:12px;padding:5px 12px;border-radius:6px;border:1px solid rgba(0,0,0,.16);cursor:pointer}
 .dcu-sp-import input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .dcu-sp-import:hover{border-color:#15a93c;color:#127a2e}
-/* 编辑器 */
-.dcu-sp-editor{padding:10px 12px;border-radius:10px;border:1px solid rgba(21,169,60,.3);background:rgba(21,169,60,.04)}
+/* 编辑器 → 已改为模态框，样式见下方 dcu-sp-modal-* */
 .dcu-sp-editor-grid{display:flex;flex-wrap:wrap;gap:8px 10px}
 .dcu-sp-editor-actions{display:flex;gap:8px;margin-top:10px}
+/*
+  模态框：遮罩铺满视口，面板居中。
+  面板用 grid 三行（头 / 内容 / 底），中间行 minmax(0,1fr) —— 这是让
+  内容区**能够滚动**的关键（grid/flex 子项默认不肯缩，不加 minmax(0,…)
+  会撑破面板、把底部按钮顶出屏幕）。
+*/
+.dcu-sp-modal-mask{position:fixed;inset:0;z-index:${Z.dialogNested};display:grid;place-items:center;padding:24px;background:rgba(12,20,16,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.dcu-sp-modal{display:grid;grid-template-rows:auto minmax(0,1fr);width:min(1100px,100%);height:min(820px,92vh);border-radius:14px;background:var(--dsw-alias-bg-base,#fff);box-shadow:0 24px 64px rgba(16,24,20,.28);overflow:hidden}
+body[data-ds-dark-theme] .dcu-sp-modal{background:#1e2222}
+.dcu-sp-modal-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(0,0,0,.08)}
+.dcu-sp-modal-head strong{flex:1;font-size:13.5px}
+body[data-ds-dark-theme] .dcu-sp-modal-head{border-bottom-color:rgba(255,255,255,.1)}
+/*
+  内容区：flex + min-height:0 是关键。
+  grid 的中间行给了 minmax(0,1fr)，这里再 flex:1 + min-height:0，
+  表单内部的 .dcu-stf-scroll 才能真正拿到确定高度并滚动。
+  少任何一层 min-height:0，子元素就会撑破面板、把底部按钮顶出屏幕。
+*/
+.dcu-sp-modal-body{min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:0 16px}
+@media (max-width:640px){
+  .dcu-sp-modal-mask{padding:0}
+  .dcu-sp-modal{width:100%;height:100vh;border-radius:0}
+  .dcu-sp-modal-body{padding:0 12px}
+}
 /* 详情 */
 .dcu-sp-detail-panel{width:min(760px,100%)}
 .dcu-sp-detail-body{padding:10px 16px 16px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:14px}

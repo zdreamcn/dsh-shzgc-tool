@@ -278,19 +278,85 @@ export async function fetchLocalStudentFields(signal?: AbortSignal): Promise<Loc
   return data.fields ?? []
 }
 
+/** 层级节点（与 Host 端 Node 对应）。 */
+export type LocalNode = {
+  id: string
+  kind: 'campus' | 'college' | 'major' | 'class'
+  name: string
+  parentId: string
+  externalId: string
+  sortOrder: number
+}
+
+/** 字典 + 层级节点一起返回（界面初始化一次拿全）。 */
+export type LocalDictBundle = {
+  dicts: Record<string, string[]>
+  nodes: LocalNode[]
+}
+
 /**
- * 一次取回全部可维护字典（民族/学院/专业/班级/校区/宿舍楼/宿舍号）。
+ * 一次取回全部可维护字典（民族/入学年级/宿舍楼/宿舍号）+ 层级节点
+ *（校区/学院/专业/班级）。
  *
- * 一次请求而不是十几次：界面初始化时本来就要等，串行拉十来个字典
- * 会让打开编辑框明显发顿。
+ * 一次请求而不是十几次：界面初始化时本来就要等，串行拉会让打开编辑框发顿。
  */
-export async function fetchLocalDicts(signal?: AbortSignal): Promise<Record<string, string[]>> {
+export async function fetchLocalDicts(signal?: AbortSignal): Promise<LocalDictBundle> {
   const response = await fetch(
     `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'dicts' })}`,
     { cache: 'no-store', signal },
   )
-  const data = await readJson<{ dicts?: Record<string, string[]> }>(response)
-  return data.dicts ?? {}
+  const data = await readJson<{ dicts?: Record<string, string[]>; nodes?: LocalNode[] }>(response)
+  return { dicts: data.dicts ?? {}, nodes: data.nodes ?? [] }
+}
+
+/** 层级节点增删。返回更新后的全部节点。 */
+export async function postLocalNode(body: Record<string, unknown>, mode: 'node-add' | 'node-remove'): Promise<LocalNode[]> {
+  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode })}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = await readJson<{ nodes?: LocalNode[] }>(response)
+  return data.nodes ?? []
+}
+
+/** 采集结果。 */
+export type CollectResult = {
+  terms: { label: string; classes: number }[]
+  created: Record<string, number>
+  updated: number
+  failures: string[]
+  nodes: LocalNode[]
+}
+
+/**
+ * 从教务采集校区/学院/专业/班级（手动触发）。
+ *
+ * 后端要跑四次远程请求（两个学年 × 两学期），约 7 秒才返回，
+ * 所以界面要显示「采集中」并禁用按钮，避免重复点。
+ */
+export async function collectLocalNodes(): Promise<CollectResult> {
+  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'node-collect' })}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  })
+  return await readJson<CollectResult>(response)
+}
+
+/**
+ * 按专业名自动匹配专业代码（A+B 混合里的「B」）。
+ *
+ * 匹配不上返回空串，界面就保持用户手选的值。
+ */
+export async function matchLocalMajorCode(majorName: string): Promise<string> {
+  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'match-major-code' })}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ majorName }),
+  })
+  const data = await readJson<{ majorCode?: string }>(response)
+  return data.majorCode ?? ''
 }
 
 /** 新增一个字典项，返回更新后的全部字典。 */
@@ -314,6 +380,19 @@ export async function fetchLocalStudents(signal?: AbortSignal): Promise<LocalStu
   return data.students ?? []
 }
 
+/**
+ * 保存失败且带**字段级错误**。
+ *
+ * Host 校验不通过时回 `fieldErrors: {字段: 提示}`；
+ * 界面据此在每个输入框下分别标红，而不是只弹一句「保存失败」。
+ */
+export class LocalFieldError extends Error {
+  constructor(message: string, readonly fieldErrors: Record<string, string>) {
+    super(message)
+    this.name = 'LocalFieldError'
+  }
+}
+
 /** 写操作统一走 POST。 */
 async function postLocal(mode: string, body: unknown, id?: string): Promise<LocalStudent[]> {
   const response = await fetch(
@@ -324,6 +403,15 @@ async function postLocal(mode: string, body: unknown, id?: string): Promise<Loca
       body: JSON.stringify(body ?? {}),
     },
   )
+  /*
+   * 校验失败（400）单独处理：把 fieldErrors 带出去，让界面能定位到字段。
+   * 其它状态仍交给 readJson 抛普通异常。
+   */
+  if (response.status === 400) {
+    let payload: { error?: string; fieldErrors?: Record<string, string> } = {}
+    try { payload = await response.json() as typeof payload } catch { /* 非 JSON */ }
+    throw new LocalFieldError(payload.error ?? '保存失败。', payload.fieldErrors ?? {})
+  }
   const data = await readJson<{ students?: LocalStudent[] }>(response)
   return data.students ?? []
 }

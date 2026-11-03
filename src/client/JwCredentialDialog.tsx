@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { dismissJwDialog, submitJwCredentials, useJwGuard } from './jw-guard.ts'
+import { Z } from './dialog-style.ts'
 
 /**
  * 教务账号密码弹窗。
@@ -113,7 +114,7 @@ export function JwCredentialDialog({ t }: { t: TranslateNS<typeof NS> }) {
 }
 
 const DIALOG_STYLE = `
-.dcu-jwdlg-mask{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:24px;background:rgba(15,23,20,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.dcu-jwdlg-mask{position:fixed;inset:0;z-index:${Z.dialog};display:grid;place-items:center;padding:24px;background:rgba(15,23,20,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .dcu-jwdlg{width:min(420px,100%);box-sizing:border-box;padding:20px 22px;border-radius:14px;background:var(--dsw-alias-bg-base,#fff);border:1px solid rgba(0,0,0,.08);box-shadow:0 20px 48px rgba(20,30,26,.24);font:13px/20px var(--dsw-font-family,system-ui);color:var(--dsw-alias-label-primary,#23292b)}
 body[data-ds-dark-theme] .dcu-jwdlg{background:#242827;border-color:rgba(255,255,255,.14);color:#e6ebe8}
 .dcu-jwdlg-title{margin:0 0 6px;font-size:15px;font-weight:600}

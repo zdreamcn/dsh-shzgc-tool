@@ -24,9 +24,52 @@
  * 不再依赖「碰巧挂载了某个页面」。页面里不要再重复定义这些 class。
  */
 
+/**
+ * 弹层层级（z-index）约定 —— **所有浮层都必须从这里取值**。
+ *
+ * ## 为什么要有这张表
+ *
+ * 之前各处自己写数字，结果乱成一团：
+ *
+ * | 浮层 | 旧值 |
+ * |---|---|
+ * | `.dcu-combo-panel`（下拉建议面板） | 60 |
+ * | `.dcu-jwdlg-mask`（正方登录） | 1200 |
+ * | `.dcu-exp-mask`（通用弹框 / 错误提示） | 1200 |
+ * | `.dcu-sp-modal-mask`（学生新增弹框） | 1240 |
+ * | `.dcu-dict-mask`（字典管理） | 1250 |
+ * | `.dcu-lightbox`（图片灯箱） | 1300 |
+ *
+ * 结果：**在新增弹框里点保存失败，提示框（1200）被新增弹框（1240）压在下面** ——
+ * 用户以为「点了没反应」。同类问题还会反复出现，因为数字是散的。
+ *
+ * ## 分层原则
+ *
+ * 数字越大越靠上；**后打开的一定要盖住先打开的**：
+ *   - 下拉面板要盖住所在弹框的内容（`z-index` 用 +1 相对值即可，见 ComboSelect）
+ *   - 弹框 < 更"上层"的弹框（登录、字典管理）
+ *   - 灯箱最高（看图时应该盖住一切）
+ *   - Toast/提示类最高（要保证用户一定看得到）
+ */
+export const Z = {
+  /** 页内表单的下拉建议面板：远低于任何遮罩。 */
+  combo: 60,
+  /** 普通弹框（登录框、导出框、错误提示）。 */
+  dialog: 1200,
+  /** 建立在普通弹框之上、从它内部打开的弹框（字典管理、学生新增）。 */
+  dialogNested: 1260,
+  /** 图片灯箱：盖住一切面板。 */
+  lightbox: 1400,
+  /** 最顶层的瞬时提示（保存失败这类必须看到的）。 */
+  alert: 1500,
+} as const
+
 /** 遮罩 + 面板 + 头部 + 底部按钮：所有弹框共用。 */
 export const DIALOG_SHARED_STYLE = `
-.dcu-exp-mask{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:24px;background:rgba(12,20,16,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+/* 通用弹框层：登录框、导出框、错误提示等都用它 */
+.dcu-exp-mask{position:fixed;inset:0;z-index:${Z.dialog};display:grid;place-items:center;padding:24px;background:rgba(12,20,16,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+/* 需要盖在其他弹框之上时挂 data-layer="alert"（比如「保存失败」提示） */
+.dcu-exp-mask[data-layer=alert]{z-index:${Z.alert}}
 .dcu-exp-panel{width:min(720px,100%);max-height:86vh;display:flex;flex-direction:column;border-radius:14px;background:var(--dsw-alias-bg-base,#fff);box-shadow:0 24px 64px rgba(16,24,20,.28);overflow:hidden}
 body[data-ds-dark-theme] .dcu-exp-panel{background:#1e2222}
 .dcu-exp-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(0,0,0,.08)}

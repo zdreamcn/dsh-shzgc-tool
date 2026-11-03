@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 图片灯箱：点击缩略图后放大查看。
  *
  * ## 为什么抽成共享组件
@@ -20,7 +20,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
-import { DIALOG_SHARED_STYLE } from './dialog-style.ts'
+import { DIALOG_SHARED_STYLE, Z } from './dialog-style.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 
 /** 一张可预览的图片。 */
@@ -410,7 +410,7 @@ export function ImageLightbox({ t, images, initialId, onClose }: {
  */
 export const LIGHTBOX_STYLE = `
 /* 遮罩：铺满视口并居中 */
-.dcu-lightbox{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,12,10,.82);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.dcu-lightbox{position:fixed;inset:0;z-index:${Z.lightbox};display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,12,10,.82);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 /*
   面板尺寸**必须固定**，不能只给 max-height。
   之前只有 max-height:92vh，高度由内容撑开 —— 小图时容器矮、大图时撑满，

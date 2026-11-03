@@ -1,5 +1,125 @@
 # Changelog
 
+## 1.4.0 (2026-11-02)
+
+Dictionary management grew from "a list of names" into **hierarchical trees**, and three real datasets were brought in: the academic-affairs scrape, the dorm spreadsheet, and the national major catalogue. The UI was reworked too — creating a student opens a modal, and save validation now reports both in a dialog and inline.
+
+### Hierarchical dictionaries
+
+New `node` table (name + parent + external id + source + sort order), shared by three trees:
+
+```
+College tree: college → major → class
+Dorm tree:    dormBuilding → dormRoom
+Catalogue:    section → category → class → majorCode
+```
+
+One table rather than three because the shape is identical, so the cascade logic, idempotent import and delete protection are all reused.
+
+**Each level cascades**: a major needs a college; a class needs a **college and then a major** (with dozens of majors, a flat list is unusable). Changing a parent clears the stale child selection.
+
+**Deletion is refused while children exist** — removing a college would orphan dozens of majors. Cascading deletes are dangerous, orphans are worse, so the user must clear the children first.
+
+### Academic-affairs collection (manual trigger)
+
+A "collect from academic affairs" button pulls both 2025-2026 and 2026-2027 academic years, every term, and derives colleges / majors / classes from the class roster.
+
+Measured: **1 campus / 6 colleges / 51 majors / 219 classes** in 6.8 s.
+
+The data comes from the class-timetable roster endpoint — each class row already carries its full hierarchy (`bhId` / `major` / `college` / `campus`), so one query per term reveals the whole school; no per-college major lookups needed.
+
+**Majors have no academic-affairs id**: that endpoint returns only the major name. So the external id is "college name/major name" — colleges are not bound to campuses (by request), so college names are unique school-wide, and prefixing avoids merging same-named majors across colleges. The cost: renaming a major upstream looks like a new major.
+
+**Each term is independent**: one failing term is recorded, not fatal — academic-affairs timeouts are routine and should not waste the whole run.
+
+### Dorm spreadsheet
+
+Imported from the school's 《学校宿舍信息.xlsx》: **7 buildings / 911 rooms** (including the staff development centre).
+
+**Non-residential rooms are all kept** (by request): duty rooms, reading rooms, converted bathrooms, utility rooms — they exist, and dropping them makes the data look incomplete.
+
+**Rooms sort by number** (by request): the spreadsheet groups by floor column (101/201/301/401), so a naive import yields `101 201 301 401 102 202…`, which is awkward to scan. It is now `101 102 103 … 201 202 …`:
+
+- pure number (`101室`) → numeric
+- number + note (`102室（已改浴室）`) → **extract the number**, place it in sequence
+- no number (`1楼设备间`) → by floor, **all at the end of the building**
+
+### Major catalogue
+
+《职业教育专业目录（2021年）》, **1518 majors**:
+
+```
+section (secondary / higher-vocational / vocational-bachelor)
+  └─ category (61 Agriculture)
+       └─ class (6101 Agricultural sciences)
+            └─ major (610101 Seed production technology)
+```
+
+368 / 811 / 339 per section.
+
+**Fixed a parsing bug**: the first regex was `^\d{6}$`, matching only six bare digits, which **dropped all 49 state-controlled majors** (`K` suffix, e.g. `570102K 学前教育`). With `^\d{6}[A-Z]*$` the count went 1469 → 1518.
+
+**A+B design**:
+
+- **A (reference table)**: browse the four levels in dictionary management and pick
+- **B (auto-match)**: picking a major in the student form fills in the code
+
+Order: **exact → strip parentheses → alias table → higher-vocational first, vocational-bachelor fallback → never secondary**.
+
+**Stripping parentheses matters**: academic affairs says 「计算机网络技术(黄冈教育)」/「机电一体化(五)」, the catalogue says 「计算机网络技术」. **12 of the 51** matched only after stripping.
+
+**The alias table is deliberate and has exactly one entry** (`机电一体化 → 机电一体化技术`). There is no "append 技术" heuristic — appending is easy to get wrong: it works for 机电一体化, but 电子商务 would become 电子商务技术, a different major. Better to miss than to mislabel: an unmatched name stays empty for the user to pick.
+
+Measured: **all 51 majors matched**.
+
+### Source markers
+
+`node` gained a `source` column (`manual` / `jw` / `excel` / `catalog`).
+
+**Judging "academic affairs" by a non-empty `externalId` was wrong** — dorms carry an `externalId` too (written during the Excel import) and were mislabelled. Now academic affairs says 教务, dorms say Excel, the catalogue says 目录.
+
+### Interface
+
+**Creating a student is a modal**: full-screen scrim, centred panel, scrollable body, fixed header and footer. The 71 fields are split across 7 tabs (basic / social / admissions / household & address / family / aid & fees / notes).
+
+**Save validation**:
+
+- on failure a **dialog** lists every problem and names the tab it lives on (71 fields over 7 pages — "student number missing" alone leaves the user hunting)
+- the offending inputs are also **marked inline**
+- editing a field clears its error immediately
+
+The backend moved from "return the first error" to **per-field validation** (`validateFields`) — previously fixing one error and saving surfaced the next, which was frustrating.
+
+**Layer order centralised**: a `Z` table (`combo` 60 / `dialog` 1200 / `dialogNested` 1260 / `lightbox` 1400 / `alert` 1500) is now the only source of z-index values.
+
+Previously each component picked its own number, so "save failed inside the create modal" put the error dialog *behind* the modal and the click looked ignored. An assertion now rejects any hard-coded z-index ≥ 50.
+
+**Dictionary fields use a custom ComboSelect**: `<datalist>` renders its popup outside the document flow, so browser-controlled scrolling meant the 56-entry ethnicity list could not be scrolled at all (CSS cannot reach it). A hand-built panel can.
+
+### Region data replaced
+
+From `china-division` (2023, 31 provinces) to `province-city-china` (explicitly built on **GB/T 2260**, published 2026-10):
+
+| | old | new |
+|---|---|---|
+| province level | 31 (no HK/Macau/Taiwan) | **34** |
+| districts | 2978 | 2847 |
+
+### Also
+
+- dorms and the catalogue use **version numbers**: bump one and an existing database rebuilds just that tree, leaving the others untouched
+- a tree the user deleted entirely is not silently re-seeded (an "imported" marker distinguishes never-imported from deliberately removed)
+
+### An honest caveat
+
+The backend was measured for real: 26 hierarchy checks, 12 cascade checks, 911 rooms plus 7 sort checks, all 51 major matches, 4 legacy-migration checks.
+
+**The rendered UI was not verified** — jsdom performs no layout. This round changed a lot of interface (modal, 7 tabs, four-level cascade, ComboSelect), so **it needs a visual check**. This project has been burned before by green tests over a wrong screen.
+
+tsc clean, vitest 80 files / 641 passed / 1 skipped, 71 assertion scripts pass, build and bundle smoke pass.
+
+**Host-side change, so DSH must be restarted.**
+
 ## 1.3.0 (2026-11-01)
 
 "Local self-built data" moved from a 7-field JSON file to **71 fields in SQLite plus a photo directory**. A full rebuild, hence 1.2.x → 1.3.0.

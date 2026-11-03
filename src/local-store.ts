@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 「本地自建数据」的读写操作。
  *
  * 建立在 `local-db.ts` 之上：所有字段都在 `student` 表里（TEXT），
@@ -97,22 +97,41 @@ export function validateField(key: string, raw: string): ValidateResult {
 /** 站号字段：清单要求仅字母数字。 */
 const ALNUM_FIELDS = new Set(['studentNo', 'examNo', 'noticeNo'])
 
-/** 校验整条记录，返回第一个错误。 */
-export function validateRecord(input: Record<string, string>): ValidateResult {
+/**
+ * 逐字段校验，返回**所有**错误（不只第一个）。
+ *
+ * 为什么不复用 validateRecord：那个只回第一条，界面就没法在对应输入框
+ * 下面标红提示 —— 用户改了第一处、点保存，又冒出第二处，来回试很烦。
+ *
+ * 返回值：字段键 → 错误文案。空对象表示全部通过。
+ */
+export function validateFields(input: Record<string, string>): Record<string, string> {
+  const errors: Record<string, string> = {}
+  // 先查必填，再查格式；同一字段只留第一条，避免两条提示叠在一起
   for (const field of STUDENT_FIELDS) {
-    if (field.required === true && (input[field.key] ?? '').trim() === '') {
-      return { ok: false, error: `${field.label}不可为空。` }
-    }
+    if (field.required !== true) continue
+    if ((input[field.key] ?? '').trim() === '') errors[field.key] = `${field.label}未填写`
   }
   for (const [key, raw] of Object.entries(input)) {
-    if (ALNUM_FIELDS.has(key) && raw.trim() !== '' && !/^[A-Za-z0-9]+$/.test(raw.trim())) {
+    if (errors[key] !== undefined) continue
+    const text = raw.trim()
+    if (text === '') continue
+    if (ALNUM_FIELDS.has(key) && !/^[A-Za-z0-9]+$/.test(text)) {
       const label = STUDENT_FIELD_BY_KEY.get(key)?.label ?? key
-      return { ok: false, error: `${label}只能包含字母和数字。` }
+      errors[key] = `${label}只能包含字母和数字`
+      continue
     }
-    const result = validateField(key, raw)
-    if (!result.ok) return result
+    const result = validateField(key, text)
+    if (!result.ok) errors[key] = result.error.replace(/。$/, '')
   }
-  return { ok: true }
+  return errors
+}
+
+/** 校验整条记录，返回第一个错误（保留给不关心字段定位的调用方）。 */
+export function validateRecord(input: Record<string, string>): ValidateResult {
+  const errors = validateFields(input)
+  const [first] = Object.values(errors)
+  return first === undefined ? { ok: true } : { ok: false, error: `${first}。` }
 }
 
 /** 把数据库行整理成记录（列都是 TEXT，缺失补空串）。 */
@@ -163,10 +182,16 @@ export function getStudent(db: DatabaseSync, id: string): LocalStudentRecord | u
  * 学号**不强制唯一**：学校的学号在历史数据里偶有重复（转专业、留级），
  * 强制唯一会让用户无法录入。真要查重交给界面提示。
  */
-export function addStudent(db: DatabaseSync, input: Record<string, unknown>): { id: string } | { error: string } {
+export function addStudent(db: DatabaseSync, input: Record<string, unknown>): { id: string } | { error: string; fieldErrors?: Record<string, string> } {
   const fields = pickFields(input)
-  const check = validateRecord(fields)
-  if (!check.ok) return { error: check.error }
+  /*
+   * 用 validateFields 而不是 validateRecord：前者能给出**每个**出错字段，
+   * 界面才能在对应输入框下逐个标红，而不是一次只报一条、
+   * 让用户改一处点一次保存。
+   */
+  const fieldErrors = validateFields(fields)
+  const firstError = Object.values(fieldErrors)[0]
+  if (firstError !== undefined) return { error: `${firstError}。`, fieldErrors }
   const id = randomUUID()
   const now = new Date().toISOString()
   const keys = Object.keys(fields)
@@ -178,14 +203,19 @@ export function addStudent(db: DatabaseSync, input: Record<string, unknown>): { 
 }
 
 /** 更新。只更新传进来的字段。 */
-export function updateStudent(db: DatabaseSync, id: string, input: Record<string, unknown>): { ok: true } | { error: string } {
+export function updateStudent(
+  db: DatabaseSync,
+  id: string,
+  input: Record<string, unknown>,
+): { ok: true } | { error: string; fieldErrors?: Record<string, string> } {
   const existing = getStudent(db, id)
   if (existing === undefined) return { error: '记录不存在。' }
   const fields = pickFields(input)
   // 校验时按「合并后的结果」判，避免只传部分字段导致必填被误判
   const merged: Record<string, string> = { ...existing, ...fields }
-  const check = validateRecord(merged)
-  if (!check.ok) return { error: check.error }
+  const fieldErrors = validateFields(merged)
+  const firstError = Object.values(fieldErrors)[0]
+  if (firstError !== undefined) return { error: `${firstError}。`, fieldErrors }
   const keys = Object.keys(fields)
   if (keys.length === 0) return { ok: true }
   const assignments = keys.map(key => `${key} = ?`).join(', ')

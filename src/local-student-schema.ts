@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 「本地自建数据」的字段定义与校验规则。
  *
  * ## 数据从哪来
@@ -34,7 +34,8 @@ export type StudentFieldKind =
   | 'select'       // 定长下拉（本文件 given）
   | 'dict'         // 可维护字典（落库，能增删）
   | 'region'       // 省/市/区联动 + 详细地址
-  | 'region2'      // 省/市 联动
+  | 'regionOnly'   // 只要省/市/区三级，**不带详细地址**（籍贯、高考报名地）
+  | 'computed'     // 由其它字段算出，界面只读（性别、出生日期、三个户籍判断）
   | 'textarea'     // 多行文本
 
 /** 一个字段的完整定义。 */
@@ -50,6 +51,16 @@ export type StudentFieldDef = {
   options?: readonly string[]
   /** 可维护字典的分类键（kind='dict' 时给），对应 dict 表的 category。 */
   dictCategory?: string
+  /**
+   * 该字段的选项来自**层级节点表**（而不是扁平字典）。
+   *
+   * 学院/专业/班级/宿舍楼/宿舍号 是层级关系，选项要从 `node` 表按
+   * kind 过滤，不能走 dict —— dict 里没有上下级信息。
+   */
+  nodeKind?:
+    | 'campus' | 'college' | 'major' | 'class'
+    | 'dormBuilding' | 'dormRoom'
+    | 'majorSection' | 'majorCategory' | 'majorClass' | 'majorCode'
   /** 关联上级字典（如「宿舍号」依赖「宿舍楼」），用于界面联动提示。 */
   dependsOn?: string
   /** 字段说明（界面上作为提示文字）。 */
@@ -87,8 +98,10 @@ const ENROLL_STATUS = [
 /** 班级职务。 */
 const CLASS_DUTY = ['无', '班长', '团支书', '学委', '二级班委', '宿舍长'] as const
 
-/** 户籍与身份证地址是否一致。 */
-const ADDR_SAME = ['一致', '不一致'] as const
+/*
+ * 原「户籍与身份证地址是否一致」的枚举已删除（需求）：
+ * 现在用「同身份证地址」勾选框表达，留着是两套说法。
+ */
 
 /** 户口性质。 */
 const HUKOU_KIND = ['农户', '城镇', '非农户'] as const
@@ -127,41 +140,57 @@ const FEE_BOOK = ['未缴纳', '已缴清', '书费减免', '其他'] as const
 export const STUDENT_FIELDS: readonly StudentFieldDef[] = [
   { key: 'photo', label: '个人照片', kind: 'photo', hint: '学信网学籍采集照片，jpg/jpeg' },
   { key: 'studentNo', label: '学号', kind: 'text', required: true, hint: '仅字母、数字' },
-  { key: 'name', label: '姓名', kind: 'name', hint: '一般不少于 2 个字' },
+  { key: 'name', label: '姓名', kind: 'name', required: true, hint: '一般不少于 2 个字' },
   { key: 'formerName', label: '曾用名', kind: 'name' },
-  { key: 'idCard', label: '身份证号', kind: 'idCard', hint: '18 位或 15 位；外籍/港澳台可空' },
-  { key: 'gender', label: '性别', kind: 'select', options: GENDER, hint: '由身份证自动截取，可人工更正' },
-  { key: 'nation', label: '民族', kind: 'dict', dictCategory: 'nation' },
-  { key: 'birthday', label: '出生日期', kind: 'date', hint: '由身份证自动带出' },
-  { key: 'political', label: '政治面貌', kind: 'select', options: POLITICAL },
+  { key: 'idCard', label: '身份证号', kind: 'idCard', required: true, hint: '18 位或 15 位' },
+  /* 需求：性别/出生日期由身份证算出，**不可人工修改**（原先是可改的下拉） */
+  { key: 'gender', label: '性别', kind: 'computed', hint: '由身份证号计算' },
+  { key: 'nation', label: '民族', kind: 'dict', dictCategory: 'nation', required: true },
+  { key: 'birthday', label: '出生日期', kind: 'computed', hint: '由身份证号计算' },
+  { key: 'political', label: '政治面貌', kind: 'select', options: POLITICAL, required: true },
   { key: 'leagueAt', label: '入团时间', kind: 'date' },
   { key: 'partyAt', label: '入党时间', kind: 'date' },
-  { key: 'birthplace', label: '籍贯', kind: 'region' },
-  { key: 'examProvince', label: '高考报名省市', kind: 'region2' },
+  /* 需求：籍贯只要省市区，不要详细地址 */
+  { key: 'birthplace', label: '籍贯', kind: 'regionOnly' },
+  /* 需求：高考报名地也是省市区三级，不要详细地址 */
+  { key: 'examProvince', label: '高考报名省市', kind: 'regionOnly' },
   { key: 'sourceKind', label: '生源类型', kind: 'select', options: SOURCE_KIND },
   { key: 'admitKind', label: '高考录取方式', kind: 'select', options: ADMIT_KIND },
   { key: 'middleSchool', label: '中学校名', kind: 'text' },
   { key: 'enrollScore', label: '入学分数', kind: 'decimal', hint: '投档成绩，保留 2 位小数' },
   { key: 'examNo', label: '考生号', kind: 'text', hint: '仅字母、数字' },
   { key: 'noticeNo', label: '通知书编号', kind: 'text', hint: '仅字母、数字' },
-  { key: 'enrollMonth', label: '入学年月', kind: 'yearMonth' },
-  { key: 'enrollYear', label: '入学年级', kind: 'text', hint: '形如 2023级，录入后固定' },
-  { key: 'schoolLength', label: '学制', kind: 'select', options: SCHOOL_LENGTH },
-  { key: 'eduLevel', label: '学历层次', kind: 'select', options: EDU_LEVEL },
-  { key: 'enrollStatus', label: '学籍状态', kind: 'select', options: ENROLL_STATUS },
-  { key: 'college', label: '学院', kind: 'dict', dictCategory: 'college' },
-  { key: 'major', label: '专业', kind: 'dict', dictCategory: 'major', dependsOn: 'college' },
-  { key: 'majorCode', label: '专业代码', kind: 'dict', dictCategory: 'majorCode' },
-  { key: 'className', label: '班级', kind: 'dict', dictCategory: 'class', dependsOn: 'major' },
-  { key: 'counselor', label: '辅导员姓名', kind: 'name' },
-  { key: 'headTeacher', label: '班主任姓名', kind: 'name' },
+  { key: 'enrollMonth', label: '入学年月', kind: 'yearMonth', required: true },
+  /* 入学年级改成字典（需求）：下拉可选，新年级在字典管理里加 */
+  { key: 'enrollYear', label: '入学年级', kind: 'dict', dictCategory: 'enrollYear', required: true, hint: '新年级到「字典管理」里加' },
+  { key: 'schoolLength', label: '学制', kind: 'select', options: SCHOOL_LENGTH, required: true },
+  { key: 'eduLevel', label: '学历层次', kind: 'select', options: EDU_LEVEL, required: true },
+  { key: 'enrollStatus', label: '学籍状态', kind: 'select', options: ENROLL_STATUS, required: true },
+  { key: 'college', label: '学院', kind: 'dict', nodeKind: 'college', required: true },
+  { key: 'major', label: '专业', kind: 'dict', nodeKind: 'major', dependsOn: 'college', required: true },
+  /*
+   * 专业代码：来自《职业教育专业目录（2021年）》，四层结构
+   *（区块 → 大类 → 类 → 专业，1469 个）。
+   *
+   * **不挂 dependsOn**：专业代码不按「哪个专业」过滤，而是反过来 ——
+   * 选了专业会自动匹配出代码（见 matchMajorCode）。这里列全部 1469 个，
+   * 用户也能手动改。
+   */
+  { key: 'majorCode', label: '专业代码', kind: 'dict', nodeKind: 'majorCode', hint: '选专业后自动带出，可手动更正' },
+  { key: 'className', label: '班级', kind: 'dict', nodeKind: 'class', dependsOn: 'major', required: true },
+  { key: 'counselor', label: '辅导员姓名', kind: 'name', required: true },
+  { key: 'headTeacher', label: '班主任姓名', kind: 'name', required: true },
   { key: 'classDuty', label: '班级职务', kind: 'select', options: CLASS_DUTY },
-  { key: 'campus', label: '校区', kind: 'dict', dictCategory: 'campus' },
-  { key: 'dormBuilding', label: '宿舍楼', kind: 'dict', dictCategory: 'dormBuilding' },
-  { key: 'dormRoom', label: '宿舍号', kind: 'dict', dictCategory: 'dormRoom', dependsOn: 'dormBuilding' },
-  { key: 'hukouAddress', label: '户籍地址', kind: 'region', hint: '户口本地址，资助认定主地址' },
-  { key: 'idCardAddress', label: '身份证地址', kind: 'text' },
-  { key: 'addrSame', label: '户籍与身份证地址一致性', kind: 'select', options: ADDR_SAME },
+  { key: 'campus', label: '校区', kind: 'dict', dictCategory: 'campus', required: true, hint: '默认「本校区」' },
+  { key: 'dormBuilding', label: '宿舍楼', kind: 'dict', nodeKind: 'dormBuilding', required: true },
+  { key: 'dormRoom', label: '宿舍号', kind: 'dict', nodeKind: 'dormRoom', dependsOn: 'dormBuilding', required: true },
+  /*
+   * 地址三兄弟（需求）：先填「身份证地址」，户口本/现居住各带一个
+   * 「同身份证地址」勾选框，勾上自动带出、之后仍可手工改。
+   * 户口本地址是**三个户籍判断的依据**，所以它必须在前面能先填。
+   */
+  { key: 'idCardAddress', label: '身份证地址', kind: 'region', hint: '身份证印刷地址' },
+  { key: 'hukouAddress', label: '户口本地址', kind: 'region', hint: '下面三个户籍判断的依据' },
   { key: 'homeAddress', label: '现居住家庭地址', kind: 'region', hint: '走访地址' },
   { key: 'hukouKind', label: '户口性质', kind: 'select', options: HUKOU_KIND },
   { key: 'familyKind', label: '家庭类别', kind: 'select', options: FAMILY_KIND },
@@ -173,10 +202,20 @@ export const STUDENT_FIELDS: readonly StudentFieldDef[] = [
   { key: 'motherWork', label: '母亲工作单位', kind: 'text' },
   { key: 'guardianName', label: '监护人姓名', kind: 'name' },
   { key: 'guardianPhone', label: '监护人电话', kind: 'phone' },
+  /* 需求：原来只有村干部电话，缺姓名，这里补上（放在电话前，符合「先人后号」） */
+  { key: 'villageName', label: '村干部（社区）姓名', kind: 'name' },
   { key: 'villagePhone', label: '村干部（社区）联系电话', kind: 'phone' },
-  { key: 'xinjiangHukou', label: '是否新疆户籍', kind: 'select', options: YES_NO },
-  { key: 'southXinjiang', label: '是否南疆四地州户籍', kind: 'select', options: YES_NO, hint: '以南疆户籍为判定口径' },
-  { key: 'bingtuanHukou', label: '是否兵团户籍', kind: 'select', options: YES_NO },
+  /*
+   * 三个户籍判断（需求）：
+   *   - 是否新疆户籍：户口本地址省级 == 新疆维吾尔自治区 → 是；否则否。**自动，不可改**
+   *   - 是否南疆四地州：户口本地址市级 ∈ 喀什/和田/阿克苏/克孜勒苏 → 是；否则否。**自动，不可改**
+   *   - 是否兵团户籍：**新疆时允许手选**（默认否），其他省锁定为否。
+   *     为什么不自动判：兵团与地方在同一地市交错，光凭区划名分不出来，
+   *     需要实地信息，所以留给用户判断，只做「非新疆不能选是」的限制。
+   */
+  { key: 'xinjiangHukou', label: '是否新疆户籍', kind: 'computed', hint: '户口本地址在新疆则为「是」' },
+  { key: 'southXinjiang', label: '是否南疆四地州户籍', kind: 'computed', hint: '喀什/和田/阿克苏/克孜勒苏 → 是' },
+  { key: 'bingtuanHukou', label: '是否兵团户籍', kind: 'select', options: YES_NO, hint: '仅新疆户籍可选「是」' },
   { key: 'disabled', label: '是否残疾学生', kind: 'select', options: YES_NO },
   { key: 'dibao', label: '是否低保学生', kind: 'select', options: YES_NO },
   { key: 'povertyMonitor', label: '是否防止返贫监测对象', kind: 'select', options: YES_NO, hint: '原建档立卡，兼容历史数据' },
@@ -215,14 +254,29 @@ export const STUDENT_FIELD_BY_KEY = new Map(STUDENT_FIELDS.map(field => [field.k
  * 给了初始值是为了让界面一打开就有东西可选，而不是空下拉框。
  */
 export const SEED_DICTS: Record<string, readonly string[]> = {
+  /*
+   * 民族：**常用 7 个放最前**（需求）。
+   *
+   * 新疆的学校里这 7 个占绝大多数，放前面能少翻很多。
+   * 其余按人口数量递减（与官方列表习惯一致），后 7 项顺序按需求给定。
+   */
   nation: [
-    '汉族', '蒙古族', '回族', '藏族', '维吾尔族', '苗族', '彝族', '壮族', '布依族',
-    '朝鲜族', '满族', '侗族', '瑶族', '白族', '土家族', '哈尼族', '哈萨克族',
-    '傣族', '黎族', '傈僳族', '佤族', '畲族', '高山族', '拉祜族', '水族', '东乡族',
-    '纳西族', '景颇族', '柯尔克孜族', '土族', '达斡尔族', '仫佬族', '羌族', '布朗族',
-    '撒拉族', '毛南族', '仡佬族', '锡伯族', '阿昌族', '普米族', '塔吉克族', '怒族',
-    '乌孜别克族', '俄罗斯族', '鄂温克族', '德昂族', '保安族', '裕固族', '京族',
-    '塔塔尔族', '独龙族', '鄂伦春族', '赫哲族', '门巴族', '珞巴族', '基诺族',
+    '汉族', '维吾尔族', '回族', '哈萨克族', '蒙古族', '柯尔克孜族', '塔吉克族',
+    // —— 以下为其余民族（按人口递减）——
+    '藏族', '苗族', '彝族', '壮族', '布依族', '朝鲜族', '满族', '侗族', '瑶族',
+    '白族', '土家族', '哈尼族', '傣族', '黎族', '傈僳族', '佤族', '畲族', '高山族',
+    '拉祜族', '水族', '东乡族', '纳西族', '景颇族', '土族', '达斡尔族', '仫佬族',
+    '羌族', '布朗族', '撒拉族', '毛南族', '仡佬族', '锡伯族', '阿昌族', '普米族',
+    '怒族', '乌孜别克族', '俄罗斯族', '鄂温克族', '德昂族', '保安族', '裕固族',
+    '京族', '塔塔尔族', '独龙族', '鄂伦春族', '赫哲族', '门巴族', '珞巴族', '基诺族',
+  ],
+  /*
+   * 入学年级（需求：下拉 2022级~2033级，新年级在字典管理里加）。
+   * 灌入一份起始区间，之后用户在字典里增删。
+   */
+  enrollYear: [
+    '2022级', '2023级', '2024级', '2025级', '2026级', '2027级',
+    '2028级', '2029级', '2030级', '2031级', '2032级', '2033级',
   ],
   college: [],
   major: [],
