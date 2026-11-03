@@ -740,7 +740,17 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
       t={t}
       images={students
         .filter(row => row.photoUrl !== '' && brokenPhotos[row.id] !== true)
-        .map(row => ({ id: row.id, name: row.name, url: row.photoUrl }))}
+        .map(row => ({
+          id: row.id,
+          name: row.name,
+          url: row.photoUrl,
+          /*
+           * 保存到本地必须走同源代理：易班图片服务器不给 CORS 头，
+           * 前端 fetch 跨域地址会被拦（照片看得见、存不下来）。
+           * Host 是 Node 进程没有这个限制，由它代取。
+           */
+          downloadUrl: `${CODEX_UI_API_ENDPOINTS.studentYiban}?${new URLSearchParams({ mode: 'image', url: row.photoUrl })}`,
+        }))}
       initialId={lightboxId}
       onClose={() => setLightboxId('')}
     />}
@@ -959,6 +969,19 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     { message: string; items: { label: string; tab: string; text: string }[] } | undefined
   >(undefined)
   const [students, setStudents] = useState<LocalStudent[]>([])
+  /**
+   * 本地学生的照片灯箱：存学生 id，非空即打开。
+   *
+   * 只用当前列表里**有照片**的学生，翻看时不会翻到空白。
+   */
+  const [localLightboxId, setLocalLightboxId] = useState('')
+  /**
+   * 编辑弹窗里点开的那张照片（需求：选完能放大确认）。
+   *
+   * 存图片地址而不是学生 id：**待保存**的那张还没落盘，
+   * 只有浏览器内存里的 data URL，按 id 找不到。
+   */
+  const [formPhoto, setFormPhoto] = useState<{ src: string; name: string } | undefined>(undefined)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
@@ -1413,11 +1436,25 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
             error={error}
             pendingPhoto={pendingPhoto}
             onPickPhoto={setPendingPhoto}
+            /* 点照片看大图；「待保存」那张也在内（传的是图片地址，不是 id） */
+            onPreviewPhoto={(src, name) => setFormPhoto({ src, name })}
             /* 「同身份证地址」：一次写多个字段，所以不能用单字段的 onChange */
             onSync={(key, value) => setEditing(prev => ({ ...(prev ?? {}), [key]: value }))}
           />
         </div>
       </div>
+
+      {/*
+        编辑弹窗里点开照片看的灯箱（需求：选完能放大确认）。
+        只有一张，所以 images 就一个元素 —— ImageLightbox 没有多图时
+        不显示左右箭头，行为和预期一致。
+      */}
+      {formPhoto !== undefined && <ImageLightbox
+        t={t}
+        images={[{ id: 'form-photo', name: formPhoto.name, url: formPhoto.src }]}
+        initialId="form-photo"
+        onClose={() => setFormPhoto(undefined)}
+      />}
     </div>}
 
     {/*
@@ -1501,12 +1538,21 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
         <tbody>
           {visible.map(student => <tr key={student.id} data-dcu-sp-local-id={student.id}>
             <td>
-              {/* 照片走同源代理：照片目录在 C 盘，不在静态资源里 */}
+              {/*
+                照片走同源代理：照片目录在 C 盘，不在静态资源里。
+                点开看大图 —— 和请假审批的附件预览是同一个控件
+                （button 包 img + cursor:zoom-in + ImageLightbox）。
+              */}
               {student.photo === undefined || student.photo === ''
                 ? <span className="dcu-sp-thumb dcu-sp-thumb-empty" data-dcu-sp-local-thumb="none">—</span>
-                : <img className="dcu-sp-thumb" loading="lazy" data-dcu-sp-local-thumb="url"
-                  src={`${CODEX_UI_API_ENDPOINTS.studentLocal}?${new URLSearchParams({ mode: 'photo', path: student.photo })}`}
-                  alt={student.name ?? ''} />}
+                : <button type="button" className="dcu-sp-thumb-btn dcu-sp-thumb-clickable"
+                  data-dcu-sp-local-thumb="url"
+                  title={`${student.name ?? ''}（点击放大）`}
+                  onClick={() => setLocalLightboxId(student.id)}>
+                  <img className="dcu-sp-thumb" loading="lazy"
+                    src={`${CODEX_UI_API_ENDPOINTS.studentLocal}?${new URLSearchParams({ mode: 'photo', path: student.photo })}`}
+                    alt={student.name ?? ''} />
+                </button>}
             </td>
             <td>{student.studentNo ?? ''}</td>
             <td>{student.name ?? ''}</td>
@@ -1525,6 +1571,28 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
         </tbody>
       </table>
     </div>}
+
+    {/*
+      本地学生的照片灯箱（需求：和教务那边一样能放大、能左右翻看）。
+
+      只放**当前列表里有照片的学生**，这样翻看时不会翻到空白。
+      用的是请假审批同一个 ImageLightbox，缩放/旋转/拖动都一致。
+    */}
+    {localLightboxId !== '' && <ImageLightbox
+      t={t}
+      images={students
+        .filter(row => row.photo !== undefined && row.photo !== '')
+        .map(row => {
+          /*
+           * 本地照片本来就由 Host 的同源接口提供（`mode=photo`），
+           * 所以显示地址和下载地址是同一个 —— 不需要再套一层代理。
+           */
+          const src = `${CODEX_UI_API_ENDPOINTS.studentLocal}?${new URLSearchParams({ mode: 'photo', path: row.photo ?? '' })}`
+          return { id: row.id, name: row.name ?? '', url: src, downloadUrl: src }
+        })}
+      initialId={localLightboxId}
+      onClose={() => setLocalLightboxId('')}
+    />}
 
     {state === 'ready' && students.length > 0 && visible.length === 0 && <p className="dcu-sp-idle">
       {t('student.noMatch')}
@@ -1627,6 +1695,12 @@ body[data-ds-dark-theme] .dcu-sp-thumb{background:rgba(255,255,255,.08)}
 /* 可点开看大图：给指针和悬停反馈，不然没人知道能点 */
 .dcu-sp-thumb-clickable{cursor:zoom-in}
 .dcu-sp-thumb-clickable:hover{outline:2px solid rgba(21,169,60,.55);outline-offset:1px}
+/* 包住缩略图的按钮：去掉默认样式，让 28×36 的图看起来还是原来那样 */
+.dcu-sp-thumb-btn{
+  appearance:none;-webkit-appearance:none;padding:0;border:0;background:transparent;
+  display:block;line-height:0;border-radius:3px;
+}
+.dcu-sp-thumb-btn:focus-visible{outline:2px solid #15a93c;outline-offset:2px}
 .dcu-sp-idcard{font-variant-numeric:tabular-nums;white-space:nowrap}
 /* 补齐详情期间的进度提示 */
 /* 分页条 */

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 「本地自建数据」的字段定义与校验规则。
  *
  * ## 数据从哪来
@@ -191,6 +191,16 @@ export const STUDENT_FIELDS: readonly StudentFieldDef[] = [
   { key: 'noticeNo', label: '通知书编号', kind: 'text', unique: true, pattern: /^[A-Za-z0-9]+$/, patternHint: '只能输入字母、数字' },
   { key: 'enrollMonth', label: '入学年月', kind: 'yearMonth', required: true },
   { key: 'enrollYear', label: '入学年级', kind: 'dict', dictCategory: 'enrollYear', required: true, hint: '新年级到「字典管理」里加' },
+  /*
+   * 当前年级（需求）：和入学年级用同一个字典。
+   *
+   * 选入学年级时会自动带过来（省得再选一次），但**允许手动改** ——
+   * 留级、跳级、休学复学的人当前年级和入学年级不一致，这是真实情况。
+   *
+   * 自动填充**只在用户主动选入学年级那一刻**发生，之后不再覆盖，
+   * 否则用户改过的值会被冲掉。
+   */
+  { key: 'currentGrade', label: '当前年级', kind: 'dict', dictCategory: 'enrollYear', required: true, hint: '默认跟随入学年级，可手动更正' },
   { key: 'schoolLength', label: '学制', kind: 'select', options: SCHOOL_LENGTH, required: true },
   { key: 'eduLevel', label: '学历层次', kind: 'select', options: EDU_LEVEL, required: true },
   { key: 'enrollStatus', label: '学籍状态', kind: 'select', options: ENROLL_STATUS, required: true },

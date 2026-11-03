@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.7.0 (2026-11-03)
+
+Unified date picker, new "current grade" field, generic "save to local", and clickable local photos.
+
+### Date picker (4 places replaced)
+
+The native `<input type="date">` popup is drawn by the browser and cannot be styled, and its input did not match the form controls. Replaced with **flatpickr** (date-only, framework-free, ships a Chinese locale) in 4 places: league join date, party join date, enrolment month (month-only), and lesson-design write date. Values stay `YYYY-MM-DD` / `YYYY-MM`, so no migration is needed.
+
+### New "当前年级" (current grade) field
+
+Sits right after 入学年级, uses the same dictionary (2022级–2033级), required but manually editable. Selecting 入学年级 auto-fills it and flashes the border for 0.6s; it only syncs at that moment and never overwrites a user-edited value.
+
+### Fixed "save to local" always failing
+
+Root cause: `ImageLightbox` hard-coded the Yiban proxy (`studentYiban?mode=image`), so local student photos (`studentLocal?mode=photo`) and leave-approval attachments failed to save. The lightbox no longer references any business endpoint — each caller supplies the same-origin `downloadUrl` for fetching bytes.
+
+### Local photos are clickable
+
+Local student list thumbnails and photos in the edit dialog (including the pending one) open in the shared `ImageLightbox`.
+
+### Verified
+
+Date picker: source-level render tests (popup opens), 14 runtime checks, 11 assertions (including the two CSS bugs hit: position/display toggle and the 7-column flex layout). Current grade: 13 backend checks. Save-to-local: 6 assertions. Local photo preview: 6 assertions.
+
+tsc clean, vitest 81 files / 642 passed / 1 skipped, 78 assertion scripts pass, build and bundle smoke pass.
+
 ## 1.6.1 (2026-11-03)
 
 School-wide base data is now built in, the database no longer stores dictionaries, and student ownership can be synced after collection.

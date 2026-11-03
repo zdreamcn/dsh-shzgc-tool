@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 图片灯箱：点击缩略图后放大查看。
  *
  * ## 为什么抽成共享组件
@@ -21,9 +21,26 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { DIALOG_SHARED_STYLE, Z } from './dialog-style.ts'
-import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 
-/** 一张可预览的图片。 */
+/**
+ * 一张可预览的图片。
+ *
+ * ## `downloadUrl` —— 保存到本地用的地址
+ *
+ * 它和 `url` 是**两个不同的地址**，不能混用：
+ *
+ * - `url` 是给 `<img src>` 的，浏览器能直接显示（跨域也行，不走 CORS）
+ * - `downloadUrl` 是给 `fetch` 的，**必须同源**，否则取不到
+ *
+ * 例：易班照片的 `url` 指向易班服务器（跨域，fetch 被拦），
+ * `downloadUrl` 指向 Host 的同源代理（`mode=image`）；
+ * 本地学生照片的 `url` 已经是同源代理，所以两者相同。
+ *
+ * 不传就退回用 `url`（适用于本来就是同源的情况）。
+ * 之所以做成**每个调用方自己给**而不是灯箱内部判断：
+ * 之前灯箱里写死了易班的接口，导致本地学生照片「保存到本地」必然失败 ——
+ * 灯箱不该知道任何业务接口。
+ */
 export type LightboxImage = {
   /** 稳定标识，用于切换与分组对齐。 */
   id: string
@@ -31,6 +48,12 @@ export type LightboxImage = {
   name: string
   /** 图片完整 URL。 */
   url: string
+  /**
+   * 保存到本地时用来取图**字节**的同源地址。
+   *
+   * 不传则用 `url`（同源图片可以直接取）。
+   */
+  downloadUrl?: string
 }
 
 const ZOOM_STEP = 1.25
@@ -220,17 +243,16 @@ export function ImageLightbox({ t, images, initialId, onClose }: {
     setSaveError('')
     try {
       /*
-       * 走 Host 的同源代理取图（`mode=image`）。
+       * 取图走 `downloadUrl`（同源），不是 `current.url`。
        *
-       * 为什么不直接 fetch 图片地址：易班图片服务器**不给 CORS 头**，
-       * 浏览器里 `<img>` 能显示、但 `fetch` 会被拦 —— 表现就是
-       * 「照片看得见，却存不下来」。Host 是 Node 进程、没有 CORS 限制，
-       * 由它代取一次，前端拿到的就是同源响应。
+       * 为什么必须同源：跨域图片**没有 CORS 头**时，`<img>` 能显示、
+       * 但 `fetch` 会被浏览器拦下 —— 表现就是「照片看得见，却存不下来」。
+       *
+       * 之前这里写死了易班的代理地址，本地学生照片走的是另一个接口，
+       * 于是「保存到本地」必然失败。现在由调用方在 `downloadUrl` 里
+       * 给出该用哪个地址，灯箱不再猜业务接口。
        */
-      const response = await fetch(
-        `${CODEX_UI_API_ENDPOINTS.studentYiban}?${new URLSearchParams({ mode: 'image', url: current.url })}`,
-        { cache: 'no-store' },
-      )
+      const response = await fetch(current.downloadUrl ?? current.url, { cache: 'no-store' })
       if (!response.ok) throw new Error(String(response.status))
       const blob = await response.blob()
       /*
@@ -265,7 +287,7 @@ export function ImageLightbox({ t, images, initialId, onClose }: {
     } finally {
       setSaving(false)
     }
-  }, [current.url, current.name, index, saving, t])
+  }, [current.url, current.downloadUrl, current.name, index, saving, t])
 
   const indexLabel = index
 

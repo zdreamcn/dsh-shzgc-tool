@@ -16,13 +16,14 @@
  * 71 个字段平铺太长，按语义分 6 组。分组只影响**界面呈现**，
  * 不影响存储（数据库还是一张表）。
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { matchLocalMajorCode } from './student-source.ts'
 import { RegionPicker, joinRegion, splitRegion } from './RegionPicker.tsx'
 import { ComboSelect, COMBO_STYLE } from './ComboSelect.tsx'
+import { DatePicker } from './DatePicker.tsx'
 import {
   STUDENT_FIELDS, type StudentFieldDef, type StudentFieldKey,
 } from '../local-student-schema.ts'
@@ -87,7 +88,7 @@ const GROUPS: { title: string; keys: StudentFieldKey[] }[] = [
      */
     keys: [
       'photo', 'studentNo', 'name', 'formerName', 'idCard', 'gender', 'nation', 'birthday',
-      'political', 'phone', 'enrollMonth', 'enrollYear', 'college', 'major', 'majorCode',
+      'political', 'phone', 'enrollMonth', 'enrollYear', 'currentGrade', 'college', 'major', 'majorCode',
       'className', 'campus', 'dormBuilding', 'dormRoom', 'counselor', 'headTeacher',
       'classDuty', 'schoolLength', 'eduLevel', 'enrollStatus', 'leagueAt', 'partyAt',
     ],
@@ -216,7 +217,7 @@ export function photoSrc(relative: string): string {
 
 export function StudentFormPanel({
   t, form, dicts, nodes, fieldErrors, pendingPhoto, onChange, onBlurField,
-  onPickPhoto, onSave, onCancel, busy, error, onSync,
+  onPickPhoto, onPreviewPhoto, onSave, onCancel, busy, error, onSync,
 }: {
   t: TranslateNS<typeof NS>
   form: StudentForm
@@ -237,6 +238,13 @@ export function StudentFormPanel({
   onBlurField: (key: StudentFieldKey, value: string) => void
   /** 选/清除待保存的照片（传 undefined 表示清除）。 */
   onPickPhoto: (photo: { base64: string; ext: string; preview: string } | undefined) => void
+  /**
+   * 点开照片看大图（需求）。
+   *
+   * 传的是**图片地址**而不是学生 id —— 因为「待保存」那张还没落盘，
+   * 只有浏览器内存里的 data URL，拿 id 找不到。
+   */
+  onPreviewPhoto: (src: string, name: string) => void
   onSave: () => void
   onCancel: () => void
   busy: boolean
@@ -246,6 +254,21 @@ export function StudentFormPanel({
 }) {
   /** 当前展开的分组（一次只看一组，71 个字段平铺太长）。 */
   const [openGroup, setOpenGroup] = useState(0)
+  /**
+   * 刚刚被「自动填充」的字段（用于闪一下边框）。
+   *
+   * 需求：选完入学年级后，当前年级会自动同步成一样的值，
+   * 但用户看不出是被改了还是原本就有值 —— 所以边框闪 1~2 次提示。
+   *
+   * 存字段 key；定时器到点清空，动画结束后恢复常态。
+   */
+  const [flashField, setFlashField] = useState('')
+  useEffect(() => {
+    if (flashField === '') return
+    /* 0.6 秒和 CSS 动画时长一致；到点清掉，下次还能再闪 */
+    const timer = setTimeout(() => setFlashField(''), 600)
+    return () => clearTimeout(timer)
+  }, [flashField])
 
   const group = GROUPS[openGroup] ?? GROUPS[0]!
 
@@ -365,7 +388,8 @@ export function StudentFormPanel({
      */
     const sourceValue = form[SYNC_SOURCE] ?? ''
     const sameAs = HAS_SYNC.has(field.key) && value !== '' && value === sourceValue
-    return <div className="dcu-stf-field" data-key={field.key} key={field.key}>
+    return <div className="dcu-stf-field" data-key={field.key} key={field.key}
+      data-flash={flashField === field.key ? 'true' : undefined}>
       <label>
         {field.label}
         {field.required === true && <span className="dcu-stf-req">*</span>}
@@ -421,19 +445,50 @@ export function StudentFormPanel({
                   if (code !== '') onChange('majorCode', code)
                 })
               }
+              /*
+               * 选完「入学年级」→ 自动填「当前年级」（需求）。
+               *
+               * 只在这个时刻同步，之后不再覆盖 —— 用户可能手动改成
+               * 留级/跳级后的年级，再被冲掉就是 bug 了。
+               *
+               * 同时让「当前年级」的边框闪一下，否则用户看不出
+               * 是自动变的还是本来就有值。
+               */
+              if (field.key === 'enrollYear' && next.trim() !== '') {
+                onChange('currentGrade', next)
+                setFlashField('currentGrade')
+              }
             }}
             onBlur={next => onBlurField(field.key, next)}
           />
         )}
         {field.kind === 'date' && (
-          <input type="date" value={value} data-dcu-stf-input={field.key}
-            onChange={event => onChange(field.key, event.target.value)}
-            onBlur={event => onBlurField(field.key, event.target.value)} />
+          /*
+           * 用统一的 DatePicker（需求：原生日历弹层样式改不了，
+           * 换成自己画的面板）。值仍是 `2026-11-03` 字符串，
+           * 存储格式没变。
+           */
+          <DatePicker
+            value={value}
+            mode="date"
+            label={field.label}
+            testId={field.key}
+            invalid={errorFor !== ''}
+            onChange={next => onChange(field.key, next)}
+            onBlur={() => onBlurField(field.key, value)}
+          />
         )}
         {field.kind === 'yearMonth' && (
-          <input type="month" value={value} data-dcu-stf-input={field.key}
-            onChange={event => onChange(field.key, event.target.value)}
-            onBlur={event => onBlurField(field.key, event.target.value)} />
+          /* 入学年月只要年月，用 month 模式（不显示「日」网格） */
+          <DatePicker
+            value={value}
+            mode="month"
+            label={field.label}
+            testId={field.key}
+            invalid={errorFor !== ''}
+            onChange={next => onChange(field.key, next)}
+            onBlur={() => onBlurField(field.key, value)}
+          />
         )}
         {field.kind === 'textarea' && (
           <textarea rows={3} value={value} data-dcu-stf-input={field.key}
@@ -453,10 +508,18 @@ export function StudentFormPanel({
            */
           <span className="dcu-stf-photo">
             {pendingPhoto !== undefined
-              ? <img src={pendingPhoto.preview} alt="" data-dcu-stf-photo-preview="" data-pending="true" />
+              ? <button type="button" className="dcu-stf-photo-zoom" data-dcu-stf-photo-preview=""
+                data-pending="true" title="点击放大"
+                onClick={() => onPreviewPhoto(pendingPhoto.preview, '待保存的照片')}>
+                <img src={pendingPhoto.preview} alt="" />
+              </button>
               : value === ''
                 ? <span className="dcu-stf-photo-empty">（未上传）</span>
-                : <img src={photoSrc(value)} alt="" data-dcu-stf-photo-preview="" />}
+                : <button type="button" className="dcu-stf-photo-zoom" data-dcu-stf-photo-preview=""
+                  title="点击放大"
+                  onClick={() => onPreviewPhoto(photoSrc(value), '照片')}>
+                  <img src={photoSrc(value)} alt="" />
+                </button>}
             <label className="dcu-stf-photo-pick">
               <input type="file" accept="image/jpeg,image/png" data-dcu-stf-photo-input=""
                 onChange={event => {
@@ -745,6 +808,40 @@ body[data-ds-dark-theme] .dcu-stf-control textarea:focus{
 }
 
 /* 只读（自动计算）字段 */
+/* ---------- 自动填充的闪烁提示 ---------- */
+/*
+  需求：选完「入学年级」后「当前年级」自动同步，
+  边框要闪 1~2 次让用户看出来变了。
+
+  用 outline 而不是 border —— border 会改变布局（元素尺寸抖动），
+  outline 不占空间，闪烁时不会把相邻字段挤动。
+  animation 只跑 0.6 秒（0.3s × 2 次），和 JS 里 setTimeout 一致。
+*/
+@keyframes dcu-stf-flash{
+  0%   { outline-color:rgba(21,169,60,.9); box-shadow:0 0 0 4px rgba(21,169,60,.28); }
+  50%  { outline-color:rgba(21,169,60,.15); box-shadow:0 0 0 0 rgba(21,169,60,0); }
+  100% { outline-color:rgba(21,169,60,.9); box-shadow:0 0 0 4px rgba(21,169,60,.28); }
+}
+@keyframes dcu-stf-flash-dark{
+  0%   { outline-color:rgba(127,215,154,.9); box-shadow:0 0 0 4px rgba(127,215,154,.3); }
+  50%  { outline-color:rgba(127,215,154,.15); box-shadow:0 0 0 0 rgba(127,215,154,0); }
+  100% { outline-color:rgba(127,215,154,.9); box-shadow:0 0 0 4px rgba(127,215,154,.3); }
+}
+.dcu-stf-field[data-flash="true"] .dcu-stf-control{
+  border-radius:8px;
+  outline:2px solid rgba(21,169,60,.9);
+  outline-offset:1px;
+  animation:dcu-stf-flash .3s ease-in-out 2;
+}
+body[data-ds-dark-theme] .dcu-stf-field[data-flash="true"] .dcu-stf-control{
+  outline-color:rgba(127,215,154,.9);
+  animation-name:dcu-stf-flash-dark;
+}
+/* 用户设了「减少动态效果」就不闪，只留一个静态高亮 */
+@media (prefers-reduced-motion: reduce){
+  .dcu-stf-field[data-flash="true"] .dcu-stf-control{animation:none}
+}
+
 .dcu-stf-locked{
   flex:1;min-width:0;font-size:13.5px;padding:8px 12px;border-radius:8px;
   background:rgba(0,0,0,.035);border:1px solid rgba(0,0,0,.06);
@@ -798,6 +895,15 @@ body[data-ds-dark-theme] .dcu-stf-err::before{background:#ff8a8f;color:#1e2222}
   width:56px;height:70px;object-fit:cover;border-radius:8px;
   border:1px solid rgba(0,0,0,.1);box-shadow:0 1px 3px rgba(0,0,0,.08);
 }
+/*
+  照片可点击放大（需求：和请假审批的附件预览一样）。
+  button 去掉默认样式，只保留 cursor:zoom-in 提示能点。
+*/
+.dcu-stf-photo-zoom{
+  appearance:none;-webkit-appearance:none;padding:0;border:0;background:transparent;
+  cursor:zoom-in;display:block;line-height:0;border-radius:8px;
+}
+.dcu-stf-photo-zoom:focus-visible{outline:2px solid #15a93c;outline-offset:2px}
 .dcu-stf-photo-empty{
   width:56px;height:70px;display:grid;place-items:center;
   font-size:11px;color:var(--dcu-ttv-slot,#9aa8a1);

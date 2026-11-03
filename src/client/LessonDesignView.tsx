@@ -3,6 +3,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS, type CodexUiKey } from './locales.ts'
 import { browserStorage } from './tree-expansion.ts'
 import { userErrorText } from './user-error.ts'
+import { DatePicker } from './DatePicker.tsx'
 import {
   LESSON_DESIGN_STORAGE_KEY,
   buildLessonDesignPrompt,
@@ -294,14 +295,13 @@ export function LessonDesignView({ t, startPromptSession }: {
             <div className="dcu-ld-row">
               <Choices name="writeDateMode" label={t('lessonDesign.f.writeDate')} value={draft.writeDateMode} options={writeDateOptions}
                 onChange={next => { patch('writeDateMode', next) }} />
-              {draft.writeDateMode === 'custom' && <input
-                id="dcu-ld-writeDate"
-                className="dcu-ld-input dcu-ld-num"
-                type="date"
+              {draft.writeDateMode === 'custom' && <DatePicker
                 value={draft.writeDate}
-                data-invalid={issueFor('writeDate') !== undefined}
-                aria-label={t('lessonDesign.f.writeDate')}
-                onChange={event => { patch('writeDate', event.target.value) }}
+                mode="date"
+                label={t('lessonDesign.f.writeDate')}
+                testId="writeDate"
+                invalid={issueFor('writeDate') !== undefined}
+                onChange={next => { patch('writeDate', next) }}
               />}
               {writeDate !== undefined && <span className="dcu-ld-inline">{formatChineseDate(writeDate)}</span>}
             </div>

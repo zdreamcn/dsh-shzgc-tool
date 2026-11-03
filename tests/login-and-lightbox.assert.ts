@@ -180,7 +180,15 @@ t('拖动边界：限制在图心不离开舞台，量不到尺寸时不限制')
  * 由它代取一次、以同源身份回给前端，前端才拿得到字节。
  */
 assert.match(lightbox, /data-dcu-lightbox-save/, '要有保存按钮')
-assert.match(lightbox, /mode: 'image'/, '保存要走 Host 的图片代理')
+/*
+ * 保存取图走 `downloadUrl`（调用方给的同源地址），不再写死易班接口。
+ *
+ * 之前是 `fetch(`${studentYiban}?mode=image&url=...`)` —— 教务照片能用，
+ * 但本地自建学生的照片走 `studentLocal?mode=photo`，被套错代理后必然
+ * 保存失败（用户反馈「这个功能总是失效」）。现在由调用方各给各的地址。
+ */
+assert.match(lightbox, /fetch\(current\.downloadUrl \?\? current\.url/, '取图用 downloadUrl，缺省退回 url')
+assert.doesNotMatch(lightbox, /mode: 'image'/, '灯箱里不该再写死任何接口参数')
 assert.match(lightbox, /URL\.createObjectURL\(blob\)/, '要用 object URL 触发下载')
 assert.match(lightbox, /anchor\.download = /, '要指定下载文件名')
 assert.match(lightbox, /lightbox\.saveFailed/, '保存失败要有提示，不能静默')

@@ -21,8 +21,8 @@ export default [
     // React 由 DSH 的客户端模块表提供；内联会生成第二份 React 实例，导致 Hooks 失效。
     deps: {
       neverBundle: ['react', 'react-dom', 'react/jsx-runtime', '@deepseek-ai/dsh-client-ui-primitives'],
-      alwaysBundle: ['lucide-react'],
-      onlyBundle: ['lucide-react'],
+      alwaysBundle: ['lucide-react', 'flatpickr'],
+      onlyBundle: ['lucide-react', 'flatpickr'],
     },
     // CJS 根入口会带入全部图标；固定到 ESM 入口以保留摇树优化。
     alias: {
