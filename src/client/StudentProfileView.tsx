@@ -24,9 +24,11 @@ import { checkField } from './field-check.ts'
 import { DIALOG_SHARED_STYLE, Z } from './dialog-style.ts'
 import { ImageLightbox } from './ImageLightbox.tsx'
 import { DictManager } from './DictManager.tsx'
+import { CollectPreviewDialog } from './CollectPreviewDialog.tsx'
 import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
-  LocalFieldError, YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, collectLocalNodes, fetchLocalStudentFields, postLocalNode,
+  LocalFieldError, YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, applyCollectLocalNodes, fetchLocalStudentFields, postLocalNode, previewCollectLocalNodes,
+  type CollectPreview,
   fetchLocalStudents, fetchStudentClasses, fetchStudentColleges, fetchStudentDetail,
   fetchStudentList, fetchStudentMajors, fetchStudentRow, importLocalStudents, removeLocalStudent,
   updateLocalStudent,
@@ -942,6 +944,8 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const [dictOpen, setDictOpen] = useState(false)
   /** 正在从教务采集（要跑四次远程请求，约 7 秒）。 */
   const [collecting, setCollecting] = useState(false)
+  /** 采集预览：拉到数据后先给用户看，确认了才替换（需求）。 */
+  const [collectPreview, setCollectPreview] = useState<CollectPreview | undefined>(undefined)
   /** 字段级校验错误：字段键 → 提示。显示在对应输入框下面。 */
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   /**
@@ -1029,32 +1033,36 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
    * 这样中途取消编辑不会留下「照片换了但记录没变」的错位。
    * 文件名用学号，所以**没填学号时不允许上传**（否则命名无从下手）。
    */
-  const uploadPhoto = async (base64: string, ext: string): Promise<void> => {
-    const studentNo = (editing?.studentNo ?? '').trim()
-    if (studentNo === '') {
-      setError('请先填写学号，照片按学号命名。')
-      return
+  /**
+   * 照片不再"选完立刻上传"，改成**保存时才落盘**（需求）。
+   *
+   * 为什么：照片按学号命名，而用户可能先选照片、后填学号。
+   * 原来的实现要求先有学号才能选照片，顺序被卡死。
+   *
+   * 现在：选完只暂存到 `pendingPhoto`（含 base64 和本地预览地址），
+   * 点保存时先校验（学号必填会在这里被拦下），通过了才写文件。
+   */
+  const [pendingPhoto, setPendingPhoto] = useState<
+    { base64: string; ext: string; preview: string } | undefined
+  >(undefined)
+
+  /**
+   * 保存时把暂存的照片写进 photos\ 并返回相对路径。
+   *
+   * 抛错表示上传失败（调用方要中断保存）。
+   */
+  const flushPendingPhoto = async (studentNo: string): Promise<string | undefined> => {
+    if (pendingPhoto === undefined) return undefined
+    const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=photo`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ studentNo, data: pendingPhoto.base64, ext: pendingPhoto.ext }),
+    })
+    const data = await response.json() as { ok?: boolean; photo?: string; error?: string }
+    if (data.ok !== true || typeof data.photo !== 'string') {
+      throw new Error(data.error ?? '照片上传失败。')
     }
-    setBusy(true)
-    setError('')
-    try {
-      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=photo`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ studentNo, data: base64, ext }),
-      })
-      const data = await response.json() as { ok?: boolean; photo?: string; error?: string }
-      if (data.ok !== true || typeof data.photo !== 'string') {
-        throw new Error(data.error ?? '照片上传失败。')
-      }
-      if (!alive.current) return
-      setEditing(prev => ({ ...(prev ?? {}), photo: data.photo ?? '' }))
-    } catch (cause) {
-      if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : '照片上传失败。')
-    } finally {
-      if (alive.current) setBusy(false)
-    }
+    return data.photo
   }
 
   /**
@@ -1091,23 +1099,50 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
   }
 
   /**
-   * 从教务采集校区/学院/专业/班级（需求：手动点按钮）。
+   * 采集第一步：拉数据 + 算差异，**不写库**（需求）。
    *
-   * 后端要跑四次远程请求，约 7 秒。采集中禁用按钮并显示进度，
-   * 完成后报告结果 —— 用户看得见「新增了多少、哪些学期失败」。
+   * 拉到之后弹预览框让用户看，确认了才替换。
+   * 万一没拉成功，库里的旧数据一点没动。
    */
   const collectNodes = async (): Promise<void> => {
     setCollecting(true)
     setError('')
     setNotice('')
     try {
-      const result = await collectLocalNodes()
+      const next = await previewCollectLocalNodes()
+      if (!alive.current) return
+      /* 采集到一个班级都没有 → 直接报错，不进确认流程 */
+      if (next.incoming.classes === 0 && next.incoming.colleges === 0) {
+        const detail = next.failures.length > 0 ? `（${next.failures.join('；')}）` : ''
+        setError(`没有采集到任何数据，已取消${detail}。原有字典未改动。`)
+        return
+      }
+      setCollectPreview(next)
+    } catch (cause) {
+      if (!alive.current) return
+      setError(cause instanceof Error ? cause.message : '采集失败。原有字典未改动。')
+    } finally {
+      if (alive.current) setCollecting(false)
+    }
+  }
+
+  /**
+   * 采集第二步：用户确认后替换。
+   *
+   * 后端会先备份到 backup\ 再清空重写，所以万一后悔还能恢复。
+   */
+  const confirmCollect = async (): Promise<void> => {
+    if (collectPreview === undefined) return
+    setCollecting(true)
+    setError('')
+    try {
+      const result = await applyCollectLocalNodes(collectPreview)
       if (!alive.current) return
       setNodes(result.nodes)
-      const c = result.created
-      const summary = `校区 ${c.campus ?? 0}、学院 ${c.college ?? 0}、专业 ${c.major ?? 0}、班级 ${c.class ?? 0}`
-      const failed = result.failures.length > 0 ? `；${result.failures.length} 个学期失败` : ''
-      setNotice(`采集完成：新增 ${summary}${failed}。`)
+      setCollectPreview(undefined)
+      const kept = result.kept > 0 ? `，保留了 ${result.kept} 个有学生的旧班级` : ''
+      const backup = result.backup !== '' ? '（旧字典已备份）' : ''
+      setNotice(`采集完成：校区 ${result.campuses}、学院 ${result.colleges}、专业 ${result.majors}、班级 ${result.classes}${kept}${backup}。`)
     } catch (cause) {
       if (!alive.current) return
       setError(cause instanceof Error ? cause.message : '采集失败。')
@@ -1172,13 +1207,23 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     }
 
     try {
+      /*
+       * 校验都过了，这时才把暂存的照片落盘（需求：保存时才判定学号）。
+       * 学号必填，前面已经拦过，所以这里一定能拿到。
+       */
+      const payload = { ...editing }
+      if (pendingPhoto !== undefined) {
+        const photoPath = await flushPendingPhoto((editing.studentNo ?? '').trim())
+        if (photoPath !== undefined) payload.photo = photoPath
+      }
       const next = editingId === ''
-        ? await addLocalStudent(editing)
-        : await updateLocalStudent(editingId, editing)
+        ? await addLocalStudent(payload)
+        : await updateLocalStudent(editingId, payload)
       if (!alive.current) return
       setStudents(next)
       setEditing(undefined)
       setEditingId('')
+      setPendingPhoto(undefined)
       setNotice(t('student.saved'))
     } catch (cause) {
       if (!alive.current) return
@@ -1335,7 +1380,8 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
             onCancel={() => { setEditing(undefined); setEditingId(''); setFieldErrors({}) }}
             busy={busy}
             error={error}
-            onUploadPhoto={(base64, ext) => { void uploadPhoto(base64, ext) }}
+            pendingPhoto={pendingPhoto}
+            onPickPhoto={setPendingPhoto}
             /* 「同身份证地址」：一次写多个字段，所以不能用单字段的 onChange */
             onSync={(key, value) => setEditing(prev => ({ ...(prev ?? {}), [key]: value }))}
           />
@@ -1386,6 +1432,18 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       onCollect={() => { void collectNodes() }}
       collecting={collecting}
       onClose={() => setDictOpen(false)}
+    />}
+
+    {/*
+      采集预览确认框（需求）：先让用户看采到什么、会替换什么、哪些会保留，
+      点「确认替换」才真正写库。取消则库里的旧数据一点不动。
+    */}
+    {collectPreview !== undefined && <CollectPreviewDialog
+      t={t}
+      preview={collectPreview}
+      busy={collecting}
+      onConfirm={() => { void confirmCollect() }}
+      onCancel={() => setCollectPreview(undefined)}
     />}
 
     {state === 'ready' && students.length === 0 && <p className="dcu-sp-idle" data-dcu-sp-local-empty="">
@@ -1574,11 +1632,22 @@ body[data-ds-dark-theme] .dcu-sp-toolbar > input{border-color:rgba(255,255,255,.
   内容区**能够滚动**的关键（grid/flex 子项默认不肯缩，不加 minmax(0,…)
   会撑破面板、把底部按钮顶出屏幕）。
 */
-.dcu-sp-modal-mask{position:fixed;inset:0;z-index:${Z.dialogNested};display:grid;place-items:center;padding:24px;background:rgba(12,20,16,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-.dcu-sp-modal{display:grid;grid-template-rows:auto minmax(0,1fr);width:min(1100px,100%);height:min(820px,92vh);border-radius:14px;background:var(--dsw-alias-bg-base,#fff);box-shadow:0 24px 64px rgba(16,24,20,.28);overflow:hidden}
+.dcu-sp-modal-mask{position:fixed;inset:0;z-index:${Z.dialogNested};display:grid;place-items:center;padding:24px;background:rgba(12,20,16,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.dcu-sp-modal{
+  display:grid;grid-template-rows:auto minmax(0,1fr);
+  width:min(1120px,100%);height:min(840px,92vh);border-radius:16px;
+  background:var(--dsw-alias-bg-base,#fff);
+  box-shadow:0 32px 80px rgba(16,24,20,.32),0 2px 8px rgba(16,24,20,.12);
+  overflow:hidden;
+}
 body[data-ds-dark-theme] .dcu-sp-modal{background:#1e2222}
-.dcu-sp-modal-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(0,0,0,.08)}
-.dcu-sp-modal-head strong{flex:1;font-size:13.5px}
+.dcu-sp-modal-head{
+  display:flex;align-items:center;gap:12px;
+  padding:18px 24px 16px;border-bottom:1px solid rgba(0,0,0,.08);
+}
+.dcu-sp-modal-head strong{
+  flex:1;font-size:17px;font-weight:600;letter-spacing:.01em;
+}
 body[data-ds-dark-theme] .dcu-sp-modal-head{border-bottom-color:rgba(255,255,255,.1)}
 /*
   内容区：flex + min-height:0 是关键。
@@ -1586,11 +1655,12 @@ body[data-ds-dark-theme] .dcu-sp-modal-head{border-bottom-color:rgba(255,255,255
   表单内部的 .dcu-stf-scroll 才能真正拿到确定高度并滚动。
   少任何一层 min-height:0，子元素就会撑破面板、把底部按钮顶出屏幕。
 */
-.dcu-sp-modal-body{min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:0 16px}
+.dcu-sp-modal-body{min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:0 24px}
 @media (max-width:640px){
   .dcu-sp-modal-mask{padding:0}
   .dcu-sp-modal{width:100%;height:100vh;border-radius:0}
-  .dcu-sp-modal-body{padding:0 12px}
+  .dcu-sp-modal-head{padding:14px 16px}
+  .dcu-sp-modal-body{padding:0 16px}
 }
 /* 详情 */
 .dcu-sp-detail-panel{width:min(760px,100%)}

@@ -272,18 +272,15 @@ export function DictManager({ t, dicts, nodes, onAddFlat, onRemoveFlat, onAddNod
             </div>)}
           </div>}
 
-          {/* 新增输入 */}
-          <div className="dcu-dict-add">
-            <input value={draft} data-dcu-dict-input=""
-              placeholder={parentKind === undefined
-                ? `新增${active.label}…`
-                : `在「${parentName}」下新增${active.label}…`}
-              disabled={parentChain.length > 0 && finalParentId === ''}
-              onChange={event => setDraft(event.target.value)}
-              onKeyDown={event => { if (event.key === 'Enter') submit() }} />
-            <button type="button" className="dcu-ttv-apply" disabled={!canSubmit}
-              data-dcu-dict-add="" onClick={submit}>添加</button>
-          </div>
+          {/*
+            只读提示（需求：所有字典只能看、不能改）。
+            学院/专业/班级靠「从教务采集」更新，其余是内置写死的。
+          */}
+          <p className="dcu-dict-readonly" data-dcu-dict-readonly="">
+            {isNode && ['campus', 'college', 'major', 'class'].includes(active.key)
+              ? '只读。要更新这些数据，请点右上角「从教务采集」。'
+              : '只读。这些数据随插件版本更新，不能在此修改。'}
+          </p>
 
           {/* 列表 */}
           {isNode
@@ -307,8 +304,6 @@ export function DictManager({ t, dicts, nodes, onAddFlat, onRemoveFlat, onAddNod
                     */}
                     {node.source === 'jw' && <span className="dcu-dict-ext" title="从教务系统采集">教务</span>}
                     {node.source === 'excel' && <span className="dcu-dict-ext" title="从《学校宿舍信息》导入">Excel</span>}
-                    <button type="button" className="dcu-dict-del" title="删除" disabled={busy}
-                      onClick={() => onRemoveNode(node.id)}>×</button>
                   </li>)}
                 </ul>)
             : (flatValues.length === 0
@@ -316,8 +311,6 @@ export function DictManager({ t, dicts, nodes, onAddFlat, onRemoveFlat, onAddNod
               : <ul className="dcu-dict-list">
                 {flatValues.map(value => <li key={value} data-dcu-dict-item={value}>
                   <span>{value}</span>
-                  <button type="button" className="dcu-dict-del" title="删除" disabled={busy}
-                    onClick={() => onRemoveFlat(active.key, value)}>×</button>
                 </li>)}
               </ul>)}
         </div>
@@ -345,6 +338,15 @@ body[data-ds-dark-theme] .dcu-dict-cats button[data-active=true]{color:#7fd79a}
 .dcu-dict-count{margin-left:auto;font-size:11px;opacity:.6;font-variant-numeric:tabular-nums}
 .dcu-dict-values{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0;padding:12px;overflow:auto}
 .dcu-dict-hint{margin:0;font-size:11.5px;color:var(--dcu-ttv-slot,#78857e);line-height:1.6}
+/* 只读提示：字典不能改，告诉用户去哪儿更新 */
+.dcu-dict-readonly{
+  margin:0;padding:9px 12px;border-radius:8px;font-size:12px;line-height:1.6;
+  background:rgba(21,169,60,.06);border:1px solid rgba(21,169,60,.18);
+  color:var(--dcu-ttv-slot,#3d4a44);
+}
+body[data-ds-dark-theme] .dcu-dict-readonly{
+  background:rgba(127,215,154,.08);border-color:rgba(127,215,154,.22);color:#c9d6d0;
+}
 .dcu-dict-req{color:#d9534f;margin-left:2px}
 /* 上级选择：级联的第一环 */
 .dcu-dict-parent{display:flex;flex-direction:column;gap:8px}

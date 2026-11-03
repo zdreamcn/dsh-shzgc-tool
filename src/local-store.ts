@@ -15,6 +15,9 @@ import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from '
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { openDatabase, photoDir } from './local-db.ts'
+/* 扁平字典也存在 dict.json 里，与层级节点同源（见 local-nodes.ts 的 dictStore） */
+import { getDictStore } from './local-nodes.ts'
+import { saveDictStore } from './local-dict-store.ts'
 import {
   STUDENT_FIELDS, STUDENT_FIELD_BY_KEY, STUDENT_FIELD_BY_LABEL, type StudentFieldKey,
 } from './local-student-schema.ts'
@@ -434,40 +437,55 @@ function splitCsvLine(line: string): string[] {
 
 // ---------------------------------------------------------------- 字典
 
-/** 读某类字典（按 sortOrder）。 */
-export function listDict(db: DatabaseSync, category: string): string[] {
+/**
+ * 扁平字典（民族/入学年级）也搬到了 **dict.json**。
+ *
+ * 从 `getDictStore()` 读，不再查 `dict` 表 ——
+ * 与层级节点（学院/专业/班级等）用同一个数据源，都在插件目录里。
+ *
+ * `_db` 参数保留只为不改调用点。
+ */
+export function listDict(_db: DatabaseSync, category: string): string[] {
   if (category.trim() === '') return []
-  const rows = db.prepare('SELECT value FROM dict WHERE category = ? ORDER BY sortOrder, value')
-    .all(category) as { value: string }[]
-  return rows.map(row => row.value)
+  return getDictStore()?.data.dicts[category] ?? []
 }
 
 /** 一次读全部字典，界面初始化用（省得发十几次请求）。 */
-export function listAllDicts(db: DatabaseSync): Record<string, string[]> {
-  const rows = db.prepare('SELECT category, value FROM dict ORDER BY category, sortOrder, value')
-    .all() as { category: string; value: string }[]
+export function listAllDicts(_db: DatabaseSync): Record<string, string[]> {
+  const dicts = getDictStore()?.data.dicts ?? {}
+  /* 深拷贝，避免调用方改到内部状态 */
   const out: Record<string, string[]> = {}
-  for (const row of rows) {
-    (out[row.category] ??= []).push(row.value)
-  }
+  for (const [category, values] of Object.entries(dicts)) out[category] = [...values]
   return out
 }
 
-/** 加一个字典项；已存在则忽略。 */
-export function addDict(db: DatabaseSync, category: string, value: string): { ok: true } | { error: string } {
+/**
+ * 加一个字典项，写文件。
+ *
+ * 需求已经把字典改成**只读**了（界面不再提供增删入口），
+ * 保留函数只是为了初始化和迁移流程还能用。
+ */
+export function addDict(_db: DatabaseSync, category: string, value: string): { ok: true } | { error: string } {
   const trimmed = value.trim()
   if (category.trim() === '' || trimmed === '') return { error: '字典分类和值都不能为空。' }
-  const max = db.prepare('SELECT COALESCE(MAX(sortOrder), -1) AS m FROM dict WHERE category = ?')
-    .get(category) as { m: number }
-  db.prepare('INSERT OR IGNORE INTO dict (category, value, sortOrder) VALUES (?, ?, ?)')
-    .run(category, trimmed, max.m + 1)
+  const store = getDictStore()
+  if (store === undefined) return { error: '字典数据未加载。' }
+  const list = store.data.dicts[category] ?? []
+  if (list.includes(trimmed)) return { ok: true }
+  store.data.dicts[category] = [...list, trimmed]
+  saveDictStore(store)
   return { ok: true }
 }
 
-/** 删一个字典项。 */
-export function removeDict(db: DatabaseSync, category: string, value: string): boolean {
-  const result = db.prepare('DELETE FROM dict WHERE category = ? AND value = ?').run(category, value)
-  return Number(result.changes) > 0
+/** 删一个字典项，写文件。 */
+export function removeDict(_db: DatabaseSync, category: string, value: string): boolean {
+  const store = getDictStore()
+  if (store === undefined) return false
+  const list = store.data.dicts[category] ?? []
+  if (!list.includes(value)) return false
+  store.data.dicts[category] = list.filter(item => item !== value)
+  saveDictStore(store)
+  return true
 }
 
 /** 便捷：开库后直接返回操作句柄（供 Host 路由复用同一个连接）。 */

@@ -1,5 +1,109 @@
 # Changelog
 
+## 1.6.0 (2026-11-03)
+
+Dictionary data moved from the database into a **JSON file inside the plugin directory**, collection became "preview first, replace only after confirmation", and dictionary management is now read-only. Collection ranges are derived from the current date, using national time.
+
+### Dictionaries live with the plugin
+
+By request: dictionaries (colleges / majors / classes / major codes / dorms / ethnicities / enrolment years) must **travel with the plugin** — surviving a reinstall or a new machine.
+
+```
+shzgczyjsxy-tool/data/dict.json     ← dictionaries (travels with the plugin)
+C:\shzgczyjsxy_tool\students.db     ← student data (unchanged)
+```
+
+Student data stays in the database: it keeps growing and carries photos, so bundling it would bloat the plugin and complicate backups.
+
+**If the plugin directory is not writable it falls back** to `C:\shzgczyjsxy_tool\dict.json` — so a future `.asar` (read-only archive) build will not break, and the UI shows which location is in use.
+
+Writes use "temp file + atomic rename", so a crash never leaves a half-written file behind.
+
+### Three-tier fallback on first start
+
+`loadDictStore()` tries, in order:
+
+1. `dict.json` exists → read it
+2. **File missing but the database `node` table still holds dictionaries** → migrate from there (users upgrading from older versions keep their collected data)
+3. Neither → seed from built-in data (major codes, dorms, ethnicities, enrolment years)
+
+Step 2 is why renaming the file makes it reappear — it is **intentional**, because older installs still have their dictionaries in the database.
+
+### Collection is now two-phase
+
+By request: "after collecting, let the user browse the data and only clear after they confirm — don't lose the old data if collection failed".
+
+```
+previewCollect()   fetch + diff, **writes nothing**
+       ↓ user reviews the preview and confirms
+applyCollect()     backup → clear four kinds → write
+```
+
+If anything fails (network, academic-affairs timeout), the old dictionary is **untouched** and no preview appears.
+
+**The preview shows**:
+
+- what was collected (campuses / colleges / majors / classes)
+- how much will be replaced (current counts)
+- **which classes will be kept** (absent from the new data but still referenced by students)
+- which will be dropped (unreferenced; expandable)
+- terms that failed
+- whether network time or the local fallback was used
+
+### Classes in use are never wiped
+
+Before clearing, classes are classified by usage:
+
+| Case | Action |
+|---|---|
+| Absent from new data, **referenced by students** | **Keep**, re-attached to its original major |
+| Absent from new data, **unreferenced** | Drop (keeps the dictionary tidy) |
+
+Measured: new data was 新班X/新班Y while local data had 老班A (1 student) and 老班B (none) — both new classes arrived, 老班A stayed, 老班B went.
+
+### Dictionaries are read-only
+
+By request: every dictionary may be viewed but not edited.
+
+- add/delete buttons removed
+- drill-down browsing kept (campus → college → major → class)
+- each category shows: "read-only; to update these, use 『从教务采集』"
+- collection covers only four kinds (campus/college/major/class); the rest is baked in
+
+### Collection range derived from the date
+
+By request: "first half 2-7, second half 8-next January" — **August starts a new academic year**:
+
+| Month | Academic year |
+|---|---|
+| 8 ~ 12 | the one starting this year |
+| 1 ~ 7 | the one starting last year |
+
+The range runs from a fixed 2025-2026 up to the **current academic year**, two terms each. Previously four terms were hard-coded, which would break next year.
+
+### Time from the national time service
+
+By request: fetch time over the network each run, and avoid commercial APIs.
+
+It reads the HTTP `Date` header from the **National Time Service Centre, Chinese Academy of Sciences** (`www.ntsc.ac.cn`) — China's official time source, which will not shut down or change its interface.
+
+**Why not the local clock**: machine clocks in labs are often hours off, and the range depends on the date — too early only fetches extra terms, but **too late silently misses an entire academic year**.
+
+On network failure it falls back to local time +8h, and the preview says so explicitly.
+
+**A timezone bug was fixed**: the `Date` header is GMT; after adding 8 hours to get Beijing time, the year/month **must be read with UTC methods**. Local getters add another 8 hours on a UTC+8 machine — collecting at 23:00 on 31 August would read as 1 September, a whole academic year off. Eight boundary tests cover this.
+
+### Verified
+
+- migration: 3050 real rows → dict.json, colleges 6 / majors 51 / classes 219 / major codes 1518 / dorm rooms 911 all matched, zero orphans
+- read path: 16 checks (by kind, cascade, flat dictionaries, major-code matching, dorm ordering)
+- write path: 14 checks (new data imported, classes in use kept, unused dropped, dorms and major codes untouched, file actually written, student data intact)
+- timezone boundaries: 8 checks (GMT conversion, August boundary, year rollover)
+
+tsc clean, vitest 80 files / 641 passed / 1 skipped, 74 assertion scripts pass, build and bundle smoke pass.
+
+**Host-side change, so DSH must be restarted. On first start the dictionaries in the database are migrated into dict.json.**
+
 ## 1.5.0 (2026-11-03)
 
 Field rules for the create-student form now follow the school's list item by item, plus uniqueness constraints. The central change is **when validation happens**: it moved from "you only find out on save" to **checked when a field loses focus**, with a full pass again before saving.

@@ -320,28 +320,76 @@ export async function postLocalNode(body: Record<string, unknown>, mode: 'node-a
   return data.nodes ?? []
 }
 
-/** 采集结果。 */
-export type CollectResult = {
+/** 采集到的层级（纯数据，还没写库）。 */
+export type CollectedData = {
+  campuses: string[]
+  colleges: { name: string; majors: { name: string; classes: string[] }[] }[]
+}
+
+/** 会被保留的旧班级（新数据里没有，但本地有学生在用）。 */
+export type KeptClass = {
+  name: string
+  majorName: string
+  collegeName: string
+  studentCount: number
+}
+
+/** 采集预览：用户在界面上看的东西。 */
+export type CollectPreview = {
+  data: CollectedData
   terms: { label: string; classes: number }[]
-  created: Record<string, number>
-  updated: number
   failures: string[]
+  incoming: { campuses: number; colleges: number; majors: number; classes: number }
+  current: { campuses: number; colleges: number; majors: number; classes: number }
+  kept: KeptClass[]
+  dropped: string[]
+  /** 算学年范围用的时间，以及来源（network = 国家授时中心，local = 降级到本机）。 */
+  clock: { source: 'network' | 'local'; iso: string }
+}
+
+/** 采集写入结果。 */
+export type CollectApplyResult = {
+  campuses: number
+  colleges: number
+  majors: number
+  classes: number
+  kept: number
+  /** 备份文件路径（空串表示原来就是空库，没备份）。 */
+  backup: string
   nodes: LocalNode[]
 }
 
 /**
- * 从教务采集校区/学院/专业/班级（手动触发）。
+ * 第一步：拉取 + 算差异，**不写库**。
  *
- * 后端要跑四次远程请求（两个学年 × 两学期），约 7 秒才返回，
- * 所以界面要显示「采集中」并禁用按钮，避免重复点。
+ * 后端要跑四次远程请求（两个学年 × 两学期），约 7 秒。
+ * 界面要显示「采集中」并禁用按钮，避免重复点。
  */
-export async function collectLocalNodes(): Promise<CollectResult> {
-  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'node-collect' })}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: '{}',
-  })
-  return await readJson<CollectResult>(response)
+export async function previewCollectLocalNodes(): Promise<CollectPreview> {
+  const response = await fetch(
+    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'node-collect-preview' })}`,
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' },
+  )
+  const data = await readJson<{ preview?: CollectPreview }>(response)
+  if (data.preview === undefined) throw new Error('采集失败：没有返回预览数据。')
+  return data.preview
+}
+
+/**
+ * 第二步：用户确认后写入。
+ *
+ * 预览数据原样回传 —— 不再重新拉一遍，否则可能和用户看到的不一致。
+ */
+export async function applyCollectLocalNodes(preview: CollectPreview): Promise<CollectApplyResult> {
+  const response = await fetch(
+    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'node-collect-apply' })}`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ preview }),
+    },
+  )
+  return await readJson<CollectApplyResult>(response)
 }
 
 /**

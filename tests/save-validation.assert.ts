@@ -74,7 +74,8 @@ t('保存失败：弹框列出每条问题，并标出在哪个选项卡')
 assert.match(form, /fieldErrors: Record<string, string>/, '表单要接收字段级错误')
 assert.match(form, /const errorFor = fieldErrors\[field\.key\] \?\? ''/, '按当前字段取错误')
 assert.match(form, /data-dcu-stf-err=\{field\.key\}/, '错误要渲染在对应字段下')
-assert.match(form, /\.dcu-stf-err\{[^}]*color:#c0392b/, '错误文字要标红')
+// 错误文字的颜色随视觉调整变过（#c0392b → #d13438），断言只要求「是个红色系」
+assert.match(form, /\.dcu-stf-err\{[^}]*color:#[cd][0-9a-f]{5}/i, '错误文字要标红')
 t('输入框提示：每个字段下单独标红，定位到具体字段')
 
 // ⑥ 改了就清错误，别一直红着

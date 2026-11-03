@@ -36,6 +36,47 @@ export type StudentForm = Partial<Record<StudentFieldKey, string>>
  * 分组只影响**界面呈现**，数据库仍是一张表 —— 这样调整归类不用改存储。
  * 每个字段必须出现在某一组里，否则不会渲染（之前 villageName 就漏过）。
  */
+/**
+ * 字段的布局规则（需求逐条给定）。
+ *
+ * 网格默认 `repeat(auto-fill, minmax(260px,1fr))`，字段平均铺开。
+ * 有些字段需要特殊处理：
+ *
+ * | 规则 | 适用字段 | 原因 |
+ * |---|---|---|
+ * | 占整行 | 高考报名省市区、三个地址 | 省市区三级下拉并排，半栏会截断文字 |
+ * | 占整行 + 左右留白 | 备注 | 需求：宽度占满界面、左右各留 10% |
+ *
+ * 「几个字段排一行」用 `ROWS` 表达 —— 比给每个字段标宽度更直观，
+ * 也不会因为网格自适应算出奇怪的列数。
+ */
+const FULL_ROW = new Set<string>([
+  'examProvince',   // 高考报名省市区：三级下拉并排，半栏放不下
+  'idCardAddress',  // 身份证地址
+  'hukouAddress',   // 户口本地址
+  'homeAddress',    // 现居住家庭地址
+])
+
+/** 备注：占满整行，但左右各留 10% 空白（需求）。 */
+const WIDE_ROW = new Set<string>(['note'])
+
+/**
+ * 需要「排在同一行」的字段组（需求 6~9）。
+ *
+ * 每组内的字段等分宽度。实现上把一组包进 `grid-column:1/-1` 的容器
+ * 再分列 —— 这样不受外层网格列数影响，任何屏宽都对齐。
+ */
+const ROWS: readonly (readonly string[])[] = [
+  ['fatherName', 'fatherPhone', 'fatherWork'],            // 父亲
+  ['motherName', 'motherPhone', 'motherWork'],            // 母亲
+  ['guardianName', 'guardianPhone'],                      // 监护人
+  ['villageName', 'villagePhone'],                        // 村干部
+]
+
+/** 字段 → 它所在的行组下标。 */
+const ROW_OF = new Map<string, number>()
+ROWS.forEach((row, index) => { row.forEach(key => ROW_OF.set(key, index)) })
+
 const GROUPS: { title: string; keys: StudentFieldKey[] }[] = [
   {
     title: '基础信息',
@@ -174,7 +215,8 @@ export function photoSrc(relative: string): string {
 }
 
 export function StudentFormPanel({
-  t, form, dicts, nodes, fieldErrors, onChange, onBlurField, onSave, onCancel, busy, error, onUploadPhoto, onSync,
+  t, form, dicts, nodes, fieldErrors, pendingPhoto, onChange, onBlurField,
+  onPickPhoto, onSave, onCancel, busy, error, onSync,
 }: {
   t: TranslateNS<typeof NS>
   form: StudentForm
@@ -183,15 +225,22 @@ export function StudentFormPanel({
   nodes: readonly { id: string; kind: string; name: string; parentId: string }[]
   /** 字段级校验错误：字段键 → 提示，显示在对应输入框下面。 */
   fieldErrors: Record<string, string>
+  /**
+   * 待保存的照片（只在前端暂存，还没落盘）。
+   *
+   * 需求：照片可以先选，保存时才判定学号。
+   * 所以选完先放这里做预览，保存时由上层按当时的学号写文件。
+   */
+  pendingPhoto?: { base64: string; ext: string; preview: string }
   onChange: (key: StudentFieldKey, value: string) => void
   /** 字段失焦时触发即时校验（需求：不等点保存）。 */
   onBlurField: (key: StudentFieldKey, value: string) => void
+  /** 选/清除待保存的照片（传 undefined 表示清除）。 */
+  onPickPhoto: (photo: { base64: string; ext: string; preview: string } | undefined) => void
   onSave: () => void
   onCancel: () => void
   busy: boolean
   error: string
-  /** 上传照片：传 base64 + 扩展名，由上层调 Host 落盘。 */
-  onUploadPhoto: (base64: string, ext: string) => void
   /** 「同身份证地址」勾选后批量写入多个字段。 */
   onSync: (key: StudentFieldKey, value: string) => void
 }) {
@@ -393,13 +442,21 @@ export function StudentFormPanel({
         )}
         {field.kind === 'photo' && (
           /*
-           * 照片：选文件 → 读成 base64 → 交给 Host 落盘到 photos\ → 回相对路径。
-           * 为什么走 base64 而不是 multipart：Host 的路由是 JSON 入口，
-           * 加一套 multipart 解析只为这一处不划算；照片限 8MB，base64 够用。
+           * 照片：选文件 → 读成 base64 **先存在表单里**，点保存时才落盘。
+           *
+           * 为什么不当场上传：照片按学号命名，而用户可能还没填学号。
+           * 需求要求「可以先暂时上传，保存时才判定学号有没有加」——
+           * 所以这里只做本地预览，base64 暂存在 `pendingPhoto` 里，
+           * 保存时由上层按当时的学号写文件。
+           *
+           * 预览优先用暂存的 base64（新选的照片），否则用已保存的相对路径。
            */
           <span className="dcu-stf-photo">
-            {value === '' ? <span className="dcu-stf-photo-empty">（未上传）</span>
-              : <img src={photoSrc(value)} alt="" data-dcu-stf-photo-preview="" />}
+            {pendingPhoto !== undefined
+              ? <img src={pendingPhoto.preview} alt="" data-dcu-stf-photo-preview="" data-pending="true" />
+              : value === ''
+                ? <span className="dcu-stf-photo-empty">（未上传）</span>
+                : <img src={photoSrc(value)} alt="" data-dcu-stf-photo-preview="" />}
             <label className="dcu-stf-photo-pick">
               <input type="file" accept="image/jpeg,image/png" data-dcu-stf-photo-input=""
                 onChange={event => {
@@ -411,14 +468,15 @@ export function StudentFormPanel({
                   reader.onload = () => {
                     const dataUrl = String(reader.result ?? '')
                     const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
-                    onUploadPhoto(base64, ext)
+                    /* 只暂存，不上传 —— 保存时再按学号落盘 */
+                    onPickPhoto({ base64, ext, preview: dataUrl })
                   }
                   reader.readAsDataURL(file)
                 }} />
-              <span>{value === '' ? '选择照片' : '更换照片'}</span>
+              <span>{pendingPhoto !== undefined || value !== '' ? '更换照片' : '选择照片'}</span>
             </label>
-            {value !== '' && <button type="button" className="dcu-stf-insert"
-              onClick={() => onChange('photo', '')}>清除</button>}
+            {(pendingPhoto !== undefined || value !== '') && <button type="button" className="dcu-stf-insert"
+              onClick={() => onPickPhoto(undefined)}>清除</button>}
           </span>
         )}
         {/*
@@ -504,6 +562,62 @@ export function StudentFormPanel({
     [group],
   )
 
+  /**
+   * 按布局规则输出字段（需求 2~10）。
+   *
+   * 三种特殊处理：
+   *   - `ROWS` 里的字段组：包进一个占满整行的子网格，组内等分（父亲/母亲/监护人/村干部）
+   *   - `FULL_ROW`：单独占整行（省市区、三个地址）
+   *   - `WIDE_ROW`：占整行但左右各留 10%（备注）
+   *
+   * 其余字段正常参与外层网格的自适应排列。
+   * 用「已处理的 key 集合」避免同一字段被输出两次。
+   */
+  const renderLayout = (): React.ReactNode[] => {
+    const out: React.ReactNode[] = []
+    const handled = new Set<string>()
+
+    for (const field of groupFields) {
+      if (handled.has(field.key)) continue
+
+      /* ① 成组排一行 */
+      const rowIndex = ROW_OF.get(field.key)
+      if (rowIndex !== undefined) {
+        const rowKeys = ROWS[rowIndex] ?? []
+        const rowFields = rowKeys
+          .map(key => groupFields.find(item => item.key === key))
+          .filter((item): item is StudentFieldDef => item !== undefined)
+        rowFields.forEach(item => handled.add(item.key))
+        /* 组内字段数不同，用 data-cols 让 CSS 决定列数 */
+        out.push(
+          <div className="dcu-stf-row" data-cols={rowFields.length} key={`row-${rowIndex}`}>
+            {rowFields.map(renderField)}
+          </div>,
+        )
+        continue
+      }
+
+      handled.add(field.key)
+
+      /* ② 占整行 */
+      if (FULL_ROW.has(field.key)) {
+        out.push(<div className="dcu-stf-row" data-cols={1} key={`full-${field.key}`}>{renderField(field)}</div>)
+        continue
+      }
+
+      /* ③ 占整行 + 左右留白（备注） */
+      if (WIDE_ROW.has(field.key)) {
+        out.push(<div className="dcu-stf-wide" key={`wide-${field.key}`}>{renderField(field)}</div>)
+        continue
+      }
+
+      /* ④ 普通字段 */
+      out.push(renderField(field))
+    }
+
+    return out
+  }
+
   return <>
     <style>{FORM_STYLE}{COMBO_STYLE}</style>
     {/*
@@ -522,7 +636,7 @@ export function StudentFormPanel({
       {/* 字段区（只有这里滚） */}
       <div className="dcu-stf-scroll" data-dcu-stf-scroll="">
         <div className="dcu-stf-grid" data-dcu-stf-grid="">
-          {groupFields.map(renderField)}
+          {renderLayout()}
         </div>
         {error !== '' && <p className="dcu-stf-error" role="alert" data-dcu-stf-error="">{error}</p>}
       </div>
@@ -543,32 +657,190 @@ const FORM_STYLE = `
   选项卡和按钮固定高度，中间 .dcu-stf-scroll 吃掉剩余空间并滚动。
 */
 .dcu-stf-wrap{display:flex;flex-direction:column;min-height:0;flex:1}
-.dcu-stf-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 0;flex:none;border-bottom:1px solid rgba(0,0,0,.08)}
+
+/* ---------- 选项卡 ---------- */
+.dcu-stf-tabs{
+  display:flex;flex-wrap:wrap;gap:2px;padding:0;flex:none;
+  border-bottom:1px solid rgba(0,0,0,.08);margin-bottom:2px;
+}
 body[data-ds-dark-theme] .dcu-stf-tabs{border-bottom-color:rgba(255,255,255,.1)}
-.dcu-stf-tabs button{appearance:none;font:inherit;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--dcu-ttv-slot,#5b6961);cursor:pointer}
-.dcu-stf-tabs button[data-active=true]{background:rgba(21,169,60,.12);border-color:rgba(21,169,60,.4);color:#127a2e}
-body[data-ds-dark-theme] .dcu-stf-tabs button[data-active=true]{color:#7fd79a}
-/* 唯一的滚动区 */
-.dcu-stf-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px 8px;margin-right:-4px;padding-right:6px}
-.dcu-stf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 14px;padding:8px 0}
-.dcu-stf-field{display:flex;flex-direction:column;gap:3px;min-width:0}
-.dcu-stf-field label{font-size:11.5px;color:var(--dcu-ttv-slot,#5b6961)}
-.dcu-stf-req{color:#d9534f;margin-left:2px}
-.dcu-stf-control{display:flex;gap:6px;align-items:center;min-width:0}
-.dcu-stf-control input,.dcu-stf-control select,.dcu-stf-control textarea{font:inherit;font-size:12.5px;padding:4px 8px;border-radius:6px;border:1px solid rgba(0,0,0,.16);background:var(--dsw-alias-bg-base,#fff);color:inherit;outline:none;min-width:0;flex:1}
-.dcu-stf-control textarea{resize:vertical}
-.dcu-stf-control input:focus,.dcu-stf-control select:focus,.dcu-stf-control textarea:focus{border-color:#15a93c;box-shadow:0 0 0 3px rgba(21,169,60,.16)}
-body[data-ds-dark-theme] .dcu-stf-control input,body[data-ds-dark-theme] .dcu-stf-control select,body[data-ds-dark-theme] .dcu-stf-control textarea{background:#242827;border-color:rgba(255,255,255,.18);color:#e6ebe8}
-.dcu-stf-same{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:11px;color:var(--dcu-ttv-slot,#5b6961);white-space:nowrap;cursor:pointer}
-.dcu-stf-insert{appearance:none;flex:none;font:inherit;font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid rgba(0,0,0,.16);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
-.dcu-stf-insert:hover{border-color:#15a93c;color:#127a2e}
-.dcu-stf-hint{margin:0;font-size:10.5px;line-height:1.5;color:var(--dcu-ttv-slot,#78857e)}
-.dcu-stf-err{margin:0;font-size:11px;line-height:1.5;color:#c0392b}
-.dcu-stf-photo img{width:40px;height:50px;object-fit:cover;border-radius:3px}
-.dcu-region{display:flex;gap:4px;flex:1;min-width:0}
-.dcu-region select{flex:1;min-width:0}
+.dcu-stf-tabs button{
+  appearance:none;font:inherit;font-size:13px;font-weight:500;
+  padding:10px 14px;border:0;border-radius:0;border-bottom:2px solid transparent;
+  background:transparent;color:var(--dcu-ttv-slot,#64706a);cursor:pointer;
+  transition:color .15s ease,border-color .15s ease,background .15s ease;
+  white-space:nowrap;
+}
+.dcu-stf-tabs button:hover{color:#1a8f3a;background:rgba(21,169,60,.04)}
+.dcu-stf-tabs button[data-active=true]{
+  background:transparent;border-bottom-color:#15a93c;color:#127a2e;font-weight:600;
+}
+body[data-ds-dark-theme] .dcu-stf-tabs button{color:#9aa8a1}
+body[data-ds-dark-theme] .dcu-stf-tabs button:hover{color:#7fd79a;background:rgba(127,215,154,.06)}
+body[data-ds-dark-theme] .dcu-stf-tabs button[data-active=true]{color:#7fd79a;border-bottom-color:#7fd79a}
+
+/* ---------- 滚动区 ---------- */
+.dcu-stf-scroll{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:16px 4px 12px;margin-right:-4px;padding-right:8px;
+}
+
+/* ---------- 字段网格 ---------- */
+.dcu-stf-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:18px 20px;padding:0 0 8px;
+}
+/*
+  「几个字段排一行」的容器（需求 6~9）。
+  占满整行后自己再分列 —— 这样不受外层网格列数影响，任何屏宽都对齐。
+  data-cols 是组内字段数：3 个就三列，2 个就两列。
+*/
+.dcu-stf-row{grid-column:1/-1;display:grid;gap:18px 20px;align-items:start}
+.dcu-stf-row[data-cols="1"]{grid-template-columns:minmax(0,1fr)}
+.dcu-stf-row[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dcu-stf-row[data-cols="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* 备注：占满整行，但左右各留 10%（需求 10） */
+.dcu-stf-wide{grid-column:1/-1;padding:0 10%}
+
+.dcu-stf-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dcu-stf-field label{
+  font-size:12.5px;font-weight:500;letter-spacing:.01em;
+  color:var(--dcu-ttv-slot,#566b62);line-height:1.3;
+}
+body[data-ds-dark-theme] .dcu-stf-field label{color:#9aa8a1}
+.dcu-stf-req{color:#e5484d;margin-left:3px;font-weight:600}
+
+/* ---------- 控件 ---------- */
+.dcu-stf-control{display:flex;gap:8px;align-items:center;min-width:0}
+.dcu-stf-control input,.dcu-stf-control select,.dcu-stf-control textarea{
+  font:inherit;font-size:13.5px;line-height:1.5;
+  padding:8px 12px;border-radius:8px;
+  border:1px solid rgba(0,0,0,.14);
+  background:var(--dsw-alias-bg-base,#fff);color:inherit;
+  outline:none;min-width:0;flex:1;
+  transition:border-color .15s ease,box-shadow .15s ease,background .15s ease;
+}
+.dcu-stf-control input::placeholder,.dcu-stf-control textarea::placeholder{
+  color:var(--dcu-ttv-slot,#9aa8a1);opacity:.75;
+}
+.dcu-stf-control input:hover,.dcu-stf-control select:hover,.dcu-stf-control textarea:hover{
+  border-color:rgba(0,0,0,.24);
+}
+.dcu-stf-control textarea{resize:vertical;min-height:76px}
+.dcu-stf-control input:focus,.dcu-stf-control select:focus,.dcu-stf-control textarea:focus{
+  border-color:#15a93c;box-shadow:0 0 0 3px rgba(21,169,60,.14);
+}
+body[data-ds-dark-theme] .dcu-stf-control input,
+body[data-ds-dark-theme] .dcu-stf-control select,
+body[data-ds-dark-theme] .dcu-stf-control textarea{
+  background:#242827;border-color:rgba(255,255,255,.16);color:#e6ebe8;
+}
+body[data-ds-dark-theme] .dcu-stf-control input:hover,
+body[data-ds-dark-theme] .dcu-stf-control select:hover,
+body[data-ds-dark-theme] .dcu-stf-control textarea:hover{border-color:rgba(255,255,255,.28)}
+body[data-ds-dark-theme] .dcu-stf-control input:focus,
+body[data-ds-dark-theme] .dcu-stf-control select:focus,
+body[data-ds-dark-theme] .dcu-stf-control textarea:focus{
+  border-color:#7fd79a;box-shadow:0 0 0 3px rgba(127,215,154,.18);
+}
+
+/* 只读（自动计算）字段 */
+.dcu-stf-locked{
+  flex:1;min-width:0;font-size:13.5px;padding:8px 12px;border-radius:8px;
+  background:rgba(0,0,0,.035);border:1px solid rgba(0,0,0,.06);
+  color:var(--dcu-ttv-slot,#5b6961);display:flex;align-items:center;
+}
+body[data-ds-dark-theme] .dcu-stf-locked{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08);color:#9aa8a1}
+
+/* ---------- 小按钮（插入·、同地址） ---------- */
+.dcu-stf-insert{
+  appearance:none;flex:none;font:inherit;font-size:12px;font-weight:500;
+  padding:7px 11px;border-radius:8px;
+  border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;
+  cursor:pointer;white-space:nowrap;
+  transition:border-color .15s ease,color .15s ease,background .15s ease;
+}
+.dcu-stf-insert:hover{border-color:#15a93c;color:#127a2e;background:rgba(21,169,60,.05)}
+body[data-ds-dark-theme] .dcu-stf-insert{border-color:rgba(255,255,255,.16)}
+body[data-ds-dark-theme] .dcu-stf-insert:hover{color:#7fd79a;border-color:#7fd79a;background:rgba(127,215,154,.08)}
+
+.dcu-stf-same{
+  display:inline-flex;align-items:center;gap:6px;flex:none;
+  font-size:12px;color:var(--dcu-ttv-slot,#566b62);white-space:nowrap;cursor:pointer;
+  padding:6px 10px;border-radius:8px;border:1px dashed rgba(21,169,60,.45);
+  transition:background .15s ease,border-color .15s ease;
+}
+.dcu-stf-same:hover{background:rgba(21,169,60,.06);border-color:#15a93c}
+.dcu-stf-same input{margin:0;accent-color:#15a93c}
+body[data-ds-dark-theme] .dcu-stf-same{color:#9aa8a1;border-color:rgba(127,215,154,.4)}
+body[data-ds-dark-theme] .dcu-stf-same:hover{background:rgba(127,215,154,.08)}
+
+/* ---------- 提示与错误 ---------- */
+.dcu-stf-hint{
+  margin:0;font-size:11.5px;line-height:1.55;
+  color:var(--dcu-ttv-slot,#7d8c84);
+}
+.dcu-stf-err{
+  margin:0;font-size:12px;line-height:1.5;color:#d13438;font-weight:500;
+  display:flex;align-items:flex-start;gap:5px;
+}
+.dcu-stf-err::before{
+  content:"!";flex:none;width:14px;height:14px;margin-top:1px;
+  border-radius:50%;background:#d13438;color:#fff;
+  font-size:10px;font-weight:700;line-height:14px;text-align:center;
+}
+body[data-ds-dark-theme] .dcu-stf-err{color:#ff8a8f}
+body[data-ds-dark-theme] .dcu-stf-err::before{background:#ff8a8f;color:#1e2222}
+
+/* ---------- 照片 ---------- */
+.dcu-stf-photo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dcu-stf-photo img{
+  width:56px;height:70px;object-fit:cover;border-radius:8px;
+  border:1px solid rgba(0,0,0,.1);box-shadow:0 1px 3px rgba(0,0,0,.08);
+}
+.dcu-stf-photo-empty{
+  width:56px;height:70px;display:grid;place-items:center;
+  font-size:11px;color:var(--dcu-ttv-slot,#9aa8a1);
+  border:1px dashed rgba(0,0,0,.2);border-radius:8px;background:rgba(0,0,0,.02);
+}
+.dcu-stf-photo-pick{
+  position:relative;overflow:hidden;display:inline-flex;
+}
+.dcu-stf-photo-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.dcu-stf-photo-pick span{
+  font-size:12px;font-weight:500;padding:7px 12px;border-radius:8px;
+  border:1px solid rgba(0,0,0,.14);cursor:pointer;white-space:nowrap;
+  transition:border-color .15s ease,color .15s ease;
+}
+.dcu-stf-photo-pick:hover span{border-color:#15a93c;color:#127a2e}
+body[data-ds-dark-theme] .dcu-stf-photo-pick span{border-color:rgba(255,255,255,.16)}
+body[data-ds-dark-theme] .dcu-stf-photo-pick:hover span{color:#7fd79a;border-color:#7fd79a}
+
+/* ---------- 省市区联动 ---------- */
+.dcu-region{display:flex;gap:6px;flex:1;min-width:0}
+.dcu-region select{flex:1;min-width:0;padding-left:8px;padding-right:6px}
 .dcu-stf-detail{flex:1;min-width:0}
-.dcu-stf-error{margin:0;font-size:12px;color:#b0546e}
-.dcu-stf-actions{display:flex;gap:8px;flex:none;padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}
+
+/* ---------- 底部按钮 ---------- */
+.dcu-stf-actions{
+  display:flex;gap:10px;flex:none;justify-content:flex-end;
+  padding:14px 0 4px;border-top:1px solid rgba(0,0,0,.08);margin-top:4px;
+}
 body[data-ds-dark-theme] .dcu-stf-actions{border-top-color:rgba(255,255,255,.1)}
+.dcu-stf-actions .dcu-ttv-apply{
+  font-size:13.5px;font-weight:600;padding:9px 22px;border-radius:8px;
+  box-shadow:0 1px 3px rgba(21,169,60,.28);
+}
+.dcu-stf-actions .dcu-ttv-reload{
+  font-size:13.5px;padding:9px 20px;border-radius:8px;
+}
+
+/*
+  窄屏适配：三列并排在手机上会挤成一条缝，降成单列。
+  备注的 10% 留白在窄屏上也去掉（本来就窄，再留白更没地方写）。
+*/
+@media (max-width:720px){
+  .dcu-stf-row[data-cols="2"],.dcu-stf-row[data-cols="3"]{grid-template-columns:minmax(0,1fr)}
+  .dcu-stf-wide{padding:0}
+}
 `

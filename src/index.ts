@@ -1,4 +1,4 @@
-﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -39,8 +39,9 @@ import {
 import { openDatabase, photoDir, toolHome } from './local-db.ts'
 import { migrateLegacyStudents } from './local-migrate.ts'
 import { exportStudents } from './local-export.ts'
-import { addNode, listAllNodes, matchMajorCode, removeNode, type NodeKind } from './local-nodes.ts'
-import { collectFromJw } from './local-collect.ts'
+import { addNode, listAllNodes, matchMajorCode, removeNode, setDictStore, type NodeKind } from './local-nodes.ts'
+import { applyCollect, previewCollect } from './local-collect.ts'
+import { loadDictStore } from './local-dict-store.ts'
 import {
   addDict, addStudent, getStudent, importStudents, listAllDicts, listStudents,
   readPhoto, removeDict, removeStudent, savePhoto, updateStudent,
@@ -958,6 +959,33 @@ export function apply(ctx: Context): void {
     if (migrateReport.status === 'migrated') {
       ctx.logger.info('本地学生数据已迁移：导入 %d 条，跳过 %d 条', migrateReport.imported, migrateReport.skipped)
     }
+
+    /*
+     * 字典数据源：**插件目录下的 dict.json**（需求：跟插件走）。
+     *
+     * 首次启动会用内置数据（专业代码/宿舍/民族/入学年级）生成文件；
+     * 老版本升级时会把数据库里已有的字典搬过来。
+     * 插件目录不可写时自动降级到 C 盘，并记一条日志。
+     */
+    const dictStore = loadDictStore(localStoreDb)
+    setDictStore(dictStore)
+    /*
+     * 日志要做防御：测试环境的 ctx.logger 不一定有 info/warn
+     *（断言脚本会直接跑 plugin()），不能因为打日志把整个启动搞崩。
+     */
+    try {
+      ctx.logger?.info?.(
+        '字典数据：%s（来源 %s，%d 个节点）',
+        dictStore.location.file,
+        dictStore.origin,
+        dictStore.data.nodes.length,
+      )
+      if (dictStore.location.where === 'fallback') {
+        ctx.logger?.warn?.('插件目录不可写，字典数据已降级到 %s（不跟插件走）', dictStore.location.file)
+      }
+    } catch {
+      /* 日志失败不影响功能 */
+    }
     const disposeStudentLocal = registerRouteSafely(ctx, host, 'student-local', {
       kind: 'exact',
       path: studentLocalEndpoint,
@@ -1157,14 +1185,29 @@ export function apply(ctx: Context): void {
             return
           }
           /*
-           * 从教务采集校区/学院/专业/班级（需求：手动点按钮才拉）。
+           * 从教务采集：**两段式**（需求）。
            *
-           * 采集要跑四次远程请求（两个学年各两学期），可能十几秒，
-           * 所以后端一次做完再回 —— 前端显示「采集中」即可，
-           * 不做轮询（为一个低频操作加状态机不值得）。
+           *   node-collect-preview  拉数据 + 算差异，**不写库**
+           *   node-collect-apply    用户确认后才备份 → 清空 → 写入
+           *
+           * 中间任何一步失败（网络问题），库里的旧数据完好无损。
            */
-          if (mode === 'node-collect') {
-            const result = await collectFromJw(localStoreDb)
+          if (mode === 'node-collect-preview') {
+            const preview = await previewCollect(localStoreDb)
+            send(200, { ok: true, preview })
+            return
+          }
+          if (mode === 'node-collect-apply') {
+            /*
+             * 预览数据由前端原样回传 —— 不再重新拉一遍，
+             * 否则可能和用户看到的不一致（教务刚好更新了）。
+             */
+            const preview = body.preview as Parameters<typeof applyCollect>[1] | undefined
+            if (preview === undefined || preview.data === undefined) {
+              send(400, { ok: false, error: '缺少采集预览数据。' })
+              return
+            }
+            const result = applyCollect(localStoreDb, preview)
             send(200, { ok: true, ...result, nodes: listAllNodes(localStoreDb) })
             return
           }

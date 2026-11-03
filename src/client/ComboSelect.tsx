@@ -146,18 +146,39 @@ export function ComboSelect({ value, options, onChange, onBlur, placeholder, tes
 
 export const COMBO_STYLE = `
 .dcu-combo{position:relative;display:flex;align-items:center;flex:1;min-width:0}
-.dcu-combo input{flex:1;min-width:0;padding-right:24px}
-.dcu-combo-arrow{position:absolute;right:2px;top:50%;transform:translateY(-50%);appearance:none;width:20px;height:20px;border:0;border-radius:4px;background:transparent;color:var(--dcu-ttv-slot,#78857e);font-size:10px;line-height:1;cursor:pointer}
-.dcu-combo-arrow:hover{background:rgba(0,0,0,.06)}
+.dcu-combo input{flex:1;min-width:0;padding-right:30px}
+.dcu-combo-arrow{
+  position:absolute;right:4px;top:50%;transform:translateY(-50%);
+  appearance:none;width:22px;height:22px;border:0;border-radius:6px;
+  background:transparent;color:var(--dcu-ttv-slot,#7d8c84);
+  font-size:11px;line-height:1;cursor:pointer;
+  display:grid;place-items:center;
+  transition:background .15s ease,color .15s ease;
+}
+.dcu-combo-arrow:hover{background:rgba(0,0,0,.06);color:#127a2e}
+body[data-ds-dark-theme] .dcu-combo-arrow:hover{background:rgba(255,255,255,.08);color:#7fd79a}
 /*
   选项面板：**固定最大高度 + overflow:auto**。
   这是解决「滚不动」的关键 —— 原生 datalist 的弹层不在文档流里，CSS 管不到。
 */
-.dcu-combo-panel{position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:${Z.combo};overflow-y:auto;overscroll-behavior:contain;padding:3px;border-radius:8px;border:1px solid rgba(0,0,0,.14);background:var(--dsw-alias-bg-base,#fff);box-shadow:0 8px 24px rgba(0,0,0,.16)}
-body[data-ds-dark-theme] .dcu-combo-panel{background:#242827;border-color:rgba(255,255,255,.18)}
-.dcu-combo-item{appearance:none;display:block;width:100%;text-align:left;font:inherit;font-size:12.5px;padding:5px 8px;border:0;border-radius:5px;background:transparent;color:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dcu-combo-item[data-active=true]{background:rgba(21,169,60,.14)}
-.dcu-combo-item[data-selected=true]{color:#127a2e;font-weight:600}
-body[data-ds-dark-theme] .dcu-combo-item[data-selected=true]{color:#7fd79a}
-.dcu-combo-empty{padding:6px 8px;font-size:11.5px;color:var(--dcu-ttv-slot,#78857e)}
+.dcu-combo-panel{
+  position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:${Z.combo};
+  overflow-y:auto;overscroll-behavior:contain;padding:5px;
+  border-radius:10px;border:1px solid rgba(0,0,0,.1);
+  background:var(--dsw-alias-bg-base,#fff);
+  box-shadow:0 12px 32px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.06);
+}
+body[data-ds-dark-theme] .dcu-combo-panel{background:#242827;border-color:rgba(255,255,255,.14)}
+.dcu-combo-item{
+  appearance:none;display:block;width:100%;text-align:left;
+  font:inherit;font-size:13px;line-height:1.5;
+  padding:8px 10px;border:0;border-radius:7px;
+  background:transparent;color:inherit;cursor:pointer;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:background .1s ease;
+}
+.dcu-combo-item[data-active=true]{background:rgba(21,169,60,.12)}
+.dcu-combo-item[data-selected=true]{color:#127a2e;font-weight:600;background:rgba(21,169,60,.08)}
+body[data-ds-dark-theme] .dcu-combo-item[data-selected=true]{color:#7fd79a;background:rgba(127,215,154,.1)}
+.dcu-combo-empty{padding:10px 10px;font-size:12px;line-height:1.5;color:var(--dcu-ttv-slot,#7d8c84)}
 `

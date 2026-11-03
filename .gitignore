@@ -3,3 +3,10 @@ node_modules
 .codegraph/
 *.tgz
 docs/
+
+# 字典数据是运行时生成的（首次启动从内置数据初始化，之后跟着采集变），
+# 每个人机器上的内容不同，不该提交。
+# 内置的初始数据在 src/data/ 下，那些要提交。
+/data/dict.json
+/data/dict.json.tmp
+

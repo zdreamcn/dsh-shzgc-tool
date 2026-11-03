@@ -59,9 +59,10 @@ assert.match(manager, /const finalParentId = parentChain\.length === 0 \? '' : \
 assert.match(manager, /onAddNode\(active\.key, draft\.trim\(\), finalParentId\)/, '提交时传最终上级')
 t('提交：班级挂到专业，学院那一级只用来筛选')
 
-// ⑥ 没选完上级不能提交
-assert.match(manager, /parentChain\.length === 0 \|\| finalParentId !== ''/, '上级没选完不允许提交')
-assert.match(manager, /disabled=\{parentChain\.length > 0 && finalParentId === ''\}/, '上级没选完输入框禁用')
-t('约束：上级没选完，输入框禁用、添加按钮不可点')
+// ⑥ 字典现在是只读的（需求：所有字典只能看、不能改）
+assert.match(manager, /data-dcu-dict-readonly/, '字典管理要标出「只读」')
+assert.doesNotMatch(manager, /data-dcu-dict-add/, '不能有添加按钮')
+assert.doesNotMatch(manager, /className="dcu-dict-del"/, '不能有删除按钮')
+t('只读：字典只能浏览，不能增删（层级联动仍用于筛选查看）')
 
-console.log('\n✓ 字典层级：学院 → 专业 → 班级，逐级联动正确')
+console.log('\n✓ 字典层级：学院 → 专业 → 班级，逐级联动正确（只读查看）')

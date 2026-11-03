@@ -100,29 +100,71 @@ function toNode(row: Record<string, unknown>): Node {
 }
 
 /**
+ * 字典的当前数据源（**JSON 文件**，不是数据库）。
+ *
+ * ## 为什么改成模块级单例
+ *
+ * 需求：字典数据要跟插件走（重装、换机都能带过去），所以从数据库
+ * 搬到了插件目录的 `data/dict.json`。
+ *
+ * 原来的函数都带 `db: DatabaseSync` 参数。为了不改几十个调用点，
+ * 这里保留签名但**忽略 db 参数**，统一从 `dictStore` 读 ——
+ * 这样 `index.ts` 里那 5 个调用点一行都不用动。
+ *
+ * 代价是「隐式依赖全局状态」，对这个规模的插件可以接受；
+ * 真正的写入（采集）仍由显式传参的 `applyCollect` 负责。
+ */
+let dictStore: import('./local-dict-store.ts').DictStore | undefined
+
+/** 设置/替换当前字典数据（启动时调一次；采集后也要更新）。 */
+export function setDictStore(store: import('./local-dict-store.ts').DictStore): void {
+  dictStore = store
+}
+
+/** 取当前字典数据（没设置过就是空）。 */
+export function getDictStore(): import('./local-dict-store.ts').DictStore | undefined {
+  return dictStore
+}
+
+/** 内部用：从 store 里取全部节点行，转成 Node。 */
+function storeNodes(): Node[] {
+  const data = dictStore?.data
+  if (data === undefined) return []
+  return data.nodes.map(row => ({
+    id: row.id,
+    kind: row.kind as NodeKind,
+    name: row.name,
+    parentId: row.parentId,
+    externalId: row.externalId,
+    sortOrder: row.sortOrder,
+    source: row.source as NodeSource,
+  }))
+}
+
+/**
  * 列出节点。
+ *
+ * `_db` 参数保留只是为了不改调用点（见 `dictStore` 的说明），实际不使用。
  *
  * @param kind 限定种类
  * @param parentId 限定上级；`undefined` 表示不限，空串表示「只列没有上级的」
  */
-export function listNodes(db: DatabaseSync, kind?: NodeKind, parentId?: string): Node[] {
-  const where: string[] = []
-  const params: string[] = []
-  if (kind !== undefined) { where.push('kind = ?'); params.push(kind) }
-  if (parentId !== undefined) { where.push('parentId = ?'); params.push(parentId) }
-  const sql = `SELECT * FROM node${where.length > 0 ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY sortOrder, name`
-  return (db.prepare(sql).all(...params) as Record<string, unknown>[]).map(toNode)
+export function listNodes(_db: DatabaseSync, kind?: NodeKind, parentId?: string): Node[] {
+  let pool = storeNodes()
+  if (kind !== undefined) pool = pool.filter(node => node.kind === kind)
+  if (parentId !== undefined) pool = pool.filter(node => node.parentId === parentId)
+  return pool.sort((a, b) => (a.sortOrder - b.sortOrder) || a.name.localeCompare(b.name, 'zh-CN'))
 }
 
 /** 一次取全部节点，界面初始化用（一次请求拿到整棵树）。 */
-export function listAllNodes(db: DatabaseSync): Node[] {
-  return (db.prepare('SELECT * FROM node ORDER BY kind, sortOrder, name').all() as Record<string, unknown>[]).map(toNode)
+export function listAllNodes(_db: DatabaseSync): Node[] {
+  return storeNodes().sort((a, b) =>
+    (a.kind.localeCompare(b.kind)) || (a.sortOrder - b.sortOrder) || a.name.localeCompare(b.name, 'zh-CN'))
 }
 
 /** 按 id 取一个节点。 */
-export function getNode(db: DatabaseSync, id: string): Node | undefined {
-  const row = db.prepare('SELECT * FROM node WHERE id = ?').get(id) as Record<string, unknown> | undefined
-  return row === undefined ? undefined : toNode(row)
+export function getNode(_db: DatabaseSync, id: string): Node | undefined {
+  return storeNodes().find(node => node.id === id)
 }
 
 /**
@@ -261,15 +303,14 @@ export function upsertNode(
 }
 
 /** 统计各层级节点数，界面显示用。 */
-export function nodeCounts(db: DatabaseSync): Record<NodeKind, number> {
-  const rows = db.prepare('SELECT kind, COUNT(*) AS n FROM node GROUP BY kind').all() as { kind: string; n: number }[]
+export function nodeCounts(_db: DatabaseSync): Record<NodeKind, number> {
   const out: Record<NodeKind, number> = {
     campus: 0, college: 0, major: 0, class: 0,
     dormBuilding: 0, dormRoom: 0,
     majorSection: 0, majorCategory: 0, majorClass: 0, majorCode: 0,
   }
-  for (const row of rows) {
-    if (row.kind in out) out[row.kind as NodeKind] = row.n
+  for (const node of storeNodes()) {
+    if (node.kind in out) out[node.kind] += 1
   }
   return out
 }
@@ -516,25 +557,24 @@ const MAJOR_ALIASES: Record<string, string> = {
  * 返回「610101 种子生产技术」这种串（与下拉选项的显示一致），
  * 匹配不上返回空串，让用户手动选。
  */
-export function matchMajorCode(db: DatabaseSync, majorName: string): string {
+export function matchMajorCode(_db: DatabaseSync, majorName: string): string {
   const target = majorName.trim()
   if (target === '') return ''
 
-  /** 取某个区块下所有专业节点名。 */
+  /**
+   * 取某个区块下所有专业节点名。
+   *
+   * 四层的父子关系现在在内存里（`dictStore`），不用递归 SQL ——
+   * 直接按 parentId 往下走一层，比查库快也更简单。
+   */
   const codesIn = (sectionName: string): string[] => {
-    const sections = db.prepare("SELECT id FROM node WHERE kind = 'majorSection' AND name = ?")
-      .all(sectionName) as { id: string }[]
-    if (sections.length === 0) return []
-    /* 四层要递归往下找 */
-    const rows = db.prepare(`
-      WITH RECURSIVE tree(id, kind, name, parentId) AS (
-        SELECT id, kind, name, parentId FROM node WHERE id = ?
-        UNION ALL
-        SELECT n.id, n.kind, n.name, n.parentId FROM node n JOIN tree t ON n.parentId = t.id
-      )
-      SELECT name FROM tree WHERE kind = 'majorCode'
-    `).all(sections[0]!.id) as { name: string }[]
-    return rows.map(row => row.name)
+    const all = storeNodes()
+    const section = all.find(node => node.kind === 'majorSection' && node.name === sectionName)
+    if (section === undefined) return []
+    /* 区块 → 大类 → 类 → 专业 */
+    const categoryIds = new Set(all.filter(n => n.kind === 'majorCategory' && n.parentId === section.id).map(n => n.id))
+    const classIds = new Set(all.filter(n => n.kind === 'majorClass' && categoryIds.has(n.parentId)).map(n => n.id))
+    return all.filter(n => n.kind === 'majorCode' && classIds.has(n.parentId)).map(n => n.name)
   }
 
   const strip = (text: string): string => text.replace(/[（(][^）)]*[）)]/g, '').trim()
