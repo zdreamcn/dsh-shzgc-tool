@@ -1,0 +1,254 @@
+"""
+SQLAlchemy 模型（对应 schema.sql 的 6 张表）。
+
+## 和 schema.sql 的关系
+
+`schema.sql` 是**权威**：表、索引、约束都在那里定义。
+这里的模型只是 Python 侧的映射，**不负责建表**（不用 Base.metadata.create_all）。
+
+好处：索引和约束只会有一份定义（在 SQL 里），不会出现「模型改了但库里没改」。
+
+## 命名
+
+数据库用 snake_case，模型属性也用 snake_case。
+API 层通过 Pydantic 的 alias 转成前端习惯的 camelCase。
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    BigInteger, Boolean, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, Text,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PgUUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class Base(DeclarativeBase):
+    """所有模型的基类。"""
+
+
+class DictVersion(Base):
+    """字典版本：每次采集/导入生成一个新版本。"""
+
+    __tablename__ = 'dict_version'
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now())
+    # jw=教务采集 / excel=宿舍导入 / catalog=专业目录
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    note: Mapped[str] = mapped_column(String(256), nullable=False, default='')
+    # 全表只有一个 true（靠 uniq_dict_current 保证）
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    nodes: Mapped[list[DictNode]] = relationship(
+        back_populates='version', cascade='all, delete-orphan')
+
+
+class DictNode(Base):
+    """字典节点：校区/学院/专业/班级/宿舍楼/宿舍号/专业代码四层。"""
+
+    __tablename__ = 'dict_node'
+
+    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True,
+                                          default=uuid.uuid4)
+    version_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey('dict_version.id', ondelete='CASCADE'), nullable=False)
+
+    # campus / college / major / class / dormBuilding / dormRoom
+    # majorSection / majorCategory / majorClass / majorCode
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('dict_node.id', ondelete='CASCADE'), nullable=True)
+
+    external_id: Mapped[str] = mapped_column(String(128), nullable=False, default='')
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    # 仅宿舍号：床位数
+    capacity: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    # 仅宿舍楼：'男' / '女' / ''（房间继承所属楼）
+    gender_limit: Mapped[str | None] = mapped_column(String(8), nullable=True)
+
+    version: Mapped[DictVersion] = relationship(back_populates='nodes')
+
+
+class Student(Base):
+    """学生资料主表。"""
+
+    __tablename__ = 'student'
+
+    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True,
+                                          default=uuid.uuid4)
+
+    # ===== 字典关联 =====
+    campus_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('dict_node.id', ondelete='SET NULL'), nullable=True)
+    college_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('dict_node.id', ondelete='SET NULL'), nullable=True)
+    major_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('dict_node.id', ondelete='SET NULL'), nullable=True)
+    class_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('dict_node.id', ondelete='SET NULL'), nullable=True)
+    dorm_building_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('dict_node.id', ondelete='SET NULL'), nullable=True)
+    dorm_room_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('dict_node.id', ondelete='SET NULL'), nullable=True)
+    major_code_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('dict_node.id', ondelete='SET NULL'), nullable=True)
+
+    # ===== 名字快照 =====
+    campus: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    college: Mapped[str] = mapped_column(String(128), nullable=False, default='')
+    major: Mapped[str] = mapped_column(String(128), nullable=False, default='')
+    class_name: Mapped[str] = mapped_column(String(128), nullable=False, default='')
+    dorm_building: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    dorm_room: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    major_code: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+
+    # ===== 基础信息 =====
+    student_no: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    name: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    former_name: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    id_card: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    gender: Mapped[str] = mapped_column(String(8), nullable=False, default='')
+    nation: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    birthday: Mapped[str] = mapped_column(String(16), nullable=False, default='')
+    political: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    phone: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    photo: Mapped[str] = mapped_column(String(256), nullable=False, default='')
+    counselor: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    head_teacher: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    class_duty: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    school_length: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    edu_level: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    enroll_status: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    league_at: Mapped[str] = mapped_column(String(16), nullable=False, default='')
+    party_at: Mapped[str] = mapped_column(String(16), nullable=False, default='')
+
+    # ===== 招生信息 =====
+    exam_province: Mapped[str] = mapped_column(String(128), nullable=False, default='')
+    source_kind: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    admit_kind: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    middle_school: Mapped[str] = mapped_column(String(128), nullable=False, default='')
+    enroll_score: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    exam_no: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    notice_no: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    enroll_month: Mapped[str] = mapped_column(String(16), nullable=False, default='')
+    enroll_year: Mapped[str] = mapped_column(String(16), nullable=False, default='')
+    current_grade: Mapped[str] = mapped_column(String(16), nullable=False, default='')
+
+    # ===== 户籍与地址 =====
+    id_card_address: Mapped[str] = mapped_column(String(256), nullable=False, default='')
+    hukou_address: Mapped[str] = mapped_column(String(256), nullable=False, default='')
+    home_address: Mapped[str] = mapped_column(String(256), nullable=False, default='')
+    birthplace: Mapped[str] = mapped_column(String(128), nullable=False, default='')
+    hukou_kind: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    police_station: Mapped[str] = mapped_column(String(128), nullable=False, default='')
+    xinjiang_hukou: Mapped[str] = mapped_column(String(8), nullable=False, default='')
+    south_xinjiang: Mapped[str] = mapped_column(String(8), nullable=False, default='')
+    bingtuan_hukou: Mapped[str] = mapped_column(String(8), nullable=False, default='')
+
+    # ===== 家校联系 =====
+    family_kind: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    father_name: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    father_phone: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    father_work: Mapped[str] = mapped_column(String(128), nullable=False, default='')
+    mother_name: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    mother_phone: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    mother_work: Mapped[str] = mapped_column(String(128), nullable=False, default='')
+    guardian_name: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    guardian_phone: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    village_name: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    village_phone: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+
+    # ===== 社媒 =====
+    wechat: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    qq: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    douyin: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    xiaohongshu: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+
+    # ===== 资助与缴费 =====
+    bank_card: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    bank_no: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    bank_name: Mapped[str] = mapped_column(String(128), nullable=False, default='')
+    tuition_fee: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    dorm_fee: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    book_fee: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    disabled: Mapped[str] = mapped_column(String(8), nullable=False, default='')
+    dibao: Mapped[str] = mapped_column(String(8), nullable=False, default='')
+    poverty_monitor: Mapped[str] = mapped_column(String(8), nullable=False, default='')
+    veteran: Mapped[str] = mapped_column(String(8), nullable=False, default='')
+    difficulty_level: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+    grant_level: Mapped[str] = mapped_column(String(32), nullable=False, default='')
+
+    # ===== 备注 =====
+    note: Mapped[str] = mapped_column(Text, nullable=False, default='')
+
+    # ===== 审计 =====
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
+
+    photos: Mapped[list[Photo]] = relationship(
+        back_populates='student', cascade='all, delete-orphan')
+
+
+class Account(Base):
+    """老师账号（登录功能做好后才用）。"""
+
+    __tablename__ = 'account'
+
+    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True,
+                                          default=uuid.uuid4)
+    username: Mapped[str] = mapped_column(String(64), nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    role: Mapped[str] = mapped_column(String(16), nullable=False, default='teacher')
+    disabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now())
+    last_login_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True)
+
+
+class Photo(Base):
+    """照片元数据；文件存磁盘。"""
+
+    __tablename__ = 'photo'
+
+    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True,
+                                          default=uuid.uuid4)
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('student.id', ondelete='CASCADE'), nullable=False)
+    object_key: Mapped[str] = mapped_column(String(256), nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(64), nullable=False, default='image/jpeg')
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    student: Mapped[Student] = relationship(back_populates='photos')
+
+
+class AuditLog(Base):
+    """操作日志：只记写操作，不记查询。"""
+
+    __tablename__ = 'audit_log'
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    account_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('account.id', ondelete='SET NULL'), nullable=True)
+    username: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    action: Mapped[str] = mapped_column(String(32), nullable=False)
+    target_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
+    target_label: Mapped[str] = mapped_column(String(256), nullable=False, default='')
+    detail: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    ip: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now())
