@@ -25,13 +25,14 @@ import { DIALOG_SHARED_STYLE, Z } from './dialog-style.ts'
 import { ImageLightbox } from './ImageLightbox.tsx'
 import { DictManager } from './DictManager.tsx'
 import { CollectPreviewDialog } from './CollectPreviewDialog.tsx'
+import { ToastHost, useToast } from './Toast.tsx'
 import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
   LocalFieldError, YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, applyCollectLocalNodes, fetchLocalStudentFields, postLocalNode, previewCollectLocalNodes,
   type CollectPreview, type MovedClass,
   syncStudentOwner as syncStudentOwnerApi,
   fetchLocalStudents, fetchStudentClasses, fetchStudentColleges, fetchStudentDetail,
-  fetchStudentList, fetchStudentMajors, fetchStudentRow, importLocalStudents, removeLocalStudent,
+  fetchStudentList, findYibanStudentId, fetchStudentMajors, fetchStudentRow, importLocalStudents, removeLocalStudent,
   updateLocalStudent,
   type LocalStudent, type LocalStudentField, type StudentDetail, type StudentFieldGroup, type StudentListRow, type StudentOption,
 } from './student-source.ts'
@@ -254,7 +255,6 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
   /** 已保存的易班账号信息，用于预填与「已保存密码」判断。 */
   const [loginStatus, setLoginStatus] = useState<YibanLoginStatus | undefined>(undefined)
   /** 姓名/学号本地搜索：整个班已在内存里，边输边筛。 */
-  const [query, setQuery] = useState('')
   /** 正在看详情的学生 id；空串表示没打开。 */
   const [detailId, setDetailId] = useState('')
   const alive = useRef(true)
@@ -670,11 +670,11 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
     {listError !== '' && <p className="dcu-sp-error" role="alert" data-dcu-sp-error="">{listError}</p>}
 
     {(className !== '' || exactActive) && listState === 'ready' && visible.length > 0 && <div className="dcu-sp-table-wrap">
-      <table className="dcu-sp-table" data-dcu-sp-table="">
+      <table className="dcu-sp-table dcu-sp-frozen" data-dcu-sp-table="">
         <thead><tr>
-          <th>{t('student.colIndex')}</th>
-          <th>{t('student.colPhoto')}</th>
-          <th>{t('student.colName')}</th>
+          <th className="dcu-frozen-1">{t('student.colIndex')}</th>
+          <th className="dcu-frozen-2">{t('student.colPhoto')}</th>
+          <th className="dcu-frozen-3">{t('student.colName')}</th>
           <th>{t('student.colStudentNo')}</th>
           <th>{t('student.colGender')}</th>
           <th>{t('student.colNation')}</th>
@@ -688,8 +688,8 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
         <tbody>
           {pagedRows.map((item, index) => <tr key={item.id} data-dcu-sp-student={item.id}>
             {/* 序号按全局排，不按页内重排，方便对人数 */}
-            <td className="dcu-sp-num">{(safePage - 1) * STUDENTS_PER_PAGE + index + 1}</td>
-            <td>
+            <td className="dcu-sp-num dcu-frozen-1">{(safePage - 1) * STUDENTS_PER_PAGE + index + 1}</td>
+            <td className="dcu-frozen-2">
               {/* 照片列：有就显示；没有或加载失败都给占位，不留破图。
                   点开走与请假审批附件同一个灯箱（缩放/旋转/拖动、多图切换） */}
               {item.photoUrl === '' || brokenPhotos[item.id] === true
@@ -700,7 +700,7 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
                   onClick={() => setLightboxId(item.id)}
                   onError={() => setBrokenPhotos(prev => ({ ...prev, [item.id]: true }))} />}
             </td>
-            <td>{item.name}</td>
+            <td className="dcu-frozen-3">{item.name}</td>
             <td>{item.studentNo ?? ''}</td>
             <td>{item.gender ?? ''}</td>
             <td>{item.nation ?? ''}</td>
@@ -818,20 +818,100 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
 }
 
 /** 学生详情弹窗：按分组展示有值的字段。 */
-function StudentDetailDialog({ t, id, known, onClose }: {
+/**
+ * 「易班信息」选项卡（需求）。
+ *
+ * 在本地学生详情里挂一个选项卡，用**身份证号**去易班找同一个人，
+ * 找到就展示教务那一整套资料（主档 + 家庭情况 + 成员 + 照片）。
+ *
+ * ## 只在切到这个选项卡时才请求
+ *
+ * 大部分时候用户只看本地资料，没必要一开弹框就去打易班接口
+ *（而且易班接口串行慢，实测一个班 20 多秒）。
+ *
+ * ## 匹配不到就明说
+ *
+ * 需求：显示「易班系统中未找到该学生」。本地是自己录的，可能新生
+ * 还没进教务系统，这不是错误。
+ */
+function YibanTab({ t, student }: {
+  t: TranslateNS<typeof NS>
+  student: LocalStudent
+}) {
+  const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'nocert' | 'error'>('loading')
+  const [yibanId, setYibanId] = useState('')
+  const [error, setError] = useState('')
+
+  const idCard = (student.idCard ?? '').trim()
+
+  useEffect(() => {
+    /* 没有身份证就不必发请求 —— 提示用户去补 */
+    if (idCard === '') {
+      setState('nocert')
+      return
+    }
+    let mounted = true
+    void (async () => {
+      try {
+        const found = await findYibanStudentId({
+          idCard,
+          college: student.college ?? '',
+          major: student.major ?? '',
+          className: student.className ?? '',
+        })
+        if (!mounted) return
+        if (found.id === '') {
+          setState('empty')
+          return
+        }
+        setYibanId(found.id)
+        setState('ready')
+      } catch (cause) {
+        if (!mounted) return
+        setError(cause instanceof Error ? cause.message : '易班数据加载失败。')
+        setState('error')
+      }
+    })()
+    return () => { mounted = false }
+  }, [idCard, student.college, student.major, student.className])
+
+  if (state === 'nocert') {
+    return <p className="dcu-sp-idle" data-dcu-sp-yiban="nocert">{t('student.yibanNoCert')}</p>
+  }
+  if (state === 'loading') {
+    return <LoadingBar testId="student-yiban" label={t('student.yibanLoading')} />
+  }
+  if (state === 'empty') {
+    return <p className="dcu-sp-idle" data-dcu-sp-yiban="empty">{t('student.yibanNotFound')}</p>
+  }
+  if (state === 'error') {
+    return <p className="dcu-sp-error" role="alert" data-dcu-sp-yiban="error">{error}</p>
+  }
+  /*
+   * 复用教务详情的内容组件 —— 两边显示的东西必须一样，
+   * 分成两份很快就会不一致。
+   */
+  return <div data-dcu-sp-yiban="found">
+    <StudentDetailContent t={t} id={yibanId} />
+  </div>
+}
+
+/**
+ * 易班学生详情的**内容区**（不含外框）。
+ *
+ * 抽出来是为了两处复用：
+ *   ① 教务学生详情弹框（StudentDetailDialog）
+ *   ② 本地自建数据详情里的「易班信息」选项卡（需求）
+ *
+ * 两处的外壳不一样（一个是有自己标题栏的弹框，一个是嵌在选项卡里），
+ * 但里面显示的东西必须一模一样 —— 分成两份很快就会不一致。
+ */
+function StudentDetailContent({
+  t, id, known,
+}: {
   t: TranslateNS<typeof NS>
   id: string
-  /**
-   * 列表已经补过的主档信息：有 groups 就不再去请求主档，只补家庭情况；
-   * photoUrl 也一起带过来，否则复用分支拿不到照片。
-   */
-  known?: {
-    groups?: StudentFieldGroup[]
-    family?: StudentFieldGroup[]
-    familyMembers?: { label: string; value: string }[]
-    photoUrl?: string
-  }
-  onClose: () => void
+  known?: Parameters<typeof StudentDetailDialog>[0]['known']
 }) {
   /*
    * 有预取数据就**一枪不发**，直接用它渲染。
@@ -846,10 +926,10 @@ function StudentDetailDialog({ t, id, known, onClose }: {
     ready
       ? {
         id,
-        name: known.groups!.flatMap(group => group.fields).find(f => f.label === '姓名')?.value ?? '',
-        groups: [...known.groups!, ...(known.family ?? [])],
-        familyMembers: known.familyMembers ?? [],
-        photoUrl: known.photoUrl ?? '',
+        name: known!.groups!.flatMap(group => group.fields).find(f => f.label === '姓名')?.value ?? '',
+        groups: [...known!.groups!, ...(known!.family ?? [])],
+        familyMembers: known!.familyMembers ?? [],
+        photoUrl: known!.photoUrl ?? '',
       }
       : undefined)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>(ready ? 'ready' : 'loading')
@@ -883,6 +963,62 @@ function StudentDetailDialog({ t, id, known, onClose }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
+  return <>
+    {state === 'loading' && <LoadingBar testId="student-detail" label={t('student.loadingDetail')} />}
+    {state === 'error' && <p className="dcu-sp-error" role="alert">{error}</p>}
+    {state === 'ready' && detail !== undefined && <>
+      {/*
+        照片：有就显示，没有就显示占位。
+        上游 `xjimg` 为空说明学校没采集，不是我们取不到 ——
+        实测当前账号能看到的 2026 级学生全都没照片。
+        加载失败（比如后台目录不对外）也回落到占位，不留破图。
+      */}
+      <div className="dcu-sp-photo-row">
+        {detail.photoUrl === '' || photoBroken
+          ? <div className="dcu-sp-photo dcu-sp-photo-empty" data-dcu-sp-photo={photoBroken ? 'failed' : 'none'}>
+            <span>{t('student.noPhoto')}</span>
+          </div>
+          : <img className="dcu-sp-photo" src={detail.photoUrl} alt={detail.name}
+            loading="lazy" data-dcu-sp-photo="url"
+            /* 空文件/404 都会走这里：切回占位，不留破图 */
+            onError={() => setPhotoBroken(true)} />}
+        <strong className="dcu-sp-photo-name">{detail.name}</strong>
+      </div>
+      {detail.groups.length === 0 && <p className="dcu-sp-idle">{t('student.noDetail')}</p>}
+      {detail.groups.map(group => <section key={group.title} className="dcu-sp-group">
+        <h4>{group.title}</h4>
+        <dl>
+          {group.fields.map(field => <div key={field.label} className="dcu-sp-row">
+            <dt>{field.label}</dt>
+            <dd>{field.value}</dd>
+          </div>)}
+        </dl>
+      </section>)}
+      {detail.familyMembers.length > 0 && <section className="dcu-sp-group">
+        <h4>{t('student.familyMembers')}</h4>
+        <ul className="dcu-sp-members">
+          {detail.familyMembers.map((member, index) => <li key={index}>{member.value}</li>)}
+        </ul>
+      </section>}
+    </>}
+  </>
+}
+
+function StudentDetailDialog({ t, id, known, onClose }: {
+  t: TranslateNS<typeof NS>
+  id: string
+  /**
+   * 列表已经补过的主档信息：有 groups 就不再去请求主档，只补家庭情况；
+   * photoUrl 也一起带过来，否则复用分支拿不到照片。
+   */
+  known?: {
+    groups?: StudentFieldGroup[]
+    family?: StudentFieldGroup[]
+    familyMembers?: { label: string; value: string }[]
+    photoUrl?: string
+  }
+  onClose: () => void
+}) {
   // Esc 关闭
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => { if (event.key === 'Escape') onClose() }
@@ -894,48 +1030,12 @@ function StudentDetailDialog({ t, id, known, onClose }: {
     aria-label={t('student.detailTitle')} data-dcu-sp-detail="">
     <div className="dcu-exp-panel dcu-sp-detail-panel">
       <div className="dcu-exp-head">
-        <strong>{detail?.name ?? t('student.detailTitle')}</strong>
+        <strong>{t('student.detailTitle')}</strong>
         <button type="button" className="dcu-exp-close" onClick={onClose}
           aria-label={t('student.close')}>×</button>
       </div>
       <div className="dcu-sp-detail-body">
-        {state === 'loading' && <LoadingBar testId="student-detail" label={t('student.loadingDetail')} />}
-        {state === 'error' && <p className="dcu-sp-error" role="alert">{error}</p>}
-        {state === 'ready' && detail !== undefined && <>
-          {/*
-            照片：有就显示，没有就显示占位。
-            上游 `xjimg` 为空说明学校没采集，不是我们取不到 ——
-            实测当前账号能看到的 2026 级学生全都没照片。
-            加载失败（比如后台目录不对外）也回落到占位，不留破图。
-          */}
-          <div className="dcu-sp-photo-row">
-            {detail.photoUrl === '' || photoBroken
-              ? <div className="dcu-sp-photo dcu-sp-photo-empty" data-dcu-sp-photo={photoBroken ? 'failed' : 'none'}>
-                <span>{t('student.noPhoto')}</span>
-              </div>
-              : <img className="dcu-sp-photo" src={detail.photoUrl} alt={detail.name}
-                loading="lazy" data-dcu-sp-photo="url"
-                /* 空文件/404 都会走这里：切回占位，不留破图 */
-                onError={() => setPhotoBroken(true)} />}
-            <strong className="dcu-sp-photo-name">{detail.name}</strong>
-          </div>
-          {detail.groups.length === 0 && <p className="dcu-sp-idle">{t('student.noDetail')}</p>}
-          {detail.groups.map(group => <section key={group.title} className="dcu-sp-group">
-            <h4>{group.title}</h4>
-            <dl>
-              {group.fields.map(field => <div key={field.label} className="dcu-sp-row">
-                <dt>{field.label}</dt>
-                <dd>{field.value}</dd>
-              </div>)}
-            </dl>
-          </section>)}
-          {detail.familyMembers.length > 0 && <section className="dcu-sp-group">
-            <h4>{t('student.familyMembers')}</h4>
-            <ul className="dcu-sp-members">
-              {detail.familyMembers.map((member, index) => <li key={index}>{member.value}</li>)}
-            </ul>
-          </section>}
-        </>}
+        <StudentDetailContent t={t} id={id} known={known} />
       </div>
     </div>
   </div>
@@ -984,10 +1084,26 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const [formPhoto, setFormPhoto] = useState<{ src: string; name: string } | undefined>(undefined)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
-  const [query, setQuery] = useState('')
   /** 正在编辑的表单；undefined 表示没打开。空对象 = 新增。 */
   const [editing, setEditing] = useState<Record<string, string> | undefined>(undefined)
   const [editingId, setEditingId] = useState('')
+  /**
+   * 详情弹框是否为**只读**（需求：默认只读，点「切换编辑状态」才能改）。
+   *
+   * 新增时恒为 false —— 新增没有「只读查看」这一步。
+   */
+  const [readOnly, setReadOnly] = useState(false)
+  /**
+   * 打开详情时的表单快照，用来判断「有没有未保存的改动」。
+   *
+   * 只比这一份和当前表单的差异；沉下去比较字段值不做深比较（都是字符串）。
+   */
+  const [baseline, setBaseline] = useState<Record<string, string>>({})
+  /* 关闭时「有未保存改动」需要点两次：第一次提示，第二次才真关 */
+  const [closeArmed, setCloseArmed] = useState(false)
+  /** 第一层选项卡（需求）：本地资料 / 易班信息。 */
+  const [topTab, setTopTab] = useState<'local' | 'yiban'>('local')
+  const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const alive = useRef(true)
@@ -1022,14 +1138,63 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
 
   useEffect(() => { void reload() }, [reload])
 
+  /**
+   * 筛选条件（需求：界面照搬易班那 6 项，但输入框用**模糊匹配**）。
+   *
+   * 学院/专业/班级走字典联动；学号/姓名/身份证是输入框。
+   * 易班那边是精确匹配，这里放宽成包含匹配 —— 老师经常记不全学号。
+   */
+  const [filterCollege, setFilterCollege] = useState('')
+  const [filterMajor, setFilterMajor] = useState('')
+  const [filterClass, setFilterClass] = useState('')
+  const [filterStudentNo, setFilterStudentNo] = useState('')
+  const [filterName, setFilterName] = useState('')
+  const [filterIdCard, setFilterIdCard] = useState('')
+
   const visible = useMemo(() => {
-    const keyword = query.trim()
-    if (keyword === '') return students
+    /* 统一转小写做包含匹配；身份证里的 X 大小写都能命中 */
+    const hit = (value: string | undefined, keyword: string): boolean =>
+      keyword === '' || (value ?? '').toLowerCase().includes(keyword.toLowerCase())
+    const no = filterStudentNo.trim()
+    const name = filterName.trim()
+    const cert = filterIdCard.trim()
     return students.filter(item =>
-      item.name.includes(keyword)
-      || (item.studentNo ?? '').includes(keyword)
-      || (item.className ?? '').includes(keyword))
-  }, [students, query])
+      (filterCollege === '' || item.college === filterCollege)
+      && (filterMajor === '' || item.major === filterMajor)
+      && (filterClass === '' || item.className === filterClass)
+      && hit(item.studentNo, no)
+      && hit(item.name, name)
+      && hit(item.idCard, cert))
+  }, [students, filterCollege, filterMajor, filterClass, filterStudentNo, filterName, filterIdCard])
+
+  /*
+   * 筛选下拉的选项：从字典树里取（和录入表单用的是同一份数据）。
+   * 联动的规则也一样：选了学院才列它的专业，选了专业才列它的班级。
+   */
+  const filterCollegeOptions = useMemo(
+    () => nodes.filter(node => node.kind === 'college')
+      .map(node => ({ value: node.name, label: node.name })),
+    [nodes],
+  )
+  const filterMajorOptions = useMemo(() => {
+    if (filterCollege === '') return []
+    const college = nodes.find(node => node.kind === 'college' && node.name === filterCollege)
+    if (college === undefined) return []
+    return nodes
+      .filter(node => node.kind === 'major' && node.parentId === college.id)
+      .map(node => ({ value: node.name, label: node.name }))
+  }, [nodes, filterCollege])
+  const filterClassOptions = useMemo(() => {
+    if (filterMajor === '') return []
+    const college = nodes.find(node => node.kind === 'college' && node.name === filterCollege)
+    const major = nodes.find(node =>
+      node.kind === 'major' && node.name === filterMajor
+      && (college === undefined || node.parentId === college.id))
+    if (major === undefined) return []
+    return nodes
+      .filter(node => node.kind === 'class' && node.parentId === major.id)
+      .map(node => ({ value: node.name, label: node.name }))
+  }, [nodes, filterCollege, filterMajor])
 
   /*
    * 新建时先填好默认值（需求）：
@@ -1041,13 +1206,27 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     setEditing({ ...EMPTY_FORM, campus: '本校区', classDuty: '无' })
     setEditingId('')
     setNotice('')
+    /* 新增本来就是编辑状态，没有「只读」这一说 */
+    setReadOnly(false)
+    setBaseline({})
   }
+  /**
+   * 打开「详情」（需求：原来的「编辑」按钮改成「详情」）。
+   *
+   * 打开时是**只读**的，用户点「切换编辑状态」才变成可编辑。
+   * `baseline` 存一份打开时的快照，用来判断「有没有未保存的改动」。
+   */
   const startEdit = (student: LocalStudent): void => {
     const form: Record<string, string> = {}
     for (const field of fields) form[field.key] = student[field.key] ?? ''
     setEditing(form)
     setEditingId(student.id)
     setNotice('')
+    setReadOnly(true)
+    setBaseline(form)
+    setPendingPhoto(undefined)
+    /* 每次打开都从「本地资料」开始，不要停在上一个人的易班页 */
+    setTopTab('local')
   }
 
   /**
@@ -1227,6 +1406,69 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     }
   }
 
+  /**
+   * 切换编辑状态（需求 A 方案）。
+   *
+   * 只读 → 编辑：直接放开。
+   * 编辑 → 只读：算「取消编辑」，**丢弃未保存的改动**（恢复 baseline），
+   * 所以要点一次确认，不能悄悄把用户输入扔掉。
+   */
+  const toggleEdit = (): void => {
+    if (readOnly) {
+      setReadOnly(false)
+      setCloseArmed(false)
+      toast.show(t('student.toast.editOn'), 'success')
+      return
+    }
+    /* 已经在编辑状态：如果改过，先确认一次 */
+    if (hasChanges()) {
+      if (!closeArmed) {
+        setCloseArmed(true)
+        toast.show(t('student.toast.dirty'), 'info')
+        return
+      }
+      /* 第二次点击才真放弃改动 */
+      setEditing({ ...baseline })
+    }
+    setReadOnly(true)
+    setCloseArmed(false)
+    setFieldErrors({})
+    setError('')
+    toast.show(t('student.toast.editOff'), 'info')
+  }
+
+  /** 当前表单和打开时的快照有没有差异（只看字段值，照片另算）。 */
+  const hasChanges = (): boolean => {
+    if (editing === undefined) return false
+    if (pendingPhoto !== undefined) return true
+    for (const field of STUDENT_FIELDS) {
+      const key = field.key
+      if ((editing[key] ?? '') !== (baseline[key] ?? '')) return true
+    }
+    return false
+  }
+
+  /**
+   * 关闭详情/新增弹框。
+   *
+   * 需求 ①B：编辑状态且有未保存改动时，第一次点只提示，再点一次才关。
+   * 只读状态直接关（没什么可丢的）。
+   */
+  const closeDialog = (): void => {
+    if (!readOnly && hasChanges() && !closeArmed) {
+      setCloseArmed(true)
+      toast.show(t('student.toast.dirty'), 'info')
+      return
+    }
+    setEditing(undefined)
+    setEditingId('')
+    setPendingPhoto(undefined)
+    setFieldErrors({})
+    setError('')
+    setCloseArmed(false)
+    setReadOnly(false)
+  }
+
   const save = async (): Promise<void> => {
     if (editing === undefined) return
     setBusy(true)
@@ -1275,9 +1517,17 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
         : await updateLocalStudent(editingId, payload)
       if (!alive.current) return
       setStudents(next)
-      setEditing(undefined)
-      setEditingId('')
       setPendingPhoto(undefined)
+      /*
+       * 需求 ⑥A：保存成功后**不关弹框**，留在原地（用户点的是「保存」
+       * 不是「保存并关闭」）。所以这里只清掉编辑痕迹，不动 editing：
+       *   - 回到只读（保存完再看一眼，最自然）
+       *   - 更新 baseline，免得「刚保存的改动」被算成未保存
+       */
+      setReadOnly(true)
+      setBaseline(payload)
+      setEditing(payload)
+      toast.show(t('student.toast.saved'), 'success')
       setNotice(t('student.saved'))
     } catch (cause) {
       if (!alive.current) return
@@ -1303,6 +1553,8 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
           items: [],
         })
       }
+      /* 不管哪种失败，都给一条 Toast —— 用户可能正在另一个选项卡里看不到红字 */
+      toast.show(t('student.toast.saveFailed'), 'error')
     } finally {
       if (alive.current) setBusy(false)
     }
@@ -1345,9 +1597,48 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
   }
 
   return <>
+    {/*
+      筛选区（需求）：界面照搬易班那 6 项，但数据来自本地、输入框用模糊匹配。
+      替换掉原来的单个「关键词搜索」—— 那三个输入框已经覆盖了它的用途。
+    */}
+    <div className="dcu-sp-filters" data-dcu-sp-local-filters="">
+      <Field label={t('student.college')}>
+        <Select value={filterCollege} options={filterCollegeOptions} hint="全部"
+          onChange={value => { setFilterCollege(value); setFilterMajor(''); setFilterClass('') }} />
+      </Field>
+      <Field label={t('student.major')}>
+        <Select value={filterMajor} options={filterMajorOptions} hint={filterCollege === '' ? '先选学院' : '全部'}
+          disabled={filterCollege === ''}
+          onChange={value => { setFilterMajor(value); setFilterClass('') }} />
+      </Field>
+      <Field label={t('student.class')}>
+        <Select value={filterClass} options={filterClassOptions} hint={filterMajor === '' ? '先选专业' : '全部'}
+          disabled={filterMajor === ''}
+          onChange={setFilterClass} />
+      </Field>
+      <Field label={t('student.studentNo')}>
+        <input value={filterStudentNo} data-dcu-sp-local-filter-no=""
+          placeholder="模糊匹配" onChange={event => setFilterStudentNo(event.target.value)} />
+      </Field>
+      <Field label={t('student.name')}>
+        <input value={filterName} data-dcu-sp-local-filter-name=""
+          placeholder="模糊匹配" onChange={event => setFilterName(event.target.value)} />
+      </Field>
+      <Field label={t('student.idCard')}>
+        <input value={filterIdCard} data-dcu-sp-local-filter-cert=""
+          placeholder="模糊匹配" onChange={event => setFilterIdCard(event.target.value)} />
+      </Field>
+      {/* 清除：一键恢复「全部」 */}
+      <div className="dcu-sp-actions-row">
+        <button type="button" className="dcu-ttv-reload" data-dcu-sp-local-filter-clear=""
+          onClick={() => {
+            setFilterCollege(''); setFilterMajor(''); setFilterClass('')
+            setFilterStudentNo(''); setFilterName(''); setFilterIdCard('')
+          }}>清除</button>
+      </div>
+    </div>
+
     <div className="dcu-sp-toolbar" data-dcu-sp-local-toolbar="">
-      <input value={query} data-dcu-sp-local-search="" placeholder={t('student.localSearchHint')}
-        onChange={event => setQuery(event.target.value)} />
       <button type="button" className="dcu-ttv-apply" onClick={startAdd}
         disabled={busy}>{t('student.add')}</button>
       <label className="dcu-sp-import">
@@ -1431,9 +1722,23 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
               })
             }}
             onSave={() => { void save() }}
-            onCancel={() => { setEditing(undefined); setEditingId(''); setFieldErrors({}) }}
+            onCancel={closeDialog}
             busy={busy}
             error={error}
+            /* 详情弹框默认只读；新增时 readOnly=false 且 editing=true */
+            readOnly={readOnly}
+            editing={editingId !== ''}
+            onToggleEdit={toggleEdit}
+            /*
+             * 「易班信息」只在**详情**里显示（新增时还没有这个人，
+             * 传 undefined 就不渲染第一层选项卡）。
+             */
+            yibanSlot={editingId === '' ? undefined : <YibanTab
+              t={t}
+              student={students.find(row => row.id === editingId) ?? (editing as unknown as LocalStudent)}
+            />}
+            topTab={topTab}
+            onTopTabChange={setTopTab}
             pendingPhoto={pendingPhoto}
             onPickPhoto={setPendingPhoto}
             /* 点照片看大图；「待保存」那张也在内（传的是图片地址，不是 id） */
@@ -1456,6 +1761,12 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
         onClose={() => setFormPhoto(undefined)}
       />}
     </div>}
+
+    {/*
+      Toast（需求：切换状态/保存成功/保存失败都要提示）。
+      放在最外层，用 Z.alert 层级，保证盖在详情弹框之上。
+    */}
+    <ToastHost toast={toast.current} />
 
     {/*
       保存失败汇总。必须**盖在新增弹框之上** ——
@@ -1520,24 +1831,31 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     </p>}
 
     {state === 'ready' && students.length > 0 && <div className="dcu-sp-table-wrap">
-      <table className="dcu-sp-table" data-dcu-sp-local-table="">
+      {/*
+        列顺序和易班对齐（需求）：序号|照片|姓名|学号|性别|民族|政治面貌|
+        班级|专业|身份证号|电话|操作。
+        前 3 列（序号/照片/姓名）横向滚动时冻结。
+      */}
+      <table className="dcu-sp-table dcu-sp-frozen" data-dcu-sp-local-table="">
         <thead><tr>
-          {/*
-            列表只放**关键几列**，不是全部 71 个字段。
-            71 列横向要滚几屏，反而看不出重点；完整信息在「编辑」里看。
-          */}
-          <th>{t('student.colPhoto')}</th>
-          <th>学号</th>
-          <th>姓名</th>
-          <th>性别</th>
-          <th>班级</th>
-          <th>专业</th>
-          <th>本人联系电话</th>
+          <th className="dcu-frozen-1">{t('student.colIndex')}</th>
+          <th className="dcu-frozen-2">{t('student.colPhoto')}</th>
+          <th className="dcu-frozen-3">{t('student.colName')}</th>
+          <th>{t('student.colStudentNo')}</th>
+          <th>{t('student.colGender')}</th>
+          <th>{t('student.colNation')}</th>
+          <th>{t('student.colPolitical')}</th>
+          <th>{t('student.colClass')}</th>
+          <th>{t('student.colMajor')}</th>
+          <th>{t('student.colIdCard')}</th>
+          <th>{t('student.colPhone')}</th>
           <th>{t('student.colAction')}</th>
         </tr></thead>
         <tbody>
-          {visible.map(student => <tr key={student.id} data-dcu-sp-local-id={student.id}>
-            <td>
+          {visible.map((student, index) => <tr key={student.id} data-dcu-sp-local-id={student.id}>
+            {/* 序号：每页从 1 开始（需求） */}
+            <td className="dcu-frozen-1">{index + 1}</td>
+            <td className="dcu-frozen-2">
               {/*
                 照片走同源代理：照片目录在 C 盘，不在静态资源里。
                 点开看大图 —— 和请假审批的附件预览是同一个控件
@@ -1554,15 +1872,18 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
                     alt={student.name ?? ''} />
                 </button>}
             </td>
-            <td>{student.studentNo ?? ''}</td>
-            <td>{student.name ?? ''}</td>
-            <td>{student.gender ?? ''}</td>
-            <td>{student.className ?? ''}</td>
-            <td>{student.major ?? ''}</td>
-            <td>{student.phone ?? ''}</td>
+            <td className="dcu-frozen-3">{student.name || '—'}</td>
+            <td>{student.studentNo || '—'}</td>
+            <td>{student.gender || '—'}</td>
+            <td>{student.nation || '—'}</td>
+            <td>{student.political || '—'}</td>
+            <td>{student.className || '—'}</td>
+            <td>{student.major || '—'}</td>
+            <td className="dcu-sp-idcard">{student.idCard || '—'}</td>
+            <td>{student.phone || '—'}</td>
             <td className="dcu-sp-actions">
-              <button type="button" className="dcu-sp-link"
-                onClick={() => startEdit(student)}>{t('student.edit')}</button>
+              <button type="button" className="dcu-sp-link" data-dcu-sp-local-detail=""
+                onClick={() => startEdit(student)}>{t('student.detail')}</button>
               <button type="button" className="dcu-sp-link dcu-sp-danger"
                 onClick={() => { void remove(student) }}
                 disabled={busy}>{t('student.delete')}</button>
@@ -1682,6 +2003,38 @@ body[data-ds-dark-theme] .dcu-sp-summary,body[data-ds-dark-theme] .dcu-sp-summar
 .dcu-sp-table-wrap{min-height:0;flex:1;overflow:auto;border-radius:10px;border:1px solid rgba(0,0,0,.08)}
 body[data-ds-dark-theme] .dcu-sp-table-wrap{border-color:rgba(255,255,255,.1)}
 .dcu-sp-table{width:100%;border-collapse:collapse;font-size:12.5px}
+/*
+  冻结列（需求：横向滚动时序号/照片/姓名固定）。
+  用 position:sticky + left 偏移 + 较高 z-index；
+  表头本身也是 sticky（top:0），所以要更靠上层，否则滚动时被行盖住。
+
+  背景必须显式给 —— sticky 元素默认透明，滚动内容会从下面透出来。
+*/
+.dcu-sp-frozen .dcu-frozen-1,
+.dcu-sp-frozen .dcu-frozen-2,
+.dcu-sp-frozen .dcu-frozen-3{position:sticky;background:#fff}
+.dcu-sp-frozen .dcu-frozen-1{left:0;z-index:3;width:52px;text-align:right}
+.dcu-sp-frozen .dcu-frozen-2{left:52px;z-index:3;width:56px}
+.dcu-sp-frozen .dcu-frozen-3{left:108px;z-index:3;min-width:88px;box-shadow:1px 0 0 rgba(0,0,0,.06)}
+body[data-ds-dark-theme] .dcu-sp-frozen .dcu-frozen-1,
+body[data-ds-dark-theme] .dcu-sp-frozen .dcu-frozen-2,
+body[data-ds-dark-theme] .dcu-sp-frozen .dcu-frozen-3{background:#171c19}
+body[data-ds-dark-theme] .dcu-sp-frozen .dcu-frozen-3{box-shadow:1px 0 0 rgba(255,255,255,.08)}
+/* 表头的冻结列要再高一层，才能盖住粘顶的表头本身 */
+.dcu-sp-frozen th.dcu-frozen-1,
+.dcu-sp-frozen th.dcu-frozen-2,
+.dcu-sp-frozen th.dcu-frozen-3{background:color-mix(in srgb,#15a93c 7%,#fff);z-index:5}
+body[data-ds-dark-theme] .dcu-sp-frozen th.dcu-frozen-1,
+body[data-ds-dark-theme] .dcu-sp-frozen th.dcu-frozen-2,
+body[data-ds-dark-theme] .dcu-sp-frozen th.dcu-frozen-3{background:rgba(21,169,60,.16)}
+/* 悬停时冻结列跟着变色，否则会出现一条白条卡在中间 */
+.dcu-sp-frozen tbody tr:hover .dcu-frozen-1,
+.dcu-sp-frozen tbody tr:hover .dcu-frozen-2,
+.dcu-sp-frozen tbody tr:hover .dcu-frozen-3{background:color-mix(in srgb,#15a93c 6%,#fff)}
+body[data-ds-dark-theme] .dcu-sp-frozen tbody tr:hover .dcu-frozen-1,
+body[data-ds-dark-theme] .dcu-sp-frozen tbody tr:hover .dcu-frozen-2,
+body[data-ds-dark-theme] .dcu-sp-frozen tbody tr:hover .dcu-frozen-3{background:#1f2521}
+
 .dcu-sp-table th{position:sticky;top:0;z-index:1;text-align:left;padding:8px 10px;font-weight:600;background:color-mix(in srgb,#15a93c 7%,#fff);color:var(--dcu-ttw-head,#41524a);white-space:nowrap}
 body[data-ds-dark-theme] .dcu-sp-table th{background:rgba(21,169,60,.16);color:#c3cec7}
 .dcu-sp-table td{padding:7px 10px;border-top:1px solid rgba(0,0,0,.06);vertical-align:top}

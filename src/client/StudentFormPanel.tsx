@@ -218,6 +218,7 @@ export function photoSrc(relative: string): string {
 export function StudentFormPanel({
   t, form, dicts, nodes, fieldErrors, pendingPhoto, onChange, onBlurField,
   onPickPhoto, onPreviewPhoto, onSave, onCancel, busy, error, onSync,
+  readOnly, editing, onToggleEdit, yibanSlot, topTab = 'local', onTopTabChange,
 }: {
   t: TranslateNS<typeof NS>
   form: StudentForm
@@ -251,6 +252,33 @@ export function StudentFormPanel({
   error: string
   /** 「同身份证地址」勾选后批量写入多个字段。 */
   onSync: (key: StudentFieldKey, value: string) => void
+  /**
+   * 只读模式（需求：详情弹框默认只读）。
+   *
+   * 为 true 时所有控件禁用、不显示校验错误、隐藏照片选择按钮，
+   * 底部按钮换一套（见 editing / onToggleEdit）。
+   */
+  readOnly: boolean
+  /**
+   * 是否处于「编辑」状态。
+   *
+   * 只读时是 `false`，用户点了「切换编辑状态」后变 `true`。
+   * 注意它和 `readOnly` 不是反义词 —— 新增时 readOnly=false 且 editing=true，
+   * 但详情弹框里两者是互斥的。
+   */
+  editing: boolean
+  /** 点「切换编辑状态」/「取消编辑」。 */
+  onToggleEdit: () => void
+  /**
+   * 「易班信息」内容（需求）。
+   *
+   * 传 undefined 表示**不显示**这个选项卡 —— 新增弹框就是这种情况
+   *（还没有这个人，去易班查没有意义）。
+   */
+  yibanSlot?: React.ReactNode
+  /** 当前是哪个顶层选项卡。 */
+  topTab?: 'local' | 'yiban'
+  onTopTabChange?: (tab: 'local' | 'yiban') => void
 }) {
   /** 当前展开的分组（一次只看一组，71 个字段平铺太长）。 */
   const [openGroup, setOpenGroup] = useState(0)
@@ -389,7 +417,17 @@ export function StudentFormPanel({
     const sourceValue = form[SYNC_SOURCE] ?? ''
     const sameAs = HAS_SYNC.has(field.key) && value !== '' && value === sourceValue
     return <div className="dcu-stf-field" data-key={field.key} key={field.key}
-      data-flash={flashField === field.key ? 'true' : undefined}>
+      data-flash={flashField === field.key ? 'true' : undefined}
+      data-readonly={readOnly ? 'true' : undefined}
+      /*
+       * 只读时给控件加 inert：浏览器层面直接禁止聚焦/点击/输入，
+       * 比逐个控件传 disabled 稳妥（字段有 input/select/textarea/
+       * ComboSelect/三级联动/照片按钮，逐个改容易漏）。
+       *
+       * 用 spread 而不是直接写 `inert={...}`：React 18 的类型定义里
+       * 还没有这个属性（React 19 才正式支持），但浏览器已经实现了。
+       */
+      {...(readOnly ? { inert: '' } : {})}>
       <label>
         {field.label}
         {field.required === true && <span className="dcu-stf-req">*</span>}
@@ -690,25 +728,75 @@ export function StudentFormPanel({
     */}
     <div className="dcu-stf-wrap">
       {/* 分组切换（固定） */}
-      <div className="dcu-stf-tabs" data-dcu-stf-tabs="">
-        {GROUPS.map((item, index) => <button type="button" key={item.title}
-          data-dcu-stf-tab={index} data-active={index === openGroup}
-          onClick={() => setOpenGroup(index)}>{item.title}</button>)}
-      </div>
+      {/*
+        第一层选项卡（需求）：本地资料 / 易班信息。
+        只在**详情**里出现 —— 新增时还没有这个人，去易班查没有意义。
+        切到「易班信息」时底部按钮也会跟着变（见下面 actions）。
+      */}
+      {yibanSlot !== undefined && <div className="dcu-stf-top-tabs" data-dcu-stf-top-tabs="">
+        <button type="button" data-dcu-stf-top-tab="local"
+          data-active={topTab === 'local'}
+          onClick={() => onTopTabChange?.('local')}>{t('student.tabLocalData')}</button>
+        <button type="button" data-dcu-stf-top-tab="yiban"
+          data-active={topTab === 'yiban'}
+          onClick={() => onTopTabChange?.('yiban')}>{t('student.tabYibanInfo')}</button>
+      </div>}
 
-      {/* 字段区（只有这里滚） */}
-      <div className="dcu-stf-scroll" data-dcu-stf-scroll="">
-        <div className="dcu-stf-grid" data-dcu-stf-grid="">
-          {renderLayout()}
+      {/* 易班信息：整个内容区换掉，不显示本地字段 */}
+      {topTab === 'yiban' && yibanSlot !== undefined
+        ? <div className="dcu-stf-scroll" data-dcu-stf-scroll="">
+          <div className="dcu-stf-yiban" data-dcu-stf-yiban="">
+            {yibanSlot}
+          </div>
         </div>
-        {error !== '' && <p className="dcu-stf-error" role="alert" data-dcu-stf-error="">{error}</p>}
-      </div>
+        : <>
+          <div className="dcu-stf-tabs" data-dcu-stf-tabs="">
+            {GROUPS.map((item, index) => <button type="button" key={item.title}
+              data-dcu-stf-tab={index} data-active={index === openGroup}
+              onClick={() => setOpenGroup(index)}>{item.title}</button>)}
+          </div>
 
-      {/* 底部按钮（固定） */}
+          {/* 字段区（只有这里滚） */}
+          <div className="dcu-stf-scroll" data-dcu-stf-scroll="">
+            <div className="dcu-stf-grid" data-dcu-stf-grid="">
+              {renderLayout()}
+            </div>
+            {error !== '' && <p className="dcu-stf-error" role="alert" data-dcu-stf-error="">{error}</p>}
+          </div>
+        </>}
+
+      {/*
+        底部按钮（需求 A 方案）：只读与编辑两套。
+
+          只读：  [切换编辑状态]                          [关闭]
+          编辑：  [保存]  [取消编辑]                       [关闭]
+
+        「保存」占的是「切换编辑状态」原来的位置（左边第一个），
+        「取消编辑」是新加的 —— 保存和取消编辑语义相反，不能共用一个位置。
+        「关闭」永远在最右，位置稳定。
+      */}
       <div className="dcu-stf-actions">
-        <button type="button" className="dcu-ttv-apply" disabled={busy}
-          data-dcu-stf-save="" onClick={onSave}>{busy ? t('student.saving') : t('student.doSave')}</button>
-        <button type="button" className="dcu-ttv-reload" onClick={onCancel}>{t('timetable.export.cancel')}</button>
+        {/*
+          易班信息是只读的教务数据（需求 ⑤），没有「切换编辑」这回事，
+          所以切过去时只留「关闭」。
+        */}
+        {topTab === 'yiban'
+          ? null
+          : readOnly
+            ? <button type="button" className="dcu-ttv-apply" disabled={busy}
+              data-dcu-stf-toggle="" onClick={onToggleEdit}>{t('student.toggleEdit')}</button>
+            : <>
+              <button type="button" className="dcu-ttv-apply" disabled={busy}
+                data-dcu-stf-save="" onClick={onSave}>{busy ? t('student.saving') : t('student.doSave')}</button>
+              {/*
+                「取消编辑」只在详情弹框里有（新增时没有「取消编辑」这个概念，
+                只有保存或取消整个新增）。
+              */}
+              {editing && <button type="button" className="dcu-ttv-reload" disabled={busy}
+                data-dcu-stf-cancel-edit="" onClick={onToggleEdit}>{t('student.cancelEdit')}</button>}
+            </>}
+        <button type="button" className="dcu-ttv-reload" data-dcu-stf-close=""
+          onClick={onCancel}>{t('student.close')}</button>
       </div>
     </div>
   </>
@@ -720,6 +808,40 @@ const FORM_STYLE = `
   选项卡和按钮固定高度，中间 .dcu-stf-scroll 吃掉剩余空间并滚动。
 */
 .dcu-stf-wrap{display:flex;flex-direction:column;min-height:0;flex:1}
+
+/* ---------- 第一层选项卡：本地资料 / 易班信息 ---------- */
+/*
+  需求：详情弹框最上面加一层选项卡，能切到同一个人的易班信息。
+  和下面的分组选项卡拉开层次 —— 这里用「药丸底色」而不是下划线，
+  用户一眼能看出这是两级的。
+*/
+.dcu-stf-top-tabs{
+  display:flex;gap:6px;flex:none;
+  padding:10px 0 8px;
+  border-bottom:1px solid rgba(0,0,0,.08);
+  margin-bottom:6px;
+}
+body[data-ds-dark-theme] .dcu-stf-top-tabs{border-bottom-color:rgba(255,255,255,.1)}
+.dcu-stf-top-tabs button{
+  appearance:none;font:inherit;font-size:12.5px;font-weight:500;
+  padding:6px 14px;border-radius:8px;
+  border:1px solid rgba(0,0,0,.1);background:transparent;
+  color:var(--dcu-ttv-slot,#64706a);cursor:pointer;
+  transition:background .15s ease,color .15s ease,border-color .15s ease;
+}
+.dcu-stf-top-tabs button:hover{background:rgba(21,169,60,.06);color:#127a2e}
+.dcu-stf-top-tabs button[data-active="true"]{
+  background:rgba(21,169,60,.12);
+  border-color:rgba(21,169,60,.4);
+  color:#127a2e;font-weight:600;
+}
+body[data-ds-dark-theme] .dcu-stf-top-tabs button{border-color:rgba(255,255,255,.12);color:#9aa8a1}
+body[data-ds-dark-theme] .dcu-stf-top-tabs button:hover{background:rgba(127,215,154,.08);color:#7fd79a}
+body[data-ds-dark-theme] .dcu-stf-top-tabs button[data-active="true"]{
+  background:rgba(127,215,154,.14);border-color:rgba(127,215,154,.45);color:#7fd79a;
+}
+/* 易班信息区：给一点左右留白，别贴着边框 */
+.dcu-stf-yiban{padding:4px 2px 12px}
 
 /* ---------- 选项卡 ---------- */
 .dcu-stf-tabs{
@@ -766,6 +888,36 @@ body[data-ds-dark-theme] .dcu-stf-tabs button[data-active=true]{color:#7fd79a;bo
 .dcu-stf-wide{grid-column:1/-1;padding:0 10%}
 
 .dcu-stf-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+/*
+  只读模式（需求：详情弹框默认只读）。
+  控件本身已经靠 inert 禁止交互，这里只做视觉：
+  灰底、虚线边、去光标，让人一眼看出「这是只读的，不是坏了」。
+*/
+.dcu-stf-field[data-readonly="true"] .dcu-stf-control input,
+.dcu-stf-field[data-readonly="true"] .dcu-stf-control select,
+.dcu-stf-field[data-readonly="true"] .dcu-stf-control textarea{
+  background:rgba(0,0,0,.035);
+  border-style:dashed;
+  border-color:rgba(0,0,0,.12);
+  color:var(--dcu-ttv-slot,#566b62);
+  cursor:default;
+}
+.dcu-stf-field[data-readonly="true"] .dcu-stf-control input:focus,
+.dcu-stf-field[data-readonly="true"] .dcu-stf-control select:focus,
+.dcu-stf-field[data-readonly="true"] .dcu-stf-control textarea:focus{
+  border-color:rgba(0,0,0,.12);box-shadow:none;
+}
+body[data-ds-dark-theme] .dcu-stf-field[data-readonly="true"] .dcu-stf-control input,
+body[data-ds-dark-theme] .dcu-stf-field[data-readonly="true"] .dcu-stf-control select,
+body[data-ds-dark-theme] .dcu-stf-field[data-readonly="true"] .dcu-stf-control textarea{
+  background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12);color:#9aa8a1;
+}
+/* 只读时不显示「插入·」和「同地址」这类操作按钮 */
+.dcu-stf-field[data-readonly="true"] .dcu-stf-insert,
+.dcu-stf-field[data-readonly="true"] .dcu-stf-same{display:none}
+/* 照片：只读时只留大图预览，隐藏「选择/更换/清除」 */
+.dcu-stf-field[data-readonly="true"] .dcu-stf-photo-pick,
+.dcu-stf-field[data-readonly="true"] .dcu-stf-photo .dcu-stf-insert{display:none}
 .dcu-stf-field label{
   font-size:12.5px;font-weight:500;letter-spacing:.01em;
   color:var(--dcu-ttv-slot,#566b62);line-height:1.3;

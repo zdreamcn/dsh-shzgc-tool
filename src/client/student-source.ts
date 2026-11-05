@@ -186,6 +186,54 @@ export async function fetchStudentList(input: {
 }
 
 /**
+ * 按**身份证号**在易班里找学生，返回学生 id（找不到返回空串）。
+ *
+ * ## 为什么要兜底
+ *
+ * 上游的名单接口强制要 `xy/zy/bj`（学院/专业/班级）三个参数。
+ * 需求要求「用身份证号查」，所以：
+ *
+ *   ① 先按需求来：只传身份证，三个班级参数留空
+ *   ② 查不到 → 用本地记录里的学院/专业/班级 + 身份证再试一次
+ *
+ * 第 ② 步只在 ① 失败时发生，正常情况没有额外开销。
+ *
+ * 空身份证直接返回空串 —— 没有身份证就无从匹配，发请求也是白费。
+ */
+export async function findYibanStudentId(input: {
+  idCard: string
+  /** 本地记录里的班级信息，兜底时用。 */
+  college?: string
+  major?: string
+  className?: string
+}): Promise<{ id: string; matchedBy: 'idCard' | 'classAndIdCard' | 'none' }> {
+  const idCard = input.idCard.trim()
+  if (idCard === '') return { id: '', matchedBy: 'none' }
+
+  /* ① 只传身份证（需求指定的方式） */
+  const first = await fetchStudentList({
+    college: '', major: '', className: '', idCard,
+  })
+  if (first.length > 0 && first[0] !== undefined) {
+    return { id: first[0].id, matchedBy: 'idCard' }
+  }
+
+  /* ② 兜底：带上本地记录的学院/专业/班级再试一次 */
+  const hasClass = (input.college ?? '') !== '' || (input.className ?? '') !== ''
+  if (!hasClass) return { id: '', matchedBy: 'none' }
+  const second = await fetchStudentList({
+    college: input.college ?? '',
+    major: input.major ?? '',
+    className: input.className ?? '',
+    idCard,
+  })
+  if (second.length > 0 && second[0] !== undefined) {
+    return { id: second[0].id, matchedBy: 'classAndIdCard' }
+  }
+  return { id: '', matchedBy: 'none' }
+}
+
+/**
  * 取**单个**学生的主档字段（列表逐条补用）。
  *
  * 上游没有批量接口，而且是串行处理：实测并发从 6 提到 24，

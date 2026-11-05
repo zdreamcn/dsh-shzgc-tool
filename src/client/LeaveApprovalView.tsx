@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 请假审批页面：登录态 + 请假列表 + 筛选 + 详情 + 单条审核。
  *
  * 写操作只有一个：**单条**审核通过 / 退回（`mode=approve`）。
@@ -694,7 +694,20 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
           </thead>
           <tbody>
             {list.rows.map(row => <tr key={row.id} data-dcu-leave-row={row.id}>
-              <td>{row.name}</td>
+              {/*
+                姓名列：学号放在名字**下面**（需求）。
+                表头仍叫「学生姓名」—— 学号是辅助信息，不占表头。
+                学号为空时不留空行，避免行高忽高忽低。
+              */}
+              <td className="dcu-leave-student">
+                <div className="dcu-leave-student-name">{row.name}</div>
+                {row.studentNo === '' ? null
+                  /*
+                   * 属性名用 cell- 前缀：筛选区的学号输入框已经占用了
+                   * `data-dcu-leave-student-no`，同名会让选择器命中错元素。
+                   */
+                  : <div className="dcu-leave-student-no" data-dcu-leave-cell-no="">{row.studentNo}</div>}
+              </td>
               <td title={[row.college, row.major, row.className].filter(text => text !== '').join(' / ')}>
                 {row.className}
               </td>
@@ -1218,6 +1231,20 @@ body[data-ds-dark-theme] .dcu-leave-table-wrap::-webkit-scrollbar-thumb:hover{ba
 .dcu-leave-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
 .dcu-leave-table th,.dcu-leave-table td{padding:7px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid rgba(0,0,0,.06)}
 body[data-ds-dark-theme] .dcu-leave-table th,body[data-ds-dark-theme] .dcu-leave-table td{border-color:rgba(255,255,255,.08)}
+/*
+  姓名 + 学号（学号在名字下面）。
+  学号用小一号的灰字，数字等宽 —— 一列学号上下对齐才不会跳。
+  行因此变高，列表可见行数会少一点，是需求接受的行为。
+*/
+.dcu-leave-student{line-height:1.35}
+.dcu-leave-student-name{font-size:12.5px;color:inherit}
+.dcu-leave-student-no{
+  margin-top:2px;font-size:11px;line-height:1.3;
+  color:var(--dcu-ttv-slot,#8b9490);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.01em;
+}
+body[data-ds-dark-theme] .dcu-leave-student-no{color:#7d8c84}
 .dcu-leave-table th{position:sticky;top:0;z-index:2;font-weight:600;font-size:11.5px;color:var(--dcu-ttw-head,#41524a);background:var(--dcu-ttw-empty,#fbfdfb);text-align:center;vertical-align:middle}
 body[data-ds-dark-theme] .dcu-leave-table th{background:#1b211d;color:#c3cec7}
 .dcu-leave-table tbody tr:hover{background:rgba(21,169,60,.05)}

@@ -267,10 +267,12 @@ test('列表：登录后显示请假记录，状态徽章按 key 上色', async 
     expect(rows).toHaveLength(2)
     expect(rows[0]!.textContent).toContain('张航宇')
     /*
-     * 学号不再单独成列（按需求给的表头，第一列是姓名）。
-     * 学号仍保留在数据里，详情页可见，只是列表不展示。
+     * 学号显示在姓名下方（需求）：仍在第一列，不是单独成列。
+     * 表头不变，学号是名字下面的辅助信息。
      */
-    expect(rows[0]!.textContent).not.toContain('202510856')
+    expect(rows[0]!.textContent).toContain('202510856')
+    /* 用 cell- 前缀的属性：data-dcu-leave-student-no 被筛选框占用了 */
+    expect(rows[0]!.querySelector('[data-dcu-leave-cell-no]')?.textContent).toBe('202510856')
     expect(rows[1]!.textContent).toContain('穆塔力普')
 
     // 首次提交 → pending；终审通过 → approved
@@ -367,7 +369,12 @@ test('表格：单元格内容与列顺序一致', async () => {
     await settle()
     const cells = [...view.container.querySelectorAll('[data-dcu-leave-row="a1"] td')]
     expect(cells).toHaveLength(11)
-    expect(cells[0]!.textContent).toBe('张航宇')
+    /*
+     * 第一列是姓名 + 学号（学号在名字下方），所以 textContent 是
+     * 「张航宇202510856」。分开断言，确认层次正确。
+     */
+    expect(cells[0]!.querySelector('.dcu-leave-student-name')?.textContent).toBe('张航宇')
+    expect(cells[0]!.querySelector('.dcu-leave-student-no')?.textContent).toBe('202510856')
     expect(cells[1]!.textContent).toBe('大数据高25(黄冈教育)班')
     // 请假类型走徽章，文字仍是「病假」
     expect(cells[2]!.textContent).toContain('病假')
