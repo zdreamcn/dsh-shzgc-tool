@@ -170,8 +170,8 @@ export const STUDENT_FIELDS: readonly StudentFieldDef[] = [
   { key: 'formerName', label: '曾用名', kind: 'name', pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
   /* 身份证：18 位，数字 + 末位可为 X，不可留空 */
   { key: 'idCard', label: '身份证号', kind: 'idCard', required: true, unique: true, pattern: /^\d{17}[\dXx]$/, patternHint: '应为 18 位，最后一位可为字母 X' },
-  /* 需求：性别/出生日期由身份证算出，**不可人工修改** */
-  { key: 'gender', label: '性别', kind: 'computed', hint: '由身份证号计算' },
+  /* 需求：性别/出生日期由身份证算出，**不可人工修改**；性别必填 */
+  { key: 'gender', label: '性别', kind: 'computed', required: true, hint: '由身份证号计算' },
   { key: 'nation', label: '民族', kind: 'dict', dictCategory: 'nation', required: true },
   { key: 'birthday', label: '出生日期', kind: 'computed', hint: '由身份证号计算' },
   /* 需求：政治面貌可留空（原先是必填） */
@@ -242,7 +242,7 @@ export const STUDENT_FIELDS: readonly StudentFieldDef[] = [
   { key: 'bingtuanHukou', label: '是否兵团户籍', kind: 'computed', hint: '自治区直辖县级行政区划下的13个兵团市 → 是' },
   { key: 'disabled', label: '是否残疾学生', kind: 'select', options: YES_NO },
   { key: 'dibao', label: '是否低保学生', kind: 'select', options: YES_NO },
-  { key: 'povertyMonitor', label: '是否防止返贫监测对象', kind: 'select', options: YES_NO, hint: '原建档立卡户' },
+  { key: 'povertyMonitor', label: '本人是否原建档立卡户', kind: 'select', options: YES_NO, hint: '原「防止返贫监测对象」，改名不改含义' },
   { key: 'veteran', label: '是否退役士兵', kind: 'select', options: YES_NO },
   { key: 'difficultyLevel', label: '困难生等级', kind: 'select', options: DIFFICULTY },
   { key: 'grantLevel', label: '助学金等级', kind: 'select', options: GRANT },

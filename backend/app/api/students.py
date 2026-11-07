@@ -42,6 +42,9 @@ from ..schemas import (
 router = APIRouter(prefix='/students', tags=['students'])
 
 # 唯一字段 → (数据库列, 中文名)
+#
+# 需求清单里标了「数据库唯一」的 10 个字段。
+# 空值不参与检查（多个学生都没填微信号是合法的）。
 UNIQUE_FIELDS: list[tuple[str, str]] = [
     ('student_no', '学号'),
     ('id_card', '身份证号'),
@@ -54,6 +57,49 @@ UNIQUE_FIELDS: list[tuple[str, str]] = [
     ('notice_no', '通知书编号'),
     ('bank_card', '本人社保卡/银行卡号'),
 ]
+
+# 必填字段 → 中文名（需求清单）
+#
+# 新增时由 Pydantic 的 StudentCreateSchema 拦（Field(...)）；
+# **修改时要单独检查** —— PATCH 的字段全是可选的，
+# 传 `{"gender": ""}` 能把必填字段清空。
+REQUIRED_FIELDS: list[tuple[str, str]] = [
+    ('student_no', '学号'),
+    ('name', '姓名'),
+    ('id_card', '身份证号'),
+    ('gender', '性别'),
+    ('nation', '民族'),
+    ('phone', '本人联系电话'),
+    ('enroll_month', '入学年月'),
+    ('enroll_year', '入学年级'),
+    ('current_grade', '当前年级'),
+    ('college', '学院'),
+    ('major', '专业'),
+    ('major_code', '专业代码'),
+    ('class_name', '班级'),
+    ('campus', '校区'),
+    ('dorm_building', '宿舍楼'),
+    ('dorm_room', '宿舍号'),
+    ('counselor', '辅导员姓名'),
+    ('head_teacher', '班主任姓名'),
+    ('school_length', '学制'),
+    ('edu_level', '学历层次'),
+    ('enroll_status', '学籍状态'),
+]
+
+
+def _check_required(merged: dict) -> None:
+    """检查必填字段没有空值。给 PATCH 用（新增由 Pydantic 拦）。"""
+    missing = [
+        label for col, label in REQUIRED_FIELDS
+        if str(merged.get(col) or '').strip() == ''
+    ]
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f'以下必填字段不能为空：{"、".join(missing)}',
+        )
+
 
 # 名字快照 → 对应的字典 kind 与外键列
 DICT_FIELDS: list[tuple[str, str, str]] = [
@@ -273,12 +319,23 @@ def update_student(
     if not changes:
         return StudentOutSchema.model_validate(student)
 
-    # 记旧值（只记实际变了的）
-    before = {k: getattr(student, k) for k in changes}
-    merged = {col: getattr(student, col) for col, _ in UNIQUE_FIELDS}
+    # 先记下**用户真正传的字段**的旧值。
+    #
+    # 必须在 _fill_dict_ids 之前取 —— 那个函数会往 changes 里追加
+    # campus_id / class_id 这类字典外键，它们不在用户请求里，
+    # 如果之后再用 changes 的键去 before 里取，就会 KeyError: 'campus_id'（踩过）。
+    user_fields = list(changes.keys())
+    before = {k: getattr(student, k) for k in user_fields}
+
+    # 「改完之后这条记录长什么样」—— 用**全部列**的现值打底，再盖上新值。
+    #
+    # 不能只装唯一字段：_check_required 要读 name/gender/nation 这些，
+    # 只装唯一字段会让它们全部「缺失」，误报「必填字段不能为空」（踩过）。
+    merged = {col.name: getattr(student, col.name) for col in Student.__table__.columns}
     merged.update(changes)
 
     _fill_dict_ids(db, changes)
+    _check_required(merged)
     _check_unique(db, merged, exclude_id=student_id)
     _check_dorm(db, merged, exclude_id=student_id)
 
@@ -294,9 +351,18 @@ def update_student(
             detail=f'保存失败：有字段重复（{_explain_integrity(exc)}）',
         ) from exc
 
+    # 身份证号变了 → 照片文件要跟着改名（照片按身份证号命名，需求）。
+    #
+    # 只在「本来就有照片」且「身份证号真的变了」时才动，
+    # 改名失败不影响保存（数据库里的 photo 字段仍指向能读到的文件）。
+    if 'id_card' in user_fields and before.get('id_card') != student.id_card and student.photo:
+        _rename_photo_for_new_id_card(student, str(before.get('id_card') or ''))
+
+    # 变更明细只记**用户改的字段**，不记内部外键的自动刷新 ——
+    # 那些是派生的，记进日志只会让审计看不懂。
     diff = {
         k: {'old': _jsonable(before[k]), 'new': _jsonable(getattr(student, k))}
-        for k in changes
+        for k in user_fields
         if _jsonable(before[k]) != _jsonable(getattr(student, k))
     }
     if diff:
@@ -323,6 +389,10 @@ def delete_student(
     删除学生。
 
     **删除前记完整快照** —— 万一误删，能从日志里把记录恢复回来。
+
+    同时删掉磁盘上的**照片文件**（需求）：数据库记录级联删了，
+    文件留着只会越积越多。注意这意味着照片**无法从日志恢复**，
+    只能恢复学生资料本身。
     """
     student = db.get(Student, student_id)
     if student is None:
@@ -330,6 +400,7 @@ def delete_student(
 
     snapshot = _snapshot(student)
     label = f'{student.name}（{student.student_no}）'
+    photo_key = student.photo
 
     db.delete(student)
     write_audit(
@@ -339,12 +410,83 @@ def delete_student(
         ip=_client_ip(request),
     )
     db.commit()
+
+    # 数据库提交成功后再删文件 ——
+    # 反过来的话，万一提交失败，文件没了但记录还在，照片就永久丢了。
+    _remove_photo_file(photo_key)
+
     return {'ok': True, 'deleted': label}
 
 
 # ---------------------------------------------------------------------------
 # 辅助
 # ---------------------------------------------------------------------------
+
+def _remove_photo_file(key: str) -> None:
+    """
+    删掉照片文件。文件不存在 / 删不掉都不报错 ——
+    删除学生这个动作本身已经成功了，不能因为文件问题让用户看到失败。
+    """
+    if not key:
+        return
+
+    from pathlib import Path
+
+    from ..config import get_settings
+
+    try:
+        path = Path(get_settings().photo_dir) / key
+        path.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _rename_photo_for_new_id_card(student: Student, old_id_card: str) -> None:
+    """
+    身份证号改了 → 照片文件跟着改成新的身份证号命名（需求）。
+
+    ## 为什么需要
+
+    照片按身份证号命名（`650102...1234.jpg`）。身份证号一改，
+    文件名就对不上了 —— 以后按身份证号找照片会找不到。
+
+    ## 失败不影响保存
+
+    改名只是「让文件名和身份证号对齐」，名字没对上照片**照样能显示**
+    （数据库里 `student.photo` 记的是实际文件名）。
+    所以这里所有异常都吞掉，只写一条日志 ——
+    不能因为改名失败就把用户的保存整个回滚。
+    """
+    from pathlib import Path
+
+    from ..config import get_settings
+
+    current = student.photo
+    if not current:
+        return
+
+    root = get_settings().photo_dir
+    old_path = Path(root) / current
+    if not old_path.is_file():
+        return
+
+    suffix = old_path.suffix
+    new_key = f'{student.id_card}{suffix}'
+    if new_key == current:
+        return
+
+    new_path = Path(root) / new_key
+    try:
+        # 目标已存在（极少见：身份证号被清空后重建）→ 覆盖
+        old_path.replace(new_path)
+    except OSError:
+        return
+
+    student.photo = new_key
+    # 顺带更新 photo 表里的记录，保持一致
+    for row in student.photos:
+        row.object_key = new_key
+
 
 def _snapshot(student: Student) -> dict:
     """把学生记录转成可存 JSON 的 dict（用于日志还原）。"""

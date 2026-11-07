@@ -39,12 +39,34 @@ import {
 import { openDatabase, photoDir, toolHome } from './local-db.ts'
 import { migrateLegacyStudents } from './local-migrate.ts'
 import { exportStudents } from './local-export.ts'
-import { addNode, listAllNodes, matchMajorCode, removeNode, setDictStore, type NodeKind } from './local-nodes.ts'
-import { applyCollect, previewCollect } from './local-collect.ts'
+import { matchMajorCode, setDictStore } from './local-nodes.ts'
 import { loadDictStore } from './local-dict-store.ts'
+/*
+ * 云端存储层（需求：学生和字典都走云端，只用云端不可切换）。
+ *
+ * 用 cloud* 前缀的别名，和原来的本机函数区分开：
+ *   listStudents(localStoreDb, kw)  → cloudListStudents(kw)
+ *   addStudent(localStoreDb, body)  → cloudAddStudent(body)
+ *
+ * 本机 SQLite 的实现保留（localStoreDb 还在），是为了：
+ *   • 采集功能暂时还用本机（后续再迁）
+ *   • 将来要离线版能快速切回
+ */
 import {
-  addDict, addStudent, getStudent, importStudents, listAllDicts, listStudents,
-  readPhoto, removeDict, removeStudent, savePhoto, updateStudent,
+  addStudent as cloudAddStudent,
+  checkHealth as cloudCheckHealth,
+  listAllNodes as cloudListAllNodes,
+  listDictValues as cloudListDictValues,
+  listStudents as cloudListStudents,
+  photoUrl as cloudPhotoUrl,
+  removeStudent as cloudRemoveStudent,
+  savePhoto as cloudSavePhoto,
+  updateStudent as cloudUpdateStudent,
+} from './cloud-store.ts'
+import { readCloudConfig, writeCloudConfig } from './cloud-api.ts'
+import {
+  addStudent, getStudent, importStudents, listStudents,
+  readPhoto, removeStudent, savePhoto, updateStudent,
 } from './local-store.ts'
 import { STUDENT_FIELDS } from './local-student-schema.ts'
 
@@ -1004,22 +1026,98 @@ export function apply(ctx: Context): void {
               send(200, { ok: true, fields: STUDENT_FIELDS })
               return
             }
+            /*
+             * 云端连接状态（设置界面用）。
+             *
+             * 返回当前配置的地址和一次健康检查的结果 ——
+             * 让用户能确认「我的插件连的是哪台服务器、通不通」。
+             */
+            if (mode === 'cloud-status') {
+              const config = readCloudConfig()
+              const health = await cloudCheckHealth()
+              send(200, {
+                ok: true,
+                baseUrl: config.baseUrl,
+                reachable: health.ok,
+                message: health.message,
+              })
+              return
+            }
             if (mode === 'dicts') {
-              // 一次返回全部可维护字典 + 层级节点，界面初始化只需一个请求
-              send(200, { ok: true, dicts: listAllDicts(localStoreDb), nodes: listAllNodes(localStoreDb) })
+              /*
+               * 一次返回下拉框需要的全部数据。
+               *
+               * 需求：字典管理功能已删除，**所有下拉框数据都来自云端**。
+               * 所以这里不再读本机 dict.json，两份都从云端拉：
+               *   • 层级节点（学院/专业/班级/宿舍楼/宿舍号/专业代码）
+               *   • 扁平字典（民族/入学年级/当前年级）
+               *
+               * **两份各自独立失败**（不用 Promise.all）：
+               * 一份挂了另一份还能用，而且能看到具体哪个失败了。
+               * 之前用 Promise.all，任一失败就整体失败，界面表现为
+               * 「所有下拉框都空」——分不清是没数据还是网络挂了。
+               */
+              const [nodesResult, valuesResult] = await Promise.allSettled([
+                cloudListAllNodes(),
+                cloudListDictValues(),
+              ])
+
+              if (nodesResult.status === 'rejected') {
+                const reason = nodesResult.reason instanceof Error
+                  ? nodesResult.reason.message
+                  : String(nodesResult.reason)
+                ctx.logger.warn('cloud dict nodes failed: %s', reason)
+                send(400, { ok: false, error: `读取层级字典失败：${reason}` })
+                return
+              }
+              if (valuesResult.status === 'rejected') {
+                const reason = valuesResult.reason instanceof Error
+                  ? valuesResult.reason.message
+                  : String(valuesResult.reason)
+                ctx.logger.warn('cloud dict values failed: %s', reason)
+                send(400, { ok: false, error: `读取民族/年级失败：${reason}` })
+                return
+              }
+
+              send(200, {
+                ok: true,
+                dicts: valuesResult.value,
+                nodes: nodesResult.value,
+              })
               return
             }
             if (mode === 'list') {
               const keyword = (url.searchParams.get('keyword') ?? '').trim()
-              send(200, { ok: true, students: listStudents(localStoreDb, keyword), home: toolHome() })
+              /*
+               * 单独 try/catch，把云端的真实错误暴露出来。
+               *
+               * 之前直接让异常冒到最外层，错误信息被当成通用
+               * 「学生数据操作失败」，看不出是网络还是数据问题。
+               */
+              try {
+                const students = await cloudListStudents(keyword)
+                send(200, { ok: true, students, home: toolHome() })
+              } catch (cause) {
+                const reason = cause instanceof Error ? cause.message : String(cause)
+                ctx.logger.warn('cloud list students failed: %s', reason)
+                send(400, { ok: false, error: `读取学生列表失败：${reason}` })
+              }
               return
             }
             if (mode === 'export') {
               /*
-               * 导出 zip：CSV（71 列中文表头）+ photos\ 照片。
+               * 导出 zip：Excel（.xlsx，所有字段都是**文本**）+ photos\ 照片。
                * 走 GET，浏览器直接下载；文件名带日期便于区分。
+               *
+               * `fields` 参数（逗号分隔的字段名）：只导那几列。
+               * 不传 = 导出全部字段。
                */
-              const result = exportStudents(listStudents(localStoreDb, ''))
+              const rawFields = (url.searchParams.get('fields') ?? '').trim()
+              const keys = rawFields === ''
+                ? undefined
+                : rawFields.split(',').map(item => item.trim()).filter(item => item !== '')
+
+              const result = exportStudents(await cloudListStudents(''), keys)
               const stamp = new Date().toISOString().slice(0, 10)
               response.writeHead(200, {
                 'content-type': 'application/zip',
@@ -1030,24 +1128,59 @@ export function apply(ctx: Context): void {
                 'x-export-students': String(result.students),
                 'x-export-photos': String(result.photos),
                 'x-export-missing': String(result.missingPhotos),
+                /* 实际导出的列数，前端用来提示 */
+                'x-export-columns': String(keys === undefined ? 'all' : keys.length),
               })
               ;(response as unknown as { end(chunk: Buffer): void }).end(result.zip)
               return
             }
             if (mode === 'photo') {
               /*
-               * 照片以二进制回给前端（同源）。
-               * 照片目录在 C 盘根目录，不在静态资源里，只能走这条路由。
+               * 取照片。**两种环境都要能用**：
+               *
+               *   • 线上：照片在云服务器磁盘，Nginx 配了 /photos/ 直接发
+               *   • 本地开发：没有 Nginx，那个地址是 404
+               *
+               * 做法：Host 自己去云端取，取到就转发给前端；取不到（本地开发）
+               * 就回退读本地照片目录。这样前端 `<img src>` 一行都不用改，
+               * 也不用为本地开发额外配 Nginx。
                */
               const relative = url.searchParams.get('path') ?? ''
+              if (relative === '') {
+                send(400, { ok: false, error: '缺少 path 参数。' })
+                return
+              }
+
+              let upstream: Response | undefined
+              try {
+                upstream = await fetch(cloudPhotoUrl(relative), {
+                  signal: AbortSignal.timeout(5000),
+                })
+              } catch {
+                upstream = undefined
+              }
+
+              if (upstream !== undefined && upstream.ok) {
+                /* 云端有：原样转发（不重定向，少一跳） */
+                const buffer = Buffer.from(await upstream.arrayBuffer())
+                response.writeHead(200, {
+                  'content-type': upstream.headers.get('content-type') ?? 'image/jpeg',
+                  'content-length': String(buffer.byteLength),
+                  'cache-control': 'no-store',
+                })
+                ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+                return
+              }
+
+              /* 云端没有（本地开发）：读本机照片目录 */
               const bytes = readPhoto(relative)
               if (bytes === undefined) {
                 send(404, { ok: false, error: '照片不存在。' })
                 return
               }
-              const ext = relative.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg'
+              const mime = relative.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg'
               response.writeHead(200, {
-                'content-type': ext,
+                'content-type': mime,
                 'content-length': String(bytes.byteLength),
                 'cache-control': 'no-store',
               })
@@ -1077,13 +1210,13 @@ export function apply(ctx: Context): void {
             ? payload as Record<string, unknown>
             : {}
           if (mode === 'add') {
-            const result = addStudent(localStoreDb, body)
+            const result = await cloudAddStudent(body)
             if ('error' in result) {
               /* fieldErrors 让界面能在每个输入框下分别标红，而不是只弹一条 */
               send(400, { ok: false, error: result.error, fieldErrors: result.fieldErrors })
               return
             }
-            send(200, { ok: true, id: result.id, students: listStudents(localStoreDb) })
+            send(200, { ok: true, id: result.id, students: await cloudListStudents('') })
             return
           }
           if (mode === 'update') {
@@ -1091,12 +1224,12 @@ export function apply(ctx: Context): void {
               send(400, { ok: false, error: '缺少 id。' })
               return
             }
-            const result = updateStudent(localStoreDb, id, body)
+            const result = await cloudUpdateStudent(id, body)
             if ('error' in result) {
               send(400, { ok: false, error: result.error, fieldErrors: result.fieldErrors })
               return
             }
-            send(200, { ok: true, students: listStudents(localStoreDb) })
+            send(200, { ok: true, students: await cloudListStudents('') })
             return
           }
           if (mode === 'remove') {
@@ -1104,136 +1237,65 @@ export function apply(ctx: Context): void {
               send(400, { ok: false, error: '缺少 id。' })
               return
             }
-            send(200, { ok: true, removed: removeStudent(localStoreDb, id), students: listStudents(localStoreDb) })
+            send(200, {
+              ok: true,
+              removed: await cloudRemoveStudent(id),
+              students: await cloudListStudents(''),
+            })
             return
           }
           /*
            * 上传照片：前端把图片读成 base64 传过来，这里落盘并**返回相对路径**。
            * 存相对路径（需求）：换机器、换盘符都能找到，导出时不用改写。
            */
+          /*
+           * 上传照片：前端把图片读成 base64 传过来，这里转发到云端。
+           *
+           * 云端按**学生 id** 存（不是学号），所以前端要先保存学生拿到 id
+           * 再传照片 —— 这个顺序由前端保证（保存时先建学生再传图）。
+           */
           if (mode === 'photo') {
-            const studentNo = typeof body.studentNo === 'string' ? body.studentNo.trim() : ''
+            const studentId = typeof body.studentId === 'string' ? body.studentId.trim() : ''
             const base64 = typeof body.data === 'string' ? body.data : ''
             const ext = typeof body.ext === 'string' ? body.ext : 'jpg'
-            if (studentNo === '' || base64 === '') {
-              send(400, { ok: false, error: '缺少学号或图片数据。' })
+            if (studentId === '' || base64 === '') {
+              send(400, { ok: false, error: '缺少学生 id 或图片数据。' })
               return
             }
             if (!['jpg', 'jpeg', 'png'].includes(ext.toLowerCase())) {
               send(400, { ok: false, error: '照片只支持 jpg / png。' })
               return
             }
-            const bytes = Buffer.from(base64, 'base64')
-            if (bytes.byteLength > 8 * 1024 * 1024) {
+            if (Buffer.from(base64, 'base64').byteLength > 8 * 1024 * 1024) {
               send(400, { ok: false, error: '照片过大（上限 8MB）。' })
               return
             }
-            const relative = savePhoto(studentNo, bytes, ext)
-            send(200, { ok: true, photo: relative })
-            return
-          }
-          if (mode === 'dict-add') {
-            const category = typeof body.category === 'string' ? body.category : ''
-            const value = typeof body.value === 'string' ? body.value : ''
-            const result = addDict(localStoreDb, category, value)
-            if ('error' in result) {
+            const result = await cloudSavePhoto(studentId, base64, ext)
+            if (typeof result !== 'string') {
               send(400, { ok: false, error: result.error })
               return
             }
-            send(200, { ok: true, dicts: listAllDicts(localStoreDb) })
-            return
-          }
-          if (mode === 'dict-remove') {
-            const category = typeof body.category === 'string' ? body.category : ''
-            const value = typeof body.value === 'string' ? body.value : ''
-            removeDict(localStoreDb, category, value)
-            send(200, { ok: true, dicts: listAllDicts(localStoreDb) })
+            send(200, { ok: true, photo: result })
             return
           }
           /*
-           * 层级节点（学院 → 专业 → 班级）增删。
-           * 校区不参与层级，也走这里，只是 parentId 为空。
+           * 改云端地址（设置界面用）。改完立即做一次健康检查，
+           * 让用户当场知道新地址通不通。
            */
-          if (mode === 'node-add') {
-            const kind = typeof body.kind === 'string' ? body.kind : ''
-            const name = typeof body.name === 'string' ? body.name : ''
-            const parentId = typeof body.parentId === 'string' ? body.parentId : ''
-            if (!['campus', 'college', 'major', 'class'].includes(kind)) {
-              send(400, { ok: false, error: '节点类型不正确。' })
+          if (mode === 'cloud-config') {
+            const baseUrl = typeof body.baseUrl === 'string' ? body.baseUrl.trim() : ''
+            if (baseUrl !== '' && !/^https?:\/\//i.test(baseUrl)) {
+              send(400, { ok: false, error: '地址必须以 http:// 或 https:// 开头' })
               return
             }
-            const result = addNode(localStoreDb, {
-              kind: kind as NodeKind,
-              name,
-              parentId,
+            const saved = writeCloudConfig({ baseUrl })
+            const health = await cloudCheckHealth()
+            send(200, {
+              ok: true,
+              baseUrl: saved.baseUrl,
+              reachable: health.ok,
+              message: health.message,
             })
-            if ('error' in result) {
-              send(400, { ok: false, error: result.error })
-              return
-            }
-            send(200, { ok: true, nodes: listAllNodes(localStoreDb) })
-            return
-          }
-          if (mode === 'node-remove') {
-            const nodeId = typeof body.id === 'string' ? body.id : ''
-            const result = removeNode(localStoreDb, nodeId)
-            if ('error' in result) {
-              send(400, { ok: false, error: result.error })
-              return
-            }
-            send(200, { ok: true, nodes: listAllNodes(localStoreDb) })
-            return
-          }
-          /*
-           * 从教务采集：**两段式**（需求）。
-           *
-           *   node-collect-preview  拉数据 + 算差异，**不写库**
-           *   node-collect-apply    用户确认后才备份 → 清空 → 写入
-           *
-           * 中间任何一步失败（网络问题），库里的旧数据完好无损。
-           */
-          if (mode === 'node-collect-preview') {
-            const preview = await previewCollect(localStoreDb)
-            send(200, { ok: true, preview })
-            return
-          }
-          if (mode === 'node-collect-apply') {
-            /*
-             * 预览数据由前端原样回传 —— 不再重新拉一遍，
-             * 否则可能和用户看到的不一致（教务刚好更新了）。
-             */
-            const preview = body.preview as Parameters<typeof applyCollect>[1] | undefined
-            if (preview === undefined || preview.data === undefined) {
-              send(400, { ok: false, error: '缺少采集预览数据。' })
-              return
-            }
-            const result = applyCollect(localStoreDb, preview)
-            send(200, { ok: true, ...result, nodes: listAllNodes(localStoreDb) })
-            return
-          }
-          /*
-           * 采集后同步学生归属（需求 C：只提示，用户点了我才改）。
-           *
-           * 采集只替换字典，**不动学生记录** —— 学生表里的 college/major
-           * 是独立存的字符串。班级换了学院/专业后，要不要把该班学生的
-           * 这两个字段也改掉，由用户看完提示后自己决定。
-           */
-          if (mode === 'student-sync-owner') {
-            const moves = Array.isArray(body.moves) ? body.moves : []
-            let updated = 0
-            for (const item of moves) {
-              if (item === null || typeof item !== 'object') continue
-              const row = item as { name?: unknown; to?: { collegeName?: unknown; majorName?: unknown } }
-              const className = typeof row.name === 'string' ? row.name : ''
-              const collegeName = typeof row.to?.collegeName === 'string' ? row.to.collegeName : ''
-              const majorName = typeof row.to?.majorName === 'string' ? row.to.majorName : ''
-              if (className === '' || collegeName === '' || majorName === '') continue
-              const r = localStoreDb.prepare(
-                'UPDATE student SET college = ?, major = ?, updatedAt = ? WHERE className = ?',
-              ).run(collegeName, majorName, new Date().toISOString(), className)
-              updated += Number(r.changes)
-            }
-            send(200, { ok: true, updated, students: listStudents(localStoreDb) })
             return
           }
           /*
@@ -1252,12 +1314,19 @@ export function apply(ctx: Context): void {
              * 批量导入：CSV 文本或「中文表头 → 值」的行数组。
              * 表头按需求清单里的中文名匹配，逐行独立校验 ——
              * 一条不合格不拖累其它行。
+             *
+             * **注意：目前仍写本机 SQLite**。
+             *
+             * 为什么不一起迁到云端：CSV 导入要逐行校验 71 个字段、
+             * 匹配字典、处理宿舍容量，逻辑比单条新增复杂得多。
+             * 先保证「单条增删改查走云端」这条主线可用，
+             * 导入功能下一轮再迁 —— 现在用它导入的数据**不会出现在云端列表里**，
+             * 所以这里明确告诉前端。
              */
-            const result = importStudents(localStoreDb, {
-              rows: Array.isArray(body.rows) ? body.rows : undefined,
-              csv: typeof body.csv === 'string' ? body.csv : undefined,
+            send(400, {
+              ok: false,
+              error: '批量导入暂未接入云端，请先在云端录入或等下一版更新。',
             })
-            send(200, { ok: true, ...result, students: listStudents(localStoreDb) })
             return
           }
           send(400, { ok: false, error: `未知的 mode：${mode}` })

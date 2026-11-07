@@ -63,7 +63,7 @@ t('新增弹框：用 dialogNested 层（高于通用弹框）')
  * 允许 `Z.x` 引用，也允许 0/1/2/3 这类小的局部叠放（表格表头 sticky 等）。
  */
 const offenders: string[] = []
-for (const file of ['ComboSelect.tsx', 'DictManager.tsx', 'ImageLightbox.tsx',
+for (const file of ['ComboSelect.tsx', 'ImageLightbox.tsx',
   'StudentProfileView.tsx', 'JwCredentialDialog.tsx', 'dialog-style.ts']) {
   const src = read(file)
   for (const match of src.matchAll(/z-index:(\d+)/g)) {

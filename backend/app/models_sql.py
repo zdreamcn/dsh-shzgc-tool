@@ -252,3 +252,18 @@ class AuditLog(Base):
     ip: Mapped[str] = mapped_column(String(64), nullable=False, default='')
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now())
+
+class DictValue(Base):
+    """扁平字典：民族 / 入学年级 / 当前年级。
+
+    没有层级，只是一个值列表 —— 所以不放在 dict_node 里。
+    也不参与教务采集的整批替换（那些只换 dict_node）。
+    """
+
+    __tablename__ = 'dict_value'
+
+    category: Mapped[str] = mapped_column(String(32), primary_key=True)
+    value: Mapped[str] = mapped_column(String(64), primary_key=True)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now())

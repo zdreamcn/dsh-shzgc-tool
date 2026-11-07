@@ -113,7 +113,24 @@ async function readJson<T>(response: Response): Promise<T> {
   if (response.status === 404) {
     throw new Error('学生资料服务未启用：插件后端未加载，请重启 DSH 后重试。')
   }
-  if (!response.ok) throw new Error(`学生资料服务返回 ${response.status}。`)
+  /*
+   * 非 2xx：**把 Host 返回的 error 内容带出来**。
+   *
+   * 之前只显示状态码（「返回 400」），定位问题时等于什么都没说 ——
+   * 到底是云端连不上、字典没导入、还是参数不对，全看不出来。
+   */
+  if (!response.ok) {
+    let detail = ''
+    try {
+      const payload = await response.json() as { error?: unknown }
+      if (typeof payload.error === 'string' && payload.error !== '') detail = payload.error
+    } catch {
+      /* 响应不是 JSON，忽略 */
+    }
+    throw new Error(detail === ''
+      ? `学生资料服务返回 ${response.status}。`
+      : `${detail}（HTTP ${response.status}）`)
+  }
   const data = await response.json() as { ok?: boolean; error?: string } & Record<string, unknown>
   if (data.ok !== true) throw new Error(data.error ?? '学生资料操作失败。')
   return data as T
@@ -524,7 +541,16 @@ export class LocalFieldError extends Error {
 }
 
 /** 写操作统一走 POST。 */
-async function postLocal(mode: string, body: unknown, id?: string): Promise<LocalStudent[]> {
+/*
+ * 返回 `{ students, id }`。
+ *
+ * `id` 只在新增时有值 —— 云端按 id 存照片，保存流程需要它：
+ * 「先建学生拿 id → 再传照片 → 再更新 photo 字段」。
+ * 其它操作（update/remove）不带 id，调用方忽略即可。
+ */
+type LocalMutationResult = { students: LocalStudent[]; id: string }
+
+async function postLocal(mode: string, body: unknown, id?: string): Promise<LocalMutationResult> {
   const response = await fetch(
     `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode, id })}`,
     {
@@ -542,23 +568,25 @@ async function postLocal(mode: string, body: unknown, id?: string): Promise<Loca
     try { payload = await response.json() as typeof payload } catch { /* 非 JSON */ }
     throw new LocalFieldError(payload.error ?? '保存失败。', payload.fieldErrors ?? {})
   }
-  const data = await readJson<{ students?: LocalStudent[] }>(response)
-  return data.students ?? []
+  const data = await readJson<{ students?: LocalStudent[]; id?: string }>(response)
+  return { students: data.students ?? [], id: typeof data.id === 'string' ? data.id : '' }
 }
 
-/** 新增一条。 */
-export async function addLocalStudent(input: Partial<LocalStudent>): Promise<LocalStudent[]> {
+/** 新增一条。返回列表和新记录的 id（id 用于随后传照片）。 */
+export async function addLocalStudent(input: Partial<LocalStudent>): Promise<LocalMutationResult> {
   return await postLocal('add', input)
 }
 
 /** 修改一条。 */
 export async function updateLocalStudent(id: string, patch: Partial<LocalStudent>): Promise<LocalStudent[]> {
-  return await postLocal('update', patch, id)
+  const result = await postLocal('update', patch, id)
+  return result.students
 }
 
 /** 删除一条。 */
 export async function removeLocalStudent(id: string): Promise<LocalStudent[]> {
-  return await postLocal('remove', {}, id)
+  const result = await postLocal('remove', {}, id)
+  return result.students
 }
 
 /** 批量导入（CSV 文本或已解析的行）。 */

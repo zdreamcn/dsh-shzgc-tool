@@ -1,0 +1,273 @@
+/**
+ * 导出对话框：选字段 → 导出 .xlsx。
+ *
+ * ## 需求
+ *
+ *   • 导出成真正的 .xlsx，**所有字段都是文本格式**
+ *   • 点导出时可以选择导出哪些字段
+ *   • **每次都重置为全选**（不记忆上次选择）
+ *
+ * ## 交互
+ *
+ *   顶部：[全选] [全不选]      已选 N / 共 M 个字段
+ *   中间：按 7 个分组列出，每组有「全选」勾选框，可折叠
+ *   底部：[取消] [导出]
+ *
+ * 分组**复用录入表单的 GROUPS**（基础信息 / 社媒信息 / 招生信息 /
+ * 户籍与地址 / 家校联系 / 资助与缴费 / 备注），这样两边看到的分类一致，
+ * 不会出现「导出这里归到别的组」的困惑。
+ */
+import { useMemo, useState } from 'react'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
+import { STUDENT_FIELDS, type StudentFieldKey } from '../local-student-schema.ts'
+import { GROUP_OF } from './StudentFormPanel.tsx'
+import { NS } from './locales.ts'
+import { Z } from './dialog-style.ts'
+
+/** 分组顺序：和录入表单保持一致。 */
+const GROUP_ORDER: string[] = [
+  '基础信息', '社媒信息', '招生信息', '户籍与地址', '家校联系', '资助与缴费', '备注',
+]
+
+type Props = {
+  t: TranslateNS<typeof NS>
+  /** 关闭对话框（取消/导出后）。 */
+  onClose: () => void
+  /** 导出成功后的回调（用于显示提示）。 */
+  onDone?: (info: { students: number; photos: number; missing: number }) => void
+}
+
+export function ExportDialog({ t, onClose, onDone }: Props) {
+  /**
+   * 已选字段。
+   *
+   * **每次打开都是全选**（需求：不记忆上次选择）——
+   * 所以初始值直接用全部字段，不用读任何存储。
+   */
+  const [selected, setSelected] = useState<Set<string>>(
+    () => new Set(STUDENT_FIELDS.map(field => field.key)),
+  )
+  /** 折叠起来的分组（默认全展开）。 */
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  /** 按分组归类字段。 */
+  const groups = useMemo(() => {
+    const map = new Map<string, typeof STUDENT_FIELDS[number][]>()
+    for (const field of STUDENT_FIELDS) {
+      const group = GROUP_OF.get(field.key as StudentFieldKey) ?? '基础信息'
+      const list = map.get(group)
+      if (list === undefined) map.set(group, [field])
+      else list.push(field)
+    }
+    // 按 GROUP_ORDER 排，未知分组放最后
+    const ordered: { title: string; fields: typeof STUDENT_FIELDS[number][] }[] = []
+    for (const title of GROUP_ORDER) {
+      const fields = map.get(title)
+      if (fields !== undefined) ordered.push({ title, fields })
+    }
+    for (const [title, fields] of map) {
+      if (!GROUP_ORDER.includes(title)) ordered.push({ title, fields })
+    }
+    return ordered
+  }, [])
+
+  const total = STUDENT_FIELDS.length
+  const selectedCount = selected.size
+  const allSelected = selectedCount === total
+
+  const toggleOne = (key: string): void => {
+    setSelected(prev => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  /** 整组全选 / 全不选。 */
+  const toggleGroup = (keys: readonly string[]): void => {
+    setSelected(prev => {
+      const next = new Set(prev)
+      const allIn = keys.every(key => next.has(key))
+      for (const key of keys) {
+        if (allIn) next.delete(key)
+        else next.add(key)
+      }
+      return next
+    })
+  }
+
+  const doExport = async (): Promise<void> => {
+    if (selectedCount === 0) {
+      setError('至少要选一个字段')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      /*
+       * 用 <a download> 触发下载，而不是 fetch 后再转 Blob ——
+       * zip 可能有几 MB，交给浏览器处理更省内存。
+       *
+       * 字段按 STUDENT_FIELDS 的原始顺序传（不是用户勾选顺序），
+       * 这样导出的列顺序和录入表单一致。
+       */
+      const keys = STUDENT_FIELDS
+        .map(field => field.key)
+        .filter(key => selected.has(key))
+
+      const url = `${CODEX_UI_API_ENDPOINTS.studentLocal}?${new URLSearchParams({
+        mode: 'export',
+        fields: keys.join(','),
+      })}`
+
+      const link = document.createElement('a')
+      link.href = url
+      link.download = ''
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+
+      onDone?.({ students: 0, photos: 0, missing: 0 })
+      onClose()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '导出失败')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <div className="dcu-expdlg-mask" data-dcu-export-dialog=""
+    onClick={event => { if (event.target === event.currentTarget && !busy) onClose() }}>
+    <div className="dcu-expdlg" role="dialog" aria-modal="true" aria-label="导出学生数据">
+      <h3 className="dcu-expdlg-title">导出学生数据</h3>
+      <p className="dcu-expdlg-desc">
+        导出为 Excel（.xlsx），所有字段按文本保存 ——
+        身份证号、学号、电话不会因位数太长被 Excel 改成科学计数。
+      </p>
+
+      {/* 全选 / 全不选 */}
+      <div className="dcu-expdlg-bar">
+        <label className="dcu-expdlg-check">
+          <input type="checkbox" checked={allSelected}
+            data-dcu-export-all=""
+            onChange={() => {
+              setSelected(allSelected
+                ? new Set()
+                : new Set(STUDENT_FIELDS.map(field => field.key)))
+            }} />
+          <span>全选</span>
+        </label>
+        <button type="button" className="dcu-expdlg-link" disabled={busy}
+          onClick={() => setSelected(new Set())}>全不选</button>
+        <span className="dcu-expdlg-count" data-dcu-export-count="">
+          已选 {selectedCount} / {total} 个字段
+        </span>
+      </div>
+
+      {/* 分组列表 */}
+      <div className="dcu-expdlg-body">
+        {groups.map(group => {
+          const keys = group.fields.map(field => field.key)
+          const checkedInGroup = keys.filter(key => selected.has(key)).length
+          const allInGroup = checkedInGroup === keys.length
+          const isCollapsed = collapsed.has(group.title)
+          return <section key={group.title} className="dcu-expdlg-group">
+            <div className="dcu-expdlg-group-head">
+              <label className="dcu-expdlg-check">
+                <input type="checkbox" checked={allInGroup}
+                  ref={element => {
+                    /* 部分选中显示为「半选」 */
+                    if (element !== null) {
+                      element.indeterminate = checkedInGroup > 0 && !allInGroup
+                    }
+                  }}
+                  data-dcu-export-group={group.title}
+                  onChange={() => toggleGroup(keys)} />
+                <span>{group.title}</span>
+              </label>
+              <span className="dcu-expdlg-group-count">{checkedInGroup}/{keys.length}</span>
+              <button type="button" className="dcu-expdlg-link"
+                onClick={() => setCollapsed(prev => {
+                  const next = new Set(prev)
+                  if (next.has(group.title)) next.delete(group.title)
+                  else next.add(group.title)
+                  return next
+                })}>
+                {isCollapsed ? '展开' : '收起'}
+              </button>
+            </div>
+            {!isCollapsed && <div className="dcu-expdlg-fields">
+              {group.fields.map(field => <label key={field.key} className="dcu-expdlg-check dcu-expdlg-field">
+                <input type="checkbox" checked={selected.has(field.key)}
+                  data-dcu-export-field={field.key}
+                  onChange={() => toggleOne(field.key)} />
+                <span>{field.label}</span>
+              </label>)}
+            </div>}
+          </section>
+        })}
+      </div>
+
+      {error !== '' && <p className="dcu-expdlg-error" role="alert">{error}</p>}
+
+      <div className="dcu-expdlg-actions">
+        <button type="button" className="dcu-expdlg-cancel" disabled={busy}
+          data-dcu-export-cancel="" onClick={onClose}>取消</button>
+        <button type="button" className="dcu-expdlg-submit"
+          disabled={busy || selectedCount === 0}
+          data-dcu-export-submit="" onClick={() => { void doExport() }}>
+          {busy ? '导出中…' : `导出（${selectedCount} 个字段）`}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+export const EXPORT_DIALOG_STYLE = `
+.dcu-expdlg-mask{position:fixed;inset:0;z-index:${Z.dialog};display:grid;place-items:center;padding:24px;background:rgba(15,23,20,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.dcu-expdlg{width:min(760px,100%);max-height:min(86vh,760px);box-sizing:border-box;display:flex;flex-direction:column;padding:20px 22px;border-radius:14px;background:var(--dsw-alias-bg-base,#fff);border:1px solid rgba(0,0,0,.08);box-shadow:0 20px 48px rgba(20,30,26,.24);font:13px/20px var(--dsw-font-family,system-ui);color:var(--dsw-alias-label-primary,#23292b)}
+body[data-ds-dark-theme] .dcu-expdlg{background:#242827;border-color:rgba(255,255,255,.14);color:#e6ebe8}
+.dcu-expdlg-title{margin:0 0 6px;font-size:15px;font-weight:600}
+.dcu-expdlg-desc{margin:0 0 14px;font-size:12px;line-height:18px;color:var(--dcu-sidebar-tertiary,#5b6961)}
+body[data-ds-dark-theme] .dcu-expdlg-desc{color:rgba(255,255,255,.6)}
+/* 顶部工具条 */
+.dcu-expdlg-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 10px;margin-bottom:10px;border-radius:8px;background:rgba(21,169,60,.06);border:1px solid rgba(21,169,60,.2)}
+.dcu-expdlg-count{margin-left:auto;font-size:12px;color:var(--dcu-sidebar-tertiary,#5b6961);font-variant-numeric:tabular-nums}
+body[data-ds-dark-theme] .dcu-expdlg-count{color:rgba(255,255,255,.6)}
+/* 勾选项 */
+.dcu-expdlg-check{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px}
+.dcu-expdlg-check input{width:14px;height:14px;margin:0;accent-color:#15a93c;cursor:pointer}
+/* 分组 */
+.dcu-expdlg-body{flex:1;min-height:0;overflow:auto;border:1px solid rgba(0,0,0,.08);border-radius:10px;padding:4px 12px}
+body[data-ds-dark-theme] .dcu-expdlg-body{border-color:rgba(255,255,255,.12)}
+.dcu-expdlg-group{padding:10px 0;border-bottom:1px solid rgba(0,0,0,.06)}
+.dcu-expdlg-group:last-child{border-bottom:none}
+body[data-ds-dark-theme] .dcu-expdlg-group{border-bottom-color:rgba(255,255,255,.08)}
+.dcu-expdlg-group-head{display:flex;align-items:center;gap:10px}
+.dcu-expdlg-group-head .dcu-expdlg-check{font-weight:600;font-size:13px}
+.dcu-expdlg-group-count{font-size:11.5px;color:var(--dcu-sidebar-tertiary,#7a8781);font-variant-numeric:tabular-nums}
+body[data-ds-dark-theme] .dcu-expdlg-group-count{color:rgba(255,255,255,.45)}
+.dcu-expdlg-group-head .dcu-expdlg-link{margin-left:auto}
+.dcu-expdlg-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px;margin-top:8px;padding-left:2px}
+.dcu-expdlg-field{font-weight:400;font-size:12px}
+/* 链接式按钮 */
+.dcu-expdlg-link{appearance:none;font:inherit;font-size:12px;padding:2px 6px;border-radius:6px;border:1px solid transparent;background:transparent;color:#15a93c;cursor:pointer}
+.dcu-expdlg-link:hover{background:rgba(21,169,60,.1)}
+.dcu-expdlg-link:disabled{opacity:.5;cursor:default}
+/* 错误 */
+.dcu-expdlg-error{margin:10px 0 0;padding:7px 9px;border-radius:8px;font-size:12px;background:rgba(186,50,50,.1);color:#a63232}
+body[data-ds-dark-theme] .dcu-expdlg-error{background:rgba(220,90,90,.16);color:#f0a8a8}
+/* 底部按钮 */
+.dcu-expdlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.dcu-expdlg-cancel,.dcu-expdlg-submit{appearance:none;font:inherit;font-size:13px;padding:7px 16px;border-radius:8px;cursor:pointer;border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit}
+.dcu-expdlg-cancel:hover{background:rgba(0,0,0,.05)}
+.dcu-expdlg-submit{border-color:transparent;background:#15a93c;color:#fff;font-weight:600}
+.dcu-expdlg-submit:hover:not(:disabled){background:#12902f}
+.dcu-expdlg-submit:disabled,.dcu-expdlg-cancel:disabled{opacity:.6;cursor:default}
+body[data-ds-dark-theme] .dcu-expdlg-cancel{border-color:rgba(255,255,255,.18)}
+body[data-ds-dark-theme] .dcu-expdlg-cancel:hover{background:rgba(255,255,255,.08)}
+`

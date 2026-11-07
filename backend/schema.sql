@@ -209,10 +209,10 @@ CREATE INDEX idx_student_updated ON student(updated_at DESC);
 CREATE INDEX idx_student_no_sort ON student(student_no);
 
 /*
-  唯一约束：10 个业务字段不能重复。
+  唯一约束：需求清单里标了「数据库唯一」的 10 个字段。
 
   **部分唯一索引**（WHERE x <> ''）是关键：
-  多个学生都没填 QQ 时，空串不算重复；填了就必须唯一。
+  多个学生都没填时，空串不算重复；填了就必须唯一。
   这是 MySQL 做不到、PostgreSQL 原生支持的能力。
 */
 CREATE UNIQUE INDEX uniq_student_no     ON student(student_no)     WHERE student_no     <> '';
@@ -354,3 +354,26 @@ CREATE TRIGGER trg_student_touch
     BEFORE UPDATE ON student
     FOR EACH ROW
     EXECUTE FUNCTION touch_updated_at();
+
+
+-- ---------------------------------------------------------------------------
+-- 7. 扁平字典（民族 / 入学年级 / 当前年级）
+--
+-- 这几项原本留在客户端 dict.json（需求：不上传），后来改成上云 ——
+-- 多个老师共享同一份数据，本机各存一份会出现「我这里有、你那里没有」。
+--
+-- 和 dict_node 分开的原因：
+--   • 它们**没有层级**，只是一个值列表
+--   • 不参与教务采集的整批替换（dict_node 会被换掉，这些不会）
+-- ---------------------------------------------------------------------------
+CREATE TABLE dict_value (
+    category    VARCHAR(32) NOT NULL,   -- nation / enrollYear / currentGrade
+    value       VARCHAR(64) NOT NULL,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (category, value)
+);
+
+CREATE INDEX idx_value_category ON dict_value(category, sort_order);
+
+COMMENT ON TABLE dict_value IS '扁平字典：民族/入学年级/当前年级（无层级）';

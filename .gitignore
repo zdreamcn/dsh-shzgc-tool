@@ -10,3 +10,9 @@ docs/
 /data/dict.json
 /data/dict.json.tmp
 
+
+# 本地配置（含数据库密码），不进版本库
+backend/.env
+backend/photos/
+backend/__pycache__/
+backend/**/__pycache__/

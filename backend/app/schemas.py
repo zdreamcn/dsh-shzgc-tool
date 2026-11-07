@@ -26,14 +26,26 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 # ---------------------------------------------------------------------------
 
 NAME_PATTERN = re.compile(r'^[\u4e00-\u9fa5·]{2,}$')
+# 本人电话：1 开头、第二位 3~9（严格）
 PHONE_PATTERN = re.compile(r'^1[3-9]\d{9}$')
+# 家属电话：只要求 1 开头 11 位（宽松，和前端一致）
+PHONE_LOOSE_PATTERN = re.compile(r'^1\d{10}$')
 ID_CARD_PATTERN = re.compile(r'^\d{17}[\dXx]$')
 WECHAT_PATTERN = re.compile(r'^[A-Za-z][-_A-Za-z0-9]{5,19}$')
-QQ_PATTERN = re.compile(r'^\d{5,12}$')
-DOUYIN_PATTERN = re.compile(r'^[A-Za-z0-9_.]{2,30}$')
-XHS_PATTERN = re.compile(r'^[A-Za-z0-9]{2,30}$')
+QQ_PATTERN = re.compile(r'^[1-9]\d{4,10}$')
+DOUYIN_PATTERN = re.compile(r'^[a-z0-9_]{4,20}$')
+# 小红书号：6~15 位字母/数字/下划线（**和前端 local-student-schema.ts 保持一致**）
+XHS_PATTERN = re.compile(r'^[A-Za-z0-9_]{6,15}$')
 BANK_CARD_PATTERN = re.compile(r'^\d{16,19}$')
 ALNUM_PATTERN = re.compile(r'^[A-Za-z0-9]+$')
+# 开户行行号：12 位数字（和前端一致）
+BANK_NO_PATTERN = re.compile(r'^\d{12}$')
+# 开户行名称：6 个以上汉字
+BANK_NAME_PATTERN = re.compile(r'^[\u4e00-\u9fa5]{6,}$')
+# 中学校名：4 个以上汉字
+MIDDLE_SCHOOL_PATTERN = re.compile(r'^[\u4e00-\u9fa5]{4,}$')
+# 入学分数：非负数字，可带小数
+SCORE_PATTERN = re.compile(r'^\d+(\.\d+)?$')
 
 
 class StudentBaseSchema(BaseModel):
@@ -51,31 +63,39 @@ class StudentBaseSchema(BaseModel):
     )
 
     # ===== 字典名字快照 =====
-    campus: str = ''
-    college: str = ''
-    major: str = ''
-    class_name: str = Field('', alias='className')
-    dorm_building: str = Field('', alias='dormBuilding')
-    dorm_room: str = Field('', alias='dormRoom')
-    major_code: str = Field('', alias='majorCode')
+    # 必填（需求）：校区
+    campus: str = Field(..., min_length=1)
+    # 必填（需求）：学院
+    college: str = Field(..., min_length=1)
+    # 必填（需求）：专业
+    major: str = Field(..., min_length=1)
+    class_name: str = Field(..., alias='className', min_length=1)
+    dorm_building: str = Field(..., alias='dormBuilding', min_length=1)
+    dorm_room: str = Field(..., alias='dormRoom', min_length=1)
+    major_code: str = Field(..., alias='majorCode', min_length=1)
 
     # ===== 基础信息 =====
     student_no: str = Field(..., alias='studentNo', min_length=1, max_length=32)
     name: str = Field(..., min_length=1, max_length=64)
     former_name: str = Field('', alias='formerName', max_length=64)
     id_card: str = Field(..., alias='idCard', min_length=1, max_length=32)
-    gender: str = ''
-    nation: str = ''
+    # 必填（需求）：性别由身份证算出，不能为空
+    gender: str = Field(..., min_length=1, max_length=8)
+    # 必填（需求）：民族
+    nation: str = Field(..., min_length=1)
     birthday: str = ''
     political: str = ''
-    phone: str = ''
+    # 必填（需求）：本人联系电话不能为空
+    phone: str = Field(..., min_length=1, max_length=32)
     photo: str = ''
-    counselor: str = ''
-    head_teacher: str = Field('', alias='headTeacher')
+    # 必填（需求）：辅导员/班主任姓名
+    counselor: str = Field(..., min_length=1)
+    head_teacher: str = Field(..., alias='headTeacher', min_length=1)
     class_duty: str = Field('', alias='classDuty')
-    school_length: str = Field('', alias='schoolLength')
-    edu_level: str = Field('', alias='eduLevel')
-    enroll_status: str = Field('', alias='enrollStatus')
+    # 必填（需求）：学制/学历/学籍状态
+    school_length: str = Field(..., alias='schoolLength', min_length=1)
+    edu_level: str = Field(..., alias='eduLevel', min_length=1)
+    enroll_status: str = Field(..., alias='enrollStatus', min_length=1)
     league_at: str = Field('', alias='leagueAt')
     party_at: str = Field('', alias='partyAt')
 
@@ -87,9 +107,10 @@ class StudentBaseSchema(BaseModel):
     enroll_score: Decimal | None = Field(None, alias='enrollScore')
     exam_no: str = Field('', alias='examNo')
     notice_no: str = Field('', alias='noticeNo')
-    enroll_month: str = Field('', alias='enrollMonth')
-    enroll_year: str = Field('', alias='enrollYear')
-    current_grade: str = Field('', alias='currentGrade')
+    # 必填（需求）：入学年月/入学年级/当前年级
+    enroll_month: str = Field(..., alias='enrollMonth', min_length=1)
+    enroll_year: str = Field(..., alias='enrollYear', min_length=1)
+    current_grade: str = Field(..., alias='currentGrade', min_length=1)
 
     # ===== 户籍与地址 =====
     id_card_address: str = Field('', alias='idCardAddress', max_length=256)
@@ -173,12 +194,23 @@ class StudentBaseSchema(BaseModel):
             raise ValueError('身份证号应为 18 位，最后一位可为 X')
         return v.upper()
 
-    @field_validator('phone', 'father_phone', 'mother_phone', 'guardian_phone', 'village_phone')
+    @field_validator('phone')
     @classmethod
     def _v_phone(cls, v: str) -> str:
+        """本人联系电话：**必填**，要求 1 开头、第二位 3~9。"""
+        if v == '':
+            raise ValueError('本人联系电话不能为空')
+        if not PHONE_PATTERN.match(v):
+            raise ValueError('本人联系电话应为 11 位，1 开头且第二位为 3~9')
+        return v
+
+    @field_validator('father_phone', 'mother_phone', 'guardian_phone', 'village_phone')
+    @classmethod
+    def _v_family_phone(cls, v: str) -> str:
+        """家属电话：选填，只要求 1 开头 11 位（和前端一致，比本人电话宽松）。"""
         if v == '':
             return v
-        if not PHONE_PATTERN.match(v):
+        if not PHONE_LOOSE_PATTERN.match(v):
             raise ValueError('手机号应为 11 位，1 开头')
         return v
 
@@ -227,13 +259,58 @@ class StudentBaseSchema(BaseModel):
             raise ValueError('银行卡号应为 16~19 位数字')
         return v
 
-    @field_validator('exam_no', 'notice_no', 'bank_no')
+    @field_validator('exam_no', 'notice_no')
     @classmethod
     def _v_alnum(cls, v: str) -> str:
         if v == '':
             return v
         if not ALNUM_PATTERN.match(v):
             raise ValueError('只能输入字母、数字')
+        return v
+
+    @field_validator('bank_no')
+    @classmethod
+    def _v_bank_no(cls, v: str) -> str:
+        """开户行行号：12 位数字（和前端 local-student-schema.ts 一致）。"""
+        if v == '':
+            return v
+        if not BANK_NO_PATTERN.match(v):
+            raise ValueError('开户行行号应为 12 位数字')
+        return v
+
+    @field_validator('bank_name')
+    @classmethod
+    def _v_bank_name(cls, v: str) -> str:
+        """开户行名称：至少 6 个汉字（和前端一致）。"""
+        if v == '':
+            return v
+        if not BANK_NAME_PATTERN.match(v):
+            raise ValueError('开户行名称应为 6 个以上汉字')
+        return v
+
+    @field_validator('middle_school')
+    @classmethod
+    def _v_middle_school(cls, v: str) -> str:
+        """中学校名：至少 4 个汉字（和前端一致）。"""
+        if v == '':
+            return v
+        if not MIDDLE_SCHOOL_PATTERN.match(v):
+            raise ValueError('中学校名应为 4 个以上汉字')
+        return v
+
+    @field_validator('enroll_score', mode='before')
+    @classmethod
+    def _v_enroll_score(cls, v: object) -> object:
+        """入学分数：空串当成「没填」。
+
+        前端把整张表单发过来，没填的数字字段是空字符串 ——
+        直接交给 Pydantic 会报 "Input should be a valid decimal"。
+        这里把 '' / 纯空白转成 None，其余原样交给 Decimal 校验。
+        """
+        if v is None:
+            return None
+        if isinstance(v, str) and v.strip() == '':
+            return None
         return v
 
     @model_validator(mode='after')
@@ -348,6 +425,21 @@ class StudentUpdateSchema(BaseModel):
 
     note: str | None = None
 
+    @field_validator('enroll_score', mode='before')
+    @classmethod
+    def _v_enroll_score(cls, v: object) -> object:
+        """入学分数：空串当成「没填」。
+
+        编辑界面改任何字段都会把整张表单发过来，
+        没填的数字字段是 '' —— 直接给 Decimal 会报
+        "Input should be a valid decimal"。
+        """
+        if v is None:
+            return None
+        if isinstance(v, str) and v.strip() == '':
+            return None
+        return v
+
 
 class StudentOutSchema(StudentBaseSchema):
     """返回给前端的学生（含 id 和时间戳）。"""
@@ -374,7 +466,13 @@ class StudentListOut(BaseModel):
 
 
 class StudentQuerySchema(BaseModel):
-    """列表筛选条件。"""
+    """列表筛选条件。
+
+    **全部可选** —— 不传就是「不按这个筛」，传空串也是不筛。
+    这和 StudentBaseSchema 里「必填」的语义完全不同，
+    别把两处的规则搞混（踩过一次：批量改必填时误改到这里，
+    导致列表请求一律 400，界面上所有下拉框都是空的）。
+    """
 
     model_config = ConfigDict(str_strip_whitespace=True, extra='forbid', populate_by_name=True)
 

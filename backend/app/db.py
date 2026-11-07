@@ -24,6 +24,15 @@ from .config import get_settings
 
 settings = get_settings()
 
+if settings.database_url == '':
+    raise RuntimeError(
+        '没有配置 DATABASE_URL。\n'
+        '请通过环境变量提供数据库连接串，例如在 docker-compose.yml 里：\n'
+        '  environment:\n'
+        '    DATABASE_URL: postgresql+psycopg://用户:密码@主机:端口/库名\n'
+        '（密码里的 ! @ # 等字符要 URL 编码）'
+    )
+
 engine = create_engine(
     settings.database_url,
     pool_size=10,

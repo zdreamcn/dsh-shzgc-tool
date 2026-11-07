@@ -20,12 +20,11 @@ class Settings(BaseSettings):
     )
 
     # ===== 数据库 =====
-    # 部署在 Docker 里时，host 用容器名 postgresql_shzgczyjsxy-postgreSql_shzgczyjsxy-1
-    # 或者更短的别名。见 .env.example
-    database_url: str = (
-        'postgresql+psycopg://brander:Zmx123!@#'
-        '@127.0.0.1:35432/shzgczyjsxy'
-    )
+    # **必须由环境变量提供**（docker-compose.yml 的 environment，或 .env 文件）。
+    #
+    # 这里故意不写默认值：代码里出现明文密码，一旦推到公开仓库就泄露了。
+    # 没配的话启动时直接报错，比用错默认值连到别的库要好。
+    database_url: str = ''
 
     # ===== 应用 =====
     app_name: str = '小石工 · 学生资料'

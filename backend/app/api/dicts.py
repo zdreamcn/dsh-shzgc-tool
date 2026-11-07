@@ -249,3 +249,69 @@ def list_versions(
         }
         for row in rows
     ]
+
+
+# ---------------------------------------------------------------------------
+# 扁平字典（民族 / 入学年级 / 当前年级）
+# ---------------------------------------------------------------------------
+
+@router.get('/values')
+def get_dict_values(
+    db: Session = Depends(get_db),
+    _user=Depends(get_current_user),
+) -> dict:
+    """取全部扁平字典，按类别分组。
+
+    返回形如：
+      {"nation": ["汉族", "维吾尔族", ...],
+       "enrollYear": ["2024级", "2025级", "2026级"],
+       "currentGrade": [...]}
+
+    一次返回全部 —— 数据量很小（几十条），没必要分开请求。
+    """
+    from ..models_sql import DictValue
+
+    rows = db.scalars(
+        select(DictValue).order_by(DictValue.category, DictValue.sort_order, DictValue.value)
+    ).all()
+
+    grouped: dict[str, list[str]] = {}
+    for row in rows:
+        grouped.setdefault(row.category, []).append(row.value)
+    return grouped
+
+
+@router.post('/values')
+def set_dict_values(
+    body: dict,
+    db: Session = Depends(get_db),
+    _user=Depends(get_current_user),
+) -> dict:
+    """整批替换某个类别的值列表。
+
+    body: {"category": "nation", "values": ["汉族", "维吾尔族", ...]}
+
+    用**整批替换**而不是逐个增删：
+    民族就 56 个固定值，一次改全量最简单，也不会出现重复。
+    """
+    from ..models_sql import DictValue
+
+    category = str(body.get('category') or '').strip()
+    values = body.get('values')
+    if category == '' or not isinstance(values, list):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='需要 category 和 values 两个字段',
+        )
+
+    db.execute(delete(DictValue).where(DictValue.category == category))
+    seen: set[str] = set()
+    for index, raw in enumerate(values):
+        text = str(raw).strip()
+        if text == '' or text in seen:
+            continue
+        seen.add(text)
+        db.add(DictValue(category=category, value=text, sort_order=index))
+
+    db.commit()
+    return {'ok': True, 'category': category, 'count': len(seen)}

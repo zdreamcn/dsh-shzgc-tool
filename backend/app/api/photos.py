@@ -83,15 +83,29 @@ async def upload_photo(
             detail=f'照片太大（{len(data) // 1024} KB），上限 {get_settings().photo_max_mb} MB',
         )
 
-    # 文件名用学号，好认也好备份
-    key = f'{student.student_no or student_id}{ext}'
+    # 文件名用**身份证号**（需求）—— 身份证终身唯一，学号可能变。
+    # 身份证为空时退回 student_id，保证不会写出「.png」这种没有主名的文件。
+    key = f'{student.id_card or student_id}{ext}'
     target = _photo_root() / key
     target.write_bytes(data)
 
-    # 清掉旧记录（同名文件已覆盖，记录只留一条）
+    # 换过扩展名时（png → jpg），把同一个人旧扩展名的文件删掉，
+    # 否则硬盘上会同时留 xxx.png 和 xxx.jpg 两份。
+    if student.photo and student.photo != key:
+        old_path = _photo_root() / student.photo
+        if old_path.is_file():
+            old_path.unlink(missing_ok=True)
+
+    # 清掉旧记录再插新的。
+    #
+    # **必须先 flush**：SQLAlchemy 在 commit 时才批量执行，
+    # insert 会排在 delete 前面，同名 object_key 会跟旧的撞唯一约束
+    # （踩过 —— 重复上传照片直接 500，报 uniq_photo_key 冲突）。
     old = db.scalars(select(Photo).where(Photo.student_id == student_id)).all()
     for row in old:
         db.delete(row)
+    if old:
+        db.flush()
 
     db.add(Photo(
         student_id=student_id,

@@ -18,19 +18,18 @@ import { LOADING_STYLE, LoadingBar } from './LoadingBar.tsx'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { usePersistentState } from './persist-state.ts'
 import { GROUP_OF, StudentFormPanel, type DictMap } from './StudentFormPanel.tsx'
-import type { DictNode } from './DictManager.tsx'
+
 import { STUDENT_FIELDS, STUDENT_FIELD_BY_KEY, type StudentFieldKey } from '../local-student-schema.ts'
 import { checkField } from './field-check.ts'
 import { DIALOG_SHARED_STYLE, Z } from './dialog-style.ts'
 import { ImageLightbox } from './ImageLightbox.tsx'
-import { DictManager } from './DictManager.tsx'
-import { CollectPreviewDialog } from './CollectPreviewDialog.tsx'
 import { ToastHost, useToast } from './Toast.tsx'
+import { CloudBanner, CLOUD_BANNER_STYLE } from './CloudBanner.tsx'
+import { ExportDialog, EXPORT_DIALOG_STYLE } from './ExportDialog.tsx'
 import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
-  LocalFieldError, YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, applyCollectLocalNodes, fetchLocalStudentFields, postLocalNode, previewCollectLocalNodes,
-  type CollectPreview, type MovedClass,
-  syncStudentOwner as syncStudentOwnerApi,
+  /* 采集功能已删除（需求）：不再引入 applyCollectLocalNodes / previewCollectLocalNodes / syncStudentOwner */
+  LocalFieldError, YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, fetchLocalStudentFields,
   fetchLocalStudents, fetchStudentClasses, fetchStudentColleges, fetchStudentDetail,
   fetchStudentList, findYibanStudentId, fetchStudentMajors, fetchStudentRow, importLocalStudents, removeLocalStudent,
   updateLocalStudent,
@@ -38,6 +37,21 @@ import {
 } from './student-source.ts'
 
 type Tab = 'yiban' | 'local'
+
+/**
+ * 字典节点（层级）。
+ *
+ * 原本从 DictManager.tsx 导入，但字典管理功能已删除，
+ * 所以类型定义搬到这里 —— 学生表单和筛选都还要用。
+ */
+type DictNode = {
+  id: string
+  kind: string
+  name: string
+  parentId: string
+  externalId?: string
+  sortOrder?: number
+}
 
 /**
  * 「毕业班」这个伪班级的取值。
@@ -1051,12 +1065,6 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const [dicts, setDicts] = useState<DictMap>({})
   /** 层级节点（校区/学院/专业/班级），与扁平字典分开管。 */
   const [nodes, setNodes] = useState<DictNode[]>([])
-  /** 字典管理弹层是否打开。 */
-  const [dictOpen, setDictOpen] = useState(false)
-  /** 正在从教务采集（要跑四次远程请求，约 7 秒）。 */
-  const [collecting, setCollecting] = useState(false)
-  /** 采集预览：拉到数据后先给用户看，确认了才替换（需求）。 */
-  const [collectPreview, setCollectPreview] = useState<CollectPreview | undefined>(undefined)
   /** 字段级校验错误：字段键 → 提示。显示在对应输入框下面。 */
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   /**
@@ -1075,6 +1083,8 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
    * 只用当前列表里**有照片**的学生，翻看时不会翻到空白。
    */
   const [localLightboxId, setLocalLightboxId] = useState('')
+  /** 导出对话框是否打开（需求：导出前可选字段）。 */
+  const [exportOpen, setExportOpen] = useState(false)
   /**
    * 编辑弹窗里点开的那张照片（需求：选完能放大确认）。
    *
@@ -1254,12 +1264,16 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
    *
    * 抛错表示上传失败（调用方要中断保存）。
    */
-  const flushPendingPhoto = async (studentNo: string): Promise<string | undefined> => {
+  const flushPendingPhoto = async (studentId: string): Promise<string | undefined> => {
     if (pendingPhoto === undefined) return undefined
     const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=photo`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ studentNo, data: pendingPhoto.base64, ext: pendingPhoto.ext }),
+      /*
+       * 传的是**学生 id**（云端按 id 存照片）。
+       * 之前传学号 —— 那是本机版的做法，云端没有学号到目录的映射。
+       */
+      body: JSON.stringify({ studentId, data: pendingPhoto.base64, ext: pendingPhoto.ext }),
     })
     const data = await response.json() as { ok?: boolean; photo?: string; error?: string }
     if (data.ok !== true || typeof data.photo !== 'string') {
@@ -1268,143 +1282,6 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     return data.photo
   }
 
-  /**
-   * 字典增删。成功后 Host 会回传**全量字典**，直接替换本地状态 ——
-   * 不必再发一次查询，也避免「加了一条却看不全」的问题。
-   */
-  /**
-   * 层级节点增删（校区/学院/专业/班级）。
-   *
-   * 与 changeDict 分开是因为走不同的表和接口：
-   * 节点要带 parentId，扁平字典只要 category+value。
-   */
-  const changeNode = async (
-    action: 'add' | 'remove',
-    kind: string,
-    name: string,
-    parentId: string,
-    id = '',
-  ): Promise<void> => {
-    setBusy(true)
-    setError('')
-    try {
-      const next = action === 'add'
-        ? await postLocalNode({ kind, name, parentId }, 'node-add')
-        : await postLocalNode({ id }, 'node-remove')
-      if (!alive.current) return
-      setNodes(next)
-    } catch (cause) {
-      if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : '字典操作失败。')
-    } finally {
-      if (alive.current) setBusy(false)
-    }
-  }
-
-  /**
-   * 采集第一步：拉数据 + 算差异，**不写库**（需求）。
-   *
-   * 拉到之后弹预览框让用户看，确认了才替换。
-   * 万一没拉成功，库里的旧数据一点没动。
-   */
-  const collectNodes = async (): Promise<void> => {
-    setCollecting(true)
-    setError('')
-    setNotice('')
-    try {
-      const next = await previewCollectLocalNodes()
-      if (!alive.current) return
-      /* 采集到一个班级都没有 → 直接报错，不进确认流程 */
-      if (next.incoming.classes === 0 && next.incoming.colleges === 0) {
-        const detail = next.failures.length > 0 ? `（${next.failures.join('；')}）` : ''
-        setError(`没有采集到任何数据，已取消${detail}。原有字典未改动。`)
-        return
-      }
-      setCollectPreview(next)
-    } catch (cause) {
-      if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : '采集失败。原有字典未改动。')
-    } finally {
-      if (alive.current) setCollecting(false)
-    }
-  }
-
-  /**
-   * 采集第二步：用户确认后替换。
-   *
-   * 后端会先备份到 backup\ 再清空重写，所以万一后悔还能恢复。
-   */
-  const confirmCollect = async (): Promise<void> => {
-    if (collectPreview === undefined) return
-    setCollecting(true)
-    setError('')
-    try {
-      const result = await applyCollectLocalNodes(collectPreview)
-      if (!alive.current) return
-      setNodes(result.nodes)
-      setCollectPreview(undefined)
-      const kept = result.kept > 0 ? `，保留了 ${result.kept} 个有学生的旧班级` : ''
-      const backup = result.backup !== '' ? '（旧字典已备份）' : ''
-      setNotice(`采集完成：校区 ${result.campuses}、学院 ${result.colleges}、专业 ${result.majors}、班级 ${result.classes}${kept}${backup}。`)
-    } catch (cause) {
-      if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : '采集失败。')
-    } finally {
-      if (alive.current) setCollecting(false)
-    }
-  }
-
-  /**
-   * 采集后同步学生的学院/专业（需求 C）。
-   *
-   * 只在用户**明确点了按钮**时才改学生数据 —— 采集本身不动学生记录。
-   */
-  const syncStudentOwner = async (moves: MovedClass[]): Promise<void> => {
-    if (moves.length === 0) return
-    setCollecting(true)
-    setError('')
-    try {
-      const result = await syncStudentOwnerApi(moves)
-      if (!alive.current) return
-      setStudents(result.students)
-      setNotice(`已同步 ${result.updated} 个学生的学院和专业。`)
-      /*
-       * 同步完把这几条从预览里去掉，避免用户重复点。
-       * 采集预览本身还在（用户可能还没点「确认替换」）。
-       */
-      setCollectPreview(prev => prev === undefined ? prev : {
-        ...prev,
-        moved: prev.moved.filter(item => !moves.some(m => m.name === item.name)),
-      })
-    } catch (cause) {
-      if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : '同步失败。')
-    } finally {
-      if (alive.current) setCollecting(false)
-    }
-  }
-
-  const changeDict = async (action: 'add' | 'remove', category: string, value: string): Promise<void> => {
-    setBusy(true)
-    setError('')
-    try {
-      const mode = action === 'add' ? 'dict-add' : 'dict-remove'
-      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=${mode}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ category, value }),
-      })
-      const data = await response.json() as { ok?: boolean; dicts?: DictMap; error?: string }
-      if (data.ok !== true) throw new Error(data.error ?? '字典操作失败。')
-      if (!alive.current) return
-      if (data.dicts !== undefined) setDicts(data.dicts)
-    } catch (cause) {
-      if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : '字典操作失败。')
-    } finally {
-      if (alive.current) setBusy(false)
-    }
-  }
 
   /**
    * 切换编辑状态（需求 A 方案）。
@@ -1504,19 +1381,41 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
 
     try {
       /*
-       * 校验都过了，这时才把暂存的照片落盘（需求：保存时才判定学号）。
-       * 学号必填，前面已经拦过，所以这里一定能拿到。
+       * 保存流程（需求：照片可以先选，保存时才落盘）。
+       *
+       * 云端按**学生 id** 存照片，所以顺序是：
+       *   ① 先保存学生（新增时创建、编辑时更新）→ 拿到 id
+       *   ② 再传照片（用 id）
+       *   ③ 照片传完把相对路径补进学生记录（第二次更新）
+       *
+       * 为什么要第二次更新：新增时还不知道 id，没法先传照片；
+       * 而照片路径要存进 student.photo 才能显示。
        */
       const payload = { ...editing }
-      if (pendingPhoto !== undefined) {
-        const photoPath = await flushPendingPhoto((editing.studentNo ?? '').trim())
-        if (photoPath !== undefined) payload.photo = photoPath
-      }
-      const next = editingId === ''
+      const isNew = editingId === ''
+
+      /* ① 保存学生本体（照片先不带） */
+      const saved = isNew
         ? await addLocalStudent(payload)
-        : await updateLocalStudent(editingId, payload)
+        : { students: await updateLocalStudent(editingId, payload), id: editingId }
+
+      /* ② 有照片就传（用刚拿到的 id） */
+      if (pendingPhoto !== undefined && saved.id !== '') {
+        const photoPath = await flushPendingPhoto(saved.id)
+        if (photoPath !== undefined) {
+          payload.photo = photoPath
+          /* ③ 把照片路径写回学生记录 */
+          await updateLocalStudent(saved.id, { photo: photoPath })
+        }
+      }
+
       if (!alive.current) return
-      setStudents(next)
+      /*
+       * 重新拉一次列表 —— 上面可能有第二次更新（照片路径），
+       * 用旧的列表会显示不出照片。
+       */
+      setStudents(await fetchLocalStudents())
+      setEditingId(saved.id)
       setPendingPhoto(undefined)
       /*
        * 需求 ⑥A：保存成功后**不关弹框**，留在原地（用户点的是「保存」
@@ -1598,6 +1497,13 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
 
   return <>
     {/*
+      云端连接状态条（需求：学生数据存云端）。
+      放在最上面，用户一眼能看到「连的是哪台服务器、通不通」。
+      连不上时给红色提示，避免用户以为是「没有数据」。
+    */}
+    <CloudBanner t={t} />
+
+    {/*
       筛选区（需求）：界面照搬易班那 6 项，但数据来自本地、输入框用模糊匹配。
       替换掉原来的单个「关键词搜索」—— 那三个输入框已经覆盖了它的用途。
     */}
@@ -1652,17 +1558,14 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       </label>
       <button type="button" className="dcu-ttv-reload" onClick={() => { void reload() }}
         disabled={busy}>{t('student.reload')}</button>
-      {/* 字典管理：把录入时临时输入的值正式沉淀下来 */}
-      <button type="button" className="dcu-ttv-reload" data-dcu-sp-dict-open=""
-        onClick={() => setDictOpen(true)}>字典管理</button>
+      {/* 字典管理已删除（需求）：字典统一在云端维护，插件里不提供修改入口 */}
       {/*
-        导出：浏览器直接下载 zip（数据 CSV + photos\）。
-        用 <a href> 而不是 fetch —— 下载交给浏览器处理，
-        不必把几 MB 的 zip 读进内存再转 Blob。
+        导出：先弹字段选择框（需求：可以选导出哪些字段），
+        确认后由对话框自己触发下载。
+        导出的是 .xlsx —— 所有字段按**文本**存，身份证/学号/电话不会变形。
       */}
-      <a className="dcu-ttv-reload dcu-sp-export" data-dcu-sp-export=""
-        href={`${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=export`}
-        download>导出（zip）</a>
+      <button type="button" className="dcu-ttv-reload dcu-sp-export" data-dcu-sp-export=""
+        onClick={() => setExportOpen(true)}>导出（Excel）</button>
     </div>
 
     <p className="dcu-sp-hint" data-dcu-sp-local-hint="">{t('student.localHint')}</p>
@@ -1799,33 +1702,6 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
         </div>
       </div>}
 
-    {dictOpen && <DictManager
-      t={t}
-      dicts={dicts}
-      nodes={nodes}
-      busy={busy}
-      onAddFlat={(category, value) => { void changeDict('add', category, value) }}
-      onRemoveFlat={(category, value) => { void changeDict('remove', category, value) }}
-      onAddNode={(kind, name, parentId) => { void changeNode('add', kind, name, parentId) }}
-      onRemoveNode={id => { void changeNode('remove', '', '', '', id) }}
-      onCollect={() => { void collectNodes() }}
-      collecting={collecting}
-      onClose={() => setDictOpen(false)}
-    />}
-
-    {/*
-      采集预览确认框（需求）：先让用户看采到什么、会替换什么、哪些会保留，
-      点「确认替换」才真正写库。取消则库里的旧数据一点不动。
-    */}
-    {collectPreview !== undefined && <CollectPreviewDialog
-      t={t}
-      preview={collectPreview}
-      busy={collecting}
-      onConfirm={() => { void confirmCollect() }}
-      onCancel={() => setCollectPreview(undefined)}
-      onSyncStudents={moves => { void syncStudentOwner(moves) }}
-    />}
-
     {state === 'ready' && students.length === 0 && <p className="dcu-sp-idle" data-dcu-sp-local-empty="">
       {t('student.localEmpty')}
     </p>}
@@ -1915,6 +1791,11 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       onClose={() => setLocalLightboxId('')}
     />}
 
+    {exportOpen && <ExportDialog
+      t={t}
+      onClose={() => setExportOpen(false)}
+    />}
+
     {state === 'ready' && students.length > 0 && visible.length === 0 && <p className="dcu-sp-idle">
       {t('student.noMatch')}
     </p>}
@@ -1942,7 +1823,7 @@ export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
     if (cached !== undefined) writeStudentCache({ ...cached, tab: next })
   }
   return <div className="dcu-sp-page" data-dcu-sp-page="">
-    <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}</style>
+    <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}{CLOUD_BANNER_STYLE}{EXPORT_DIALOG_STYLE}</style>
     <div className="dcu-sp-tabs" role="tablist" data-dcu-sp-tabs="">
       {/* 需求：本地自建数据在第一栏，易班采集数据在第二栏 */}
       <button type="button" role="tab" aria-selected={tab === 'local'}

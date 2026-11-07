@@ -30,6 +30,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { photoDir } from './local-db.ts'
 import { STUDENT_FIELDS } from './local-student-schema.ts'
+import { buildXlsxParts } from './xlsx.ts'
 import type { LocalStudentRecord } from './local-store.ts'
 
 /** zip 中的一个条目。 */
@@ -129,29 +130,48 @@ function buildZip(entries: ZipEntry[]): Buffer {
   return Buffer.concat([...localParts, centralDir, end])
 }
 
-/** CSV 单元格转义：含逗号/引号/换行都要包起来。 */
-function csvCell(value: string): string {
-  if (/[",\r\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`
-  return value
-}
+/**
+ * 生成 Excel（.xlsx）。
+ *
+ * ## 全部按**文本**导出
+ *
+ * 需求：所有字段都是文本类型。这样：
+ *   • 身份证号 18 位不会被 Excel 转成科学计数（否则后三位变 000）
+ *   • 学号 `0123` 的前导 0 不会丢
+ *   • 电话不会被当成数字
+ *
+ * 实现见 `xlsx.ts` —— 单元格用 `t="inlineStr"`。
+ *
+ * ## 字段可选
+ *
+ * `keys` 传了哪些字段就只导哪些列，顺序按 `STUDENT_FIELDS` 的定义走
+ *（导出对话框里的顺序也是这个，保持一致）。
+ */
+export function buildXlsx(
+  rows: readonly LocalStudentRecord[],
+  keys?: readonly string[],
+): Buffer {
+  const wanted = keys === undefined || keys.length === 0
+    ? STUDENT_FIELDS
+    : STUDENT_FIELDS.filter(field => keys.includes(field.key))
 
-/** 生成 CSV（带 BOM，Excel 打开中文不乱码）。 */
-export function buildCsv(rows: readonly LocalStudentRecord[]): Buffer {
-  const header = STUDENT_FIELDS.map(field => csvCell(field.label)).join(',')
-  const lines = [header]
-  for (const row of rows) {
-    const cells = STUDENT_FIELDS.map(field => {
-      /*
-       * 照片列写**相对路径**（需求）：解压后 `photos/xxx.jpg` 就在旁边，
-       * Excel 里点开路径也能找到文件。
-       */
-      return csvCell(row[field.key as keyof LocalStudentRecord] ?? '')
-    })
-    lines.push(cells.join(','))
-  }
-  const text = lines.join('\r\n')
-  // BOM 是 Excel 识别 UTF-8 的唯一可靠信号
-  return Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), Buffer.from(text, 'utf8')])
+  const header = wanted.map(field => field.label)
+  const body = rows.map(row => wanted.map(field => {
+    /*
+     * 照片列写**相对路径**（需求）：解压后 `photos/xxx.jpg` 就在旁边，
+     * Excel 里点开路径也能找到文件。
+     */
+    const value = row[field.key as keyof LocalStudentRecord]
+    return typeof value === 'string' ? value : ''
+  }))
+
+  const parts = buildXlsxParts({
+    name: '学生数据',
+    header,
+    rows: body,
+  })
+
+  return buildZip(parts)
 }
 
 /** 导出结果：zip 内容 + 统计。 */
@@ -171,16 +191,25 @@ export type ExportResult = {
  * 照片缺失**不报错**：数据里有路径但文件被删了是常见情况
  *（换机器、手工清理过），这时跳过并在结果里计数，
  * 让用户知道有几张没带上，而不是整个导出失败。
+ *
+ * `keys`：只导这些字段（导出对话框选的）。不传则全部。
+ * 选了「个人照片」才打包 photos\ 目录 —— 没选就没必要带上几 MB 图片。
  */
-export function exportStudents(rows: readonly LocalStudentRecord[]): ExportResult {
+export function exportStudents(
+  rows: readonly LocalStudentRecord[],
+  keys?: readonly string[],
+): ExportResult {
   const entries: ZipEntry[] = []
-  entries.push({ name: '学生数据.csv', data: buildCsv(rows) })
+  entries.push({ name: '学生数据.xlsx', data: buildXlsx(rows, keys) })
+
+  /* 没选「个人照片」字段就不打包照片 */
+  const wantPhotos = keys === undefined || keys.length === 0 || keys.includes('photo')
 
   let photos = 0
   let missingPhotos = 0
   const seen = new Set<string>()
 
-  for (const row of rows) {
+  for (const row of wantPhotos ? rows : []) {
     const relative = (row.photo ?? '').trim()
     if (relative === '') continue
     // 同一张照片被多条记录引用时只打一次

@@ -19,11 +19,11 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from .api import dicts, photos, students
+from .api import dicts, imports, photos, students
 from .config import get_settings
 from .db import engine
 
@@ -65,6 +65,40 @@ if settings.cors_origins:
 app.include_router(students.router, prefix=settings.api_prefix)
 app.include_router(dicts.router, prefix=settings.api_prefix)
 app.include_router(photos.router, prefix=settings.api_prefix)
+app.include_router(imports.router, prefix=settings.api_prefix)
+
+
+@app.get('/photos/{name}')
+def serve_photo(name: str):
+    """
+    直接按文件名取照片。
+
+    ## 为什么需要这条
+
+    前端拼照片地址用的是 `${baseUrl}/photos/xxx.png`（见 cloud-api.ts 的
+    photoUrl）。线上由 Nginx 的 `location ^~ /photos/` 直接发文件，走不到这里；
+    **本地开发没有 Nginx**，不加这条就是 404 —— 照片全显示不出来（踩过）。
+
+    加这条之后：
+      • 线上：Nginx 优先级更高，照旧直接发文件（快）
+      • 本地：落到这里，由 Python 发文件（慢一点，但能看）
+
+    ## 安全
+
+    只接受纯文件名，拒绝路径分隔符 —— 防止 `../` 穿越读到别的文件。
+    """
+    from fastapi.responses import FileResponse
+
+    # 拒绝任何路径穿越尝试
+    if '/' in name or '\\' in name or name in ('', '.', '..'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='文件名不合法')
+
+    root = get_settings().photo_dir
+    path = root / name
+    if not path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='照片不存在')
+
+    return FileResponse(path)
 
 
 @app.get(f'{settings.api_prefix}/health')
