@@ -25,7 +25,7 @@ from sqlalchemy import text
 
 from .api import dicts, imports, photos, students
 from .config import get_settings
-from .db import engine
+from .db import engine, run_migrations
 
 settings = get_settings()
 
@@ -33,11 +33,17 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
-    启动时检查数据库连通性 —— 连不上就直接报错，
-    别等到用户点第一下才 500。
+    启动时：
+      ① 检查数据库连通性 —— 连不上就直接报错，
+        别等到用户点第一下才 500。
+      ② 跑 migrations/*.sql（都是幂等的 `IF NOT EXISTS`）——
+        新版本加了表，容器重启就自动补上，不用手工执行 SQL。
     """
     with engine.connect() as conn:
         conn.execute(text('SELECT 1'))
+
+    run_migrations()
+
     yield
 
 

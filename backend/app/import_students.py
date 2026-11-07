@@ -45,6 +45,12 @@ REGION_FILE = ROOT / 'data' / 'region-3.json'
 SHEET_NAME = '学生数据'
 
 # 5 个由系统算的字段
+# 导入时每多少行提交一次事务。
+#
+# 逐行 commit 太慢（125 行 = 125 次往返，实测 200 秒+，前端直接超时）。
+# 用 savepoint 保证「单行失败不影响别人」，再按批提交。
+BATCH_SIZE = 20
+
 # 由系统自动算的字段（模板里锁定，老师不填）
 COMPUTED_KEYS = [
     'gender', 'birthday',
@@ -89,9 +95,33 @@ PATTERNS = {
     'bankNo': (re.compile(r'^\d{12}$'), '应为 12 位数字'),
     'studentNo': (re.compile(r'^[A-Za-z0-9]+$'), '只能字母、数字'),
     'enrollMonth': (re.compile(r'^\d{4}-\d{2}$'), '应为 2025-09 这样的年月'),
+    # 入学分数：0~1000 的数字。Excel 里有同样的校验，
+    # 但导入时也要再查一遍 —— 别人可能绕过模板直接传文件（踩过：9999 被放过）
+    'enrollScore': (re.compile(r'^\d+(\.\d+)?$'), '应为数字'),
+    'bankName': (re.compile(r'^[\u4e00-\u9fa5]{6,}$'), '应为 6 个以上汉字'),
     'bankName': (re.compile(r'^[\u4e00-\u9fa5]{6,}$'), '应为 6 个以上汉字'),
     'middleSchool': (re.compile(r'^[\u4e00-\u9fa5]{4,}$'), '应为 4 个以上汉字'),
     'name': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
+    # 姓名字段一堆，用同一套规则（之前漏了 6 个，实测才发现）
+    'formerName': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
+    'counselor': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
+    'headTeacher': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
+    'fatherName': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
+    'motherName': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
+    'guardianName': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
+    'villageName': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
+    # 日期：只要是 2025-09-01 这种形状就放行（Excel 里也是这么校验的）
+    'leagueAt': (re.compile(r'^\d{4}-\d{2}-\d{2}$'), '应为 2025-09-01 这样的日期'),
+    'partyAt': (re.compile(r'^\d{4}-\d{2}-\d{2}$'), '应为 2025-09-01 这样的日期'),
+    # 考号/通知书编号：字母数字，长度不限
+    'examNo': (re.compile(r'^[A-Za-z0-9]+$'), '只能字母、数字'),
+    'noticeNo': (re.compile(r'^[A-Za-z0-9]+$'), '只能字母、数字'),
+    # 单位/派出所：至少 2 个字（不限定必须是汉字，可能有括号）
+    'fatherWork': (re.compile(r'^.{2,}$'), '至少 2 个字'),
+    'motherWork': (re.compile(r'^.{2,}$'), '至少 2 个字'),
+    'policeStation': (re.compile(r'^.{2,}$'), '至少 2 个字'),
+    # 备注：数据库是 VARCHAR(2000)，超了会插库失败，提前拦住
+    'note': (re.compile(r'^[\s\S]{0,2000}$'), '最多 2000 字'),
 }
 
 
@@ -111,6 +141,8 @@ class ImportResult:
     errors: list[RowError] = field(default_factory=list)
     # 成功导入的学生 id
     created_ids: list[str] = field(default_factory=list)
+    # 失败行的**原始值**（表头 -> 值），前端据此生成「失败明细.xlsx」
+    failed_rows: list[tuple[int, dict[str, str]]] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -195,6 +227,23 @@ def header_letters(data: bytes) -> dict[str, str]:
 # 校验
 # ---------------------------------------------------------------------------
 
+# 错误消息里回显原值的最大长度。
+#
+# 为什么要截断：有个测试用例是「备注填 2500 字」，
+# 后端把整段原值塞进错误消息，前端渲染 2516 字的 DOM 直接把这个组件拖垮 ——
+# 表现为「点开始校验后弹框消失、屏幕变灰」（踩过）。
+# 回显前 40 字足够定位问题，长了没意义。
+ECHO_LIMIT = 40
+
+
+def echo(value: str) -> str:
+    """把原值截短再放进错误消息。"""
+    text = str(value)
+    if len(text) <= ECHO_LIMIT:
+        return text
+    return f'{text[:ECHO_LIMIT]}…（共 {len(text)} 字）'
+
+
 def validate_row(
     row: dict[str, str],
     field_map: dict[str, dict[str, Any]],
@@ -208,6 +257,9 @@ def validate_row(
     列字母由调用方补（这里只管「哪个字段错了、为什么」）。
     """
     errors: list[tuple[str, str, str]] = []
+
+    # 字段名 -> 中文 label（多段校验要反查）
+    by_key = {field_def['key']: label for label, field_def in field_map.items()}
 
     def add(label: str, message: str) -> None:
         errors.append((label, '', message))
@@ -236,7 +288,18 @@ def validate_row(
             continue
         pattern, hint = PATTERNS[key]
         if not pattern.match(value):
-            add(label, f'「{value}」格式不对：{hint}')
+            add(label, f'「{echo(value)}」格式不对：{hint}')
+
+    # ---- 2b. 数值范围（正则判断不了大小）----
+    score_label = by_key.get('enrollScore', '入学分数')
+    score_text = row.get(score_label, '')
+    if score_text != '':
+        try:
+            score_value = float(score_text)
+            if score_value < 0 or score_value > 1000:
+                add(score_label, f'「{echo(score_text)}」超出范围（应该是 0~1000）')
+        except ValueError:
+            pass   # 格式错误上面已经报过了
 
     # ---- 3. 字典值必须存在 ----
     for label, field_def in field_map.items():
@@ -247,16 +310,14 @@ def validate_row(
         options = field_def.get('options')
         if options:
             if value not in options:
-                add(label, f'「{value}」不在可选范围里')
+                add(label, f'「{echo(value)}」不在可选范围里')
             continue
         category = field_def.get('dictCategory')
         if category and category in dict_values:
             if value not in dict_values[category]:
-                add(label, f'「{value}」不在字典里')
+                add(label, f'「{echo(value)}」不在字典里')
 
     # ---- 4. 层级一致性（核心：上下级必须匹配）----
-    by_key = {field_def['key']: label for label, field_def in field_map.items()}
-
     # 字典里的 kind 和前端字段名不完全一样，注意区分：
     #   字典 'class'      ←→ 前端 className
     #   字典 'dormRoom'   ←→ 前端 dormRoom
@@ -275,6 +336,11 @@ def validate_row(
         """
         return next((node for node in names(kind)
                      if node['name'] == name and node.get('parentId') == parent_id), None)
+
+    # 校区：也是个层级节点（只有「本校区」），必须存在
+    campus_name = row.get(by_key.get('campus', '校区'), '')
+    if campus_name and find('campus', campus_name) is None:
+        add(by_key.get('campus', '校区'), f'「{campus_name}」不是有效的校区')
 
     college_name = row.get(by_key.get('college', '学院'), '')
     major_name = row.get(by_key.get('major', '专业'), '')
@@ -425,6 +491,11 @@ def parse_hukou_flags(hukou_address: str) -> dict[str, str]:
 
 ERROR_FILL = PatternFill('solid', fgColor='FFFFC7CE')      # 标红单元格
 ROW_WARN_FILL = PatternFill('solid', fgColor='FFFFF2CC')   # 标黄行
+
+# 出错的格子用**红字**（需求：有问题的字段内容用红色字体显示）。
+# 深红比纯红好读，也是 Excel 里表示「错误」的惯用色。
+RED_FONT = Font(color='FFC00000')
+
 HEADER_FILL = PatternFill('solid', fgColor='FFF2F2F2')
 THIN = Side(style='thin', color='FFCCCCCC')
 BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
@@ -433,12 +504,30 @@ BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 def build_error_report(
     original: bytes,
     errors: list[RowError],
-    header_letter: dict[str, str],
 ) -> bytes:
     """
-    生成「错误明细.xlsx」：原表内容 + 标红出错单元格 + 标黄整行。
+    在**老师上传的原文件**上标色，返回新的 xlsx。
 
-    老师可以直接在**这个文件**上改错的格子，改完重新上传。
+    ## 为什么不重新生成一份
+
+    用户的原话：「直接在上传的表格基础上修改是不是更好」。
+
+    重新生成的问题：
+      · 列顺序、列宽、字体都要自己对一遍，很容易和模板有偏差
+      · 地址字段在模板里拆成「籍贯省/市/区」，前端按字段名取不到值（踩过）
+      · 自动算的字段（性别/出生日期…）原表里本来就空，重新生成会显得像丢了数据
+      · 行号对不上，老师说「第 10 行」时不知道指哪个
+
+    **直接改原文件就全没这些问题** —— 老师改完直接当导入文件重新上传。
+
+    ## 做什么
+
+      1. 「学生数据」表：出错的**单元格标红字**，问题**整行标黄底**
+      2. 在最前面插入「错误说明」sheet，逐条列出「第几行 / 哪个字段 / 什么错」
+      3. 其它 sheet（填写说明、选项）**原样不动**，原有的值、格式也都不动
+
+    老师改完「学生数据」直接上传即可 —— 多出来的「错误说明」sheet
+    在读取时会被忽略（只读「学生数据」）。
     """
     source = load_workbook(io.BytesIO(original))
     if SHEET_NAME in source.sheetnames:
@@ -446,50 +535,66 @@ def build_error_report(
     else:
         ws = source.active
 
+    # 表头 -> 列字母（从**原文件**读，不依赖外部传）
+    header_letter: dict[str, str] = {}
+    for index in range(1, ws.max_column + 1):
+        raw = str(ws.cell(row=1, column=index).value or '')
+        plain = raw.replace(' *', '').replace('（自动算）', '').strip()
+        if plain:
+            header_letter[plain] = get_column_letter(index)
+
     # 按行号分组
     by_row: dict[int, list[RowError]] = {}
     for item in errors:
         by_row.setdefault(item.row, []).append(item)
 
-    # 标黄整行 + 标红单元格
+    # ---- 标色 ----
     for row_number, items in by_row.items():
+        # 整行黄底
         for cell in ws[row_number]:
             cell.fill = ROW_WARN_FILL
+        # 出错的格子：黄底 + 红字
         for item in items:
             letter = header_letter.get(item.field, '')
             if letter == '':
                 continue
             cell = ws[f'{letter}{row_number}']
             cell.fill = ERROR_FILL
+            cell.font = RED_FONT
 
-    # 加一个「错误说明」sheet
+    # ---- 「错误说明」sheet（插在最前面）----
     explain = source.create_sheet('错误说明', 0)
     explain.column_dimensions['A'].width = 10
-    explain.column_dimensions['B'].width = 26
-    explain.column_dimensions['C'].width = 60
+    explain.column_dimensions['B'].width = 24
+    explain.column_dimensions['C'].width = 64
 
-    explain['A1'] = '错误明细'
+    explain['A1'] = '导入失败明细'
     explain['A1'].font = Font(bold=True, size=14)
     explain.merge_cells('A1:C1')
-    explain['A2'] = ('改完这些格子后，回到「学生数据」表重新上传即可。'
-                     '黄色行是有问题的行，红色格子是具体出错的单元格。')
+
+    explain['A2'] = ('右边「学生数据」表里：**黄色背景**的是有问题的行，'
+                     '**红色字体**的格子是具体填错的地方。')
     explain['A2'].font = Font(size=11, color='FF5B6961')
     explain.merge_cells('A2:C2')
+    explain['A3'] = ('改完「学生数据」后，直接把这个文件重新上传即可。'
+                     '本表和「填写说明」「选项」都不用管。')
+    explain['A3'].font = Font(size=11, color='FF5B6961')
+    explain.merge_cells('A3:C3')
 
     for index, title in enumerate(['行号', '字段', '原因'], start=1):
-        cell = explain.cell(row=4, column=index, value=title)
+        cell = explain.cell(row=5, column=index, value=title)
         cell.fill = HEADER_FILL
         cell.font = Font(bold=True)
         cell.border = BORDER
 
-    row = 4
+    row = 5
     for item in errors:
         row += 1
         explain.cell(row=row, column=1, value=item.row).border = BORDER
         explain.cell(row=row, column=2, value=item.field).border = BORDER
         explain.cell(row=row, column=3, value=item.message).border = BORDER
 
-    explain.freeze_panes = 'A5'
+    explain.freeze_panes = 'A6'
 
     buffer = io.BytesIO()
     source.save(buffer)
@@ -652,6 +757,81 @@ def to_column_names(payload: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def column_to_field(column: str) -> str:
+    """
+    数据库列名 -> 前端的 camelCase 字段名。
+
+    `student_no` -> `studentNo`，`notice_no` -> `noticeNo`。
+
+    为什么需要：`UNIQUE_FIELDS` 用的是列名，`build_payload` 出的是字段名，
+    两边对不上就取不到值（踩过，查重整个失效）。
+    """
+    head, *rest = column.split("_")
+    return head + "".join(word.capitalize() for word in rest)
+
+
+def load_existing_unique(
+    db: Any,
+    unique_fields: list[tuple[str, str]],
+    student_model: Any,
+) -> dict[str, dict[str, str]]:
+    """
+    把库里**已有的**唯一值读进内存，返回 {列名: {值: "姓名（学号）"}}。
+
+    **只扫一遍表** —— 原来是按字段循环查，10 个唯一字段就把全表扫 10 次。
+    """
+    from sqlalchemy import select
+
+    students = db.scalars(select(student_model)).all()
+    existing: dict[str, dict[str, str]] = {}
+    for col, _label in unique_fields:
+        bucket: dict[str, str] = {}
+        for student in students:
+            value = str(getattr(student, col) or '').strip()
+            if value != '':
+                bucket[value] = f'{student.name}（{student.student_no}）'
+        existing[col] = bucket
+    return existing
+
+
+def check_unique(
+    payload: dict[str, Any],
+    unique_fields: list[tuple[str, str]],
+    existing: dict[str, dict[str, str]],
+    seen_in_batch: dict[str, dict[str, int]],
+    row_number: int,
+) -> list[tuple[str, str, str]]:
+    """
+    查唯一性，返回 [(字段中文名, '', 原因)]。
+
+    `existing`    库里已存在的值
+    `seen_in_batch` 本批内已经用过的值（同一份表里别填重复）
+
+    **预览和导入都用这个函数** ——
+    否则会出现「预览说 18 行能导、实际只进 8 行」的困惑。
+
+    ## 注意 key 的格式
+
+    `unique_fields` 里的列名是**数据库列名**（`student_no`），
+    而 `payload` 是 `build_payload` 出来的 **camelCase**（`studentNo`）。
+    直接 `payload.get('student_no')` 永远是 None ——
+    结果就是查重整个失效（踩过：18 条合法数据全进，重复的也进）。
+    这里统一转成 camelCase 再取。
+    """
+    errors: list[tuple[str, str, str]] = []
+    for col, label in unique_fields:
+        value = str(payload.get(column_to_field(col)) or '').strip()
+        if value == '':
+            continue
+        if value in existing.get(col, {}):
+            errors.append((label, '', f'「{value}」已被 {existing[col][value]} 使用'))
+        elif value in seen_in_batch.get(col, {}):
+            errors.append((label, '', f'「{value}」和第 {seen_in_batch[col][value]} 行重复'))
+        else:
+            seen_in_batch.setdefault(col, {})[value] = row_number
+    return errors
+
+
 def run_import(
     data: bytes,
     db: Any,
@@ -678,13 +858,9 @@ def run_import(
     rows = read_rows(data)
 
     # 库里已有的唯一值（用于查重）
-    existing: dict[str, dict[str, str]] = {}
-    for col, label in UNIQUE_FIELDS:
-        for student in db.scalars(select(Student)).all():
-            value = str(getattr(student, col) or '').strip()
-            if value != '':
-                existing.setdefault(col, {})[value] = (
-                    f'{student.name}（{student.student_no}）')
+    #
+    # **只查一次**：原来写在 for col 里面，10 个字段就把全表扫 10 遍。
+    existing = load_existing_unique(db, UNIQUE_FIELDS, Student)
 
     # 本批内已用过的值（防同一份表里填重复）
     seen_in_batch: dict[str, dict[str, int]] = {}
@@ -695,19 +871,36 @@ def run_import(
         payload = build_payload(row, nodes)
 
         # ---- 唯一性 ----
-        for col, label in UNIQUE_FIELDS:
-            value = str(payload.get(col) or '').strip()
-            if value == '':
-                continue
-            if value in existing.get(col, {}):
-                errors.append((label, '', f'「{value}」已被 {existing[col][value]} 使用'))
-            elif value in seen_in_batch.get(col, {}):
-                errors.append((label, '', f'「{value}」和第 {seen_in_batch[col][value]} 行重复'))
-            else:
-                seen_in_batch.setdefault(col, {})[value] = row_number
+        #
+        # **只有「这一行本身合法」时才让它的值占位**。
+        #
+        # 之前不管三七二十一，只要值非空就记进 seen_in_batch ——
+        # 结果一条因为「缺姓名」而失败的行，它的学号仍然占着位置，
+        # 后面真正完整、学号相同的那行反而被判「和第 X 行重复」，
+        # 于是本该导入的行被一条废行挡住了（用户实测发现：18 条只进 8 条）。
+        #
+        # 现在：先看单行校验过没过；过了才查重并占位。
+        if not errors:
+            errors.extend(check_unique(
+                payload, UNIQUE_FIELDS, existing, seen_in_batch, row_number))
 
         if errors:
             result.failed += 1
+            # 原样存下这一行，前端生成「失败明细.xlsx」时要显示原值。
+            #
+            # **顺便把自动算出来的字段填上** —— 性别/出生日期/专业代码/
+            # 三个户籍判断老师本来就不填，原表里是空的。
+            # 失败明细要和模板 1:1 对齐（84 列），那 6 列全空会让人以为数据丢了。
+            #
+            # 注意 key 要转：`compute_fields` 返回 camelCase（gender），
+            # 而 `row` 的键是中文标签（性别）。
+            merged_row = dict(row)
+            by_key = {field_def['key']: label for label, field_def in field_map.items()}
+            for key, computed_value in compute_fields(row, nodes).items():
+                label = by_key.get(key, key)
+                if merged_row.get(label, '') == '' and computed_value != '':
+                    merged_row[label] = computed_value
+            result.failed_rows.append((row_number, merged_row))
             for label, _letter, message in errors:
                 result.errors.append(RowError(
                     row=row_number,
@@ -718,11 +911,18 @@ def run_import(
             continue
 
         # ---- 入库 ----
+        #
+        # **用 savepoint 而不是每行 commit**。
+        #
+        # 原来每行 `db.commit()`：125 行就是 125 次网络往返 + fsync，
+        # 实测慢到前端超时（一次 200+ 秒）。
+        # 改成：每行套一个 savepoint（出错只回滚这一行），
+        # 每 BATCH_SIZE 行 flush + commit 一次。
         try:
-            student = Student(**to_column_names(payload))
-            db.add(student)
-            db.commit()
-            db.refresh(student)
+            with db.begin_nested():
+                student = Student(**to_column_names(payload))
+                db.add(student)
+            db.flush()
             result.success += 1
             result.created_ids.append(str(student.id))
 
@@ -732,12 +932,16 @@ def run_import(
                 if value != '':
                     existing.setdefault(col, {})[value] = (
                         f'{student.name}（{student.student_no}）')
+
+            if result.success % BATCH_SIZE == 0:
+                db.commit()
         except Exception as exc:  # noqa: BLE001
-            db.rollback()
+            # savepoint 已经回滚了这一行，外层事务还能继续
             result.failed += 1
             result.errors.append(RowError(
                 row=row_number, field='（整行）', column_letter='',
                 message=f'入库失败：{exc}',
             ))
 
+    db.commit()
     return result

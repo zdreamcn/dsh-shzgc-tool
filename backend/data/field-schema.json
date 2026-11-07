@@ -13,7 +13,8 @@
   "kind": "text",
   "required": true,
   "unique": true,
-  "patternHint": "只能输入字母、数字"
+  "patternHint": "只能输入字母、数字",
+  "templateOrder": 0
  },
  {
   "key": "name",
@@ -21,7 +22,8 @@
   "kind": "name",
   "required": true,
   "unique": false,
-  "patternHint": "至少 2 个汉字，只能输入汉字和「·」"
+  "patternHint": "至少 2 个汉字，只能输入汉字和「·」",
+  "templateOrder": 1
  },
  {
   "key": "formerName",
@@ -29,7 +31,8 @@
   "kind": "name",
   "required": false,
   "unique": false,
-  "patternHint": "至少 2 个汉字，只能输入汉字和「·」"
+  "patternHint": "至少 2 个汉字，只能输入汉字和「·」",
+  "templateOrder": 2
  },
  {
   "key": "idCard",
@@ -37,7 +40,8 @@
   "kind": "idCard",
   "required": true,
   "unique": true,
-  "patternHint": "应为 18 位，最后一位可为字母 X"
+  "patternHint": "应为 18 位，最后一位可为字母 X",
+  "templateOrder": 3
  },
  {
   "key": "gender",
@@ -45,7 +49,8 @@
   "kind": "computed",
   "required": true,
   "unique": false,
-  "hint": "由身份证号计算"
+  "hint": "由身份证号计算",
+  "templateOrder": 65
  },
  {
   "key": "nation",
@@ -53,7 +58,8 @@
   "kind": "dict",
   "required": true,
   "unique": false,
-  "dictCategory": "nation"
+  "dictCategory": "nation",
+  "templateOrder": 4
  },
  {
   "key": "birthday",
@@ -61,7 +67,8 @@
   "kind": "computed",
   "required": false,
   "unique": false,
-  "hint": "由身份证号计算"
+  "hint": "由身份证号计算",
+  "templateOrder": 66
  },
  {
   "key": "political",
@@ -76,35 +83,40 @@
    "无党派人士",
    "其他民主党派",
    "群众"
-  ]
+  ],
+  "templateOrder": 5
  },
  {
   "key": "leagueAt",
   "label": "入团时间",
   "kind": "date",
   "required": false,
-  "unique": false
+  "unique": false,
+  "templateOrder": 22
  },
  {
   "key": "partyAt",
   "label": "入党时间",
   "kind": "date",
   "required": false,
-  "unique": false
+  "unique": false,
+  "templateOrder": 23
  },
  {
   "key": "birthplace",
   "label": "籍贯",
   "kind": "regionOnly",
   "required": false,
-  "unique": false
+  "unique": false,
+  "templateOrder": 38
  },
  {
   "key": "examProvince",
   "label": "高考报名省市区",
   "kind": "regionOnly",
   "required": false,
-  "unique": false
+  "unique": false,
+  "templateOrder": 28
  },
  {
   "key": "sourceKind",
@@ -116,7 +128,8 @@
    "普通高中生",
    "三校生",
    "其他"
-  ]
+  ],
+  "templateOrder": 29
  },
  {
   "key": "admitKind",
@@ -128,7 +141,8 @@
    "基于高考直接招生",
    "单独考试招生",
    "其他"
-  ]
+  ],
+  "templateOrder": 30
  },
  {
   "key": "middleSchool",
@@ -136,7 +150,8 @@
   "kind": "text",
   "required": false,
   "unique": false,
-  "patternHint": "不少于 4 个中文字符"
+  "patternHint": "不少于 4 个中文字符",
+  "templateOrder": 31
  },
  {
   "key": "enrollScore",
@@ -144,7 +159,8 @@
   "kind": "decimal",
   "required": false,
   "unique": false,
-  "patternHint": "只能是整数或浮点数"
+  "patternHint": "只能是整数或浮点数",
+  "templateOrder": 32
  },
  {
   "key": "examNo",
@@ -152,7 +168,8 @@
   "kind": "text",
   "required": false,
   "unique": true,
-  "patternHint": "只能输入字母、数字"
+  "patternHint": "只能输入字母、数字",
+  "templateOrder": 33
  },
  {
   "key": "noticeNo",
@@ -160,14 +177,16 @@
   "kind": "text",
   "required": false,
   "unique": true,
-  "patternHint": "只能输入字母、数字"
+  "patternHint": "只能输入字母、数字",
+  "templateOrder": 34
  },
  {
   "key": "enrollMonth",
   "label": "入学年月",
   "kind": "yearMonth",
   "required": true,
-  "unique": false
+  "unique": false,
+  "templateOrder": 7
  },
  {
   "key": "enrollYear",
@@ -176,7 +195,8 @@
   "required": true,
   "unique": false,
   "dictCategory": "enrollYear",
-  "hint": "新年级到「字典管理」里加"
+  "hint": "新年级到「字典管理」里加",
+  "templateOrder": 8
  },
  {
   "key": "currentGrade",
@@ -185,7 +205,8 @@
   "required": true,
   "unique": false,
   "dictCategory": "enrollYear",
-  "hint": "默认跟随入学年级，可手动更正"
+  "hint": "默认跟随入学年级，可手动更正",
+  "templateOrder": 9
  },
  {
   "key": "schoolLength",
@@ -198,7 +219,8 @@
    "3年",
    "4年",
    "5年"
-  ]
+  ],
+  "templateOrder": 19
  },
  {
   "key": "eduLevel",
@@ -212,7 +234,8 @@
    "五年一贯制专科",
    "三二分段专科",
    "3+2联合培养本科"
-  ]
+  ],
+  "templateOrder": 20
  },
  {
   "key": "enrollStatus",
@@ -232,14 +255,16 @@
    "肄业",
    "暂缓注册",
    "未报到"
-  ]
+  ],
+  "templateOrder": 21
  },
  {
   "key": "college",
   "label": "学院",
   "kind": "dict",
   "required": true,
-  "unique": false
+  "unique": false,
+  "templateOrder": 10
  },
  {
   "key": "major",
@@ -247,7 +272,8 @@
   "kind": "dict",
   "required": true,
   "unique": false,
-  "dependsOn": "college"
+  "dependsOn": "college",
+  "templateOrder": 11
  },
  {
   "key": "majorCode",
@@ -255,7 +281,8 @@
   "kind": "dict",
   "required": true,
   "unique": false,
-  "hint": "选专业后自动带出，可手动更正"
+  "hint": "选专业后自动带出，可手动更正",
+  "templateOrder": 67
  },
  {
   "key": "className",
@@ -263,7 +290,8 @@
   "kind": "dict",
   "required": true,
   "unique": false,
-  "dependsOn": "major"
+  "dependsOn": "major",
+  "templateOrder": 12
  },
  {
   "key": "counselor",
@@ -271,7 +299,8 @@
   "kind": "name",
   "required": true,
   "unique": false,
-  "patternHint": "至少 2 个汉字，只能输入汉字和「·」"
+  "patternHint": "至少 2 个汉字，只能输入汉字和「·」",
+  "templateOrder": 16
  },
  {
   "key": "headTeacher",
@@ -279,7 +308,8 @@
   "kind": "name",
   "required": true,
   "unique": false,
-  "patternHint": "至少 2 个汉字，只能输入汉字和「·」"
+  "patternHint": "至少 2 个汉字，只能输入汉字和「·」",
+  "templateOrder": 17
  },
  {
   "key": "classDuty",
@@ -295,7 +325,8 @@
    "二级班委",
    "宿舍长"
   ],
-  "hint": "默认「无」"
+  "hint": "默认「无」",
+  "templateOrder": 18
  },
  {
   "key": "campus",
@@ -303,14 +334,16 @@
   "kind": "dict",
   "required": true,
   "unique": false,
-  "hint": "默认「本校区」"
+  "hint": "默认「本校区」",
+  "templateOrder": 13
  },
  {
   "key": "dormBuilding",
   "label": "宿舍楼",
   "kind": "dict",
   "required": true,
-  "unique": false
+  "unique": false,
+  "templateOrder": 14
  },
  {
   "key": "dormRoom",
@@ -318,7 +351,8 @@
   "kind": "dict",
   "required": true,
   "unique": false,
-  "dependsOn": "dormBuilding"
+  "dependsOn": "dormBuilding",
+  "templateOrder": 15
  },
  {
   "key": "idCardAddress",
@@ -326,7 +360,8 @@
   "kind": "region",
   "required": false,
   "unique": false,
-  "hint": "身份证印刷地址"
+  "hint": "身份证印刷地址",
+  "templateOrder": 35
  },
  {
   "key": "hukouAddress",
@@ -334,7 +369,8 @@
   "kind": "region",
   "required": false,
   "unique": false,
-  "hint": "下面三个户籍判断的依据"
+  "hint": "下面三个户籍判断的依据",
+  "templateOrder": 36
  },
  {
   "key": "homeAddress",
@@ -342,7 +378,8 @@
   "kind": "region",
   "required": false,
   "unique": false,
-  "hint": "走访地址"
+  "hint": "走访地址",
+  "templateOrder": 37
  },
  {
   "key": "hukouKind",
@@ -354,7 +391,8 @@
    "农户",
    "城镇",
    "非农户"
-  ]
+  ],
+  "templateOrder": 39
  },
  {
   "key": "familyKind",
@@ -372,7 +410,8 @@
    "寄养/隔代监护",
    "未婚单亲家庭",
    "其他"
-  ]
+  ],
+  "templateOrder": 41
  },
  {
   "key": "fatherName",
@@ -380,7 +419,8 @@
   "kind": "name",
   "required": false,
   "unique": false,
-  "patternHint": "至少 2 个汉字，只能输入汉字和「·」"
+  "patternHint": "至少 2 个汉字，只能输入汉字和「·」",
+  "templateOrder": 42
  },
  {
   "key": "fatherPhone",
@@ -388,14 +428,16 @@
   "kind": "phone",
   "required": false,
   "unique": false,
-  "patternHint": "应为 11 位手机号"
+  "patternHint": "应为 11 位手机号",
+  "templateOrder": 43
  },
  {
   "key": "fatherWork",
   "label": "父亲工作单位",
   "kind": "text",
   "required": false,
-  "unique": false
+  "unique": false,
+  "templateOrder": 44
  },
  {
   "key": "motherName",
@@ -403,7 +445,8 @@
   "kind": "name",
   "required": false,
   "unique": false,
-  "patternHint": "至少 2 个汉字，只能输入汉字和「·」"
+  "patternHint": "至少 2 个汉字，只能输入汉字和「·」",
+  "templateOrder": 45
  },
  {
   "key": "motherPhone",
@@ -411,21 +454,24 @@
   "kind": "phone",
   "required": false,
   "unique": false,
-  "patternHint": "应为 11 位手机号"
+  "patternHint": "应为 11 位手机号",
+  "templateOrder": 46
  },
  {
   "key": "motherWork",
   "label": "母亲工作单位",
   "kind": "text",
   "required": false,
-  "unique": false
+  "unique": false,
+  "templateOrder": 47
  },
  {
   "key": "guardianName",
   "label": "监护人姓名",
   "kind": "name",
   "required": false,
-  "unique": false
+  "unique": false,
+  "templateOrder": 48
  },
  {
   "key": "guardianPhone",
@@ -433,7 +479,8 @@
   "kind": "phone",
   "required": false,
   "unique": false,
-  "patternHint": "应为 11 位手机号"
+  "patternHint": "应为 11 位手机号",
+  "templateOrder": 49
  },
  {
   "key": "villageName",
@@ -441,7 +488,8 @@
   "kind": "name",
   "required": false,
   "unique": false,
-  "patternHint": "至少 2 个汉字，只能输入汉字和「·」"
+  "patternHint": "至少 2 个汉字，只能输入汉字和「·」",
+  "templateOrder": 50
  },
  {
   "key": "villagePhone",
@@ -449,7 +497,8 @@
   "kind": "phone",
   "required": false,
   "unique": false,
-  "patternHint": "应为 11 位手机号"
+  "patternHint": "应为 11 位手机号",
+  "templateOrder": 51
  },
  {
   "key": "xinjiangHukou",
@@ -457,7 +506,8 @@
   "kind": "computed",
   "required": false,
   "unique": false,
-  "hint": "户口本地址在新疆则为「是」"
+  "hint": "户口本地址在新疆则为「是」",
+  "templateOrder": 68
  },
  {
   "key": "southXinjiang",
@@ -465,7 +515,8 @@
   "kind": "computed",
   "required": false,
   "unique": false,
-  "hint": "喀什/和田/阿克苏/克孜勒苏 → 是"
+  "hint": "喀什/和田/阿克苏/克孜勒苏 → 是",
+  "templateOrder": 69
  },
  {
   "key": "bingtuanHukou",
@@ -473,7 +524,8 @@
   "kind": "computed",
   "required": false,
   "unique": false,
-  "hint": "自治区直辖县级行政区划下的13个兵团市 → 是"
+  "hint": "自治区直辖县级行政区划下的13个兵团市 → 是",
+  "templateOrder": 70
  },
  {
   "key": "disabled",
@@ -484,7 +536,8 @@
   "options": [
    "是",
    "否"
-  ]
+  ],
+  "templateOrder": 58
  },
  {
   "key": "dibao",
@@ -495,7 +548,8 @@
   "options": [
    "是",
    "否"
-  ]
+  ],
+  "templateOrder": 59
  },
  {
   "key": "povertyMonitor",
@@ -507,7 +561,8 @@
    "是",
    "否"
   ],
-  "hint": "原「防止返贫监测对象」，改名不改含义"
+  "hint": "原「防止返贫监测对象」，改名不改含义",
+  "templateOrder": 60
  },
  {
   "key": "veteran",
@@ -518,7 +573,8 @@
   "options": [
    "是",
    "否"
-  ]
+  ],
+  "templateOrder": 61
  },
  {
   "key": "difficultyLevel",
@@ -531,7 +587,8 @@
    "困难",
    "一般困难",
    "不困难"
-  ]
+  ],
+  "templateOrder": 62
  },
  {
   "key": "grantLevel",
@@ -545,7 +602,8 @@
    "三等助学金",
    "退役士兵国家助学金",
    "不享受"
-  ]
+  ],
+  "templateOrder": 63
  },
  {
   "key": "tuitionFee",
@@ -559,7 +617,8 @@
    "助学贷款",
    "学费减免",
    "其他"
-  ]
+  ],
+  "templateOrder": 55
  },
  {
   "key": "dormFee",
@@ -573,7 +632,8 @@
    "助学贷款",
    "住宿费减免",
    "其他"
-  ]
+  ],
+  "templateOrder": 56
  },
  {
   "key": "bookFee",
@@ -586,7 +646,8 @@
    "已缴清",
    "书费减免",
    "其他"
-  ]
+  ],
+  "templateOrder": 57
  },
  {
   "key": "bankCard",
@@ -594,7 +655,8 @@
   "kind": "digits",
   "required": false,
   "unique": true,
-  "patternHint": "应为 16~19 位数字"
+  "patternHint": "应为 16~19 位数字",
+  "templateOrder": 52
  },
  {
   "key": "bankNo",
@@ -602,7 +664,8 @@
   "kind": "digits",
   "required": false,
   "unique": false,
-  "patternHint": "应为 12 位数字"
+  "patternHint": "应为 12 位数字",
+  "templateOrder": 53
  },
  {
   "key": "bankName",
@@ -610,7 +673,8 @@
   "kind": "text",
   "required": false,
   "unique": false,
-  "patternHint": "不少于 6 个中文字符"
+  "patternHint": "不少于 6 个中文字符",
+  "templateOrder": 54
  },
  {
   "key": "phone",
@@ -618,7 +682,8 @@
   "kind": "phone",
   "required": true,
   "unique": true,
-  "patternHint": "应为 11 位手机号（1 开头，第二位 3~9）"
+  "patternHint": "应为 11 位手机号（1 开头，第二位 3~9）",
+  "templateOrder": 6
  },
  {
   "key": "wechat",
@@ -626,7 +691,8 @@
   "kind": "text",
   "required": false,
   "unique": true,
-  "patternHint": "以字母开头，6~20 位字母/数字/下划线/减号"
+  "patternHint": "以字母开头，6~20 位字母/数字/下划线/减号",
+  "templateOrder": 24
  },
  {
   "key": "qq",
@@ -634,7 +700,8 @@
   "kind": "text",
   "required": false,
   "unique": true,
-  "patternHint": "5~11 位数字，且不以 0 开头"
+  "patternHint": "5~11 位数字，且不以 0 开头",
+  "templateOrder": 25
  },
  {
   "key": "douyin",
@@ -642,7 +709,8 @@
   "kind": "text",
   "required": false,
   "unique": true,
-  "patternHint": "4~20 位小写字母/数字/下划线"
+  "patternHint": "4~20 位小写字母/数字/下划线",
+  "templateOrder": 26
  },
  {
   "key": "xiaohongshu",
@@ -650,20 +718,23 @@
   "kind": "text",
   "required": false,
   "unique": true,
-  "patternHint": "6~15 位字母/数字/下划线"
+  "patternHint": "6~15 位字母/数字/下划线",
+  "templateOrder": 27
  },
  {
   "key": "policeStation",
   "label": "户口所在地派出所名称",
   "kind": "text",
   "required": false,
-  "unique": false
+  "unique": false,
+  "templateOrder": 40
  },
  {
   "key": "note",
   "label": "备注",
   "kind": "textarea",
   "required": false,
-  "unique": false
+  "unique": false,
+  "templateOrder": 64
  }
 ]

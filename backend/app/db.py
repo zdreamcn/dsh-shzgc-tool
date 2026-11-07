@@ -61,3 +61,46 @@ def get_db() -> Generator[Session, None, None]:
         raise
     finally:
         db.close()
+
+
+def run_migrations() -> None:
+    """
+    启动时执行 `migrations/*.sql`（按文件名排序）。
+
+    ## 为什么要这个
+
+    以前加表（比如 `dict_value`）要手工连数据库执行 SQL，
+    换台机器部署就容易忘。
+
+    ## 约定
+
+    所有迁移脚本**必须是幂等的** —— 用 `CREATE TABLE IF NOT EXISTS`、
+    `CREATE INDEX IF NOT EXISTS`。这样重复执行不会报错，
+    也就不需要记录「哪个脚本跑过了」。
+
+    ## 失败怎么办
+
+    某个脚本出错**只打日志不抛异常** ——
+    否则一个历史遗留问题会让整个服务起不来，
+    宁可少一张表也不要全站 500。真正需要表的功能会自己报错。
+    """
+    import logging
+    from pathlib import Path
+
+    logger = logging.getLogger('shzgc.migrate')
+    folder = Path(__file__).resolve().parent.parent / 'migrations'
+    if not folder.is_dir():
+        logger.info('没有 migrations 目录，跳过')
+        return
+
+    # 只跑 NNN-名字.sql 这种编号脚本 ——
+    # 目录里还有手工排错用的 restore-unique.sql（含 SELECT、要人看着跑），
+    # 无条件执行会报错（踩过）。
+    for script in sorted(folder.glob('[0-9][0-9][0-9]-*.sql')):
+        sql = script.read_text(encoding='utf-8')
+        try:
+            with engine.begin() as conn:
+                conn.exec_driver_sql(sql)
+            logger.info('迁移已执行：%s', script.name)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning('迁移失败（%s）：%s', script.name, exc)

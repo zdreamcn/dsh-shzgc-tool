@@ -64,6 +64,99 @@ REGION_FIELDS: list[tuple[str, str, bool]] = [
     ('homeAddress', '现居住家庭地址', True),
 ]
 
+# ---------------------------------------------------------------------------
+# 模板列顺序（需求方给的清单，**不是** field-schema.json 的顺序）
+# ---------------------------------------------------------------------------
+#
+# 为什么单独维护一份：
+#   前端的录入表单沿用的是历史顺序（联系电话、社媒号都排在后面），
+#   而教务处要求的纸质/电子表顺序不一样（联系电话紧跟政治面貌）。
+#   模板要按教务处的顺序来，所以这里显式写死。
+#
+# 格式：字段 key，按列出现的先后。
+# 照片不在里面（照片走「批量导入个人照片」独立入口）。
+#
+# **下面 6 个是自动算的，统一挪到最后一组**（见 AUTO_TAIL），
+# 在 COLUMN_ORDER 里先不写，生成时自动追加。
+COLUMN_ORDER = [
+    'studentNo',      # 学号
+    'name',           # 姓名
+    'formerName',     # 曾用名
+    'idCard',         # 身份证号
+    'nation',         # 民族
+    'political',      # 政治面貌
+    'phone',          # 本人联系电话
+    'enrollMonth',    # 入学年月
+    'enrollYear',     # 入学年级
+    'currentGrade',   # 当前年级
+    'college',        # 学院
+    'major',          # 专业
+    'className',      # 班级
+    'campus',         # 校区
+    'dormBuilding',   # 宿舍楼
+    'dormRoom',       # 宿舍号
+    'counselor',      # 辅导员姓名
+    'headTeacher',    # 班主任姓名
+    'classDuty',      # 班级职务
+    'schoolLength',   # 学制
+    'eduLevel',       # 学历层次
+    'enrollStatus',   # 学籍状态
+    'leagueAt',       # 入团时间
+    'partyAt',        # 入党时间
+    'wechat',         # 微信号
+    'qq',             # QQ号
+    'douyin',         # 抖音号
+    'xiaohongshu',    # 小红书账号
+    'examProvince',   # 高考报名省市区
+    'sourceKind',     # 生源类型
+    'admitKind',      # 高考录取方式
+    'middleSchool',   # 中学校名
+    'enrollScore',    # 入学分数
+    'examNo',         # 考生号
+    'noticeNo',       # 通知书编号
+    'idCardAddress',  # 身份证地址
+    'hukouAddress',   # 户口本地址
+    'homeAddress',    # 现居住家庭地址
+    'birthplace',     # 籍贯
+    'hukouKind',      # 户口性质
+    'policeStation',  # 户口所在地派出所名称
+    'familyKind',     # 家庭类别
+    'fatherName',     # 父亲姓名
+    'fatherPhone',    # 父亲电话
+    'fatherWork',     # 父亲工作单位
+    'motherName',     # 母亲姓名
+    'motherPhone',    # 母亲电话
+    'motherWork',     # 母亲工作单位
+    'guardianName',   # 监护人姓名
+    'guardianPhone',  # 监护人电话
+    'villageName',    # 村干部（社区）姓名
+    'villagePhone',   # 村干部（社区）联系电话
+    'bankCard',       # 本人社保卡/银行卡号
+    'bankNo',         # 开户行行号
+    'bankName',       # 开户行名称
+    'tuitionFee',     # 学费缴纳情况
+    'dormFee',        # 住宿费缴纳情况
+    'bookFee',        # 书本费缴纳情况
+    'disabled',       # 是否残疾学生
+    'dibao',          # 是否低保学生
+    'povertyMonitor', # 本人是否原建档立卡户
+    'veteran',        # 是否退役士兵
+    'difficultyLevel',# 困难生等级
+    'grantLevel',     # 助学金等级
+    'note',           # 备注
+]
+
+# 自动算的字段：模板里也有列，但**放在最后**、标灰、锁定。
+# 老师不用填，导入时后端从身份证/专业名/户口本地址算出来。
+AUTO_TAIL = [
+    'gender',          # 性别      ← 身份证第 17 位
+    'birthday',        # 出生日期   ← 身份证第 7~14 位
+    'majorCode',       # 专业代码   ← 专业名匹配
+    'xinjiangHukou',   # 是否新疆户籍      ← 户口本地址
+    'southXinjiang',   # 是否南疆四地州户籍  ← 户口本地址
+    'bingtuanHukou',   # 是否兵团户籍      ← 户口本地址
+]
+
 # 联动：子字段 → 父字段。
 #
 # **key 必须和 field-schema.json 里的一致** —— 班组的 key 是 className
@@ -124,12 +217,40 @@ def load_regions() -> list[dict[str, Any]]:
 
 
 def plan_columns(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """把 72 个字段（含地址拆分）折算成最终的列清单。"""
+    """
+    把字段清单（含地址拆分）折算成最终的列清单。
+
+    ## 顺序
+
+    **按 COLUMN_ORDER 走**（教务处给的清单顺序），
+    然后把 6 个自动算字段按 AUTO_TAIL 追加到最末尾。
+
+    注意：不是 field-schema.json 的顺序。前端的录入表单沿用历史顺序，
+    和纸质表不一样，以教务处的清单为准。
+
+    ## 照片
+
+    不在模板里 —— Excel 塞图片既不可靠也不好校验，
+    照片走「批量导入个人照片」那个独立入口。
+    """
     region_keys = {item[0] for item in REGION_FIELDS}
+    by_key = {field['key']: field for field in fields}
     columns: list[dict[str, Any]] = []
 
-    for field in fields:
-        key = field['key']
+    # COLUMN_ORDER 没写到的字段（以后 schema 新加的）也要出现在表里，
+    # 否则老师填不了。按 schema 顺序补在自动算字段前面。
+    ordered_keys = list(COLUMN_ORDER) + list(AUTO_TAIL)
+    leftover = [
+        field['key'] for field in fields
+        if field['key'] not in ordered_keys and field['key'] != 'photo'
+    ]
+    sequence = list(COLUMN_ORDER) + leftover + list(AUTO_TAIL)
+
+    for key in sequence:
+        field = by_key.get(key)
+        if field is None:
+            # schema 里没有这个 key（清单写错了），跳过但留个记录
+            continue
         label = field['label']
         required = bool(field.get('required'))
 
@@ -596,8 +717,6 @@ def format_error(key: str, label: str) -> str:
 
 def build_hint(field: dict[str, Any]) -> str | None:
     kind = field['kind']
-    if kind == 'photo':
-        return '照片不用在这里填 —— 导入后在「详情」里上传。'
     if kind == 'textarea':
         return '随便填，最长 2000 字。'
     if kind == 'text':

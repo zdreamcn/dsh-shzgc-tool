@@ -98,9 +98,12 @@ assert.match(index, /Promise\.allSettled\(\[[\s\S]{0,200}cloudListAllNodes\(\)[\
 assert.doesNotMatch(index, /listAllDicts\(localStoreDb\)/, '不再读本机扁平字典')
 t('范围：民族/入学年级也上云（下拉框全部来自云端）')
 
-// ⑨ CSV 导入明确提示未迁移
-assert.match(index, /批量导入暂未接入云端/, '导入给出明确提示，不静默写本机')
-t('导入：明确告知未迁移，不会静默写进本地库')
+// ⑨ 批量导入已接入云端（base64 + JSON 转发）
+assert.match(index, /forwardJsonUpload/, '导入走 forwardJsonUpload 转发到云端')
+assert.match(index, /mode === 'import-apply'/, '有导入路由')
+/* 旧版 CSV 导入要明确停用，不能让老前端静默写本机 */
+assert.match(index, /CSV 导入已停用/, '旧 CSV 导入明确停用')
+t('导入：已接入云端（base64 JSON 转发），旧 CSV 明确停用')
 
 // ⑩ 连接状态条
 assert.match(banner, /export function CloudBanner/, '有连接状态组件')

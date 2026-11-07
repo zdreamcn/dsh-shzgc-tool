@@ -269,6 +269,38 @@ export const STUDENT_FIELDS: readonly StudentFieldDef[] = [
   { key: 'note', label: '备注', kind: 'textarea' },
 ] as const
 
+/**
+ * 按**导入模板的列顺序**排好的字段（不含个人照片）。
+ *
+ * ## 为什么不直接用 STUDENT_FIELDS 的顺序
+ *
+ * 前端录入表单沿用历史顺序（联系电话、社媒都靠后），
+ * 而教务处要求的 Excel 列顺序不一样（联系电话紧跟政治面貌、
+ * 6 个自动算字段放最后，见后端 \COLUMN_ORDER\ / \AUTO_TAIL\）。
+ *
+ * 下载的模板和「导入失败明细」**必须是同一个顺序**，
+ * 否则老师拿着两份表对不上，没法照着改。
+ *
+ * 顺序来源：\ackend/data/field-schema.json\ 里的 \	emplateOrder\。
+ */
+export const TEMPLATE_COLUMN_ORDER: readonly string[] = [
+  'studentNo', 'name', 'formerName', 'idCard', 'nation', 'political', 'phone',
+  'enrollMonth', 'enrollYear', 'currentGrade', 'college', 'major', 'className',
+  'campus', 'dormBuilding', 'dormRoom', 'counselor', 'headTeacher', 'classDuty',
+  'schoolLength', 'eduLevel', 'enrollStatus', 'leagueAt', 'partyAt', 'wechat',
+  'qq', 'douyin', 'xiaohongshu', 'examProvince', 'sourceKind', 'admitKind',
+  'middleSchool', 'enrollScore', 'examNo', 'noticeNo', 'idCardAddress',
+  'hukouAddress', 'homeAddress', 'birthplace', 'hukouKind', 'policeStation',
+  'familyKind', 'fatherName', 'fatherPhone', 'fatherWork', 'motherName',
+  'motherPhone', 'motherWork', 'guardianName', 'guardianPhone', 'villageName',
+  'villagePhone', 'bankCard', 'bankNo', 'bankName', 'tuitionFee', 'dormFee',
+  'bookFee', 'disabled', 'dibao', 'povertyMonitor', 'veteran',
+  'difficultyLevel', 'grantLevel', 'note',
+  /* 以下 6 个是自动算的，模板里放在最末尾 */
+  'gender', 'birthday', 'majorCode', 'xinjiangHukou', 'southXinjiang',
+  'bingtuanHukou',
+]
+
 /** 字段键名集合，供类型推导与校验。 */
 export type StudentFieldKey = typeof STUDENT_FIELDS[number]['key']
 
@@ -277,6 +309,11 @@ export const STUDENT_FIELD_BY_LABEL = new Map(STUDENT_FIELDS.map(field => [field
 
 /** 按英文键查字段定义。 */
 export const STUDENT_FIELD_BY_KEY = new Map(STUDENT_FIELDS.map(field => [field.key, field]))
+
+/** 按模板列顺序排好的字段定义（不含个人照片）。 */
+export const TEMPLATE_FIELDS: readonly StudentFieldDef[] = TEMPLATE_COLUMN_ORDER
+  .map(key => STUDENT_FIELD_BY_KEY.get(key))
+  .filter((field): field is StudentFieldDef => field !== undefined)
 
 /**
  * 可维护字典的初始值。

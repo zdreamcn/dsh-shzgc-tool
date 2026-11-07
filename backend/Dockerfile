@@ -26,11 +26,22 @@ RUN pip install --no-cache-dir \
 COPY app ./app
 COPY scripts ./scripts
 
+# 启动时自动执行的迁移（app/db.py 的 run_migrations 会扫这个目录）
+COPY migrations ./migrations
+
+# 导入模板要用的数据：
+#   field-schema.json  72 个字段的定义（从 src/local-student-schema.ts 导出）
+#   region-3.json      省/市/区三级行政区划（Excel 模板的地区联动下拉用它）
+COPY data ./data
+
 # 照片目录（实际会挂载宿主机目录覆盖）
 RUN mkdir -p /app/photos
 
 EXPOSE 8000
 
-# 单 worker：4G 内存的机器，多 worker 反而抢内存。
-# 实测单 worker 处理几百 QPS 没问题，你的峰值只有几十。
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers"]
+# 2 个 worker：
+#   原来用 1 个，实测「导入 Excel」这类 CPU 密集请求会把唯一的 worker 占死
+#   —— 处理 125 行的表期间，/api/health 都 25 秒没响应，整个服务假死。
+#   现在同步操作都丢线程池了，但留 2 个 worker 更保险（一个跑导入，另一个还能响应别的）。
+#   4G 内存跑 2 个 worker 完全够（每个约 150 MB）。
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers"]

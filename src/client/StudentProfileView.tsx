@@ -26,6 +26,8 @@ import { ImageLightbox } from './ImageLightbox.tsx'
 import { ToastHost, useToast } from './Toast.tsx'
 import { CloudBanner, CLOUD_BANNER_STYLE } from './CloudBanner.tsx'
 import { ExportDialog, EXPORT_DIALOG_STYLE } from './ExportDialog.tsx'
+import { ImportDialog, IMPORT_DIALOG_STYLE } from './ImportDialog.tsx'
+import { buildXlsxBlob } from './browser-xlsx.ts'
 import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
 import {
   /* 采集功能已删除（需求）：不再引入 applyCollectLocalNodes / previewCollectLocalNodes / syncStudentOwner */
@@ -37,6 +39,33 @@ import {
 } from './student-source.ts'
 
 type Tab = 'yiban' | 'local'
+
+/**
+ * 把文件读成 base64（不含 data: 前缀）。
+ *
+ * 为什么不直接用 FormData：multipart 在 DSH 的 Host 那层会挂住不返回
+ *（浏览器里连请求都看不到）。走 JSON 是项目里验证过的方式。
+ */
+async function fileToBase64(file: File): Promise<string> {
+  const buffer = await file.arrayBuffer()
+  const bytes = new Uint8Array(buffer)
+  /* 分块转，避免 String.fromCharCode(...大数组) 撑爆调用栈 */
+  const chunk = 0x8000
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
+  }
+  return btoa(binary)
+}
+
+/** 批量上传照片的结果。 */
+type PhotoUploadResult = {
+  total: number
+  saved: number
+  unmatched: { file: string; reason: string }[]
+  rejected: { file: string; reason: string }[]
+  items: { file: string; studentNo: string; name: string; photo: string; matchedBy: string }[]
+}
 
 /**
  * 字典节点（层级）。
@@ -1085,6 +1114,12 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const [localLightboxId, setLocalLightboxId] = useState('')
   /** 导出对话框是否打开（需求：导出前可选字段）。 */
   const [exportOpen, setExportOpen] = useState(false)
+  /** 待导入的 Excel 文件（选了文件就弹预览框）。 */
+  const [excelFile, setExcelFile] = useState<File | undefined>(undefined)
+  /** 待批量上传的照片（选了就弹上传框）。 */
+  const [photoFiles, setPhotoFiles] = useState<File[]>([])
+  /** 照片上传结果（上传完显示）。 */
+  const [photoResult, setPhotoResult] = useState<PhotoUploadResult | undefined>(undefined)
   /**
    * 编辑弹窗里点开的那张照片（需求：选完能放大确认）。
    *
@@ -1474,6 +1509,124 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     }
   }
 
+  /**
+   * 下载导入模板。
+   *
+   * 后端**每次实时生成**（从云端读字典），所以教务处新加了班级，
+   * 老师下次下载就能选到。
+   */
+  const downloadTemplate = async (): Promise<void> => {
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(
+        `${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=import-template`)
+      if (!response.ok) {
+        const data = await response.json() as { error?: string; detail?: string }
+        throw new Error(data.error ?? data.detail ?? `下载失败（HTTP ${response.status}）`)
+      }
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = '学生导入模板.xlsx'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (cause) {
+      if (!alive.current) return
+      setError(cause instanceof Error ? cause.message : '下载模板失败')
+    } finally {
+      if (alive.current) setBusy(false)
+    }
+  }
+
+  /**
+   * 批量上传照片。
+   *
+   * 后端按**文件名**匹配学生（身份证号优先，学号兜底），
+   * 匹配不到的会列在 unmatched 里，不影响其它照片。
+   */
+  const uploadPhotos = async (files: File[]): Promise<void> => {
+    setBusy(true)
+    setError('')
+    setPhotoResult(undefined)
+    try {
+      /*
+       * 走 base64 + JSON，不用 multipart ——
+       * multipart 在 DSH 的 Host 那层会挂住不返回（浏览器里连请求都看不到）。
+       */
+      const payload: { filename: string; data: string }[] = []
+      for (const file of files) {
+        payload.push({ filename: file.name, data: await fileToBase64(file) })
+      }
+      const response = await fetch(
+        `${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=import-photos`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ files: payload }),
+        })
+      const text = await response.text()
+      let data: (PhotoUploadResult & { error?: string; detail?: string }) | undefined
+      try {
+        data = JSON.parse(text) as PhotoUploadResult & { error?: string; detail?: string }
+      } catch {
+        throw new Error(`上传失败（HTTP ${response.status}）：${text.slice(0, 150)}`)
+      }
+      if (!response.ok) {
+        throw new Error(data.error ?? data.detail ?? `上传失败（HTTP ${response.status}）`)
+      }
+      if (!alive.current) return
+      setPhotoResult(data)
+      /* 有照片变了，刷新列表才能看到 */
+      if (data.saved > 0) setStudents(await fetchLocalStudents())
+    } catch (cause) {
+      if (!alive.current) return
+      setError(cause instanceof Error ? cause.message : '上传照片失败')
+    } finally {
+      if (alive.current) setBusy(false)
+    }
+  }
+
+  /**
+   * 把照片上传结果导出成 Excel。
+   *
+   * 列出**全部**照片的处理结果（成功 + 没找到 + 格式不对），
+   * 老师能对照检查哪几张要重传。
+   */
+  const downloadPhotoReport = (result: PhotoUploadResult): void => {
+    const rows: string[][] = []
+    for (const item of result.items) {
+      rows.push([
+        item.file, '成功', item.name, item.studentNo,
+        item.matchedBy === 'studentNo' ? '按学号匹配' : '按身份证号匹配',
+      ])
+    }
+    for (const item of result.unmatched) {
+      rows.push([item.file, '没找到学生', '', '', item.reason])
+    }
+    for (const item of result.rejected) {
+      rows.push([item.file, '格式不对', '', '', item.reason])
+    }
+
+    const blob = buildXlsxBlob({
+      name: '照片上传结果',
+      header: ['文件名', '结果', '学生姓名', '学号', '说明'],
+      rows,
+      widths: [40, 12, 14, 16, 40],
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = '照片上传结果-' + new Date().toISOString().slice(0, 10) + '.xlsx'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
   /** 导入：读一个 .csv 文本文件，交给 Host 解析。 */
   const importFile = async (file: File): Promise<void> => {
     setBusy(true)
@@ -1547,25 +1700,47 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     <div className="dcu-sp-toolbar" data-dcu-sp-local-toolbar="">
       <button type="button" className="dcu-ttv-apply" onClick={startAdd}
         disabled={busy}>{t('student.add')}</button>
+
+      {/* 下载导入模板：每次实时从云端拉字典生成 */}
+      <button type="button" className="dcu-ttv-reload" data-dcu-sp-template=""
+        disabled={busy} onClick={() => { void downloadTemplate() }}>
+        下载导入模板
+      </button>
+
+      {/* 通过 Excel 批量导入 */}
       <label className="dcu-sp-import">
-        <input type="file" accept=".csv,text/csv" data-dcu-sp-import=""
+        <input type="file" accept=".xlsx,.xlsm" data-dcu-sp-import=""
           onChange={event => {
             const file = event.target.files?.[0]
-            if (file !== undefined) void importFile(file)
+            if (file !== undefined) setExcelFile(file)
             event.target.value = ''
           }} />
-        <span>{t('student.import')}</span>
+        <span>通过 Excel 批量导入</span>
       </label>
+
+      {/* 批量导入个人照片（多选） */}
+      <label className="dcu-sp-import">
+        <input type="file" accept=".jpg,.jpeg,.png,.webp,.bmp" multiple
+          data-dcu-sp-import-photos=""
+          onChange={event => {
+            const picked = Array.from(event.target.files ?? [])
+            /* 选完直接传，不用二次确认 —— 传完弹结果框看哪几张没成功 */
+            if (picked.length > 0) void uploadPhotos(picked)
+            event.target.value = ''
+          }} />
+        <span>批量导入个人照片</span>
+      </label>
+
       <button type="button" className="dcu-ttv-reload" onClick={() => { void reload() }}
         disabled={busy}>{t('student.reload')}</button>
       {/* 字典管理已删除（需求）：字典统一在云端维护，插件里不提供修改入口 */}
       {/*
-        导出：先弹字段选择框（需求：可以选导出哪些字段），
+        批量导出：先弹字段选择框（需求：可以选导出哪些字段），
         确认后由对话框自己触发下载。
         导出的是 .xlsx —— 所有字段按**文本**存，身份证/学号/电话不会变形。
       */}
       <button type="button" className="dcu-ttv-reload dcu-sp-export" data-dcu-sp-export=""
-        onClick={() => setExportOpen(true)}>导出（Excel）</button>
+        onClick={() => setExportOpen(true)}>批量导出</button>
     </div>
 
     <p className="dcu-sp-hint" data-dcu-sp-local-hint="">{t('student.localHint')}</p>
@@ -1796,6 +1971,74 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       onClose={() => setExportOpen(false)}
     />}
 
+    {/* Excel 批量导入：选了文件就弹预览框（先校验、再确认导入） */}
+    {excelFile !== undefined && <ImportDialog
+      t={t}
+      file={excelFile}
+      onClose={() => setExcelFile(undefined)}
+      onDone={result => {
+        setExcelFile(undefined)
+        setNotice(`导入完成：成功 ${result.success} 条，失败 ${result.failed} 条`)
+        void reload()
+      }}
+    />}
+
+    {/*
+      照片批量上传的结果。
+      匹配不上的和格式不对的分别列出来 —— 能传的已经传进去了，
+      这里只是告诉老师哪几张没成功。
+    */}
+    {photoResult !== undefined && <div className="dcu-impdlg-mask"
+      onClick={event => {
+        if (event.target === event.currentTarget) setPhotoResult(undefined)
+      }}>
+      <div className="dcu-impdlg" role="dialog" aria-modal="true"
+        data-dcu-photo-result="">
+        <h3 className="dcu-impdlg-title">照片上传结果</h3>
+        <div className="dcu-impdlg-summary">
+          <span>共 <strong>{photoResult.total}</strong> 张</span>
+          <span className="dcu-impdlg-ok">成功 {photoResult.saved}</span>
+          {photoResult.unmatched.length > 0 && <span className="dcu-impdlg-bad">
+            没找到学生 {photoResult.unmatched.length}
+          </span>}
+          {photoResult.rejected.length > 0 && <span className="dcu-impdlg-bad">
+            格式不对 {photoResult.rejected.length}
+          </span>}
+        </div>
+        <div className="dcu-impdlg-body">
+          {photoResult.items.map(item => <div key={item.photo}
+            className="dcu-impdlg-row" data-ok="true">
+            <span className="dcu-impdlg-lineno">{item.file}</span>
+            <span className="dcu-impdlg-ok-text">
+              → {item.name}（{item.studentNo}）
+              {item.matchedBy === 'studentNo' ? '（按学号匹配）' : ''}
+            </span>
+          </div>)}
+          {photoResult.unmatched.map(item => <div key={item.file}
+            className="dcu-impdlg-row" data-ok="false">
+            <span className="dcu-impdlg-lineno">{item.file}</span>
+            <ul className="dcu-impdlg-errors"><li>{item.reason}</li></ul>
+          </div>)}
+          {photoResult.rejected.map(item => <div key={item.file}
+            className="dcu-impdlg-row" data-ok="false">
+            <span className="dcu-impdlg-lineno">{item.file}</span>
+            <ul className="dcu-impdlg-errors"><li>{item.reason}</li></ul>
+          </div>)}
+        </div>
+        <div className="dcu-impdlg-actions">
+          {/* 全部结果导出成 Excel，老师方便对照检查 */}
+          <button type="button" className="dcu-impdlg-download"
+            data-dcu-photo-report=""
+            onClick={() => downloadPhotoReport(photoResult)}>
+            下载上传报告
+          </button>
+          <button type="button" className="dcu-impdlg-submit"
+            data-dcu-photo-result-close=""
+            onClick={() => setPhotoResult(undefined)}>知道了</button>
+        </div>
+      </div>
+    </div>}
+
     {state === 'ready' && students.length > 0 && visible.length === 0 && <p className="dcu-sp-idle">
       {t('student.noMatch')}
     </p>}
@@ -1823,7 +2066,7 @@ export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
     if (cached !== undefined) writeStudentCache({ ...cached, tab: next })
   }
   return <div className="dcu-sp-page" data-dcu-sp-page="">
-    <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}{CLOUD_BANNER_STYLE}{EXPORT_DIALOG_STYLE}</style>
+    <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}{CLOUD_BANNER_STYLE}{EXPORT_DIALOG_STYLE}{IMPORT_DIALOG_STYLE}</style>
     <div className="dcu-sp-tabs" role="tablist" data-dcu-sp-tabs="">
       {/* 需求：本地自建数据在第一栏，易班采集数据在第二栏 */}
       <button type="button" role="tab" aria-selected={tab === 'local'}

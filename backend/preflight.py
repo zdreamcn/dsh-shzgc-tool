@@ -222,6 +222,65 @@ if 'Zmx123' not in (APP / 'config.py').read_text(encoding='utf-8'):
     ok('代码里没有硬编码数据库密码（走环境变量）')
 
 # ===========================================================================
+print('\n[9] 依赖完整性（代码 import 的包必须写进 requirements.txt）')
+#
+# 这一项是踩坑后加的：import_template.py 里用了 openpyxl，
+# 但 requirements.txt 忘了写，本地能跑、容器启动就
+# ModuleNotFoundError，整个 API 起不来。
+
+# 标准库名字（不用写进 requirements）
+import sys as _sys
+STDLIB = set(_sys.stdlib_module_names) | {'__future__'}
+
+# 第三方库的 import 名 → pip 包名（两者不总是一样的）
+PIP_NAME = {
+    'fastapi': 'fastapi',
+    'uvicorn': 'uvicorn',
+    'sqlalchemy': 'sqlalchemy',
+    'psycopg': 'psycopg',
+    'pydantic': 'pydantic',
+    'pydantic_settings': 'pydantic-settings',
+    'multipart': 'python-multipart',
+    'openpyxl': 'openpyxl',
+}
+
+requirements_text = (ROOT / 'requirements.txt').read_text(encoding='utf-8').lower()
+declared = {
+    line.split('==')[0].split('[')[0].strip()
+    for line in requirements_text.splitlines()
+    if line.strip() and not line.strip().startswith('#')
+}
+
+used_third_party: set[str] = set()
+for path in APP.rglob('*.py'):
+    tree = ast.parse(path.read_text(encoding='utf-8'))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                used_third_party.add(alias.name.split('.')[0])
+        elif isinstance(node, ast.ImportFrom):
+            # 相对导入（level > 0）是本项目内部模块，跳过
+            if node.level > 0 or node.module is None:
+                continue
+            used_third_party.add(node.module.split('.')[0])
+
+missing: list[str] = []
+for module in sorted(used_third_party):
+    if module in STDLIB:
+        continue
+    pip = PIP_NAME.get(module, module).lower()
+    if pip not in declared:
+        missing.append(f'{module}（应该写 {pip}）')
+
+if missing:
+    for item in missing:
+        fail(f'requirements.txt 少了 {item} —— 容器会启动失败')
+else:
+    third = sorted(m for m in used_third_party if m not in STDLIB)
+    ok(f'代码用到的 {len(third)} 个第三方包都已在 requirements.txt 里')
+
+
+# ===========================================================================
 print('\n' + '=' * 70)
 if problems:
     print(f'✗ 发现 {len(problems)} 个问题')

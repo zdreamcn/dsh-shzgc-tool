@@ -24,6 +24,7 @@ import uuid
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -101,57 +102,6 @@ def download_template(
     )
 
 
-@router.post('/preview')
-async def preview_import(
-    file: UploadFile = File(...),
-    db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
-) -> dict:
-    """
-    上传 Excel，**只校验不写库**。
-
-    返回每行的校验结果，前端显示成一份清单让老师确认。
-    """
-    data = await _read_upload(file)
-    nodes, values = _load_dict(db)
-    field_map = load_field_map()
-    region_tree = load_region_tree()
-
-    try:
-        rows = read_rows(data)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-    items = []
-    good = 0
-    for row_number, row in rows:
-        errors = validate_row(row, field_map, region_tree, nodes, values)
-        if errors:
-            items.append({
-                'row': row_number,
-                'ok': False,
-                'errors': [{'field': label, 'message': message}
-                           for label, _letter, message in errors],
-            })
-        else:
-            good += 1
-            items.append({
-                'row': row_number,
-                'ok': True,
-                'name': row.get('姓名', ''),
-                'studentNo': row.get('学号', ''),
-                'errors': [],
-            })
-
-    return {
-        'total': len(rows),
-        'ok': good,
-        'failed': len(rows) - good,
-        'items': items,
-    }
-
-
 @router.post('/apply')
 async def apply_import(
     file: UploadFile = File(...),
@@ -167,12 +117,15 @@ async def apply_import(
     data = await _read_upload(file)
     nodes, values = _load_dict(db)
 
-    try:
-        result = run_import(data, db, nodes, values)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    def work():
+        try:
+            return run_import(data, db, nodes, values)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
+    # 逐行入库是阻塞操作，丢线程池（否则会占住事件循环，见 preview 的注释）
+    result = await run_in_threadpool(work)
     return _serialize_result(result)
 
 
@@ -183,41 +136,69 @@ async def error_report(
     _user=Depends(get_current_user),
 ) -> Response:
     """
-    生成「错误明细.xlsx」：原表 + 标红出错单元格 + 标黄整行。
+    在**老师上传的原文件**上标色，返回「失败明细.xlsx」。
 
-    老师下载后直接在**这个文件**上改，改完重新上传。
+    ## 效果
+
+      1. 「学生数据」表：出错的格子**红字**，问题行**黄底**
+      2. 插一个「错误说明」sheet，逐条列出「第几行 / 哪个字段 / 什么错」
+      3. 其它 sheet 和原有格式**原样不动**
+
+    老师改完「学生数据」**直接把这个文件重新上传**即可 ——
+    列顺序、行号、格式都还是原样，不用对着另一份表改。
+
+    ## 校验逻辑必须和 apply 一致
+
+    这里重新跑一遍 `validate_row` + `check_unique`（同一套函数、同样的
+    「先看单行校验过了才查重」顺序），所以标出来的行号和 apply 报的完全一样。
+
+    ## 两个性能坑（已避开）
+
+    1. `header_letters` 原来写在 for 循环里 —— 125 行就打开 Excel 125 次
+    2. 整个函数在事件循环里同步跑 openpyxl，会导致服务假死
+       （实测期间连 /api/health 都 25 秒无响应）
     """
     data = await _read_upload(file)
     nodes, values = _load_dict(db)
     field_map = load_field_map()
     region_tree = load_region_tree()
 
-    try:
-        rows = read_rows(data)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-    collected = []
-    for row_number, row in rows:
-        errors = validate_row(row, field_map, region_tree, nodes, values)
-        letters = header_letters(data)
-        for label, _letter, message in errors:
-            collected.append((row_number, label, message, letters.get(label, '')))
-
-    if not collected:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail='这份文件没有错误，不需要错误报告。',
+    def work() -> bytes:
+        from ..api.students import UNIQUE_FIELDS
+        from ..import_students import (
+            RowError, build_payload, check_unique, load_existing_unique,
         )
+        from ..models_sql import Student
 
-    # 转成 build_error_report 要的结构
-    from ..import_students import RowError
-    row_errors = [
-        RowError(row=row_number, field=label, column_letter=letter, message=message)
-        for row_number, label, message, letter in collected
-    ]
-    report = build_error_report(data, row_errors, header_letters(data))
+        try:
+            rows = read_rows(data)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+        existing = load_existing_unique(db, UNIQUE_FIELDS, Student)
+        seen_in_batch: dict[str, dict[str, int]] = {}
+
+        row_errors: list[RowError] = []
+        for row_number, row in rows:
+            errors = validate_row(row, field_map, region_tree, nodes, values)
+            if not errors:
+                payload = build_payload(row, nodes)
+                errors = check_unique(
+                    payload, UNIQUE_FIELDS, existing, seen_in_batch, row_number)
+            for label, _letter, message in errors:
+                row_errors.append(RowError(
+                    row=row_number, field=label, column_letter='', message=message))
+
+        if not row_errors:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail='这份文件没有错误，不需要失败明细。',
+            )
+
+        return build_error_report(data, row_errors)
+
+    report = await run_in_threadpool(work)
 
     filename = '错误明细.xlsx'
     return Response(
@@ -256,7 +237,13 @@ async def _read_upload(file: UploadFile) -> bytes:
 
 
 def _serialize_result(result: ImportResult) -> dict:
-    """把 ImportResult 转成 JSON。"""
+    """
+    把 ImportResult 转成 JSON。
+
+    `rows` 里带回**失败行的原始值**（表头 -> 值），
+    前端据此生成「失败明细.xlsx」（红字 + 黄底）。
+    没有它前端只能显示行号，老师还得回原表找。
+    """
     # 按行分组错误，前端好显示
     by_row: dict[int, list[dict]] = {}
     for item in result.errors:
@@ -265,12 +252,186 @@ def _serialize_result(result: ImportResult) -> dict:
             'message': item.message,
         })
 
+    original = dict(result.failed_rows)
+
     return {
         'success': result.success,
         'failed': result.failed,
         'createdIds': result.created_ids,
         'errors': [
-            {'row': row, 'errors': items}
+            {
+                'row': row,
+                'errors': items,
+                # 每一行错在哪些字段（前端按这个把格子标红）
+                'fields': [item['field'] for item in items],
+                # 这一行的原始数据
+                'values': original.get(row, {}),
+            }
             for row, items in sorted(by_row.items())
         ],
+    }
+
+
+# ---------------------------------------------------------------------------
+# 批量上传照片
+# ---------------------------------------------------------------------------
+
+# 支持的图片格式（需求：jpg/jpeg/png/webp/bmp）
+PHOTO_EXT = {
+    'image/jpeg': '.jpg',
+    'image/jpg': '.jpg',
+    'image/png': '.png',
+    'image/webp': '.webp',
+    'image/bmp': '.bmp',
+}
+
+# 单次最多传这么多张（保护浏览器和网络，一个班 50 人也够）
+MAX_PHOTOS = 300
+
+
+@router.post('/photos')
+async def upload_photos(
+    files: list[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+    _user=Depends(get_current_user),
+) -> dict:
+    """
+    批量上传学生照片。
+
+    ## 怎么知道哪张图是谁的
+
+    按**文件名**匹配学生：
+
+      1. 先按**身份证号**（`650102200501011234.jpg`）
+      2. 匹配不到再按**学号**（`2025001.jpg`）
+
+    照片本来就按身份证号命名（见 photos.py），所以第一种最常用。
+
+    ## 匹配不到的怎么办
+
+    **跳过、列出来**，不中断整批 —— 能传的先传进去。
+    返回里带 `unmatched` 列表，前端显示「这几张没找到对应学生」。
+
+    ## 已有照片
+
+    **覆盖**（老师重新上传就是要更新）。
+    """
+    from pathlib import Path
+
+    from sqlalchemy import select
+
+    from ..config import get_settings
+    from ..models_sql import Photo, Student
+
+    if len(files) > MAX_PHOTOS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f'一次最多传 {MAX_PHOTOS} 张，这次选了 {len(files)} 张，请分批上传。',
+        )
+
+    root = Path(get_settings().photo_dir)
+    root.mkdir(parents=True, exist_ok=True)
+
+    # 预先加载所有学生，按身份证号和学号建索引
+    by_id_card: dict[str, Student] = {}
+    by_student_no: dict[str, Student] = {}
+    for student in db.scalars(select(Student)).all():
+        if student.id_card:
+            by_id_card[student.id_card.strip().upper()] = student
+        if student.student_no:
+            by_student_no[student.student_no.strip()] = student
+
+    saved: list[dict] = []
+    unmatched: list[dict] = []
+    rejected: list[dict] = []
+
+    for upload in files:
+        filename = (upload.filename or '').strip()
+        if filename == '':
+            rejected.append({'file': '(空文件名)', 'reason': '没有文件名'})
+            continue
+
+        # 文件名去掉扩展名当匹配键
+        stem = Path(filename).stem.strip()
+        content_type = (upload.content_type or '').lower()
+
+        # 格式检查：优先看 content-type，浏览器给不准时看扩展名
+        ext = PHOTO_EXT.get(content_type)
+        if ext is None:
+            ext_by_name = Path(filename).suffix.lower()
+            if ext_by_name in ('.jpg', '.jpeg'):
+                ext = '.jpg'
+            elif ext_by_name in ('.png', '.webp', '.bmp'):
+                ext = ext_by_name
+        if ext is None:
+            rejected.append({
+                'file': filename,
+                'reason': f'不支持的格式（{content_type or Path(filename).suffix}）',
+            })
+            continue
+
+        # 匹配学生：身份证号优先，学号兜底
+        student = by_id_card.get(stem.upper())
+        matched_by = 'idCard'
+        if student is None:
+            student = by_student_no.get(stem)
+            matched_by = 'studentNo'
+        if student is None:
+            unmatched.append({'file': filename, 'reason': '找不到这个身份证号/学号的学生'})
+            continue
+
+        data = await upload.read()
+        if len(data) == 0:
+            rejected.append({'file': filename, 'reason': '文件是空的'})
+            continue
+        if len(data) > get_settings().photo_max_mb * 1024 * 1024:
+            rejected.append({
+                'file': filename,
+                'reason': f'超过 {get_settings().photo_max_mb} MB',
+            })
+            continue
+
+        # 文件名统一用**身份证号**（和单张上传一致）
+        key = f'{student.id_card or student.id}{ext}'
+        target = root / key
+
+        # 覆盖前先把这个人同名的旧扩展名文件删掉（png→jpg 的情况）
+        if student.photo and student.photo != key:
+            old = root / student.photo
+            if old.is_file():
+                old.unlink(missing_ok=True)
+
+        target.write_bytes(data)
+
+        # 清掉旧记录再插新的（同名 object_key 会撞唯一索引，必须先 flush）
+        olds = db.scalars(select(Photo).where(Photo.student_id == student.id)).all()
+        for row in olds:
+            db.delete(row)
+        if olds:
+            db.flush()
+
+        db.add(Photo(
+            student_id=student.id,
+            object_key=key,
+            mime_type=content_type or 'image/jpeg',
+            size_bytes=len(data),
+        ))
+        student.photo = key
+        db.commit()
+
+        saved.append({
+            'file': filename,
+            'studentNo': student.student_no,
+            'name': student.name,
+            'photo': key,
+            'matchedBy': matched_by,
+            'size': len(data),
+        })
+
+    return {
+        'total': len(files),
+        'saved': len(saved),
+        'unmatched': unmatched,
+        'rejected': rejected,
+        'items': saved,
     }

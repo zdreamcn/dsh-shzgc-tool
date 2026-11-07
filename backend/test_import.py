@@ -315,7 +315,7 @@ def main() -> int:
     original = buffer.getvalue()
 
     letter_map = {'学号': 'A', '姓名': 'B', '学院': 'C', '身份证号': 'D'}
-    report = build_error_report(original, errors, letter_map)
+    report = build_error_report(original, errors)
     check(len(report) > 0, f'生成了错误报告（{len(report) // 1024} KB）')
 
     # 读回来检查

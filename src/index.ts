@@ -126,9 +126,20 @@ export class RequestBodyTooLargeError extends Error {}
 
 /** 有界读取 Node HTTP body；偏好接口只接受很小的 JSON。 */
 export async function readRequestBody(request: HostRequest, maxBytes = maxPreferencesBodyBytes): Promise<string> {
+  const buffer = await readRawBody(request, maxBytes)
+  return buffer.toString('utf8')
+}
+
+/**
+ * 读原始字节（不转 UTF-8）。
+ *
+ * 用于转发 multipart 上传（Excel 导入、照片批量上传）——
+ * 那些请求体是二进制，`toString('utf8')` 会把图片数据毁掉。
+ */
+export async function readRawBody(request: HostRequest, maxBytes = maxPreferencesBodyBytes): Promise<Buffer> {
   const declared = Number(headerValue(request.headers ?? {}, 'content-length'))
   if (Number.isFinite(declared) && declared > maxBytes) throw new RequestBodyTooLargeError('请求体过大。')
-  if (request[Symbol.asyncIterator] === undefined) return ''
+  if (request[Symbol.asyncIterator] === undefined) return Buffer.alloc(0)
   const chunks: Buffer[] = []
   let length = 0
   for await (const chunk of request as AsyncIterable<Uint8Array | string>) {
@@ -137,7 +148,186 @@ export async function readRequestBody(request: HostRequest, maxBytes = maxPrefer
     if (length > maxBytes) throw new RequestBodyTooLargeError('请求体过大。')
     chunks.push(buffer)
   }
-  return Buffer.concat(chunks).toString('utf8')
+  return Buffer.concat(chunks)
+}
+
+/**
+ * 把 base64 上传（JSON 体）转成 multipart 发给云端。
+ *
+ * ## 为什么是这条路径
+ *
+ * 前端 → Host 走 JSON（`{filename, data: base64}`），
+ * Host → 云端 走 multipart（云端接口就是这么定义的，python-multipart 解析）。
+ *
+ * 反过来（前端直接发 multipart）实测在 Host 这层会挂住，
+ * 所以中间做一次转换。
+ *
+ * 照片批量上传时 `files` 是数组，每个元素 `{filename, data}`。
+ */
+async function forwardJsonUpload(
+  path: string,
+  body: Record<string, unknown>,
+): Promise<{ status: number; headers: Record<string, string>; body: Buffer }> {
+  const config = readCloudConfig()
+
+  /* 单文件（Excel）还是多文件（照片） */
+  const entries: { filename: string; data: string }[] = []
+  if (typeof body.data === 'string') {
+    entries.push({
+      filename: typeof body.filename === 'string' ? body.filename : 'upload.xlsx',
+      data: body.data,
+    })
+  }
+  if (Array.isArray(body.files)) {
+    for (const item of body.files as unknown[]) {
+      if (item !== null && typeof item === 'object') {
+        const record = item as Record<string, unknown>
+        if (typeof record.data === 'string') {
+          entries.push({
+            filename: typeof record.filename === 'string' ? record.filename : 'file',
+            data: record.data,
+          })
+        }
+      }
+    }
+  }
+
+  if (entries.length === 0) {
+    return {
+      status: 400,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+      body: Buffer.from(JSON.stringify({ ok: false, error: '没有收到文件内容。' })),
+    }
+  }
+
+  /* 云端 Excel 接口字段名是 file，照片接口是 files（多值） */
+  const fieldName = path === '/import/photos' ? 'files' : 'file'
+  const form = new FormData()
+  for (const entry of entries) {
+    const buffer = Buffer.from(entry.data, 'base64')
+    const name = entry.filename
+    const type = name.toLowerCase().endsWith('.png') ? 'image/png'
+      : name.toLowerCase().endsWith('.webp') ? 'image/webp'
+        : name.toLowerCase().endsWith('.bmp') ? 'image/bmp'
+          : name.toLowerCase().endsWith('.jpg') || name.toLowerCase().endsWith('.jpeg')
+            ? 'image/jpeg'
+            : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    form.append(fieldName, new Blob([new Uint8Array(buffer)], { type }), name)
+  }
+
+  const headers: Record<string, string> = {}
+  if (config.token !== '') headers.authorization = `Bearer ${config.token}`
+
+  try {
+    const upstream = await fetch(`${config.baseUrl}/api${path}`, {
+      method: 'POST',
+      headers,
+      body: form,
+      signal: AbortSignal.timeout(180_000),
+    })
+    /*
+     * **必须读 bytes，不能读 text**。
+     *
+     * `/import/error-report` 返回的是 xlsx（zip 压缩包），
+     * `await upstream.text()` 会按 UTF-8 解码 —— 二进制数据被替换成乱码，
+     * 前端拿到的文件打不开（Excel 报「文件已损坏」）。
+     */
+    const bytes = Buffer.from(await upstream.arrayBuffer())
+    const outHeaders: Record<string, string> = {
+      'content-type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    }
+    const disposition = upstream.headers.get('content-disposition')
+    if (disposition !== null) outHeaders['content-disposition'] = disposition
+    return { status: upstream.status, headers: outHeaders, body: bytes }
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause)
+    return {
+      status: 502,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+      body: Buffer.from(JSON.stringify({ ok: false, error: `连不上云端：${message}` })),
+    }
+  }
+}
+
+/**
+ * 把 multipart 上传原样转发给云端。
+ *
+ * **注意**：这条路径实测在 DSH 的 Host 层会挂住（请求根本到不了这里），
+ * 现在前端改成 base64 + JSON，走 forwardJsonUpload。
+ * 这里保留着，万一以后 Host 支持了 multipart 可以直接切回来。
+ *
+ * ## 做什么
+ *
+ *   1. 读原始字节（上限 200 MB）
+ *   2. 原样 POST 到云端的对应路径，**带上原来的 content-type**
+ *      （boundary 在 content-type 里，必须一起转发）
+ *   3. 把云端的响应（状态码 + 头 + 体）原样回给前端
+ *
+ * 转发而不是让前端直连云端，是为了让云端地址只在 Host 一处配置。
+ */
+async function forwardMultipart(
+  request: HostRequest,
+  response: HostResponse,
+  mode: string,
+  contentType: string,
+): Promise<void> {
+  const routes: Record<string, string> = {
+    'import-apply': '/import/apply',
+    'import-error-report': '/import/error-report',
+    'import-photos': '/import/photos',
+  }
+  const path = routes[mode]
+  if (path === undefined) {
+    response.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
+    response.end(JSON.stringify({ ok: false, error: `未知的上传类型：${mode}` }))
+    return
+  }
+
+  const config = readCloudConfig()
+  let body: Buffer
+  try {
+    body = await readRawBody(request, 200 * 1024 * 1024)
+  } catch {
+    response.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
+    response.end(JSON.stringify({ ok: false, error: '上传内容太大（上限 200 MB）' }))
+    return
+  }
+
+  const headers: Record<string, string> = { 'content-type': contentType }
+  if (config.token !== '') headers.authorization = `Bearer ${config.token}`
+
+  try {
+    const upstream = await fetch(`${config.baseUrl}/api${path}`, {
+      method: 'POST',
+      headers,
+      /*
+       * Buffer 不能直接当 fetch 的 body（Node 的 fetch 只认 BodyInit）。
+       * 复制到独立 ArrayBuffer 再传 —— 和 cloud-api.ts 上传照片同样处理。
+       */
+      body: new Uint8Array(body).buffer as ArrayBuffer,
+      signal: AbortSignal.timeout(180_000),   // 300 张照片要留足时间
+    })
+    const buffer = Buffer.from(await upstream.arrayBuffer())
+    const outHeaders: Record<string, string> = {
+      'content-type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
+      'content-length': String(buffer.byteLength),
+      'cache-control': 'no-store',
+    }
+    /* 错误明细要让浏览器知道是下载文件 */
+    const disposition = upstream.headers.get('content-disposition')
+    if (disposition !== null) outHeaders['content-disposition'] = disposition
+
+    response.writeHead(upstream.status, outHeaders)
+    ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause)
+    response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
+    response.end(JSON.stringify({
+      ok: false,
+      error: `连不上云端：${message}`,
+    }))
+  }
 }
 
 type HostResponse = {
@@ -1043,6 +1233,40 @@ export function apply(ctx: Context): void {
               })
               return
             }
+            /*
+             * 下载导入模板：**原样转发**云端的 xlsx 字节。
+             *
+             * 模板里有几百个命名区域和联动公式，Host 自己生成不了
+             *（要用 openpyxl），所以这里只做流式转发。
+             */
+            if (mode === 'import-template') {
+              const config = readCloudConfig()
+              try {
+                const upstream = await fetch(`${config.baseUrl}/api/import/template`, {
+                  headers: config.token === '' ? {} : { authorization: `Bearer ${config.token}` },
+                  signal: AbortSignal.timeout(60_000),
+                })
+                if (!upstream.ok) {
+                  response.writeHead(upstream.status,
+                    { 'content-type': 'application/json; charset=utf-8' })
+                  response.end(await upstream.text())
+                  return
+                }
+                const buffer = Buffer.from(await upstream.arrayBuffer())
+                response.writeHead(200, {
+                  'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                  'content-length': String(buffer.byteLength),
+                  'content-disposition': upstream.headers.get('content-disposition')
+                    ?? 'attachment; filename="template.xlsx"',
+                  'cache-control': 'no-store',
+                })
+                ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+              } catch (cause) {
+                const message = cause instanceof Error ? cause.message : String(cause)
+                send(502, { ok: false, error: `连不上云端：${message}` })
+              }
+              return
+            }
             if (mode === 'dicts') {
               /*
                * 一次返回下拉框需要的全部数据。
@@ -1195,6 +1419,21 @@ export function apply(ctx: Context): void {
             response.end()
             return
           }
+
+          /*
+           * multipart 上传（Excel 导入、照片批量上传）**原样转发给云端**。
+           *
+           * 这些请求体是二进制，不能走下面的 JSON 解析 ——
+           * `toString('utf8')` 会把图片数据毁掉。
+           * 上限给 200 MB：300 张照片 × 几百 KB 也够。
+           */
+          const contentType = String(
+            (request.headers as Record<string, string | undefined>)['content-type'] ?? '')
+          if (contentType.includes('multipart/form-data')) {
+            await forwardMultipart(request, response, mode, contentType)
+            return
+          }
+
           // 请求体上限：带照片 base64 的也能进来，给 12MB
           const raw = await readRequestBody(request, 12 * 1024 * 1024)
           let payload: unknown = undefined
@@ -1309,23 +1548,30 @@ export function apply(ctx: Context): void {
             send(200, { ok: true, majorCode: matchMajorCode(localStoreDb, majorName) })
             return
           }
+          /*
+           * Excel 导入 / 照片批量上传：**base64 + JSON 转发给云端**。
+           *
+           * 为什么不用 multipart：实测在 Host 这一层会挂住不返回
+           *（浏览器控制台里连请求都看不到），界面永远停在「正在校验…」。
+           * 项目里所有其他 POST 都是 JSON，这条路验证过是通的。
+           *
+           * 代价是文件胖 33%（226 KB 的表格变 300 KB），完全可以接受。
+           */
+          if (mode === 'import-apply'
+            || mode === 'import-error-report' || mode === 'import-photos') {
+            const target = mode === 'import-apply' ? '/import/apply'
+                : mode === 'import-error-report' ? '/import/error-report'
+                  : '/import/photos'
+            const forwarded = await forwardJsonUpload(target, body)
+            response.writeHead(forwarded.status, forwarded.headers)
+            ;(response as unknown as { end(chunk: Buffer): void }).end(forwarded.body)
+            return
+          }
           if (mode === 'import') {
-            /*
-             * 批量导入：CSV 文本或「中文表头 → 值」的行数组。
-             * 表头按需求清单里的中文名匹配，逐行独立校验 ——
-             * 一条不合格不拖累其它行。
-             *
-             * **注意：目前仍写本机 SQLite**。
-             *
-             * 为什么不一起迁到云端：CSV 导入要逐行校验 71 个字段、
-             * 匹配字典、处理宿舍容量，逻辑比单条新增复杂得多。
-             * 先保证「单条增删改查走云端」这条主线可用，
-             * 导入功能下一轮再迁 —— 现在用它导入的数据**不会出现在云端列表里**，
-             * 所以这里明确告诉前端。
-             */
+            /* 旧版 CSV 导入：已被 Excel 导入取代 */
             send(400, {
               ok: false,
-              error: '批量导入暂未接入云端，请先在云端录入或等下一版更新。',
+              error: 'CSV 导入已停用，请改用「通过 Excel 批量导入」。',
             })
             return
           }
