@@ -1,0 +1,81 @@
+/**
+ * 操作反馈：每个按钮都要有明确的成功/失败提示。
+ *
+ * 需求：「新增 / 下载导入模板 / 通过 Excel 批量导入 / 批量导入个人照片 /
+ *        刷新 / 批量导出 —— 成功失败都要弹 Toast」+「点删除要弹确认框」。
+ */
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const t = (m: string): void => { console.log(`✓ ${m}`) }
+
+const view = readFileSync(
+  new URL('../src/client/StudentProfileView.tsx', import.meta.url), 'utf8')
+const toast = readFileSync(
+  new URL('../src/client/Toast.tsx', import.meta.url), 'utf8')
+const del = readFileSync(
+  new URL('../src/client/DeleteStudentDialog.tsx', import.meta.url), 'utf8')
+const exportDialog = readFileSync(
+  new URL('../src/client/ExportDialog.tsx', import.meta.url), 'utf8')
+
+// ── ① 删除要有确认框 ────────────────────────────────────
+assert.match(view, /setPendingDelete\(student\)/,
+  '点删除先记下要删的学生（弹确认框），不能直接删')
+assert.match(view, /<DeleteStudentDialog/, '渲染确认框')
+assert.match(del, /不可恢复/, '文案要写明不可恢复')
+assert.match(del, /照片文件也会一并删除/, '要提醒照片也会删')
+assert.match(del, /data-dcu-delete-cancel/, '有取消按钮')
+assert.match(del, /data-dcu-delete-confirm/, '有删除按钮')
+t('删除：弹确认框 + 写明不可恢复 + 照片一并删除')
+
+// ── ② Toast 支持四种语气和时长 ──────────────────────────
+assert.match(toast, /export type ToastTone = 'success' \| 'error' \| 'info' \| 'loading'/,
+  'Toast 要有 loading 语气（进度提示不自动消失）')
+assert.match(toast, /const DURATION: Record<ToastTone, number>/, '按语气给不同时长')
+assert.match(toast, /error: 5000/, '失败停留 5 秒（够看完错误信息）')
+assert.match(toast, /loading: 0/, 'loading 不自动消失')
+assert.match(toast, /hide: \(\) => setCurrent\(undefined\)/, '提供 hide()')
+t('Toast：四种语气 + 失败 5 秒 + loading 常驻 + hide()')
+
+// ── ③ 各项操作都有 Toast ────────────────────────────────
+const checks: [string, RegExp, string][] = [
+  ['新增/保存', /toast\.show\(t\('student\.toast\.saved'\)/, '保存成功'],
+  ['保存失败', /toast\.show\(cause instanceof Error \? cause\.message : '保存失败。', 'error'\)/, '保存失败'],
+  ['删除成功', /toast\.show\(t\('student\.removed'\)/, '删除成功'],
+  ['删除失败', /toast\.show\(cause instanceof Error \? cause\.message : '删除失败。', 'error'\)/, '删除失败'],
+  ['下载模板', /已下载「学生导入模板\.xlsx」/, '下载模板成功'],
+  ['刷新', /已刷新，共 \$\{nextStudents\.length\} 条/, '刷新显示条数'],
+  ['照片上传', /照片上传完成：成功 \$\{data\.saved\} 张/, '照片上传结果'],
+  ['照片失败', /没有照片导入成功/, '照片全部失败'],
+  ['导出', /已导出「\$\{info\.filename\}」/, '导出文件名'],
+]
+for (const [label, pattern] of checks) {
+  assert.match(view, pattern, `${label} 要弹 Toast`)
+}
+t(`9 项操作反馈齐全：${checks.map(c => c[0]).join(' / ')}`)
+
+// ── ④ 刷新区分手动/自动 ────────────────────────────────
+assert.match(view, /const reload = useCallback\(async \(manual = false\)/,
+  'reload 要能区分手动/自动')
+assert.match(view, /if \(manual\) toast\.show/, '只有手动刷新才弹 Toast')
+assert.match(view, /void reload\(true\)/, '刷新按钮传 true')
+t('刷新：手动弹 Toast，自动刷新不弹')
+
+// ── ⑤ 进度提示 ──────────────────────────────────────────
+assert.match(view, /toast\.show\(`正在上传 \$\{files\.length\} 张照片…`, 'loading'\)/,
+  '照片上传要有进度提示')
+t('照片上传：先弹进度，完成换成结果')
+
+// ── ⑥ 导出改成 fetch（能知道成功/失败/大小）─────────────
+assert.match(exportDialog, /const response = await fetch\(url\)/,
+  '导出用 fetch（<a download> 拿不到结果）')
+assert.match(exportDialog, /blob\.size === 0/, '空文件要报错')
+assert.match(exportDialog, /content-disposition/, '从 content-disposition 取文件名')
+t('导出：fetch 后拿 Blob，能判断成功/失败/大小')
+
+// ── ⑦ 失败提示保留细节 ──────────────────────────────────
+assert.match(view, /toast\.show\(message, 'error'\)/,
+  '失败提示要带具体原因（不是笼统的「操作失败」）')
+t('失败提示带具体原因')
+
+console.log('\n✓ 操作反馈：删除确认框 + 7 项操作全程 Toast + 进度提示')

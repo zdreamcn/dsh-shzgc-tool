@@ -29,9 +29,26 @@ import { deflateRawSync } from 'node:zlib'
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { photoDir } from './local-db.ts'
-import { STUDENT_FIELDS } from './local-student-schema.ts'
+import { STUDENT_FIELD_BY_KEY, TEMPLATE_COLUMN_ORDER } from './local-student-schema.ts'
 import { buildXlsxParts } from './xlsx.ts'
 import type { LocalStudentRecord } from './local-store.ts'
+
+/**
+ * 模板里「会拆成多列」的地址字段。
+ *
+ * 和 `backend/app/import_template.py` 的 `REGION_FIELDS` 一一对应：
+ * 数据库里存一列（用 / 分隔），导出时要拆成省/市/区（带详细地址的多一列）。
+ */
+const REGION_SPLIT: Record<string, { title: string; detail: boolean }> = {
+  birthplace: { title: '籍贯', detail: false },
+  examProvince: { title: '高考报名省市区', detail: false },
+  idCardAddress: { title: '身份证地址', detail: true },
+  hukouAddress: { title: '户口本地址', detail: true },
+  homeAddress: { title: '现居住家庭地址', detail: true },
+}
+
+/** 地址的哪一段。 */
+type RegionPart = 'province' | 'city' | 'district' | 'detail'
 
 /** zip 中的一个条目。 */
 type ZipEntry = { name: string; data: Uint8Array }
@@ -144,24 +161,67 @@ function buildZip(entries: ZipEntry[]): Buffer {
  *
  * ## 字段可选
  *
- * `keys` 传了哪些字段就只导哪些列，顺序按 `STUDENT_FIELDS` 的定义走
- *（导出对话框里的顺序也是这个，保持一致）。
+ * `keys` 传了哪些字段就只导哪些列。
+ *
+ * ## 列顺序必须和**导入模板**一致（需求）
+ *
+ * 老师拿导出的表当导入模板用，两边列不一样就没法操作。
+ * 所以这里用 `TEMPLATE_COLUMN_ORDER`（教务处清单顺序）而不是
+ * `STUDENT_FIELDS`（前端录入表单的历史顺序）。
+ *
+ * 另外地址字段在模板里是**拆开**的（籍贯省/市/区），这里也要拆 ——
+ * 数据库里存的是一列「新疆维吾尔自治区/石河子市/东城街道」。
  */
 export function buildXlsx(
   rows: readonly LocalStudentRecord[],
   keys?: readonly string[],
 ): Buffer {
+  /* 选了哪些字段（keys 为空 = 全选） */
   const wanted = keys === undefined || keys.length === 0
-    ? STUDENT_FIELDS
-    : STUDENT_FIELDS.filter(field => keys.includes(field.key))
+    ? TEMPLATE_COLUMN_ORDER
+    : TEMPLATE_COLUMN_ORDER.filter(key => keys.includes(key))
 
-  const header = wanted.map(field => field.label)
-  const body = rows.map(row => wanted.map(field => {
-    /*
-     * 照片列写**相对路径**（需求）：解压后 `photos/xxx.jpg` 就在旁边，
-     * Excel 里点开路径也能找到文件。
-     */
-    const value = row[field.key as keyof LocalStudentRecord]
+  /*
+   * 把字段展开成**列**：地址字段拆成 3~4 列，
+   * 和 `backend/app/import_template.py` 的 `plan_columns()` 一致。
+   */
+  const columns: { header: string; key: string; regionPart?: RegionPart }[] = []
+  for (const key of wanted) {
+    const split = REGION_SPLIT[key]
+    if (split === undefined) {
+      const field = STUDENT_FIELD_BY_KEY.get(key)
+      if (field === undefined) continue
+      columns.push({ header: field.label, key })
+      continue
+    }
+    for (const suffix of ['省', '市', '区'] as const) {
+      columns.push({
+        header: `${split.title}${suffix}`,
+        key,
+        regionPart: suffix === '省' ? 'province' : suffix === '市' ? 'city' : 'district',
+      })
+    }
+    if (split.detail) {
+      columns.push({
+        header: `${split.title}（详细）`,
+        key,
+        regionPart: 'detail',
+      })
+    }
+  }
+
+  const header = columns.map(column => column.header)
+  const body = rows.map(row => columns.map(column => {
+    /* 地址列：把「省/市/区/详细」拆出来 */
+    if (column.regionPart !== undefined) {
+      const parts = String(row[column.key as keyof LocalStudentRecord] ?? '').split('/')
+      const index = column.regionPart === 'province' ? 0
+        : column.regionPart === 'city' ? 1
+          : column.regionPart === 'district' ? 2
+            : 3
+      return (parts[index] ?? '').trim()
+    }
+    const value = row[column.key as keyof LocalStudentRecord]
     return typeof value === 'string' ? value : ''
   }))
 
@@ -202,14 +262,20 @@ export function exportStudents(
   const entries: ZipEntry[] = []
   entries.push({ name: '学生数据.xlsx', data: buildXlsx(rows, keys) })
 
-  /* 没选「个人照片」字段就不打包照片 */
-  const wantPhotos = keys === undefined || keys.length === 0 || keys.includes('photo')
-
+  /*
+   * **全量导出时总是打包照片**（需求：「要有个 photo 文件夹存放图片」）。
+   *
+   * 注意：`photo` 已经不在模板列里了（模板 84 列没有照片列），
+   * 所以不能像以前那样判断 `keys.includes('photo')` —— 那个永远为 false，
+   * 照片会被整个漏掉（踩过）。
+   *
+   * 现在：**总是打包照片** —— 照片是附件，和选了哪些列无关。
+   */
   let photos = 0
   let missingPhotos = 0
   const seen = new Set<string>()
 
-  for (const row of wantPhotos ? rows : []) {
+  for (const row of rows) {
     const relative = (row.photo ?? '').trim()
     if (relative === '') continue
     // 同一张照片被多条记录引用时只打一次

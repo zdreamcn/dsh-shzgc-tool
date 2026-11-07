@@ -20,7 +20,7 @@
 import { useMemo, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
-import { STUDENT_FIELDS, type StudentFieldKey } from '../local-student-schema.ts'
+import { TEMPLATE_FIELDS, type StudentFieldKey } from '../local-student-schema.ts'
 import { GROUP_OF } from './StudentFormPanel.tsx'
 import { NS } from './locales.ts'
 import { Z } from './dialog-style.ts'
@@ -35,7 +35,15 @@ type Props = {
   /** 关闭对话框（取消/导出后）。 */
   onClose: () => void
   /** 导出成功后的回调（用于显示提示）。 */
-  onDone?: (info: { students: number; photos: number; missing: number }) => void
+  onDone?: (info: {
+    students: number
+    photos: number
+    missing: number
+    /** 下载的文件名（外面用它做 Toast 文案）。 */
+    filename: string
+    /** 文件大小（字节）。 */
+    size: number
+  }) => void
 }
 
 export function ExportDialog({ t, onClose, onDone }: Props) {
@@ -46,7 +54,7 @@ export function ExportDialog({ t, onClose, onDone }: Props) {
    * 所以初始值直接用全部字段，不用读任何存储。
    */
   const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(STUDENT_FIELDS.map(field => field.key)),
+    () => new Set(TEMPLATE_FIELDS.map(field => field.key)),
   )
   /** 折叠起来的分组（默认全展开）。 */
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
@@ -55,15 +63,15 @@ export function ExportDialog({ t, onClose, onDone }: Props) {
 
   /** 按分组归类字段。 */
   const groups = useMemo(() => {
-    const map = new Map<string, typeof STUDENT_FIELDS[number][]>()
-    for (const field of STUDENT_FIELDS) {
+    const map = new Map<string, typeof TEMPLATE_FIELDS[number][]>()
+    for (const field of TEMPLATE_FIELDS) {
       const group = GROUP_OF.get(field.key as StudentFieldKey) ?? '基础信息'
       const list = map.get(group)
       if (list === undefined) map.set(group, [field])
       else list.push(field)
     }
     // 按 GROUP_ORDER 排，未知分组放最后
-    const ordered: { title: string; fields: typeof STUDENT_FIELDS[number][] }[] = []
+    const ordered: { title: string; fields: typeof TEMPLATE_FIELDS[number][] }[] = []
     for (const title of GROUP_ORDER) {
       const fields = map.get(title)
       if (fields !== undefined) ordered.push({ title, fields })
@@ -74,7 +82,7 @@ export function ExportDialog({ t, onClose, onDone }: Props) {
     return ordered
   }, [])
 
-  const total = STUDENT_FIELDS.length
+  const total = TEMPLATE_FIELDS.length
   const selectedCount = selected.size
   const allSelected = selectedCount === total
 
@@ -109,13 +117,10 @@ export function ExportDialog({ t, onClose, onDone }: Props) {
     setError('')
     try {
       /*
-       * 用 <a download> 触发下载，而不是 fetch 后再转 Blob ——
-       * zip 可能有几 MB，交给浏览器处理更省内存。
-       *
-       * 字段按 STUDENT_FIELDS 的原始顺序传（不是用户勾选顺序），
+       * 字段按 TEMPLATE_FIELDS 的原始顺序传（不是用户勾选顺序），
        * 这样导出的列顺序和录入表单一致。
        */
-      const keys = STUDENT_FIELDS
+      const keys = TEMPLATE_FIELDS
         .map(field => field.key)
         .filter(key => selected.has(key))
 
@@ -124,14 +129,42 @@ export function ExportDialog({ t, onClose, onDone }: Props) {
         fields: keys.join(','),
       })}`
 
+      /*
+       * **用 fetch 而不是 <a download>**。
+       *
+       * `<a download>` 点击后浏览器自己去拿，前端**既拿不到文件大小、
+       * 也不知道成功还是失败** —— 导入/导出这类操作需要明确反馈，
+       * 所以先 fetch 成 Blob，再触发下载。
+       * 导出的是 xlsx（几百 KB），占内存可以接受。
+       */
+      const response = await fetch(url)
+      if (!response.ok) {
+        const text = await response.text()
+        throw new Error(text.trim() === ''
+          ? `导出失败（HTTP ${response.status}）`
+          : `导出失败：${text.slice(0, 150)}`)
+      }
+      const blob = await response.blob()
+      if (blob.size === 0) throw new Error('导出的文件是空的，请重试')
+
+      /* 从 content-disposition 里取文件名（后端会带） */
+      const disposition = response.headers.get('content-disposition') ?? ''
+      const match = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
+      const filename = match === null
+        ? `学生数据-${new Date().toISOString().slice(0, 10)}.xlsx`
+        : decodeURIComponent(match[1]!)
+
+      const objectUrl = URL.createObjectURL(blob)
       const link = document.createElement('a')
-      link.href = url
-      link.download = ''
+      link.href = objectUrl
+      link.download = filename
       document.body.appendChild(link)
       link.click()
       link.remove()
+      URL.revokeObjectURL(objectUrl)
 
-      onDone?.({ students: 0, photos: 0, missing: 0 })
+      /* 成功回调：外面弹 Toast，说清文件名和大小 */
+      onDone?.({ students: 0, photos: 0, missing: 0, filename, size: blob.size })
       onClose()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '导出失败')
@@ -157,7 +190,7 @@ export function ExportDialog({ t, onClose, onDone }: Props) {
             onChange={() => {
               setSelected(allSelected
                 ? new Set()
-                : new Set(STUDENT_FIELDS.map(field => field.key)))
+                : new Set(TEMPLATE_FIELDS.map(field => field.key)))
             }} />
           <span>全选</span>
         </label>

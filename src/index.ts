@@ -38,7 +38,6 @@ import {
  */
 import { openDatabase, photoDir, toolHome } from './local-db.ts'
 import { migrateLegacyStudents } from './local-migrate.ts'
-import { exportStudents } from './local-export.ts'
 import { matchMajorCode, setDictStore } from './local-nodes.ts'
 import { loadDictStore } from './local-dict-store.ts'
 /*
@@ -149,6 +148,55 @@ export async function readRawBody(request: HostRequest, maxBytes = maxPreference
     chunks.push(buffer)
   }
   return Buffer.concat(chunks)
+}
+
+/**
+ * 把 JSON 请求转发给云端，**原样返回二进制响应**。
+ *
+ * 和 `forwardJsonUpload` 的区别：那个要把 base64 转成 multipart 再发；
+ * 这个直接发 JSON（云端的 `/import/export` 就是这么定义的），
+ * 拿到 zip 字节后原样回给前端。
+ *
+ * **必须读 arrayBuffer 不能读 text** —— zip 是二进制，
+ * 按 UTF-8 解码会把文件毁掉（Excel 报「文件已损坏」，踩过）。
+ */
+async function forwardCloudJson(
+  path: string,
+  body: Record<string, unknown>,
+): Promise<{ status: number; headers: Record<string, string>; body: Buffer }> {
+  const config = readCloudConfig()
+  const headers: Record<string, string> = { 'content-type': 'application/json' }
+  if (config.token !== '') headers.authorization = `Bearer ${config.token}`
+
+  try {
+    const upstream = await fetch(`${config.baseUrl}/api${path}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(180_000),
+    })
+    const bytes = Buffer.from(await upstream.arrayBuffer())
+    const outHeaders: Record<string, string> = {
+      'content-type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
+      'content-length': String(bytes.byteLength),
+      'cache-control': 'no-store',
+    }
+    const disposition = upstream.headers.get('content-disposition')
+    if (disposition !== null) outHeaders['content-disposition'] = disposition
+    /* 让前端知道几张照片带上了、几张缺 */
+    for (const name of ['x-photo-count', 'x-photo-missing']) {
+      const value = upstream.headers.get(name)
+      if (value !== null) outHeaders[name] = value
+    }
+    return { status: upstream.status, headers: outHeaders, body: bytes }
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause)
+    return {
+      status: 502,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+      body: Buffer.from(JSON.stringify({ error: `连不上云端：${message}` })),
+    }
+  }
 }
 
 /**
@@ -1330,32 +1378,29 @@ export function apply(ctx: Context): void {
             }
             if (mode === 'export') {
               /*
-               * 导出 zip：Excel（.xlsx，所有字段都是**文本**）+ photos\ 照片。
-               * 走 GET，浏览器直接下载；文件名带日期便于区分。
+               * 导出 zip：Excel（.xlsx，84 列和导入模板一致）+ photos/ 照片。
                *
-               * `fields` 参数（逗号分隔的字段名）：只导那几列。
+               * **交给云端生成**，不在 Host 本地拼：
+               * 照片在云端服务器磁盘上，Host 读本机目录一张都读不到 ——
+               * 以前就是这样，导出的 zip 里只有 xlsx、没有 photos/
+               *（用户实测发现）。
+               *
+               * `fields` 参数（逗号分隔的字段 key）：只导那几列。
                * 不传 = 导出全部字段。
                */
               const rawFields = (url.searchParams.get('fields') ?? '').trim()
               const keys = rawFields === ''
-                ? undefined
+                ? []
                 : rawFields.split(',').map(item => item.trim()).filter(item => item !== '')
 
-              const result = exportStudents(await cloudListStudents(''), keys)
-              const stamp = new Date().toISOString().slice(0, 10)
-              response.writeHead(200, {
-                'content-type': 'application/zip',
-                'content-disposition': `attachment; filename="students-${stamp}.zip"; filename*=UTF-8''${encodeURIComponent(`学生数据-${stamp}.zip`)}`,
-                'content-length': String(result.zip.byteLength),
-                'cache-control': 'no-store',
-                /* 让前端能显示「几张照片没带上」 */
-                'x-export-students': String(result.students),
-                'x-export-photos': String(result.photos),
-                'x-export-missing': String(result.missingPhotos),
-                /* 实际导出的列数，前端用来提示 */
-                'x-export-columns': String(keys === undefined ? 'all' : keys.length),
-              })
-              ;(response as unknown as { end(chunk: Buffer): void }).end(result.zip)
+              const forwarded = await forwardCloudJson('/import/export', { fields: keys })
+              if (forwarded.status !== 200) {
+                response.writeHead(forwarded.status, forwarded.headers)
+                ;(response as unknown as { end(chunk: Buffer): void }).end(forwarded.body)
+                return
+              }
+              response.writeHead(200, forwarded.headers)
+              ;(response as unknown as { end(chunk: Buffer): void }).end(forwarded.body)
               return
             }
             if (mode === 'photo') {

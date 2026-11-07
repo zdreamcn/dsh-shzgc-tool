@@ -435,3 +435,93 @@ async def upload_photos(
         'rejected': rejected,
         'items': saved,
     }
+
+
+# ---------------------------------------------------------------------------
+# 批量导出
+# ---------------------------------------------------------------------------
+
+@router.post('/export')
+async def export_students(
+    payload: dict,
+    db: Session = Depends(get_db),
+    _user=Depends(get_current_user),
+) -> Response:
+    """
+    导出学生数据 + 照片，打成一个 zip。
+
+    ## 为什么放后端
+
+    照片在**云端服务器磁盘**上。以前 Host 去读「本机 photos 目录」，
+    结果一张都读不到 —— 导出的 zip 里只有 xlsx，没有 photos/ 文件夹。
+
+    放后端就简单了：照片就在身边，直接读、直接打包。
+
+    ## 请求体
+
+    ```json
+    { "fields": ["studentNo", "name", ...] , "ids": ["..."] }
+    ```
+
+    两个都可选：
+      · `fields` 不传 = 导全部 71 个字段
+      · `ids` 不传 = 导全部学生
+
+    ## 产物
+
+        学生数据.zip
+          ├─ 学生数据.xlsx   ← 列和导入模板**一模一样**（84 列）
+          └─ photos/
+               ├─ 650102200501011234.jpg
+               └─ ...
+    """
+    import uuid as uuid_module
+    from datetime import date as date_module
+
+    from sqlalchemy import select
+
+    from ..export_students import build_export_zip
+    from ..models_sql import Student
+
+    raw_fields = payload.get('fields') if isinstance(payload, dict) else None
+    fields = [str(item) for item in raw_fields] if isinstance(raw_fields, list) else None
+
+    raw_ids = payload.get('ids') if isinstance(payload, dict) else None
+    query = select(Student)
+    if isinstance(raw_ids, list) and raw_ids:
+        ids = []
+        for item in raw_ids:
+            try:
+                ids.append(uuid_module.UUID(str(item)))
+            except ValueError:
+                continue
+        if ids:
+            query = query.where(Student.id.in_(ids))
+
+    students = list(db.scalars(query.order_by(Student.student_no)).all())
+    if not students:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='没有可导出的学生。',
+        )
+
+    # openpyxl 写文件和读照片都是阻塞操作，丢线程池（否则会占住事件循环）
+    def work() -> tuple[bytes, int, int]:
+        return build_export_zip(students, fields)
+
+    data, photos, missing = await run_in_threadpool(work)
+
+    filename = f'学生数据-{date_module.today().isoformat()}.zip'
+    return Response(
+        content=data,
+        media_type='application/zip',
+        headers={
+            'content-disposition': (
+                f"attachment; filename=\"students.zip\"; "
+                f"filename*=UTF-8''{quote(filename)}"
+            ),
+            'cache-control': 'no-store',
+            'x-photo-count': str(photos),
+            'x-photo-missing': str(missing),
+        },
+    )

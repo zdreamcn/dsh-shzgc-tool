@@ -20,14 +20,35 @@
 import { useEffect, useState } from 'react'
 import { Z } from './dialog-style.ts'
 
-/** 提示语气：成功绿、失败红、普通灰。 */
-export type ToastTone = 'success' | 'error' | 'info'
+/**
+ * 提示语气：
+ *   success  成功（绿）
+ *   error    失败（红）
+ *   info     普通（灰）
+ *   loading  进行中（灰，**不会自动消失**，要用 hide() 或换成别的提示收回）
+ */
+export type ToastTone = 'success' | 'error' | 'info' | 'loading'
 
 export type ToastMessage = {
   /** 唯一 id：同一条提示重复触发时用来重置计时器。 */
   id: number
   text: string
   tone: ToastTone
+  /** 自定义停留时长（毫秒）。0 = 常驻。不传用 tone 的默认值。 */
+  durationMs?: number
+}
+
+/**
+ * 各类提示的默认停留时长（毫秒）。
+ *
+ * 失败给 5 秒 —— 错误信息通常有好几句，2 秒根本看不完。
+ * 进行中给 0 表示**不自动消失**（导入 125 行可能要几十秒）。
+ */
+const DURATION: Record<ToastTone, number> = {
+  success: 2500,
+  error: 5000,
+  info: 2500,
+  loading: 0,
 }
 
 /**
@@ -37,6 +58,8 @@ export type ToastMessage = {
  * ```tsx
  * const toast = useToast()
  * toast.show('已保存成功', 'success')
+ * toast.show('正在导入…', 'loading')   // 不会自动消失
+ * toast.hide()                        // 手动收掉
  * // 渲染：<ToastHost toast={toast.current} />
  * ```
  *
@@ -45,23 +68,33 @@ export type ToastMessage = {
  */
 export function useToast(): {
   current: ToastMessage | undefined
-  show: (text: string, tone?: ToastTone) => void
+  show: (text: string, tone?: ToastTone, durationMs?: number) => void
+  hide: () => void
 } {
   const [current, setCurrent] = useState<ToastMessage | undefined>(undefined)
 
   useEffect(() => {
     if (current === undefined) return
-    /* 2.5 秒自动消失（需求确认的时长） */
-    const timer = setTimeout(() => setCurrent(undefined), 2500)
+    const duration = current.durationMs ?? DURATION[current.tone]
+    /* 0 表示常驻（进度提示），不设计时器 */
+    if (duration <= 0) return
+    const timer = setTimeout(() => setCurrent(undefined), duration)
     return () => clearTimeout(timer)
     /* 依赖 id：同一条文字再触发会拿到新 id，计时器随之重置 */
   }, [current])
 
   return {
     current,
-    show: (text, tone = 'info') => {
-      setCurrent({ id: Date.now(), text, tone })
+    show: (text, tone = 'info', durationMs) => {
+      setCurrent({
+        id: Date.now(),
+        text,
+        tone,
+        /* 传了自定义时长就用它（0 = 常驻） */
+        ...(durationMs === undefined ? {} : { durationMs }),
+      })
     },
+    hide: () => setCurrent(undefined),
   }
 }
 

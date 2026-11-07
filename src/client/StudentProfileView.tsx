@@ -24,6 +24,7 @@ import { checkField } from './field-check.ts'
 import { DIALOG_SHARED_STYLE, Z } from './dialog-style.ts'
 import { ImageLightbox } from './ImageLightbox.tsx'
 import { ToastHost, useToast } from './Toast.tsx'
+import { DeleteStudentDialog, DELETE_DIALOG_STYLE } from './DeleteStudentDialog.tsx'
 import { CloudBanner, CLOUD_BANNER_STYLE } from './CloudBanner.tsx'
 import { ExportDialog, EXPORT_DIALOG_STYLE } from './ExportDialog.tsx'
 import { ImportDialog, IMPORT_DIALOG_STYLE } from './ImportDialog.tsx'
@@ -1120,6 +1121,8 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const [photoFiles, setPhotoFiles] = useState<File[]>([])
   /** 照片上传结果（上传完显示）。 */
   const [photoResult, setPhotoResult] = useState<PhotoUploadResult | undefined>(undefined)
+  /** 等待确认删除的学生（非空就弹确认框）。 */
+  const [pendingDelete, setPendingDelete] = useState<LocalStudent | undefined>(undefined)
   /**
    * 编辑弹窗里点开的那张照片（需求：选完能放大确认）。
    *
@@ -1157,7 +1160,13 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     return () => { alive.current = false }
   }, [])
 
-  const reload = useCallback(async () => {
+  /**
+   * 重新拉数据。
+   *
+   * `manual` 为 true 时（老师点「刷新」）弹 Toast 说加载了几条；
+   * 自动刷新（首次进页面、导入完成后）不弹 —— 太吵。
+   */
+  const reload = useCallback(async (manual = false) => {
     try {
       /*
        * 字段元数据、学生列表、可维护字典一起拉（三个并行请求）。
@@ -1174,10 +1183,13 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       setNodes(nextDicts.nodes)
       setState('ready')
       setError('')
+      if (manual) toast.show(`已刷新，共 ${nextStudents.length} 条`, 'success')
     } catch (cause) {
       if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : '本地数据加载失败。')
+      const message = cause instanceof Error ? cause.message : '本地数据加载失败。'
+      setError(message)
       setState('error')
+      if (manual) toast.show(message, 'error')
     }
   }, [])
 
@@ -1462,7 +1474,6 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       setBaseline(payload)
       setEditing(payload)
       toast.show(t('student.toast.saved'), 'success')
-      setNotice(t('student.saved'))
     } catch (cause) {
       if (!alive.current) return
       /*
@@ -1481,7 +1492,7 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
           })),
         })
       } else {
-        setError(cause instanceof Error ? cause.message : '保存失败。')
+        toast.show(cause instanceof Error ? cause.message : '保存失败。', 'error')
         setSaveFailure({
           message: cause instanceof Error ? cause.message : '保存失败。',
           items: [],
@@ -1500,10 +1511,10 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       const next = await removeLocalStudent(student.id)
       if (!alive.current) return
       setStudents(next)
-      setNotice(t('student.removed').replace('{name}', student.name))
+      toast.show(t('student.removed').replace('{name}', student.name), 'success')
     } catch (cause) {
       if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : '删除失败。')
+      toast.show(cause instanceof Error ? cause.message : '删除失败。', 'error')
     } finally {
       if (alive.current) setBusy(false)
     }
@@ -1534,9 +1545,11 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       link.click()
       link.remove()
       URL.revokeObjectURL(url)
+      toast.show(`已下载「学生导入模板.xlsx」（${Math.round(blob.size / 1024)} KB），`
+        + '按提示填写后上传', 'success')
     } catch (cause) {
       if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : '下载模板失败')
+      toast.show(cause instanceof Error ? cause.message : '下载模板失败', 'error')
     } finally {
       if (alive.current) setBusy(false)
     }
@@ -1552,6 +1565,8 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     setBusy(true)
     setError('')
     setPhotoResult(undefined)
+    /* 进度提示常驻（loading 不会自动消失），完成后换成结果提示 */
+    toast.show(`正在上传 ${files.length} 张照片…`, 'loading')
     try {
       /*
        * 走 base64 + JSON，不用 multipart ——
@@ -1580,11 +1595,23 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       }
       if (!alive.current) return
       setPhotoResult(data)
-      /* 有照片变了，刷新列表才能看到 */
-      if (data.saved > 0) setStudents(await fetchLocalStudents())
+      /* Toast 说个总数，详细结果在弹框里看 */
+      if (data.saved > 0) {
+        const extra = data.unmatched.length > 0
+          ? `，${data.unmatched.length} 张没找到学生`
+          : ''
+        toast.show(`照片上传完成：成功 ${data.saved} 张${extra}`, 'success')
+        /* 有照片变了，刷新列表才能看到 */
+        setStudents(await fetchLocalStudents())
+      } else if (data.total > 0) {
+        toast.show(`没有照片导入成功：${data.unmatched.length} 张没找到学生，`
+          + `${data.rejected.length} 张格式不对`, 'error')
+      }
     } catch (cause) {
       if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : '上传照片失败')
+      const message = cause instanceof Error ? cause.message : '上传照片失败'
+      setError(message)
+      toast.show(message, 'error')
     } finally {
       if (alive.current) setBusy(false)
     }
@@ -1731,7 +1758,8 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
         <span>批量导入个人照片</span>
       </label>
 
-      <button type="button" className="dcu-ttv-reload" onClick={() => { void reload() }}
+      <button type="button" className="dcu-ttv-reload"
+        onClick={() => { void reload(true) }}
         disabled={busy}>{t('student.reload')}</button>
       {/* 字典管理已删除（需求）：字典统一在云端维护，插件里不提供修改入口 */}
       {/*
@@ -1936,7 +1964,7 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
               <button type="button" className="dcu-sp-link" data-dcu-sp-local-detail=""
                 onClick={() => startEdit(student)}>{t('student.detail')}</button>
               <button type="button" className="dcu-sp-link dcu-sp-danger"
-                onClick={() => { void remove(student) }}
+                onClick={() => setPendingDelete(student)}
                 disabled={busy}>{t('student.delete')}</button>
             </td>
           </tr>)}
@@ -1969,6 +1997,24 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     {exportOpen && <ExportDialog
       t={t}
       onClose={() => setExportOpen(false)}
+      onDone={info => {
+        toast.show(`已导出「${info.filename}」（${Math.round(info.size / 1024)} KB）`,
+          'success')
+      }}
+    />}
+
+    {/* 删除确认（需求：点删除要弹确认框，写明不可恢复） */}
+    {pendingDelete !== undefined && <DeleteStudentDialog
+      t={t}
+      name={pendingDelete.name}
+      studentNo={pendingDelete.studentNo}
+      busy={busy}
+      onCancel={() => setPendingDelete(undefined)}
+      onConfirm={() => {
+        const target = pendingDelete
+        setPendingDelete(undefined)
+        void remove(target)
+      }}
     />}
 
     {/* Excel 批量导入：选了文件就弹预览框（先校验、再确认导入） */}
@@ -2066,7 +2112,7 @@ export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
     if (cached !== undefined) writeStudentCache({ ...cached, tab: next })
   }
   return <div className="dcu-sp-page" data-dcu-sp-page="">
-    <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}{CLOUD_BANNER_STYLE}{EXPORT_DIALOG_STYLE}{IMPORT_DIALOG_STYLE}</style>
+    <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}{CLOUD_BANNER_STYLE}{EXPORT_DIALOG_STYLE}{IMPORT_DIALOG_STYLE}{DELETE_DIALOG_STYLE}</style>
     <div className="dcu-sp-tabs" role="tablist" data-dcu-sp-tabs="">
       {/* 需求：本地自建数据在第一栏，易班采集数据在第二栏 */}
       <button type="button" role="tab" aria-selected={tab === 'local'}
