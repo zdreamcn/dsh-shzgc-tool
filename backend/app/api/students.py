@@ -1,10 +1,10 @@
-"""
+﻿"""
 学生资料的增删改查。
 
 ## 认证
 
 现在**未加认证**（`current_user` 返回 None）。所有路由都挂了
-`Depends(get_current_user)`，以后实现认证只改 `deps.py`，这里不用动。
+`Depends(require_password_changed)`，以后实现认证只改 `deps.py`，这里不用动。
 
 ## 唯一性
 
@@ -32,7 +32,7 @@ from sqlalchemy.orm import Session
 
 from ..audit import write_audit
 from ..db import get_db
-from ..deps import get_current_user
+from ..deps import get_current_user, require_password_changed
 from ..permissions import class_scope_condition, require_student_access
 from ..models_sql import DictNode, DictVersion, Student
 from ..schemas import (
@@ -205,7 +205,7 @@ def _check_dorm(db: Session, payload: dict, exclude_id: uuid.UUID | None = None)
 def list_students(
     q: StudentQuerySchema = Depends(),
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    user=Depends(require_password_changed),
 ) -> StudentListOut:
     """
     列表查询（分页 + 6 项筛选）。
@@ -264,7 +264,7 @@ def create_student(
     body: StudentCreateSchema,
     request: Request,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    user=Depends(require_password_changed),
 ) -> StudentOutSchema:
     """新增学生。"""
     payload = body.model_dump()
@@ -302,7 +302,7 @@ def create_student(
 def get_student(
     student_id: uuid.UUID,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    user=Depends(require_password_changed),
 ) -> StudentOutSchema:
     """单个学生详情。"""
     student = db.get(Student, student_id)
@@ -319,7 +319,7 @@ def update_student(
     body: StudentUpdateSchema,
     request: Request,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    user=Depends(require_password_changed),
 ) -> StudentOutSchema:
     """
     修改学生（只传要改的字段）。
@@ -404,7 +404,7 @@ def delete_student(
     student_id: uuid.UUID,
     request: Request,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    user=Depends(require_password_changed),
 ) -> dict:
     """
     删除学生。

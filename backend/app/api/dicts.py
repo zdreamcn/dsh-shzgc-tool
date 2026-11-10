@@ -1,4 +1,4 @@
-"""
+﻿"""
 字典接口。
 
 ## 核心设计：版本化
@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..deps import get_current_user
+from ..deps import get_current_user, require_password_changed
 from ..models_sql import DictNode, DictVersion
 from ..schemas import DictImportRequest, DictImportResult, DictNodeOut, DictTreeOut
 
@@ -50,7 +50,7 @@ KIND_FIELDS = {
 @router.get('/nodes', response_model=DictTreeOut)
 def get_dict_tree(
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    user=Depends(require_password_changed),
 ) -> DictTreeOut:
     """
     取**当前版本**的整棵字典树。
@@ -100,7 +100,7 @@ def get_dict_tree(
 def import_dict(
     body: DictImportRequest,
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    _user=Depends(require_password_changed),
 ) -> DictImportResult:
     """
     导入一整份字典快照。
@@ -237,7 +237,7 @@ def _prune_versions(db: Session, keep: int) -> int:
 @router.get('/versions')
 def list_versions(
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    _user=Depends(require_password_changed),
 ) -> list[dict]:
     """列出所有字典版本（含节点数量），用于排查和回滚。"""
     rows = db.execute(
@@ -274,7 +274,7 @@ def list_versions(
 @router.get('/values')
 def get_dict_values(
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    _user=Depends(require_password_changed),
 ) -> dict:
     """取全部扁平字典，按类别分组。
 
@@ -301,7 +301,7 @@ def get_dict_values(
 def set_dict_values(
     body: dict,
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    _user=Depends(require_password_changed),
 ) -> dict:
     """整批替换某个类别的值列表。
 

@@ -48,6 +48,17 @@ class Settings(BaseSettings):
     # 所以生产环境不需要 CORS。开发时如果想从别的地址调，在这里加。
     cors_origins: list[str] = []
 
+    # ===== 登录 =====
+    # JWT 签名密钥。**生产必须配**：不配就用进程内随机值，
+    # 重启后所有已发出的 token 全部失效（全员掉线）。
+    #
+    # 通过 `.env`（本地）或 docker-compose 的 environment 传入，
+    # 生成方式：python -c "import secrets; print(secrets.token_urlsafe(48))"
+    secret_key: str = ''
+
+    # 登录令牌有效期（小时）。老师一天工作 8 小时，12 小时够用一整班。
+    token_ttl_hours: int = 12
+
 
 @lru_cache
 def get_settings() -> Settings:

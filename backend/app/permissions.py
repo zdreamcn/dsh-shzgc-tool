@@ -56,6 +56,11 @@ class CurrentUser:
     classes: frozenset[str]
     # 授权班级的 dict_node.id（前端下拉要用）
     class_node_ids: frozenset[int]
+    # 首次登录还没改密码。
+    #
+    # 批量导入的账号初始密码 = 工号，工号是公开信息，
+    # 所以在改掉之前**不能拿数据**（见 require_password_changed）。
+    must_change_password: bool = False
 
     @property
     def is_admin(self) -> bool:
@@ -91,6 +96,7 @@ def build_current_user(db: Session, account: Account) -> CurrentUser:
             role=account.role,
             classes=frozenset(),
             class_node_ids=frozenset(),
+            must_change_password=account.must_change_password,
         )
     classes, node_ids = load_account_classes(db, account.id)
     return CurrentUser(
@@ -100,6 +106,7 @@ def build_current_user(db: Session, account: Account) -> CurrentUser:
         role=account.role,
         classes=classes,
         class_node_ids=node_ids,
+        must_change_password=account.must_change_password,
     )
 
 
@@ -163,6 +170,36 @@ def get_current_user(
             headers={'WWW-Authenticate': 'Bearer'},
         )
     return build_current_user(db, account)
+
+
+def require_password_changed(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    """
+    要求「已经改过初始密码」。
+
+    ## 为什么需要这一层
+
+    批量导入的账号**初始密码就是工号**。工号是公开信息
+    （课表、通知、同事之间都知道），所以「密码=工号」等于没有密码。
+
+    这套设计能成立，全靠这里：
+      · 导入时 `must_change_password = True`
+      · 改密码前，**所有拿数据的接口**都被这个依赖挡下（403）
+      · 改密码时不允许改回工号（见 `api/account_admin.py::password_problem`）
+
+    老师第一次登录能进系统，但除了「改密码」什么都做不了，改完立刻放行。
+
+    ## 哪些接口**不**挂这个
+
+      · 登录 / 登出
+      · 改密码本身
+      · 查自己的登录状态（前端要靠它知道"该弹改密框"）
+    """
+    if user.must_change_password:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='请先修改初始密码（初始密码就是你的工号，为安全必须更换）',
+        )
+    return user
 
 
 def require_admin(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:

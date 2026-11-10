@@ -226,6 +226,15 @@ class Account(Base):
     display_name: Mapped[str] = mapped_column(String(64), nullable=False, default='')
     role: Mapped[str] = mapped_column(String(16), nullable=False, default='teacher')
     disabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # 首次登录必须改密码。
+    #
+    # 批量导入建的号用系统生成的随机初始密码，那份密码清单要经微信转发，
+    # 属于"传过手的密码"。所以第一次登录必须改成自己的 —— 用完即废。
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default='false')
+    # 账号来源：`manual` 界面/脚本创建，`import` 批量导入
+    source: Mapped[str] = mapped_column(
+        String(32), nullable=False, default='', server_default='')
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now())
     last_login_at: Mapped[datetime | None] = mapped_column(

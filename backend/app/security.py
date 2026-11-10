@@ -97,33 +97,48 @@ def _secret_key() -> str:
     """
     取签名密钥。
 
-    **正式部署必须配 `SECRET_KEY` 环境变量**：不配的话每次重启密钥都变，
-    所有已发出的 token 立即失效（重启后全员掉线）。
-    本地开发这样正好 —— 不用配也能跑，只是重启要重新登录。
+    优先级：**环境变量 `SECRET_KEY` → `.env` 里的 `secret_key` → 进程内随机**。
+
+    为什么环境变量优先于 `.env`：容器部署时 docker-compose 的 environment
+    通常比镜像里的 .env 更权威（.env 可能被误打包进镜像）。
+
+    **正式部署必须配**：不配就用进程内随机值，重启后所有已发出的 token
+    立即失效（全校老师掉线）。本地开发不配也能跑 —— 只是重启要重新登录。
     """
     global _warned
+    from .config import get_settings
+
     key = os.environ.get('SECRET_KEY', '').strip()
     if key:
         return key
+    configured = get_settings().secret_key.strip()
+    if configured:
+        return configured
+
     if not _warned:
         _warned = True
         print('[警告] 没有配置 SECRET_KEY，使用进程内随机密钥：'
-              '重启后所有登录会失效。正式部署请设置环境变量 SECRET_KEY。')
-    # 进程级固定：同一个进程内重启请求仍能验签
-    if not hasattr(_secret_key, '_cached'):
-        _secret_key._cached = secrets.token_urlsafe(48)  # type: ignore[attr-defined]
-    return _secret_key._cached  # type: ignore[attr-defined]
+              '重启后所有登录会失效。正式部署请在 .env 或环境变量里设置 SECRET_KEY。')
+    # 进程级固定：同一个进程内后续请求仍能验签
+    cached = getattr(_secret_key, '_cached', None)
+    if cached is None:
+        cached = secrets.token_urlsafe(48)
+        _secret_key._cached = cached  # type: ignore[attr-defined]
+    return cached
 
 
 def create_token(account_id: str, username: str, role: str) -> str:
-    """签发登录令牌。"""
+    """签发登录令牌。有效期取配置里的 `token_ttl_hours`（默认 12 小时）。"""
+    from .config import get_settings
+
     now = datetime.now(timezone.utc)
+    ttl = timedelta(hours=max(1, get_settings().token_ttl_hours))
     payload: dict[str, Any] = {
         'sub': account_id,
         'username': username,
         'role': role,
         'iat': int(now.timestamp()),
-        'exp': int((now + TOKEN_TTL).timestamp()),
+        'exp': int((now + ttl).timestamp()),
     }
     return jwt.encode(payload, _secret_key(), algorithm=JWT_ALGORITHM)
 

@@ -20,6 +20,16 @@ FastAPI 依赖：当前登录用户。
 """
 from __future__ import annotations
 
-from .permissions import CurrentUser, get_current_user, require_admin
+from .permissions import (
+    CurrentUser,
+    get_current_user,
+    require_admin,
+    require_password_changed,
+)
 
-__all__ = ['CurrentUser', 'get_current_user', 'require_admin']
+__all__ = [
+    'CurrentUser',
+    'get_current_user',
+    'require_admin',
+    'require_password_changed',
+]

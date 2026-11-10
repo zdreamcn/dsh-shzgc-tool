@@ -31,7 +31,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..deps import get_current_user
+from ..deps import get_current_user, require_password_changed
 from ..import_students import (
     ImportResult, build_error_report, read_rows, run_import, validate_row,
     header_letters, load_field_map, load_region_tree,
@@ -74,7 +74,7 @@ def _load_dict(db: Session) -> tuple[dict, dict]:
 @router.get('/template')
 def download_template(
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    _user=Depends(require_password_changed),
 ) -> Response:
     """
     下载导入模板。
@@ -109,7 +109,7 @@ async def apply_import(
     mode: str = Form('auto'),
     dry_run: str = Form(''),
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    user=Depends(require_password_changed),
 ) -> dict:
     """
     上传 Excel，**真正导入**。
@@ -219,7 +219,7 @@ async def error_report(
     file: UploadFile = File(...),
     failed_rows: str = Form(''),
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    user=Depends(require_password_changed),
 ) -> Response:
     """
     在**老师上传的原文件**上标色，返回「失败明细.xlsx」。
@@ -425,7 +425,7 @@ MAX_PHOTOS = 300
 async def upload_photos(
     files: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    user=Depends(require_password_changed),
 ) -> dict:
     """
     批量上传学生照片。
@@ -577,7 +577,7 @@ async def upload_photos(
 async def export_students(
     payload: dict,
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    _user=Depends(require_password_changed),
 ) -> Response:
     """
     导出学生数据 + 照片，打成一个 zip。
