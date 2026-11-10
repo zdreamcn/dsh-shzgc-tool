@@ -97,5 +97,28 @@ assert.equal(authLines.length, 0,
   `不得直接用 config.token 做鉴权（会让请求变成未登录），发现 ${authLines.length} 处：\n`
   + authLines.join('\n'))
 t('Host：所有云端请求统一走 resolveHostAuthToken，禁止直接用 config.token')
+/* ---------------- 六、写库成功后，刷新列表失败不能变成错误响应 ---------------- */
+
+/*
+ * 踩过的真 bug：新增的写法是
+ *   send(200, { ok: true, id, students: await cloudListStudents('') })
+ *
+ * `await` 在参数位置先执行。刷新列表一旦抛异常（401 / 网络抖动 / 超时），
+ * `send(200, …)` 根本不执行，异常冒到外层 catch → 用户看到「无法保存 · 请先登录」，
+ * 但**数据其实已经进库了**。他会重试，然后撞唯一约束。
+ *
+ * 现在必须：先拿到写库结果 → 单独 try 刷新列表 → 无论如何都发成功响应。
+ */
+const hostCode = hostSrc.split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
+assert.doesNotMatch(hostCode, /send\(200, \{[^}]*await cloudListStudents/,
+  '不能在 send(...) 的参数里 await 刷新列表 —— 它一失败，成功响应就发不出去，'
+  + '而数据其实已经写进库了')
+assert.match(hostSrc, /let students: unknown\[\] = \[\][\s\S]{0,200}catch \(refreshError\)[\s\S]{0,200}send\(200, \{ ok: true, id: result\.id, students \}\)/,
+  '新增：刷新列表失败要吞掉，照样返回成功')
+assert.match(hostSrc, /let updated: unknown\[\] = \[\][\s\S]{0,200}catch \(refreshError\)/,
+  '修改：同样要吞掉刷新失败')
+assert.match(hostSrc, /let remaining: unknown\[\] = \[\][\s\S]{0,200}catch \(refreshError\)/,
+  '删除：同样要吞掉刷新失败')
+t('写库成功 ≠ 刷新列表成功：刷新失败不能把成功响应顶掉')
 
 console.log('\n✓ 账号管理前端约定全部到位')

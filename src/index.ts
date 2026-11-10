@@ -1585,7 +1585,27 @@ export function apply(ctx: Context): void {
               send(400, { ok: false, error: result.error, fieldErrors: result.fieldErrors })
               return
             }
-            send(200, { ok: true, id: result.id, students: await cloudListStudents('') })
+            /*
+             * ⚠️ **写库已经成功了**，后面这一步失败绝不能把整个响应当错误。
+             *
+             * 原来的写法是：
+             *   send(200, { ok: true, id, students: await cloudListStudents('') })
+             * —— `await` 在参数位置先执行，一旦刷新列表抛异常（网络抖动、
+             * 401、超时…），`send(200, …)` 根本不会执行，异常冒到外层 catch
+             * 变成错误响应。用户看到「无法保存 · 请先登录」，
+             * 但**数据其实已经进库了** —— 他会重复提交，然后撞唯一约束。
+             *
+             * 现在：先确保成功响应发出去，列表刷新失败就返回空数组，
+             * 前端会自己再拉一次（它可以接受没有 students 字段）。
+             */
+            let students: unknown[] = []
+            try {
+              students = await cloudListStudents('')
+            } catch (refreshError) {
+              ctx.logger.warn('新增成功但刷新列表失败（数据已入库）：%s',
+                refreshError instanceof Error ? refreshError.message : refreshError)
+            }
+            send(200, { ok: true, id: result.id, students })
             return
           }
           if (mode === 'update') {
@@ -1598,7 +1618,15 @@ export function apply(ctx: Context): void {
               send(400, { ok: false, error: result.error, fieldErrors: result.fieldErrors })
               return
             }
-            send(200, { ok: true, students: await cloudListStudents('') })
+            // 同 add：写库已成功，刷新列表失败不能把整个响应当错误
+            let updated: unknown[] = []
+            try {
+              updated = await cloudListStudents('')
+            } catch (refreshError) {
+              ctx.logger.warn('修改成功但刷新列表失败（数据已入库）：%s',
+                refreshError instanceof Error ? refreshError.message : refreshError)
+            }
+            send(200, { ok: true, students: updated })
             return
           }
           if (mode === 'remove') {
@@ -1606,11 +1634,16 @@ export function apply(ctx: Context): void {
               send(400, { ok: false, error: '缺少 id。' })
               return
             }
-            send(200, {
-              ok: true,
-              removed: await cloudRemoveStudent(id),
-              students: await cloudListStudents(''),
-            })
+            const removed = await cloudRemoveStudent(id)
+            // 同 add：删除已生效，刷新列表失败不能把整个响应当错误
+            let remaining: unknown[] = []
+            try {
+              remaining = await cloudListStudents('')
+            } catch (refreshError) {
+              ctx.logger.warn('删除成功但刷新列表失败（已删除）：%s',
+                refreshError instanceof Error ? refreshError.message : refreshError)
+            }
+            send(200, { ok: true, removed, students: remaining })
             return
           }
           /*
