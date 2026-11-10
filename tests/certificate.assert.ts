@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 在校证明的约定。
  *
  * 这块的核心是**不动模板格式、只替换文字**。
@@ -95,5 +95,34 @@ assert.match(view, /certificates\}\/generate/, '前端调生成接口')
 // 和学生资料一样：必须带条件才查，不拉全部
 assert.match(view, /cert\.needCondition/, '没条件时要提示，不是拉全部学生')
 t('前端：接入工作台，搜索必须带条件')
+/* ---------------- 八、学院 / 专业 / 班级 三级联动 ---------------- */
 
-console.log('\n✓ 在校证明：原版式替换 + 数据清洗 + 权限 + 前端接入 全部到位')
+/*
+ * 全校 200+ 个班，铺成一个下拉翻起来太累。
+ * 三级联动：选学院只剩这个学院的专业，选专业只剩这个专业的班。
+ *
+ * 更关键的是**班级选项只来自被权限裁剪过的字典** ——
+ * 后端对老师只下发自己管的班，所以前端天然选不到别人的班。
+ */
+assert.match(view, /data-dcu-cert-college=""/, '要有学院下拉')
+assert.match(view, /data-dcu-cert-major=""/, '要有专业下拉')
+assert.match(view, /data-dcu-cert-class=""/, '要有班级下拉')
+// 换学院要清掉专业和班级，否则会留下不存在的组合
+assert.match(view, /setFilterCollege\(event\.target\.value\)[\s\S]{0,120}setFilterMajor\(''\)[\s\S]{0,80}setFilterClass\(''\)/,
+  '换学院时要清掉专业和班级')
+assert.match(view, /setFilterMajor\(event\.target\.value\)[\s\S]{0,80}setFilterClass\(''\)/,
+  '换专业时要清掉班级')
+// 条件不够时下拉禁用，避免选到空气
+assert.match(view, /disabled=\{searching \|\| filterCollege === ''\}/,
+  '没选学院时专业下拉要禁用')
+assert.match(view, /disabled=\{searching \|\| filterMajor === ''\}/,
+  '没选专业时班级下拉要禁用')
+t('前端：学院/专业/班级 三级联动，条件不够时禁用')
+
+/* 后端字典按权限裁剪 —— 老师只能拿到自己管的班 */
+const dictsSrc = backend('api/dicts.py')
+assert.match(dictsSrc, /node\.kind != 'class' or node\.name in user\.classes/,
+  '字典裁剪：老师只看到自己管的班（学院/专业不裁）')
+t('后端：字典只下发自己管的班')
+
+console.log('\n✓ 在校证明：原版式替换 + 数据清洗 + 权限 + 三级联动 全部到位')

@@ -1,4 +1,4 @@
-fastapi==0.115.6
+﻿fastapi==0.115.6
 uvicorn[standard]==0.34.0
 sqlalchemy==2.0.36
 psycopg[binary]==3.2.3
@@ -9,3 +9,9 @@ python-multipart==0.0.20
 # Excel 导入模板生成 + 读取上传的 xlsx
 # 漏了这行会导致容器启动失败：ModuleNotFoundError: No module named 'openpyxl'（踩过）
 openpyxl==3.1.5
+
+
+# ===== Certificate PDF (docx -> PDF) =====
+# On Windows we drive Word via COM, which requires pywin32.
+# On Linux containers install LibreOffice instead (no pywin32 needed).
+pywin32==308 ; sys_platform == "win32"

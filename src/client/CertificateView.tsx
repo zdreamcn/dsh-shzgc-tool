@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 在校证明 —— 按选定的学生在校证明模板批量生成 PDF。
  *
  * ## 流程
@@ -42,6 +42,8 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
   const [template, setTemplate] = useState('')
   const [nodes, setNodes] = useState<LocalNode[]>([])
 
+  const [filterCollege, setFilterCollege] = useState('')
+  const [filterMajor, setFilterMajor] = useState('')
   const [filterClass, setFilterClass] = useState('')
   const [filterStudentNo, setFilterStudentNo] = useState('')
   const [filterName, setFilterName] = useState('')
@@ -81,18 +83,53 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
     return () => { alive = false }
   }, [signedIn, mustChange])
 
-  /** 班级下拉：只列当前用户能看到的班（后端已按权限裁剪字典）。 */
+  /* ---------------- 学院 / 专业 / 班级 三级联动 ---------------- */
+
+  /*
+   * 为什么做三级联动，而不是直接铺一个班级下拉：
+   *   全校 200+ 个班，铺在一起老师要翻半天。选了学院只剩这个学院的专业，
+   *   选了专业只剩这个专业的班 —— 点两次就能定位。
+   *
+   * **班级选项只来自被权限裁剪过的字典**（后端对老师只下发自己管的班），
+   * 所以这里天然「只能选自己管的班」，前端不用再判权限。
+   */
+  const collegeOptions = useMemo(
+    () => [...new Set(nodes.filter(node => node.kind === 'college').map(node => node.name))].sort(),
+    [nodes],
+  )
+
+  const majorOptions = useMemo(() => {
+    if (filterCollege === '') return []
+    const college = nodes.find(node => node.kind === 'college' && node.name === filterCollege)
+    if (college === undefined) return []
+    return [...new Set(
+      nodes.filter(node => node.kind === 'major' && node.parentId === college.id)
+        .map(node => node.name),
+    )].sort()
+  }, [nodes, filterCollege])
+
   const classOptions = useMemo(() => {
-    const names = nodes.filter(node => node.kind === 'class').map(node => node.name)
-    return [...new Set(names)].sort()
-  }, [nodes])
+    if (filterMajor === '') return []
+    const college = nodes.find(node => node.kind === 'college' && node.name === filterCollege)
+    const major = nodes.find(node =>
+      node.kind === 'major' && node.name === filterMajor
+      && (college === undefined || node.parentId === college.id))
+    if (major === undefined) return []
+    return [...new Set(
+      nodes.filter(node => node.kind === 'class' && node.parentId === major.id)
+        .map(node => node.name),
+    )].sort()
+  }, [nodes, filterCollege, filterMajor])
 
   /* ---------------- 搜索 ---------------- */
   const search = useCallback(async (): Promise<void> => {
     const className = filterClass
     const studentNo = filterStudentNo.trim()
     const name = filterName.trim()
-    if (className === '' && studentNo === '' && name === '') {
+    // 学院/专业/班级任选其一，或者学号/姓名都可以作为查询条件
+    const hasCondition = filterCollege !== '' || filterMajor !== ''
+      || className !== '' || studentNo !== '' || name !== ''
+    if (!hasCondition) {
       setError(t('cert.needCondition'))
       return
     }
@@ -100,7 +137,13 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
     setError('')
     setNotice('')
     try {
-      const rows = await fetchLocalStudents({ className, studentNo, name })
+      const rows = await fetchLocalStudents({
+        college: filterCollege,
+        major: filterMajor,
+        className,
+        studentNo,
+        name,
+      })
       setStudents(rows)
       setPicked([])
       setSearched(true)
@@ -109,7 +152,7 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
     } finally {
       setSearching(false)
     }
-  }, [filterClass, filterStudentNo, filterName, t])
+  }, [filterCollege, filterMajor, filterClass, filterStudentNo, filterName, t])
 
   const allPicked = students.length > 0 && picked.length === students.length
   const toggle = (id: string): void => {
@@ -206,14 +249,40 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
       </label>)}
     </div>
 
-    {/* 筛选 */}
+    {/* 筛选：学院 → 专业 → 班级 三级联动 */}
     <div className="dcu-cert-filters" data-dcu-cert-filters="">
       <label>
+        <span>{t('cert.college')}</span>
+        <select value={filterCollege} disabled={searching}
+          data-dcu-cert-college=""
+          onChange={event => {
+            // 换学院要清掉专业和班级 —— 否则会留下「不存在的组合」
+            setFilterCollege(event.target.value)
+            setFilterMajor('')
+            setFilterClass('')
+          }}>
+          <option value="">{t('cert.allColleges')}</option>
+          {collegeOptions.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>{t('cert.colMajor')}</span>
+        <select value={filterMajor} disabled={searching || filterCollege === ''}
+          data-dcu-cert-major=""
+          onChange={event => {
+            setFilterMajor(event.target.value)
+            setFilterClass('')
+          }}>
+          <option value="">{filterCollege === '' ? t('cert.pickCollegeFirst') : t('cert.allMajors')}</option>
+          {majorOptions.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
+      </label>
+      <label>
         <span>{t('cert.class')}</span>
-        <select value={filterClass} disabled={searching}
+        <select value={filterClass} disabled={searching || filterMajor === ''}
           data-dcu-cert-class=""
           onChange={event => { setFilterClass(event.target.value) }}>
-          <option value="">{t('cert.allClasses')}</option>
+          <option value="">{filterMajor === '' ? t('cert.pickMajorFirst') : t('cert.allClasses')}</option>
           {classOptions.map(name => <option key={name} value={name}>{name}</option>)}
         </select>
       </label>
@@ -234,7 +303,8 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
       <button type="button" className="dcu-ttv-reload" disabled={searching}
         data-dcu-cert-clear=""
         onClick={() => {
-          setFilterClass(''); setFilterStudentNo(''); setFilterName('')
+          setFilterCollege(''); setFilterMajor(''); setFilterClass('')
+          setFilterStudentNo(''); setFilterName('')
           setStudents([]); setPicked([]); setSearched(false); setError('')
         }}>
         {t('cert.clear')}
