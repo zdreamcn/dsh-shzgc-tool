@@ -53,7 +53,7 @@ assert.match(admin, /accountAdmin\.initialPasswordNote/,
   '导入后必须提示「初始密码就是工号，要让老师改」')
 t('管理页：模板下载 / 上传导入 / 账号列表 / 初始密码提示')
 
-console.log('\n✓ 账号管理前端约定全部到位')
+
 /* ---------------- 四、Host 的 /status 必须去问云端 ---------------- */
 
 /*
@@ -73,5 +73,29 @@ assert.match(hostSrc, /if \(upstream\.status === 401\)[\s\S]{0,300}clearXsgSessi
 assert.match(session, /mustChangePassword\?: boolean/,
   '会话文件要存 mustChangePassword，云端连不上时才不会误判')
 t('Host /status：转发云端取实时状态，401 清会话，离线有兜底')
+/* ---------------- 五、Host 请求云端必须统一走 resolveHostAuthToken ---------------- */
+
+/*
+ * 小石工 token 存在**会话文件**里；`cloud-config.json` 里的 `token` 是
+ * 早期占位字段，恒为空。
+ *
+ * 只读 `config.token` 的地方，请求发到云端就没有身份 → 一律 401 →
+ * 用户看到「请先登录」，而他明明已经登录了。
+ *
+ * 这个坑出现过**四次**（forwardMultipart、/status、forwardJsonUpload、
+ * import-template），所以现在收成一个函数，并用断言禁止再手写。
+ */
+assert.match(hostSrc, /async function resolveHostAuthToken/,
+  '要有统一的 token 解析入口')
+assert.match(hostSrc, /async function resolveHostAuthToken[\s\S]{0,300}readXsgSession\(\)/,
+  '解析时必须先读会话文件（那才是真实 token 所在）')
+
+// 反向断言：除去函数内部的兜底，其它地方不得直接用 config.token 做鉴权
+const authLines = hostSrc.split('\n')
+  .filter(line => /authorization\s*=/.test(line) && /config\.token/.test(line))
+assert.equal(authLines.length, 0,
+  `不得直接用 config.token 做鉴权（会让请求变成未登录），发现 ${authLines.length} 处：\n`
+  + authLines.join('\n'))
+t('Host：所有云端请求统一走 resolveHostAuthToken，禁止直接用 config.token')
 
 console.log('\n✓ 账号管理前端约定全部到位')

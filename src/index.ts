@@ -1,4 +1,4 @@
-﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -168,7 +168,18 @@ async function forwardCloudJson(
 ): Promise<{ status: number; headers: Record<string, string>; body: Buffer }> {
   const config = readCloudConfig()
   const headers: Record<string, string> = { 'content-type': 'application/json' }
-  if (config.token !== '') headers.authorization = `Bearer ${config.token}`
+  /*
+   * 认证头：token 在**会话文件**里，不在 config.token。
+   *
+   * `config.token` 是早期占位字段，恒为空。只读它的话，Host 替用户发给
+   * 云端的请求全都没有身份 —— 云端一律 401，界面显示「请先登录」，
+   * 而用户明明已经登录了。
+   *
+   * 这个坑在 `forwardMultipart`、`/status`、`forwardJsonUpload` 出现三次了。
+   * **凡是 Host 替用户请求云端的地方，都从这里取 token。**
+   */
+  const authToken = await resolveHostAuthToken(config)
+  if (authToken !== '') headers.authorization = `Bearer ${authToken}`
 
   try {
     const upstream = await fetch(`${config.baseUrl}/api${path}`, {
@@ -214,6 +225,28 @@ async function forwardCloudJson(
  *
  * 照片批量上传时 `files` 是数组，每个元素 `{filename, data}`。
  */
+
+/**
+ * 取 Host 请求云端时该用的 token。
+ *
+ * ## 为什么要有这个函数
+ *
+ * 小石工账号的 token 存在**会话文件**（`.dsh-xiaoshigong-session.json`），
+ * 而 `cloud-config.json` 里那个 `token` 字段是早期占位，**恒为空**。
+ *
+ * 只读 `config.token` 的地方，请求发到云端就没有身份，一律 401，
+ * 界面上表现为用户「明明登录了却说请先登录」。
+ *
+ * 这个坑已经出现过三次（`forwardMultipart`、`/status`、`forwardJsonUpload`），
+ * 所以把取 token 的逻辑收成一个函数 ——
+ * **凡是 Host 替用户请求云端，都必须经过这里。**
+ */
+async function resolveHostAuthToken(config: { token: string }): Promise<string> {
+  const session = await readXsgSession().catch(() => undefined)
+  if (session !== undefined && session.token !== '') return session.token
+  return config.token
+}
+
 async function forwardJsonUpload(
   path: string,
   body: Record<string, unknown>,
@@ -295,7 +328,8 @@ async function forwardJsonUpload(
   }
 
   const headers: Record<string, string> = {}
-  if (config.token !== '') headers.authorization = `Bearer ${config.token}`
+  const uploadToken = await resolveHostAuthToken(config)
+  if (uploadToken !== '') headers.authorization = `Bearer ${uploadToken}`
 
   try {
     const upstream = await fetch(`${config.baseUrl}/api${path}`, {
@@ -378,10 +412,7 @@ async function forwardMultipart(
    * 认证头：小石工账号的 token 存在会话文件里（**不在 config.token**）。
    * 不读它的话，云端会以 401 拒绝 —— 学生导入和老师导入都是这样。
    */
-  const session = await readXsgSession().catch(() => undefined)
-  const authToken = session !== undefined && session.token !== ''
-    ? session.token
-    : config.token
+  const authToken = await resolveHostAuthToken(config)
   if (authToken !== '') headers.authorization = `Bearer ${authToken}`
 
   try {
@@ -1328,9 +1359,10 @@ export function apply(ctx: Context): void {
              */
             if (mode === 'import-template') {
               const config = readCloudConfig()
+              const templateToken = await resolveHostAuthToken(config)
               try {
                 const upstream = await fetch(`${config.baseUrl}/api/import/template`, {
-                  headers: config.token === '' ? {} : { authorization: `Bearer ${config.token}` },
+                  headers: templateToken === '' ? {} : { authorization: `Bearer ${templateToken}` },
                   signal: AbortSignal.timeout(60_000),
                 })
                 if (!upstream.ok) {
@@ -2224,8 +2256,7 @@ export function apply(ctx: Context): void {
           return
         }
         const config = readCloudConfig()
-        const session = await readXsgSession().catch(() => undefined)
-        const authToken = session?.token ?? config.token
+        const authToken = await resolveHostAuthToken(config)
         try {
           const upstream = await fetch(`${config.baseUrl}/api${path.slice('/api/dsh-codex-ui'.length)}`, {
             headers: authToken === '' ? {} : { authorization: `Bearer ${authToken}` },
@@ -2284,8 +2315,7 @@ export function apply(ctx: Context): void {
             response.end(JSON.stringify({ ok: false, error: '请求体过大。' }))
             return
           }
-          const session = await readXsgSession().catch(() => undefined)
-          const authToken = session?.token ?? config.token
+          const authToken = await resolveHostAuthToken(config)
           const headers: Record<string, string> = { 'content-type': 'application/json' }
           if (authToken !== '') headers.authorization = `Bearer ${authToken}`
           try {
@@ -2343,8 +2373,7 @@ export function apply(ctx: Context): void {
           response.end(JSON.stringify({ ok: false, error: '文件太大（上限 8 MB）' }))
           return
         }
-        const session = await readXsgSession().catch(() => undefined)
-        const authToken = session?.token ?? config.token
+        const authToken = await resolveHostAuthToken(config)
         const headers: Record<string, string> = {
           'content-type': String(
             (request.headers as Record<string, string | undefined>)['content-type'] ?? '',
