@@ -88,4 +88,27 @@ assert.match(dicts, /node\.kind != 'class' or node\.name in user\.classes/,
   '只裁班级节点，学院/专业/宿舍保留（否则老师没法填新增表单）')
 t('字典：老师只看到授权班级；学院/专业/宿舍不裁')
 
-console.log('\n✓ 班级权限：列表条件、逐行校验、导入明细、字典裁剪 全部到位')
+/* ---------------- 五、前端：没登录就整页拦住 ---------------- */
+
+const profile = readFileSync(
+  new URL('../src/client/StudentProfileView.tsx', import.meta.url), 'utf8')
+const panel = readFileSync(
+  new URL('../src/client/WorkspacePanel.tsx', import.meta.url), 'utf8')
+
+assert.match(profile, /openLoginHub\('xiaoshigong', true, true\)/,
+  '没登录时要弹**强制模式**的统一弹窗（第三个参数 locked）')
+assert.match(profile, /if \(checking \|\| !xsgSignedIn\)/, '未登录时整页拦截')
+assert.match(profile, /data-dcu-sp-gate=""/, '拦截页要有稳定的锚点')
+// 查询中不弹 —— 否则每次进页面都会闪一下登录框
+assert.match(profile, /if \(checking \|\| xsgSignedIn\) return/,
+  '查询中不要弹，避免闪一下登录框')
+// 没分配班级要给明确提示，不能是空表格
+assert.match(profile, /noClasses/, '要处理「登录了但没分配班级」')
+assert.match(profile, /data-dcu-sp-gate-noclasses/, '没班级时要有专门提示')
+// 「离开，不登录」必须有出口
+assert.match(profile, /onLeave\?: \(\) => void/, '要给「离开」留出口')
+assert.match(panel, /onLeave=\{\(\) => \{ host\?\.selectPanel\?\.\(null\) \}\}/,
+  '「离开」要切回会话页（selectPanel(null)）')
+t('前端：没登录整页拦 + 强制弹窗 + 查询中不闪 + 没班级有提示 + 离开能回会话')
+
+console.log('\n✓ 班级权限：列表条件、逐行校验、导入明细、字典裁剪、整页拦截 全部到位')

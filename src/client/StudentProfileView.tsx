@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 学生资料。
  *
  * 两个选项卡：
@@ -2155,7 +2155,16 @@ function CloudStudentPanel({ t }: { t: TranslateNS<typeof NS> }) {
 
 // ------------------------------------------------------------------ 外层
 
-export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
+export function StudentProfileView({ t, onLeave }: {
+  t: TranslateNS<typeof NS>
+  /**
+   * 「离开，不登录」/「没分配班级」时的出口：退回会话页。
+   *
+   * 强制登录弹窗不能关（用户被挡住），但**必须留一个不登录也能走的路**，
+   * 否则用户只能关掉整个 DSH。见 `login-hub.ts::openLoginHub` 的 locked 参数。
+   */
+  onLeave?: () => void
+}) {
   /*
    * 选项卡状态也要跨挂载保留：宿主切回对话再进来是全新挂载，
    * 用 keep-alive 记住上次停在哪一栏，不会跳回默认。
@@ -2173,6 +2182,87 @@ export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
     const cached = readStudentCache()
     if (cached !== undefined) writeStudentCache({ ...cached, tab: next })
   }
+
+  /*
+   * ============ 小石工账号：没登录就整页拦住 ============
+   *
+   * 需求原话：「没登录就整页拦住」+「弹统一弹窗，不能关」。
+   *
+   * ## 为什么在**页面**这一层拦，而不是在面板里
+   *
+   * 这一页有**两个**数据来源：
+   *   · 小石工云端数据 —— 要小石工账号
+   *   · 易班采集数据   —— 要易班账号
+   * 但两者都读「学生」这类敏感数据。统一用**小石工账号**把整页挡住，
+   * 比"这一栏要这个、那一栏要那个"清楚得多，也不会出现
+   * 用户切到另一栏就看到数据的情况。
+   *
+   * ## locked 弹窗 + 出口
+   *
+   * `openLoginHub(..., true)` 是强制模式：不能关、点遮罩无效、Esc 无效。
+   * 唯一的出口是底部「离开，不登录」→ 调 `onLeave` 退回会话页。
+   */
+  const hub = useLoginHub()
+  const xsg = hub.status.xiaoshigong
+  const xsgSignedIn = xsg.kind === 'in'
+  /** 已登录但一个班都没分配：不能让他看到空表格，要说清楚。 */
+  const noClasses = xsgSignedIn
+    && hub.extra.xiaoshigong.role !== 'admin'
+    && (hub.extra.xiaoshigong.classes ?? []).length === 0
+  /** 查询中：先别弹，避免"闪一下登录框" */
+  const checking = xsg.kind === 'checking'
+
+  // 弹强制登录：只在「确定没登录」时弹，查询中不弹
+  useEffect(() => {
+    if (checking || xsgSignedIn) return
+    openLoginHub('xiaoshigong', true, true)
+  }, [checking, xsgSignedIn])
+
+  /*
+   * 「离开，不登录」被点后，弹窗会关、locked 解除。
+   * 这里把用户送回会话页 —— 页面本身没有内容可看，留在原地只会是空白。
+   */
+  useEffect(() => {
+    if (hub.open || xsgSignedIn) return
+    onLeave?.()
+    // 只在"弹窗关掉且仍未登录"时触发一次；onLeave 一般也稳定
+  }, [hub.open, xsgSignedIn, onLeave])
+
+  if (checking || !xsgSignedIn) {
+    return <div className="dcu-sp-page dcu-sp-gate" data-dcu-sp-gate="">
+      <style>{LOADING_STYLE}{SP_STYLE}</style>
+      <p className="dcu-sp-gate-text">
+        {checking ? t('student.gateChecking') : t('student.gateNeedLogin')}
+      </p>
+      {!checking && <button
+        type="button"
+        className="dcu-ttv-apply"
+        data-dcu-sp-gate-open=""
+        onClick={() => { openLoginHub('xiaoshigong', true, true) }}
+      >
+        {t('student.gateOpen')}
+      </button>}
+    </div>
+  }
+
+  // 登录了但没分配班级：明确提示，不给空表格
+  if (noClasses) {
+    return <div className="dcu-sp-page dcu-sp-gate" data-dcu-sp-gate="noclasses">
+      <style>{LOADING_STYLE}{SP_STYLE}</style>
+      <p className="dcu-sp-gate-text" data-dcu-sp-gate-noclasses="">
+        {t('loginHub.xsg.noClasses')}
+      </p>
+      {onLeave !== undefined && <button
+        type="button"
+        className="dcu-ttv-reload"
+        data-dcu-sp-gate-leave=""
+        onClick={onLeave}
+      >
+        {t('student.gateLeave')}
+      </button>}
+    </div>
+  }
+
   return <div className="dcu-sp-page" data-dcu-sp-page="">
     <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}{CLOUD_BANNER_STYLE}{EXPORT_DIALOG_STYLE}{IMPORT_DIALOG_STYLE}{DELETE_DIALOG_STYLE}</style>
     <div className="dcu-sp-tabs" role="tablist" data-dcu-sp-tabs="">
@@ -2205,6 +2295,10 @@ export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
 const EXPORT_STYLE = DIALOG_SHARED_STYLE
 
 const SP_STYLE = `
+/* 整页拦截：没登录 / 没分配班级时的占位页 */
+.dcu-sp-gate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:60vh;text-align:center}
+.dcu-sp-gate-text{margin:0;font-size:13px;line-height:20px;color:var(--dcu-ttv-slot,#5b6961);max-width:420px}
+body[data-ds-dark-theme] .dcu-sp-gate-text{color:rgba(255,255,255,.6)}
 .dcu-sp-page{display:flex;flex-direction:column;gap:10px;min-height:0;height:100%}
 /* 选项卡：下划线式，和设置页那种胶囊区分开，一眼看出是页内分区 */
 .dcu-sp-tabs{display:flex;gap:4px;flex:none;border-bottom:1px solid rgba(0,0,0,.08)}

@@ -251,7 +251,14 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
    *   「本地自建数据」存在本机，自己录入/导入/编辑
    */
   if (tab.id === 'student-profile') {
-    return <StudentProfileView t={t} />
+    /*
+     * `onLeave` 给「强制登录」和「没分配班级」这两个出口用：
+     * 用户不想登录时，点一下能退回会话页，而不是被卡在这个空白页里。
+     *
+     * 为什么用 `selectPanel(null)` 而不是切换标签页：工作台整个面板是
+     * 宿主 main 插槽的一个条目，置空就是"回到会话"。
+     */
+    return <StudentProfileView t={t} onLeave={() => { host?.selectPanel?.(null) }} />
   }
   if (STUDENT_WORK_TAB_IDS.has(tab.id)) {
     return <UnderConstructionView t={t} tabId={tab.id} labelKey={tab.labelKey} />
