@@ -74,4 +74,17 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
    * 只改常量名不改路径 —— 改路径要连云端服务一起发版。
    */
   studentCloud: `${CODEX_UI_API_BASE}/student-local`,
+  /**
+   * 小石工账号（我们自己的用户体系，不是学校系统）：
+   *   GET    /status   当前登录状态（**不返回 token**）
+   *   POST   /login    { username, password } → token 只给 Host
+   *   POST   /logout   退出
+   *
+   * ## 为什么前端拿不到 token
+   *
+   * 和教务/易班凭据一个模式：**凭据不出 Host**。
+   * token 存在 Host 的 profile 文件里，Host 请求云端时自动加
+   * `Authorization: Bearer`。浏览器只问「现在登着谁」。
+   */
+  xiaoshigongAuth: `${CODEX_UI_API_BASE}/xiaoshigong-auth`,
 })

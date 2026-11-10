@@ -61,11 +61,47 @@ async function fetchYibanStatus(): Promise<YibanLoginStatus> {
   }
 }
 
-/** 三个可登录的系统。选项卡顺序也按这个来。 */
-export type LoginServiceId = 'deepseek' | 'yiban' | 'jw'
+/**
+ * 小石工账号状态。
+ *
+ * **token 由 Host 持有**，前端的 localStorage 里没有它 ——
+ * 和教务凭据、易班凭据一个模式（凭据不出 Host）。
+ * 所以这里只需要问 Host「现在登着谁」，不需要自己管 token。
+ */
+export type XiaoshigongStatus = {
+  loggedIn: boolean
+  username: string
+  displayName: string
+  role: string
+  /** 被授权的班级名；管理员为空数组（不受限）。 */
+  classes: string[]
+}
 
-/** 选项卡展示顺序：宿主账号在前，学校两个在后。 */
-export const LOGIN_SERVICE_ORDER: readonly LoginServiceId[] = ['deepseek', 'yiban', 'jw']
+async function fetchXiaoshigongStatus(): Promise<XiaoshigongStatus> {
+  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.xiaoshigongAuth}/status`, { cache: 'no-store' })
+  if (!response.ok) throw new Error(`状态查询失败（${response.status}）`)
+  const data = await response.json() as Partial<XiaoshigongStatus> & { ok?: boolean }
+  return {
+    loggedIn: data.loggedIn === true,
+    username: typeof data.username === 'string' ? data.username : '',
+    displayName: typeof data.displayName === 'string' ? data.displayName : '',
+    role: typeof data.role === 'string' ? data.role : '',
+    classes: Array.isArray(data.classes) ? data.classes.map(String) : [],
+  }
+}
+
+/**
+ * 四个可登录的系统。选项卡顺序也按这个来。
+ *
+ * 前三个是**外部系统**（宿主的 DeepSeek、学校的易班、学校的教务），
+ * 第四个 `xiaoshigong` 是**我们自己的账号** —— 决定"你是谁、能看哪个班"。
+ * 放在最后，因为性质不同：前三个是"取数据的凭证"，它是"用户身份"。
+ */
+export type LoginServiceId = 'deepseek' | 'yiban' | 'jw' | 'xiaoshigong'
+
+/** 选项卡展示顺序。 */
+export const LOGIN_SERVICE_ORDER: readonly LoginServiceId[] =
+  ['deepseek', 'yiban', 'jw', 'xiaoshigong']
 
 /**
  * 单个系统的状态。
@@ -86,6 +122,10 @@ export type ServiceExtra = {
   hasSavedPassword?: boolean
   /** 教务：是否存过账号密码（决定密码框能不能留空）。 */
   hasSavedCredentials?: boolean
+  /** 小石工：显示名、角色、被授权的班级（管理员为空）。 */
+  displayName?: string
+  role?: string
+  classes?: string[]
 }
 
 type HubState = {
@@ -99,6 +139,13 @@ type HubState = {
   tab: LoginServiceId
   /** 每次「刷新」自增，组件据此丢弃上一轮的过期结果。 */
   generation: number
+  /**
+   * 强制模式：不能关、不能点遮罩、Esc 无效。
+   *
+   * 给「没登录就整页拦住」的页面用。出口只有两个：
+   * 登录成功，或用户点「离开，不登录」调 `leaveForcedLogin()`。
+   */
+  locked: boolean
   /** 宿主启动后这次运行里是否已经自动弹过一次（只在首次进入工作台时弹）。 */
   autoOpened: boolean
 }
@@ -125,17 +172,20 @@ const initialState: HubState = {
     deepseek: hostSignedOut() ? { kind: 'out' } : { kind: 'in', username: '' },
     yiban: { kind: 'checking' },
     jw: { kind: 'checking' },
+    xiaoshigong: { kind: 'checking' },
   },
   extra: {
     deepseek: {},
     yiban: {},
     jw: {},
+    xiaoshigong: {},
   },
   pending: false,
   open: false,
   tab: 'deepseek',
   generation: 0,
   autoOpened: false,
+  locked: false,
 }
 
 let state: HubState = initialState
@@ -310,9 +360,34 @@ async function refreshJw(): Promise<void> {
 let inflight: Promise<void> | undefined
 
 /**
+ * 刷新小石工账号状态。
+ *
+ * Host 那边 token 存在文件里，重启仍在 —— 所以这里查到「已登录」
+ * 就是真的还能用；过期只能由 Host 在请求云端时发现（401）。
+ */
+async function refreshXiaoshigong(): Promise<void> {
+  try {
+    const status = await fetchXiaoshigongStatus()
+    if (status.loggedIn) {
+      setService('xiaoshigong', { kind: 'in', username: status.displayName || status.username }, {
+        displayName: status.displayName,
+        role: status.role,
+        classes: status.classes,
+      })
+    } else {
+      setService('xiaoshigong', { kind: 'out' })
+    }
+  } catch (error) {
+    setService('xiaoshigong', {
+      kind: 'error',
+      message: error instanceof Error ? error.message : '小石工账号状态查询失败。',
+    })
+  }
+}
+/**
  * 刷新登录状态。
  *
- * @param which 只刷新其中几个；省略表示全部三个。
+ * @param which 只刷新其中几个；省略表示全部四个。
  * @returns 刷新完成后的快照。
  */
 export function refreshLoginStatus(which: readonly LoginServiceId[] = LOGIN_SERVICE_ORDER): Promise<HubState> {
@@ -326,7 +401,8 @@ export function refreshLoginStatus(which: readonly LoginServiceId[] = LOGIN_SERV
         if (state.generation !== generation) return
         if (id === 'deepseek') refreshDeepSeek()
         else if (id === 'yiban') await refreshYiban()
-        else await refreshJw()
+        else if (id === 'jw') await refreshJw()
+        else await refreshXiaoshigong()
       }
     } finally {
       inflight = undefined
@@ -345,16 +421,88 @@ export function ensureLoginStatusLoaded(): void {
 }
 
 /* ------------------------------------------------------------------ */
+/* 小石工账号的登录 / 退出                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 登录小石工账号。
+ *
+ * 前端只把账号密码交给 **Host**，Host 去云端换 token 并**存在本地文件**，
+ * token 不会回到浏览器。所以这里返回值里没有 token。
+ *
+ * @returns `ok=false` 时 `error` 是给用户看的原因（账号密码错、已停用、连不上云端）。
+ */
+export async function loginXiaoshigong(
+  username: string,
+  password: string,
+): Promise<{ ok: boolean; error: string }> {
+  try {
+    const response = await fetch(
+      `${CODEX_UI_API_ENDPOINTS.xiaoshigongAuth}/login`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        // Host 侧还会校验长度/字符集；这里只做最基本的“别传空的”
+        body: JSON.stringify({ username, password }),
+        cache: 'no-store',
+      },
+    )
+    const data = await response.json() as Record<string, unknown>
+    if (data.ok === true) {
+      setService('xiaoshigong', { kind: 'in', username }, {
+        displayName: typeof data.displayName === 'string' ? data.displayName : '',
+        role: typeof data.role === 'string' ? data.role : '',
+        classes: Array.isArray(data.classes) ? data.classes.map(String) : [],
+      })
+      return { ok: true, error: '' }
+    }
+    return {
+      ok: false,
+      error: typeof data.error === 'string' && data.error !== ''
+        ? data.error
+        : '登录失败，请检查账号密码。',
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : '登录失败，请联系管理员。',
+    }
+  }
+}
+
+/** 退出小石工账号（Host 会丢掉本地 token）。 */
+export async function logoutXiaoshigong(): Promise<void> {
+  try {
+    await fetch(
+      `${CODEX_UI_API_ENDPOINTS.xiaoshigongAuth}/logout`,
+      { method: 'POST', cache: 'no-store' },
+    )
+  } catch {
+    // 网络失败也把界面翻成未登录：状态条不该卡在「已登录」骗人
+  }
+  setService('xiaoshigong', { kind: 'out' })
+}
+
+/* ------------------------------------------------------------------ */
 /* 打开 / 关闭弹窗                                                     */
 /* ------------------------------------------------------------------ */
 
 /**
  * 打开统一登录弹窗。
+ *
  * @param preferred 指定默认激活的选项卡（用不到时会自动挑「更该处理」的那个）。
  * @param refresh 是否先重新查一遍状态。点侧栏按钮时为 true。
+ * @param locked 为 true 时是**强制模式**：不能关、不能点遮罩、Esc 无效，
+ *               只能登录成功，或点「离开，不登录」主动退出。
+ *
+ * ## 强制模式给谁用
+ *
+ * 「没登录就整页拦住」的页面（学生资料的云端数据）。
+ * 但**必须留一个出口**：否则用户被困在里面，只能关掉整个 DSH。
+ * 出口就是 `leaveForcedLogin()` —— 它会关掉弹窗并让调用方切回对话页。
  */
-export function openLoginHub(preferred?: LoginServiceId, refresh = true): void {
-  setState({ open: true, tab: pickActiveTab(preferred) })
+export function openLoginHub(preferred?: LoginServiceId, refresh = true, locked = false): void {
+  setState({ open: true, tab: pickActiveTab(preferred), locked })
   if (refresh) {
     void refreshLoginStatus().then(next => {
       // 查完之后如果激活的那个已经登录好了，自动跳到下一个还需要的。
@@ -366,9 +514,26 @@ export function openLoginHub(preferred?: LoginServiceId, refresh = true): void {
   }
 }
 
-/** 关掉弹窗。关掉不等于放弃 —— 侧栏按钮的角标会一直提示还差几个。 */
+/**
+ * 关掉弹窗。
+ *
+ * **强制模式下拒绝关闭** —— 唯一的合法出口见 `leaveForcedLogin`。
+ * 这样即使某个子组件误调了 closeLoginHub，也关不掉强制弹窗。
+ */
 export function closeLoginHub(): void {
+  if (state.locked) return
   setState({ open: false })
+}
+
+/**
+ * 强制模式下的「离开，不登录」。
+ *
+ * 两个动作由调用方完成：本函数只负责关弹窗并解除锁定，
+ * 切回对话页由页面自己调 `selectPanel(null)` —— 这里不 import 布局层，
+ * 否则这个「状态模块」就绑死了 UI，测试里也不好跑。
+ */
+export function leaveForcedLogin(): void {
+  setState({ open: false, locked: false })
 }
 
 /** 切换选项卡（用户点击）。 */

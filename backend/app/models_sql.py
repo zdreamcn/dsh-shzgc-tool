@@ -256,9 +256,9 @@ class AccountClass(Base):
                                           default=uuid.uuid4)
     account_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey('account.id', ondelete='CASCADE'), nullable=False)
-    # dict_node.id 是 BigInteger（见 DictNode）
-    class_node_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey('dict_node.id', ondelete='CASCADE'), nullable=False)
+    # 班级节点 id —— **dict_node.id 是 UUID**（实测确认，不是自增整数）
+    class_node_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('dict_node.id', ondelete='CASCADE'), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now())
 

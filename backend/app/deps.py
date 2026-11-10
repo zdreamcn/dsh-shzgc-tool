@@ -1,46 +1,25 @@
 """
-FastAPI 依赖：目前只有「当前用户」占位。
+FastAPI 依赖：当前登录用户。
 
-## 为什么先留空
+## 这个文件现在的职责
 
-需求：先不考虑登录权限，最后再解决。
+**只是一个转发层**。真正的实现在 `permissions.py`：
 
-所以 `get_current_user` 现在返回 None，所有接口都能直接调。
-但**所有路由都已经挂了 `Depends(get_current_user)`** ——
-以后实现认证时，只改这个文件，业务代码一行都不用动。
+  · `permissions.get_current_user`  —— 核心逻辑（验 JWT + 加载班级权限）
+  · `permissions.current_user`       —— 路由用的依赖形态（声明 Header）
 
-## 以后怎么改
+留这一层是因为**所有既有路由已经写了 `Depends(get_current_user)`**
+（当时是占位实现，永远返回 None）。现在把这些导入指到真实现上，
+路由代码一行都不用改 —— 这正是当初留这个文件的目的。
 
-```python
-def get_current_user(
-    authorization: str = Header(''),
-    db: Session = Depends(get_db),
-) -> Account:
-    token = authorization.removeprefix('Bearer ').strip()
-    if not token:
-        raise HTTPException(401, '未登录')
-    payload = decode_jwt(token)          # 校验签名和过期
-    account = db.get(Account, payload['sub'])
-    if account is None or account.disabled:
-        raise HTTPException(401, '账号无效')
-    return account
-```
+## 注意
+
+以前这里的占位实现返回 `None`，**所有接口都不校验登录**。
+现在改成真实现后，**所有挂了 `get_current_user` 的接口都会要求登录**。
+如果某个接口还没准备好，要显式去掉它的 `Depends`，而不是让它悄悄放行。
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from .permissions import CurrentUser, get_current_user, require_admin
 
-from fastapi import Depends
-
-if TYPE_CHECKING:
-    from .models_sql import Account
-
-
-def get_current_user() -> 'Account | None':
-    """
-    当前登录用户。
-
-    **现在是占位实现**：永远返回 None（不做校验）。
-    真实认证在最后阶段补上，届时只改这个函数。
-    """
-    return None
+__all__ = ['CurrentUser', 'get_current_user', 'require_admin']

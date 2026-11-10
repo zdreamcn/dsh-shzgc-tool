@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 统一登录弹窗：DeepSeek / 学校易班 / 正方教务，三个选项卡一个框。
  *
  * ## 为什么自己画容器，不用宿主的 Modal
@@ -26,7 +26,8 @@ import { ACCOUNT_MENU_SELECTOR, ACCOUNT_TRIGGER_SELECTOR, invokeAccountAction, t
 import { submitJwCredentials } from './jw-guard.ts'
 import { fetchCaptcha, submitYibanLogin } from './YibanLoginDialog.tsx'
 import {
-  closeLoginHub, logoutJwFromHub, logoutYibanFromHub, refreshLoginStatus,
+  closeLoginHub, leaveForcedLogin, loginXiaoshigong, logoutJwFromHub, logoutXiaoshigong,
+  logoutYibanFromHub, refreshLoginStatus,
   selectLoginTab, signedOutServices, useLoginHub,
   LOGIN_SERVICE_ORDER, type LoginServiceId,
 } from './login-hub.ts'
@@ -50,6 +51,7 @@ export function LoginHubDialog({ t }: { t: TranslateNS<typeof NS> }) {
   }, [hub.open])
 
   // Esc 关闭。只绑在最外层，避免内层表单自己也监听导致关两次。
+  // 强制模式下 Esc 无效 —— closeLoginHub 内部会拒绝，这里不用再判断。
   useEffect(() => {
     if (!hub.open) return
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -65,13 +67,20 @@ export function LoginHubDialog({ t }: { t: TranslateNS<typeof NS> }) {
   if (!hub.open) return null
 
   const remaining = signedOutServices(hub).length
+  /*
+   * 强制模式（locked）：从「没登录就拦住」的页面弹出来，
+   * 不能关、不能点遮罩、Esc 无效。出口只有登录成功或「离开，不登录」。
+   */
+  const locked = hub.locked
 
   return <div
     className="dcu-exp-mask"
     role="presentation"
     data-dcu-login-hub=""
+    data-locked={locked ? 'true' : undefined}
     onMouseDown={event => {
       // 只有点在遮罩本身才关；拖动选中文字时不会误关。
+      if (locked) return
       if (event.target === event.currentTarget) closeLoginHub()
     }}
   >
@@ -89,14 +98,18 @@ export function LoginHubDialog({ t }: { t: TranslateNS<typeof NS> }) {
           aria-label={t('loginHub.refresh')}
           onClick={() => { void refreshLoginStatus() }}
         >↻</button>
-        <button
+        {/*
+          强制模式下不显示 × —— 关不掉，露出按钮只会让人反复点。
+          出口是底部的「离开，不登录」。
+        */}
+        {!locked && <button
           type="button"
           className="dcu-lh-iconbtn"
           data-dcu-lh-close=""
           title={t('loginHub.close')}
           aria-label={t('loginHub.close')}
           onClick={closeLoginHub}
-        >×</button>
+        >×</button>}
       </div>
 
       <p className="dcu-lh-desc">{t('loginHub.desc')}</p>
@@ -131,6 +144,7 @@ export function LoginHubDialog({ t }: { t: TranslateNS<typeof NS> }) {
         {hub.tab === 'deepseek' && <DeepSeekPane t={t} />}
         {hub.tab === 'yiban' && <YibanPane t={t} onDone={closeLoginHub} />}
         {hub.tab === 'jw' && <JwPane t={t} onDone={closeLoginHub} />}
+        {hub.tab === 'xiaoshigong' && <XiaoshigongPane t={t} onDone={closeLoginHub} />}
       </div>
 
       <div className="dcu-lh-foot">
@@ -138,18 +152,35 @@ export function LoginHubDialog({ t }: { t: TranslateNS<typeof NS> }) {
           {remaining === 0 ? t('loginHub.state.loggedInAnon') : t('loginHub.badgeHint').replace('{count}', String(remaining))}
         </span>
         <span className="dcu-lh-gap" />
-        <button type="button" className="dcu-exp-cancel" onClick={closeLoginHub}>
-          {remaining === 0 ? t('loginHub.done') : t('loginHub.close')}
-        </button>
+        {/*
+          强制模式：不给「关闭」，改给「离开，不登录」。
+          点它会关掉弹窗，并由调用方切回对话页 —— 用户不会被困在页面里。
+        */}
+        {locked
+          ? <button
+            type="button"
+            className="dcu-exp-cancel"
+            data-dcu-lh-leave=""
+            onClick={() => { leaveForcedLogin() }}
+          >
+            {t('loginHub.xsg.leave')}
+          </button>
+          : <button type="button" className="dcu-exp-cancel" onClick={closeLoginHub}>
+            {remaining === 0 ? t('loginHub.done') : t('loginHub.close')}
+          </button>}
       </div>
     </div>
   </div>
 }
 
-const TAB_LABELS: Record<LoginServiceId, 'loginHub.tab.deepseek' | 'loginHub.tab.yiban' | 'loginHub.tab.jw'> = {
+const TAB_LABELS: Record<
+  LoginServiceId,
+  'loginHub.tab.deepseek' | 'loginHub.tab.yiban' | 'loginHub.tab.jw' | 'loginHub.tab.xiaoshigong'
+> = {
   deepseek: 'loginHub.tab.deepseek',
   yiban: 'loginHub.tab.yiban',
   jw: 'loginHub.tab.jw',
+  xiaoshigong: 'loginHub.tab.xiaoshigong',
 }
 
 /* ------------------------------------------------------------------ */
@@ -272,6 +303,120 @@ function DeepSeekPane({ t }: { t: TranslateNS<typeof NS> }) {
     {failed && <p className="dcu-lh-msg" data-kind="error" role="alert">
       {signedIn ? t('loginHub.deepseek.logoutFailed') : t('loginHub.deepseek.settingsNote')}
     </p>}
+  </div>
+}
+
+/* ------------------------------------------------------------------ */
+/* 小石工账号                                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 小石工账号这一栏 —— **我们自己的用户体系**，不是学校系统。
+ *
+ * 它决定「你能查看和录入哪些班级的学生」，所以登录走 Host 的
+ * `/xiaoshigong-auth`，token 由 **Host 持有**（凭据不出 Host，
+ * 和教务/易班一个模式），前端只拿到「登着谁、能管哪些班」。
+ *
+ * 登录成功后显示被授权的班级列表 —— 老师能立刻确认
+ * 「我确实只被分到这两个班」，而不是等打开学生资料才发现看不到数据。
+ */
+function XiaoshigongPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => void }) {
+  const hub = useLoginHub()
+  const service = hub.status.xiaoshigong
+  const extra = hub.extra.xiaoshigong
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+
+  const submit = async (): Promise<void> => {
+    if (busy) return
+    const name = username.trim()
+    if (name === '') { setMessage(t('loginHub.xsg.needUsername')); return }
+    if (password === '') { setMessage(t('loginHub.xsg.needPassword')); return }
+    setBusy(true)
+    setMessage('')
+    try {
+      const ok = await loginXiaoshigong(name, password)
+      if (!ok.ok) {
+        setMessage(ok.error)
+        return
+      }
+      setPassword('')
+      // 登录成功后重查一遍：班级列表是权限的依据，必须拿到最新的
+      await refreshLoginStatus(['xiaoshigong'])
+      onDone()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (service.kind === 'in') {
+    const isAdmin = extra.role === 'admin'
+    const classes = extra.classes ?? []
+    return <div className="dcu-lh-pane" data-service="xiaoshigong">
+      <StateBanner service={service} t={t} />
+      <p className="dcu-lh-note">{t('loginHub.xsg.desc')}</p>
+      {isAdmin
+        ? <p className="dcu-lh-note dcu-lh-muted">{t('loginHub.xsg.adminHint')}</p>
+        : classes.length > 0
+          ? <p className="dcu-lh-note" data-dcu-xsg-classes="">
+            {t('loginHub.xsg.classesOf')
+              .replace('{count}', String(classes.length))
+              .replace('{list}', classes.join('、'))}
+          </p>
+          /* 没分配班级：必须说清楚，否则老师以为系统坏了 */
+          : <p className="dcu-lh-msg" data-kind="error" role="status"
+            data-dcu-xsg-noclasses="">
+            {t('loginHub.xsg.noClasses')}
+          </p>}
+      <button
+        type="button"
+        className="dcu-exp-cancel dcu-lh-block"
+        data-dcu-xsg-logout=""
+        onClick={() => { void logoutXiaoshigong().then(() => { void refreshLoginStatus(['xiaoshigong']) }) }}
+      >{t('loginHub.logout')}</button>
+    </div>
+  }
+
+  return <div className="dcu-lh-pane" data-service="xiaoshigong">
+    <StateBanner service={service} t={t} />
+    <p className="dcu-lh-note">{t('loginHub.xsg.desc')}</p>
+
+    <label className="dcu-lh-field">
+      <span>{t('loginHub.xsg.username')}</span>
+      <input
+        type="text"
+        autoComplete="username"
+        value={username}
+        data-dcu-xsg-username=""
+        disabled={busy}
+        onChange={event => { setUsername(event.target.value) }}
+      />
+    </label>
+
+    <label className="dcu-lh-field">
+      <span>{t('loginHub.xsg.password')}</span>
+      <input
+        type="password"
+        autoComplete="current-password"
+        value={password}
+        data-dcu-xsg-password=""
+        disabled={busy}
+        onChange={event => { setPassword(event.target.value) }}
+        onKeyDown={event => { if (event.key === 'Enter') void submit() }}
+      />
+    </label>
+
+    {message !== '' && <p className="dcu-lh-msg" data-kind="error" role="alert">{message}</p>}
+
+    <button
+      type="button"
+      className="dcu-lh-primary"
+      data-dcu-xsg-submit=""
+      disabled={busy}
+      onClick={() => { void submit() }}
+    >{busy ? t('loginHub.xsg.loggingIn') : t('loginHub.xsg.login')}</button>
   </div>
 }
 
@@ -558,7 +703,7 @@ function JwPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => void }
 /* ------------------------------------------------------------------ */
 
 const HUB_STYLE = `
-.dcu-lh{width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;box-sizing:border-box;border-radius:14px;background:var(--dsw-alias-bg-base,#fff);border:1px solid rgba(0,0,0,.08);box-shadow:0 24px 64px rgba(16,24,20,.28);font:13px/20px var(--dsw-font-family,system-ui);color:var(--dsw-alias-label-primary,#23292b);overflow:hidden}
+.dcu-lh{width:min(600px,100%);max-height:86vh;display:flex;flex-direction:column;box-sizing:border-box;border-radius:14px;background:var(--dsw-alias-bg-base,#fff);border:1px solid rgba(0,0,0,.08);box-shadow:0 24px 64px rgba(16,24,20,.28);font:13px/20px var(--dsw-font-family,system-ui);color:var(--dsw-alias-label-primary,#23292b);overflow:hidden}
 body[data-ds-dark-theme] .dcu-lh{background:#22271f;border-color:rgba(255,255,255,.12);color:#e6ebe8}
 .dcu-lh-head{display:flex;align-items:center;gap:8px;padding:14px 16px 6px}
 .dcu-lh-head strong{font-size:15px;font-weight:600}
@@ -570,7 +715,8 @@ body[data-ds-dark-theme] .dcu-lh-iconbtn:hover{background:rgba(255,255,255,.1);c
 .dcu-lh-desc{margin:0;padding:0 16px 12px;font-size:12px;line-height:18px;color:var(--dcu-ttw-slot,#5b6961)}
 body[data-ds-dark-theme] .dcu-lh-desc{color:rgba(255,255,255,.6)}
 /* 选项卡：三段等宽，激活项用底部指示条而不是填色，和其他弹框的克制风格一致。 */
-.dcu-lh-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:0 12px;border-bottom:1px solid rgba(0,0,0,.08)}
+/* 四个选项卡：等宽网格，窄屏时各自压缩（文字省略号），不会撑破弹窗 */
+.dcu-lh-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:0 10px;border-bottom:1px solid rgba(0,0,0,.08)}
 body[data-ds-dark-theme] .dcu-lh-tabs{border-bottom-color:rgba(255,255,255,.1)}
 .dcu-lh-tab{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;appearance:none;font:inherit;font-size:12.5px;height:34px;padding:0 8px;border:0;background:transparent;color:var(--dcu-ttw-slot,#5b6961);cursor:pointer;border-radius:8px 8px 0 0;white-space:nowrap;transition:color 140ms ease-out,background 140ms ease-out}
 .dcu-lh-tab:hover{color:var(--dcu-ttw-head,#41524a);background:rgba(0,0,0,.04)}

@@ -35,10 +35,14 @@ const LIGHT_KEYS: Record<LoginLight, 'loginHub.light.in' | 'loginHub.light.expir
 }
 
 /** 系统名对应的文案键，和选项卡标题同一套。 */
-const NAME_KEYS: Record<LoginServiceId, 'loginHub.tab.deepseek' | 'loginHub.tab.yiban' | 'loginHub.tab.jw'> = {
+const NAME_KEYS: Record<
+  LoginServiceId,
+  'loginHub.tab.deepseek' | 'loginHub.tab.yiban' | 'loginHub.tab.jw' | 'loginHub.tab.xiaoshigong'
+> = {
   deepseek: 'loginHub.tab.deepseek',
   yiban: 'loginHub.tab.yiban',
   jw: 'loginHub.tab.jw',
+  xiaoshigong: 'loginHub.tab.xiaoshigong',
 }
 
 export function LoginHubButton({ t, compact }: { t: TranslateNS<typeof NS>; compact: boolean }) {

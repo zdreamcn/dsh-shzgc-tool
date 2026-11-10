@@ -1,4 +1,4 @@
-"""
+﻿"""
 FastAPI 应用入口。
 
 ## 路由前缀
@@ -23,7 +23,7 @@ from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from .api import dicts, imports, photos, students
+from .api import account, dicts, imports, photos, students
 from .config import get_settings
 from .db import engine, run_migrations
 
@@ -72,6 +72,7 @@ app.include_router(students.router, prefix=settings.api_prefix)
 app.include_router(dicts.router, prefix=settings.api_prefix)
 app.include_router(photos.router, prefix=settings.api_prefix)
 app.include_router(imports.router, prefix=settings.api_prefix)
+app.include_router(account.router, prefix=f'{settings.api_prefix}/xiaoshigong-auth')
 
 
 @app.get('/photos/{name}')

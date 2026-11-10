@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 统一登录：侧栏底部「登录」按钮 + 三个系统的统一弹窗。
  *
  * ## 改了什么
@@ -63,14 +63,28 @@ assert.match(sidebar, /\.dcu-login-light\[data-light=out\]\{background:#d93a3a\}
 assert.match(button, /const ariaLabel = `\$\{label\}，\$\{summary\}`/, '无障碍名称要包含三盏灯的状态')
 assert.doesNotMatch(button, /dcu-login-hub-badge/, '数字角标已被灯取代，不应再渲染')
 
-/* ---------------- 统一弹窗：三个选项卡 ---------------- */
+/* ---------------- 统一弹窗：四个选项卡 ---------------- */
 
 assert.match(dialog, /LOGIN_SERVICE_ORDER\.map/, '选项卡顺序来自统一的系统列表，不在这里硬编码')
+/*
+ * 第四个选项卡是小石工账号。
+ *
+ * 前三个是**外部系统**（宿主的 DeepSeek、学校的易班、学校的教务），
+ * 小石工账号是**我们自己的用户体系**，决定“你是谁、能看哪些班”。
+ * 放在最后，因为性质不同。
+ */
 assert.match(
   hub,
-  /LOGIN_SERVICE_ORDER: readonly LoginServiceId\[\] = \['deepseek', 'yiban', 'jw'\]/,
-  '三个系统固定为 DeepSeek / 易班 / 教务',
+  /LOGIN_SERVICE_ORDER: readonly LoginServiceId\[\]\s*=\s*\[[^\]]*'deepseek'[^\]]*'yiban'[^\]]*'jw'[^\]]*'xiaoshigong'/,
+  '四个系统顺序：DeepSeek / 易班 / 教务 / 小石工',
 )
+assert.match(hub, /export type LoginServiceId = 'deepseek' \| 'yiban' \| 'jw' \| 'xiaoshigong'/,
+  'LoginServiceId 要含 xiaoshigong')
+assert.match(dialog, /<XiaoshigongPane/, '要有小石工账号面板')
+// 小石工账号的 token 由 Host 持有，前端不接触
+assert.match(hub, /xiaoshigongAuth/, '要走 Host 的 xiaoshigong-auth 接口')
+assert.doesNotMatch(hub, /localStorage\.setItem\([^)]*token/,
+  'token 不能存进浏览器 localStorage（凭据不出 Host）')
 assert.match(dialog, /role="tablist"/, '必须是选项卡结构')
 assert.match(dialog, /role="tab"/, '每个系统一个 tab')
 assert.match(dialog, /role="tabpanel"/, '选项卡要有对应面板')

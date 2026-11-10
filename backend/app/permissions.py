@@ -30,7 +30,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -61,7 +61,7 @@ class CurrentUser:
         return self.role == 'admin'
 
 
-def load_account_classes(db: Session, account_id: uuid.UUID) -> tuple[frozenset[str], frozenset[int]]:
+def load_account_classes(db: Session, account_id: uuid.UUID) -> tuple[frozenset[str], frozenset[uuid.UUID]]:
     """
     读某个账号被授权的班级：返回 (班级名集合, 节点 id 集合)。
 
@@ -77,7 +77,7 @@ def load_account_classes(db: Session, account_id: uuid.UUID) -> tuple[frozenset[
     names = db.scalars(
         select(DictNode.name).where(DictNode.id.in_(list(node_ids)))
     ).all()
-    return frozenset(names), frozenset(int(value) for value in node_ids)
+    return frozenset(names), frozenset(node_ids)
 
 
 def build_current_user(db: Session, account: Account) -> CurrentUser:
@@ -108,8 +108,8 @@ def build_current_user(db: Session, account: Account) -> CurrentUser:
 
 
 def get_current_user(
+    authorization: str = Header('', description='Bearer <token>'),
     db: Session = Depends(get_db),
-    authorization: str = '',
 ) -> CurrentUser:
     """
     从 `Authorization: Bearer <token>` 解析出当前用户。
@@ -117,56 +117,66 @@ def get_current_user(
     **所有数据接口都必须挂这个依赖**。它是唯一的登录校验入口，
     漏挂一个接口就等于那个接口不需要登录。
 
-    401 的两种情况分开报：
-      · 没带 token   → 「请先登录」
+    ## 为什么参数直接带 `Depends`（而不是拆成两个函数）
+
+    项目里所有既有路由都已经写了 `Depends(get_current_user)`。
+    如果这里拆成「普通函数 + 依赖包装」两层，
+    那些路由引用的还是会变成普通函数，FastAPI 会去解析它的 `Session` 参数
+    并报「Session is not a valid Pydantic field type」（踩过）。
+
+    所以直接把注入写在这个签名上。单测要传假 db 时用 `build_current_user`，
+    或者用 TestClient 走真实请求 —— 两条路都通。
+
+    ## 401 的两种原因分开报
+
+      · 没带 token      → 「请先登录」（前端该弹登录框）
       · token 无效/过期 → 「登录已过期，请重新登录」
-    这样前端知道该不该弹登录框。
     """
-    from fastapi import Header
+    from .security import InvalidTokenError, decode_token
 
-    raise NotImplementedError('由下方工厂函数替换')
+    token = authorization.removeprefix('Bearer ').strip()
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail='请先登录',
+            headers={'WWW-Authenticate': 'Bearer'},
+        )
+    try:
+        payload = decode_token(token)
+    except InvalidTokenError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(exc),
+            headers={'WWW-Authenticate': 'Bearer'},
+        ) from exc
+
+    account_id = str(payload.get('sub') or '')
+    try:
+        account = db.get(Account, uuid.UUID(account_id))
+    except (ValueError, TypeError):
+        account = None
+    if account is None or account.disabled:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail='账号不存在或已停用',
+            headers={'WWW-Authenticate': 'Bearer'},
+        )
+    return build_current_user(db, account)
 
 
-def make_current_user_dependency():
-    """构造真正的依赖函数（需要 Header 的默认值，所以包一层）。"""
-    from fastapi import Header
+def require_admin(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    """
+    要求管理员身份。
 
-    def dependency(
-        authorization: str = Header('', description='Bearer <token>'),
-        db: Session = Depends(get_db),
-    ) -> CurrentUser:
-        from .security import InvalidTokenError, decode_token
-
-        token = authorization.removeprefix('Bearer ').strip()
-        if not token:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail='请先登录',
-                headers={'www-authenticate': 'Bearer'},
-            )
-        try:
-            payload = decode_token(token)
-        except InvalidTokenError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=str(exc),
-                headers={'www-authenticate': 'Bearer'},
-            ) from exc
-
-        account_id = str(payload.get('sub') or '')
-        try:
-            account = db.get(Account, uuid.UUID(account_id))
-        except (ValueError, TypeError):
-            account = None
-        if account is None or account.disabled:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail='账号不存在或已停用',
-                headers={'www-authenticate': 'Bearer'},
-            )
-        return build_current_user(db, account)
-
-    return dependency
+    给「管账号、分配班级」这类接口用 —— 普通老师若能给自己加班级授权，
+    班级隔离就形同虚设。
+    """
+    if not user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='只有管理员可以执行这个操作',
+        )
+    return user
 
 
 # ---------------------------------------------------------------------------
@@ -206,7 +216,3 @@ def scoped_class_names(user: CurrentUser) -> list[str] | None:
 def current_dict_version_id(db: Session) -> int | None:
     """当前字典版本 id（给需要按版本查节点的调用方用）。"""
     return db.scalar(select(DictVersion.id).where(DictVersion.is_current.is_(True)))
-
-
-# 导出给路由用（避免每个文件都写一遍 make_...）
-current_user_dependency = make_current_user_dependency()
