@@ -354,7 +354,12 @@ export async function uploadPhoto(
   const timer = setTimeout(() => controller.abort(), 60_000)   // 照片大，给 60 秒
   try {
     const headers: Record<string, string> = {}
-    if (config.token !== '') headers.authorization = `Bearer ${config.token}`
+    /*
+     * 和其它云端请求一样走 `resolveAuthToken` —— token 在会话文件里，
+     * `config.token` 是早期占位（恒为空）。只读后者的话照片上传必然 401。
+     */
+    const photoToken = await resolveAuthToken(config)
+    if (photoToken !== '') headers.authorization = `Bearer ${photoToken}`
     const response = await fetch(url(config.baseUrl, `/students/${studentId}/photo`), {
       method: 'POST', headers, body: form, signal: controller.signal,
     })
