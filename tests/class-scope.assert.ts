@@ -135,4 +135,19 @@ assert.match(profile, /refreshLoginStatus\(\['xiaoshigong'\]\)/,
   '学生资料页要自己查一次登录态，不能只靠侧栏')
 t('前端：可关闭登录窗 + 查询中不闪 + 没班级有提示 + 不会卡在 checking')
 
+/* ---------------- 六、统一登录弹窗必须注入弹框骨架样式 ---------------- */
+
+const hubDialog = readFileSync(
+  new URL('../src/client/LoginHubDialog.tsx', import.meta.url), 'utf8')
+/*
+ * `.dcu-exp-mask` 定义在 `DIALOG_SHARED_STYLE` 里（position:fixed + inset:0）。
+ * 漏注入这个常量，遮罩就退化成普通块级元素 ——
+ * 弹窗被挤在侧栏里、既不居中也不覆盖页面，用户会以为"根本没弹出来"。
+ * 这是踩过的真事（截图里登录面板糊在左侧栏），必须锁住。
+ */
+assert.match(hubDialog, /import \{[^}]*DIALOG_SHARED_STYLE[^}]*\} from '\.\/dialog-style\.ts'/,
+  '要引入 DIALOG_SHARED_STYLE')
+assert.match(hubDialog, /<style>\{DIALOG_SHARED_STYLE\}/,
+  '渲染时必须注入 DIALOG_SHARED_STYLE，否则遮罩不生效、弹窗糊在侧栏里')
+
 console.log('\n✓ 班级权限：列表条件、逐行校验、导入明细、字典裁剪、整页拦截 全部到位')

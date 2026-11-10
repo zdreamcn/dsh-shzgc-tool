@@ -20,7 +20,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
-import { Z } from './dialog-style.ts'
+import { DIALOG_SHARED_STYLE, Z } from './dialog-style.ts'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { ACCOUNT_MENU_SELECTOR, ACCOUNT_TRIGGER_SELECTOR, invokeAccountAction, type AccountActionId } from './account-actions.ts'
 import { submitJwCredentials } from './jw-guard.ts'
@@ -84,7 +84,15 @@ export function LoginHubDialog({ t }: { t: TranslateNS<typeof NS> }) {
       if (event.target === event.currentTarget) closeLoginHub()
     }}
   >
-    <style>{TIMETABLE_SHARED_STYLE}{HUB_STYLE}</style>
+    {/*
+      ⚠️ 必须带上 `DIALOG_SHARED_STYLE` —— 它定义了 `.dcu-exp-mask`
+      （`position: fixed; inset: 0` 的全屏遮罩 + 居中）。
+
+      漏了它，遮罩就退化成普通块级元素，弹窗被挤在侧栏里、
+      既不居中也不覆盖页面 —— 用户看到的就是"没弹出来"。
+      （实测：截图里登录面板糊在左侧栏，就是这个原因）
+    */}
+    <style>{DIALOG_SHARED_STYLE}{TIMETABLE_SHARED_STYLE}{HUB_STYLE}</style>
     <div className="dcu-lh" role="dialog" aria-modal="true" aria-labelledby="dcu-lh-title">
       <div className="dcu-lh-head">
         <strong id="dcu-lh-title">{t('loginHub.title')}</strong>
