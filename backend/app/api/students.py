@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session
 from ..audit import write_audit
 from ..db import get_db
 from ..deps import get_current_user
+from ..permissions import class_scope_condition, require_student_access
 from ..models_sql import DictNode, DictVersion, Student
 from ..schemas import (
     StudentCreateSchema, StudentListOut, StudentOutSchema, StudentQuerySchema,
@@ -204,15 +205,25 @@ def _check_dorm(db: Session, payload: dict, exclude_id: uuid.UUID | None = None)
 def list_students(
     q: StudentQuerySchema = Depends(),
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    user=Depends(get_current_user),
 ) -> StudentListOut:
     """
     列表查询（分页 + 6 项筛选）。
 
     筛选规则和易班界面一致：学院/专业/班级精确匹配，学号/姓名/身份证**模糊匹配**。
     空值不参与筛选。
+
+    ## 权限
+
+    老师**只能看到被授权班级**的学生。这个条件拼进 `WHERE`，
+    而不是查出来再过滤 —— 否则 `total` 会算全校、分页也会乱，
+    而且一旦某处忘了过滤就是越权。
     """
     conditions = []
+    # 班级权限：管理员返回 None（不限），老师返回授权班级条件
+    scope = class_scope_condition(Student.class_name, user)
+    if scope is not None:
+        conditions.append(scope)
     if q.college.strip():
         conditions.append(Student.college == q.college.strip())
     if q.major.strip():
@@ -257,6 +268,8 @@ def create_student(
 ) -> StudentOutSchema:
     """新增学生。"""
     payload = body.model_dump()
+    # 只能往自己被授权的班里加人，否则老师能往任何班里塞学生
+    require_student_access(user, str(payload.get('class_name') or ''))
     _fill_dict_ids(db, payload)
     _check_unique(db, payload)
     _check_dorm(db, payload)
@@ -289,12 +302,14 @@ def create_student(
 def get_student(
     student_id: uuid.UUID,
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    user=Depends(get_current_user),
 ) -> StudentOutSchema:
     """单个学生详情。"""
     student = db.get(Student, student_id)
     if student is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='学生不存在')
+    # 越权返回 403 而不是 404：老师才知道「这不是我的班」，见 require_student_access
+    require_student_access(user, student.class_name)
     return StudentOutSchema.model_validate(student)
 
 
@@ -314,10 +329,16 @@ def update_student(
     student = db.get(Student, student_id)
     if student is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='学生不存在')
+    # ① 原有班级必须在授权范围内
+    require_student_access(user, student.class_name)
 
     changes = body.model_dump(exclude_unset=True)
     if not changes:
         return StudentOutSchema.model_validate(student)
+    # ② 如果要把学生改到**别的班**，目标班也必须在授权范围内 ——
+    #    否则老师能把学生"挪"进自己班再改，等于绕过隔离
+    if 'class_name' in changes:
+        require_student_access(user, str(changes.get('class_name') or ''))
 
     # 先记下**用户真正传的字段**的旧值。
     #
@@ -397,6 +418,8 @@ def delete_student(
     student = db.get(Student, student_id)
     if student is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='学生不存在')
+    # 删别人的学生是最容易出事的一步：必须校验班级
+    require_student_access(user, student.class_name)
 
     snapshot = _snapshot(student)
     label = f'{student.name}（{student.student_no}）'

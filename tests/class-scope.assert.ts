@@ -1,0 +1,91 @@
+/**
+ * 班级权限：老师只能看/改自己被分配班级的学生。
+ *
+ * ## 为什么要专门锁这个
+ *
+ * 需求原话是「每一步操作都要验证用户有没有权限」。
+ * 这类漏洞**不是算法难，而是漏一处就漏一个洞** ——
+ * 列表过滤了、详情忘了、导入忘了、字典没裁 —— 每一处都要断住。
+ *
+ * ## 两个设计决定，这里都断言住
+ *
+ * ① **条件拼进 SQL，不是查出来再过滤。**
+ *    后者分页会错（total 算全校），而且任何一处忘写就是越权。
+ *
+ * ② **老师没有授权班级时返回恒假条件，不是 None。**
+ *    `None` 在调用方语义里是"不限"（管理员的待遇），
+ *    没分配班级的老师若拿到 None，就能看到全校。
+ */
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const t = (message: string): void => { console.log(`✓ ${message}`) }
+
+const readBackend = (path: string): string =>
+  readFileSync(new URL(`../backend/app/${path}`, import.meta.url), 'utf8')
+
+const perms = readBackend('permissions.py')
+const students = readBackend('api/students.py')
+const imports = readBackend('api/imports.py')
+const dicts = readBackend('api/dicts.py')
+const runImport = readBackend('import_students.py')
+
+/* ---------------- 一、权限模块：条件生成 + 逐行校验 ---------------- */
+
+assert.match(perms, /def class_scope_condition\(/, '要有「把范围拼进 SQL」的函数')
+assert.match(perms, /if not user\.classes:\s*\n\s*# 没分配班级 = 什么都不能看（不是"不限"）\s*\n\s*return false\(\)/,
+  '老师没有授权班级时必须返回恒假条件，不能返回 None（那等于放行全部）')
+assert.match(perms, /if user\.is_admin:\s*\n\s*return None/, '管理员返回 None 表示不限')
+assert.match(perms, /column\.in_\(list\(user\.classes\)\)/, '老师的范围用 IN 拼进 SQL')
+
+assert.match(perms, /def require_student_access\(/, '要有「按行校验」的函数')
+assert.match(perms, /status_code=status\.HTTP_403_FORBIDDEN/, '越权返回 403')
+t('权限模块：范围条件拼进 SQL + 逐行校验；没分配班级是「什么都看不到」')
+
+/* ---------------- 二、学生接口：四个入口全都要校验 ---------------- */
+
+// 列表：拼条件
+assert.match(students, /scope = class_scope_condition\(Student\.class_name, user\)/,
+  '列表要按班级拼条件')
+assert.match(students, /if scope is not None:\s*\n\s*conditions\.append\(scope\)/,
+  '条件要真的并进 WHERE')
+
+// 详情 / 修改 / 删除：逐行校验
+const checks = students.match(/require_student_access\(/g) ?? []
+assert.ok(checks.length >= 4,
+  `详情/修改/删除 都要校验（现在只有 ${checks.length} 处；至少 4 处：新增、详情、修改原有、修改目标）`)
+
+// 新增：只能加到自己的班
+assert.match(students, /def create_student[\s\S]{0,400}require_student_access\(user, str\(payload\.get\('class_name'\)/,
+  '新增学生要校验目标班级')
+// 修改：**两个**班都要校验 —— 否则能把学生「挪」进自己班再改
+assert.match(students, /require_student_access\(user, student\.class_name\)[\s\S]{0,400}require_student_access\(user, str\(changes\.get\('class_name'\)/,
+  '修改要把「原班级」和「目标班级」都校验，否则能靠换班绕过')
+t('学生接口：列表拼条件，详情/修改/删除/新增 逐行校验，改班要两头都校验')
+
+/* ---------------- 三、导入：越权行进失败明细，不整批拒绝 ---------------- */
+
+assert.match(runImport, /allowed_classes: frozenset\[str\] \| None = None/,
+  'run_import 要接收授权班级')
+assert.match(runImport, /if allowed_classes is not None:[\s\S]{0,300}无权导入/,
+  '越权的行要写进失败原因')
+// 权限检查要**先于**其它检查，保证越权行一定出现在明细里
+const accessAt = runImport.indexOf('if allowed_classes is not None:')
+const uniqueAt = runImport.indexOf('errors.extend(check_unique(')
+assert.ok(accessAt > 0 && accessAt < uniqueAt, '班级校验要排在查重之前')
+
+assert.match(imports, /allowed_classes=None if user\.is_admin else frozenset\(user\.classes\)/,
+  'apply 要把授权班级传进 run_import')
+// error-report 回退重算时也要带上同一套规则，否则明细说"没问题"却导入失败
+assert.match(imports, /if allowed is not None:[\s\S]{0,300}无权导入/,
+  'error-report 的回退路径也要用同一套班级规则')
+t('导入：越权行计入失败明细（不整批拒绝），apply 与 error-report 规则一致')
+
+/* ---------------- 四、字典：老师的班级下拉只列自己的班 ---------------- */
+
+assert.match(dicts, /if not user\.is_admin:/, '字典树要按身份裁剪')
+assert.match(dicts, /node\.kind != 'class' or node\.name in user\.classes/,
+  '只裁班级节点，学院/专业/宿舍保留（否则老师没法填新增表单）')
+t('字典：老师只看到授权班级；学院/专业/宿舍不裁')
+
+console.log('\n✓ 班级权限：列表条件、逐行校验、导入明细、字典裁剪 全部到位')

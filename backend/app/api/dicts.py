@@ -50,13 +50,22 @@ KIND_FIELDS = {
 @router.get('/nodes', response_model=DictTreeOut)
 def get_dict_tree(
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    user=Depends(get_current_user),
 ) -> DictTreeOut:
     """
     取**当前版本**的整棵字典树。
 
     约 3000 个节点、500 KB 左右。字典不常变，前端一次拉走缓存起来
     最省事 —— 不用每选一次下拉就请求一次。
+
+    ## 老师只看得到自己班
+
+    老师拉到的树里**班级节点只剩自己被授权的那些**。
+    否则班级下拉里会列出全校几百个班，选一个查一下就是空的，
+    老师会以为是系统坏了。
+
+    学院 / 专业 / 宿舍这些**不裁剪** —— 它们是新增学生时的必填项，
+    裁掉了老师就没法填表。
     """
     version = db.scalar(select(DictVersion).where(DictVersion.is_current.is_(True)))
     if version is None:
@@ -71,6 +80,13 @@ def get_dict_tree(
         .where(DictNode.version_id == version.id)
         .order_by(DictNode.kind, DictNode.sort_order, DictNode.name)
     ).all()
+
+    if not user.is_admin:
+        # 只留被授权的班级节点；其它 kind 一律保留
+        nodes = [
+            node for node in nodes
+            if node.kind != 'class' or node.name in user.classes
+        ]
 
     return DictTreeOut(
         versionId=version.id,

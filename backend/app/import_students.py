@@ -967,12 +967,22 @@ def run_import(
     values: dict[str, list[str]],
     mode: str = 'auto',
     dry_run: bool = False,
+    allowed_classes: frozenset[str] | None = None,
 ) -> ImportResult:
     """
     执行导入：逐行校验 → 按身份证号自动判断新增/更新/跳过 → 写入。
 
     `db` 是 SQLAlchemy Session。**每行单独提交**，
     这样某行失败不会把前面成功的也回滚。
+
+    ## 班级权限（`allowed_classes`）
+
+    - `None`     → 不限（管理员）
+    - 非 `None`  → 只允许导入这些班的学生，**逐行判定**
+
+    越权的行按**普通校验失败**处理：不进库，进失败明细，
+    原因写「无权导入「X班」的学生」。这样老师能在预演阶段就看到
+    有多少行越权，而不是整批被拒却不知道为什么。
 
     ## 默认全自动（mode='auto'）
 
@@ -1046,6 +1056,21 @@ def run_import(
         # 非 create 模式保留空值：老师清空某一格 = 想把这个字段清掉，
         # 是真实的修改意图，不能在 payload 阶段就被丢掉（见 build_payload 注释）。
         payload = build_payload(row, nodes, keep_empty=(mode != 'create'))
+
+        # ---- 班级权限 ----
+        #
+        # 先于其它检查，也不依赖前面有没有报错 ——
+        # 越权的行**必须**出现在失败明细里，让老师明确知道"这行不归我管"，
+        # 而不是"这一行没导进去，原因不明"。
+        if allowed_classes is not None:
+            row_class = str(payload.get('className') or '').strip()
+            if row_class not in allowed_classes:
+                errors.append((
+                    '班级',
+                    '',
+                    f'无权导入「{row_class or "（空）"}」的学生，'
+                    '你只能导入被分配班级的数据',
+                ))
 
         # 这一行要更新哪一个已有学生（身份证命中的情况）
         target = None

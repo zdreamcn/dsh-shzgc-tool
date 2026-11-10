@@ -30,6 +30,15 @@ const expectedPaths = [
   // 学生资料：易班采集（只读）与本机自建（可写）
   '/api/dsh-codex-ui/student-yiban',
   '/api/dsh-codex-ui/student-local',
+  /*
+   * 小石工账号：三条精确路由。
+   *
+   * 宿主的 webServer.register 只支持 kind: 'exact'（没有前缀匹配），
+   * 所以 /status /login /logout 各注册一条。
+   */
+  '/api/dsh-codex-ui/xiaoshigong-auth/status',
+  '/api/dsh-codex-ui/xiaoshigong-auth/login',
+  '/api/dsh-codex-ui/xiaoshigong-auth/logout',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 

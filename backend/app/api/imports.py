@@ -1,4 +1,4 @@
-"""
+﻿"""
 批量导入 / 下载模板 接口。
 
 ## 两个端点
@@ -109,7 +109,7 @@ async def apply_import(
     mode: str = Form('auto'),
     dry_run: str = Form(''),
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    user=Depends(get_current_user),
 ) -> dict:
     """
     上传 Excel，**真正导入**。
@@ -145,7 +145,12 @@ async def apply_import(
 
     def work():
         try:
-            return run_import(data, db, nodes, values, mode=upload_mode, dry_run=preview_only)
+            return run_import(
+                data, db, nodes, values,
+                mode=upload_mode, dry_run=preview_only,
+                # 管理员 scoped_class_names 返回 None（不限）
+                allowed_classes=None if user.is_admin else frozenset(user.classes),
+            )
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
@@ -214,7 +219,7 @@ async def error_report(
     file: UploadFile = File(...),
     failed_rows: str = Form(''),
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    user=Depends(get_current_user),
 ) -> Response:
     """
     在**老师上传的原文件**上标色，返回「失败明细.xlsx」。
@@ -288,10 +293,21 @@ async def error_report(
         # ---- 没传（老前端 / 直接调接口）：回退到重新校验 ----
         existing = load_existing_unique(db, UNIQUE_FIELDS, Student)
         seen_in_batch: dict[str, dict[str, int]] = {}
+        allowed = None if user.is_admin else frozenset(user.classes)
 
         row_errors: list[RowError] = []
         for row_number, row in rows:
             errors = validate_row(row, field_map, region_tree, nodes, values)
+            # 班级权限要和 apply 用同一套规则 —— 否则明细会说"这行没问题"，
+            # 但导入时却被拒，老师会以为系统出了 bug
+            if allowed is not None:
+                row_class = str(build_payload(row, nodes).get('className') or '').strip()
+                if row_class not in allowed:
+                    errors.append((
+                        '班级', '',
+                        f'无权导入「{row_class or "（空）"}」的学生，'
+                        '你只能导入被分配班级的数据',
+                    ))
             if not errors:
                 payload = build_payload(row, nodes)
                 errors = check_unique(
@@ -409,7 +425,7 @@ MAX_PHOTOS = 300
 async def upload_photos(
     files: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
-    _user=Depends(get_current_user),
+    user=Depends(get_current_user),
 ) -> dict:
     """
     批量上传学生照片。

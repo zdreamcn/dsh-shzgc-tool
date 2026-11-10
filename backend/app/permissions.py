@@ -29,9 +29,10 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from typing import Any
 
 from fastapi import Depends, Header, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import false, select
 from sqlalchemy.orm import Session
 
 from .db import get_db
@@ -199,6 +200,39 @@ def require_class_access(classes: frozenset[str], user: CurrentUser, class_name:
         )
 
 
+def require_student_access(user: CurrentUser, class_name: str | None) -> None:
+    """
+    按行校验：这条学生记录所在的班，当前用户能不能碰。
+
+    给**详情 / 修改 / 删除**这类「已经拿到具体记录」的场景用。
+    列表那种场景用 `class_scope_condition` 拼进 SQL，不用这个。
+
+    ## 为什么越权返回 403 而不是 404
+
+    404（"不存在"）看起来更"安全" —— 不泄露这条记录是否存在。
+    但实际用起来老师会说「我从列表点进去就报不存在？」，
+    而我们又不能靠列表掩盖（列表里确实看不到）。
+
+    直接 403 + 说明是哪个班，老师能立刻明白「这不是我的班」，
+    管理员也能据此排查授权问题。
+
+    @param class_name 学生记录上的班级名；为空（脏数据）时只有管理员能碰
+    """
+    if user.is_admin:
+        return
+    name = (class_name or '').strip()
+    if name == '':
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='这条记录没有班级，只有管理员可以操作',
+        )
+    if name not in user.classes:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f'无权操作「{name}」这个班级的学生',
+        )
+
+
 def scoped_class_names(user: CurrentUser) -> list[str] | None:
     """
     返回「当前用户能看的班级名列表」。
@@ -211,6 +245,37 @@ def scoped_class_names(user: CurrentUser) -> list[str] | None:
     if user.is_admin:
         return None
     return sorted(user.classes)
+
+
+def class_scope_condition(column: Any, user: CurrentUser) -> Any | None:
+    """
+    生成「只允许看授权班级」的 SQL 条件。
+
+    ## 为什么返回条件，而不是查出来再过滤
+
+    这是整个权限设计的关键点：
+
+      · 查出来再 `[x for x in rows if x.class_name in classes]` ——
+        分页会错（`total` 算的是全校，页里只剩几条），
+        而且**任何一处忘写就是越权**
+      · 把条件拼进 `WHERE` —— 分页、count、排序全部自动正确，
+        也只需要在查询入口写一次
+
+    @param column 学生表上的班级列（`Student.class_name`）
+    @param user   当前用户
+    @returns 需要 AND 进去的条件；管理员返回 None（不加限制）
+
+    ## 老师没有授权班级时
+
+    返回一个**恒假**条件（`IN ()` 语义），而不是返回 None ——
+    后者等于放行全部，是个致命漏洞。用 `false()` 显式表达"什么都看不到"。
+    """
+    if user.is_admin:
+        return None
+    if not user.classes:
+        # 没分配班级 = 什么都不能看（不是"不限"）
+        return false()
+    return column.in_(list(user.classes))
 
 
 def current_dict_version_id(db: Session) -> int | None:
