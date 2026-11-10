@@ -95,9 +95,13 @@ const profile = readFileSync(
 const panel = readFileSync(
   new URL('../src/client/WorkspacePanel.tsx', import.meta.url), 'utf8')
 
-assert.match(profile, /openLoginHub\('xiaoshigong', true, true\)/,
-  '没登录时要弹**强制模式**的统一弹窗（第三个参数 locked）')
-assert.match(profile, /if \(checking \|\| !xsgSignedIn\)/, '未登录时整页拦截')
+assert.match(profile, /openLoginHub\('xiaoshigong'\)/,
+  '没登录时弹**可关闭**的统一登录窗口（需求：可以关闭）')
+assert.doesNotMatch(profile, /openLoginHub\('xiaoshigong', true, true\)/,
+  '不要用强制模式 —— 关掉弹窗后页面本来就没有数据可看')
+assert.match(profile, /if \(autoOpened\.current\) return/,
+  '每次进页面只自动弹一次，否则用户点了 × 还会再弹')
+assert.match(profile, /if \(checking \|\| !xsgSignedIn\)/, '未登录时页面仍然不出数据')
 assert.match(profile, /data-dcu-sp-gate=""/, '拦截页要有稳定的锚点')
 // 查询中不弹 —— 否则每次进页面都会闪一下登录框
 assert.match(profile, /if \(checking \|\| xsgSignedIn\) return/,

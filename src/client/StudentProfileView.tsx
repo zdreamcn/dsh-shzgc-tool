@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 学生资料。
  *
  * 两个选项卡：
@@ -2186,9 +2186,9 @@ export function StudentProfileView({ t, onLeave }: {
   /*
    * ============ 小石工账号：没登录就整页拦住 ============
    *
-   * 需求原话：「没登录就整页拦住」+「弹统一弹窗，不能关」。
+   * 需求原话：**弹出统一的登录窗口，可以关闭**。
    *
-   * ## 为什么在**页面**这一层拦，而不是在面板里
+   * ## 为什么在**页面**这一层拦，而不是在数据栏里
    *
    * 这一页有**两个**数据来源：
    *   · 小石工云端数据 —— 要小石工账号
@@ -2197,10 +2197,11 @@ export function StudentProfileView({ t, onLeave }: {
    * 比"这一栏要这个、那一栏要那个"清楚得多，也不会出现
    * 用户切到另一栏就看到数据的情况。
    *
-   * ## locked 弹窗 + 出口
+   * ## 可以关闭，不需要离开出口
    *
-   * `openLoginHub(..., true)` 是强制模式：不能关、点遮罩无效、Esc 无效。
-   * 唯一的出口是底部「离开，不登录」→ 调 `onLeave` 退回会话页。
+   * 以前做成了强制模式（不能关、要「离开，不登录」才能走），
+   * 那是多余的 —— 关掉弹窗后页面本来就只有一行「需要登录」的说明，
+   * 没有任何数据。用户想关就关，想登再点按钮。
    */
   const hub = useLoginHub()
   const xsg = hub.status.xiaoshigong
@@ -2211,22 +2212,22 @@ export function StudentProfileView({ t, onLeave }: {
     && (hub.extra.xiaoshigong.classes ?? []).length === 0
   /** 查询中：先别弹，避免"闪一下登录框" */
   const checking = xsg.kind === 'checking'
+  /**
+   * 进页面时自动弹过一次没有。
+   *
+   * 为什么要有它：用户点 × 关掉弹窗后，如果每次重渲染又弹一次，
+   * 那个 × 就形同虚设 —— 他会觉得关不掉。
+   * 所以每次进入这一页只自动弹**一次**，之后靠页面上的按钮手动打开。
+   */
+  const autoOpened = useRef(false)
 
-  // 弹强制登录：只在「确定没登录」时弹，查询中不弹
+  // 弹统一登录窗口（可关闭）：只在「确定没登录」时弹，查询中不弹
   useEffect(() => {
     if (checking || xsgSignedIn) return
-    openLoginHub('xiaoshigong', true, true)
+    if (autoOpened.current) return
+    autoOpened.current = true
+    openLoginHub('xiaoshigong')
   }, [checking, xsgSignedIn])
-
-  /*
-   * 「离开，不登录」被点后，弹窗会关、locked 解除。
-   * 这里把用户送回会话页 —— 页面本身没有内容可看，留在原地只会是空白。
-   */
-  useEffect(() => {
-    if (hub.open || xsgSignedIn) return
-    onLeave?.()
-    // 只在"弹窗关掉且仍未登录"时触发一次；onLeave 一般也稳定
-  }, [hub.open, xsgSignedIn, onLeave])
 
   if (checking || !xsgSignedIn) {
     return <div className="dcu-sp-page dcu-sp-gate" data-dcu-sp-gate="">
@@ -2238,7 +2239,7 @@ export function StudentProfileView({ t, onLeave }: {
         type="button"
         className="dcu-ttv-apply"
         data-dcu-sp-gate-open=""
-        onClick={() => { openLoginHub('xiaoshigong', true, true) }}
+        onClick={() => { openLoginHub('xiaoshigong') }}
       >
         {t('student.gateOpen')}
       </button>}
