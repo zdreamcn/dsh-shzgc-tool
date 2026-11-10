@@ -1411,7 +1411,21 @@ export function apply(ctx: Context): void {
               } catch (cause) {
                 const reason = cause instanceof Error ? cause.message : String(cause)
                 ctx.logger.warn('cloud list students failed: %s', reason)
-                send(400, { ok: false, error: `读取学生列表失败：${reason}` })
+                /*
+                 * 状态码要**原样透传**，不能一律 400。
+                 *
+                 * 云端用状态码区分原因：
+                 *   401 没登录 / 403 没权限或必须先改密码 / 5xx 服务故障
+                 * 一律 400 的话前端分不清"该去登录"还是"系统坏了"
+                 *（用户实测就看到了「请先修改初始密码 …（HTTP 400）」）。
+                 */
+                const code = cause instanceof Error && 'status' in cause
+                  ? Number((cause as { status?: number }).status ?? 0)
+                  : 0
+                send(code >= 400 && code < 600 ? code : 502, {
+                  ok: false,
+                  error: `读取学生列表失败：${reason}`,
+                })
               }
               return
             }

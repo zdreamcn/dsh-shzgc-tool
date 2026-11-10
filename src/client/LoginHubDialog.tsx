@@ -26,7 +26,8 @@ import { ACCOUNT_MENU_SELECTOR, ACCOUNT_TRIGGER_SELECTOR, invokeAccountAction, t
 import { submitJwCredentials } from './jw-guard.ts'
 import { fetchCaptcha, submitYibanLogin } from './YibanLoginDialog.tsx'
 import {
-  closeLoginHub, leaveForcedLogin, loginXiaoshigong, logoutJwFromHub, logoutXiaoshigong,
+  changeXiaoshigongPassword, closeLoginHub, leaveForcedLogin, loginXiaoshigong,
+  logoutJwFromHub, logoutXiaoshigong,
   logoutYibanFromHub, refreshLoginStatus,
   selectLoginTab, signedOutServices, useLoginHub,
   LOGIN_SERVICE_ORDER, type LoginServiceId,
@@ -362,6 +363,16 @@ function XiaoshigongPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () 
   if (service.kind === 'in') {
     const isAdmin = extra.role === 'admin'
     const classes = extra.classes ?? []
+    /*
+     * 首次登录还没改密码：**直接把改密表单摆在最前面**。
+     *
+     * 批量导入的账号初始密码就是工号，后端在改掉之前拒绝一切数据接口。
+     * 如果只让老师看到「读取学生列表失败：请先修改初始密码」，
+     * 他多半找不到该去哪改 —— 所以这里把入口做成他自己会看到的样子。
+     */
+    if (extra.mustChangePassword === true) {
+      return <ChangePasswordPane t={t} username={service.username} />
+    }
     return <div className="dcu-lh-pane" data-service="xiaoshigong">
       <StateBanner service={service} t={t} />
       <p className="dcu-lh-note">{t('loginHub.xsg.desc')}</p>
@@ -425,6 +436,97 @@ function XiaoshigongPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () 
       disabled={busy}
       onClick={() => { void submit() }}
     >{busy ? t('loginHub.xsg.loggingIn') : t('loginHub.xsg.login')}</button>
+  </div>
+}
+
+/* ------------------------------------------------------------------ */
+/* 小石工账号：首次登录强制改密                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 改密码面板。
+ *
+ * ## 为什么一定要有它
+ *
+ * 批量导入的老师账号初始密码**就是工号**（工号是公开信息），
+ * 后端在改掉之前拒绝所有数据接口。
+ *
+ * 没有这个面板时，老师看到的是：
+ *   「读取学生列表失败：请先修改初始密码 …（HTTP 403）」
+ * —— 知道要改，但不知道去哪儿改。所以这里必须给一个明确的表单。
+ *
+ * ## 规则提示要写清楚
+ *
+ * 「不能和工号相同」这条最容易踩：老师图省事会把新密码填成工号，
+ * 然后被拒绝，觉得系统在找麻烦。所以输入框下面直接写明规则。
+ */
+function ChangePasswordPane({ t, username }: {
+  t: TranslateNS<typeof NS>
+  username: string
+}) {
+  const [oldPassword, setOldPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [repeat, setRepeat] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+
+  const submit = async (): Promise<void> => {
+    if (busy) return
+    if (oldPassword === '') { setMessage(t('loginHub.xsg.pwNeedOld')); return }
+    if (newPassword.length < 8) { setMessage(t('loginHub.xsg.pwTooShort')); return }
+    if (newPassword !== repeat) { setMessage(t('loginHub.xsg.pwMismatch')); return }
+    setBusy(true)
+    setMessage('')
+    try {
+      const result = await changeXiaoshigongPassword(oldPassword, newPassword)
+      if (!result.ok) {
+        setMessage(result.error)
+        return
+      }
+      // 成功后 mustChangePassword 已经翻成 false，面板会自动切回正常视图
+      setOldPassword('')
+      setNewPassword('')
+      setRepeat('')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <div className="dcu-lh-pane" data-service="xiaoshigong" data-dcu-xsg-changepw="">
+    <p className="dcu-lh-msg" data-kind="error" role="status">
+      {t('loginHub.xsg.pwRequired').replace('{user}', username)}
+    </p>
+
+    <label className="dcu-lh-field">
+      <span>{t('loginHub.xsg.pwOld')}</span>
+      <input type="password" autoComplete="current-password"
+        value={oldPassword} data-dcu-xsg-oldpw="" disabled={busy}
+        onChange={event => { setOldPassword(event.target.value) }} />
+    </label>
+
+    <label className="dcu-lh-field">
+      <span>{t('loginHub.xsg.pwNew')}</span>
+      <input type="password" autoComplete="new-password"
+        value={newPassword} data-dcu-xsg-newpw="" disabled={busy}
+        onChange={event => { setNewPassword(event.target.value) }} />
+    </label>
+
+    <label className="dcu-lh-field">
+      <span>{t('loginHub.xsg.pwRepeat')}</span>
+      <input type="password" autoComplete="new-password"
+        value={repeat} data-dcu-xsg-repeat="" disabled={busy}
+        onChange={event => { setRepeat(event.target.value) }}
+        onKeyDown={event => { if (event.key === 'Enter') void submit() }} />
+    </label>
+
+    <p className="dcu-lh-note" data-dcu-xsg-pwrule="">{t('loginHub.xsg.pwRule')}</p>
+
+    {message !== '' && <p className="dcu-lh-msg" data-kind="error" role="alert">{message}</p>}
+
+    <button type="button" className="dcu-lh-primary" disabled={busy}
+      data-dcu-xsg-pwsubmit="" onClick={() => { void submit() }}>
+      {busy ? t('loginHub.xsg.pwSubmitting') : t('loginHub.xsg.pwSubmit')}
+    </button>
   </div>
 }
 

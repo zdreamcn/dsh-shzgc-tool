@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 统一登录状态中心 —— 三个系统的登录态合成成一份 store。
  *
  * ## 为什么要一个中心
@@ -75,6 +75,8 @@ export type XiaoshigongStatus = {
   role: string
   /** 被授权的班级名；管理员为空数组（不受限）。 */
   classes: string[]
+  /** 首次登录还没改密码（批量导入的账号初始密码 = 工号）。 */
+  mustChangePassword: boolean
 }
 
 async function fetchXiaoshigongStatus(): Promise<XiaoshigongStatus> {
@@ -87,6 +89,7 @@ async function fetchXiaoshigongStatus(): Promise<XiaoshigongStatus> {
     displayName: typeof data.displayName === 'string' ? data.displayName : '',
     role: typeof data.role === 'string' ? data.role : '',
     classes: Array.isArray(data.classes) ? data.classes.map(String) : [],
+    mustChangePassword: data.mustChangePassword === true,
   }
 }
 
@@ -126,6 +129,14 @@ export type ServiceExtra = {
   displayName?: string
   role?: string
   classes?: string[]
+  /**
+   * 首次登录还没改密码。
+   *
+   * 批量导入的账号初始密码 = 工号（公开信息），
+   * 后端在改密码前会拒绝所有数据接口（403）。
+   * 前端据此弹「请修改初始密码」，而不是让老师对着一堆加载失败发呆。
+   */
+  mustChangePassword?: boolean
 }
 
 type HubState = {
@@ -397,6 +408,7 @@ async function refreshXiaoshigong(): Promise<void> {
         displayName: status.displayName,
         role: status.role,
         classes: status.classes,
+        mustChangePassword: status.mustChangePassword,
       })
     } else {
       setService('xiaoshigong', { kind: 'out' })
@@ -496,6 +508,7 @@ export async function loginXiaoshigong(
         displayName: typeof data.displayName === 'string' ? data.displayName : '',
         role: typeof data.role === 'string' ? data.role : '',
         classes: Array.isArray(data.classes) ? data.classes.map(String) : [],
+        mustChangePassword: data.mustChangePassword === true,
       })
       return { ok: true, error: '' }
     }
@@ -654,4 +667,50 @@ export function observeHostSignIn(): () => void {
   return observeSignedOut(signedOut => {
     setService('deepseek', signedOut ? { kind: 'out' } : { kind: 'in', username: '' })
   })
+}
+/**
+ * 修改自己的密码（首次登录强制改密也走这里）。
+ *
+ * 后端规则：
+ *   · 必须先验旧密码
+ *   · 新密码至少 8 位、不能是同一个字符重复
+ *   · **不能和工号相同** —— 工号是公开信息，改回去等于没改
+ *
+ * @returns ok=false 时 error 是可以直接展示给老师的原因
+ */
+export async function changeXiaoshigongPassword(
+  oldPassword: string,
+  newPassword: string,
+): Promise<{ ok: boolean; error: string }> {
+  try {
+    const response = await fetch(`${CODEX_UI_API_ENDPOINTS.accountAdmin}/change-password`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ oldPassword, newPassword }),
+      cache: 'no-store',
+    })
+    const text = await response.text()
+    let data: Record<string, unknown> = {}
+    try {
+      data = JSON.parse(text) as Record<string, unknown>
+    } catch {
+      return { ok: false, error: `修改失败（HTTP ${response.status}）` }
+    }
+    if (!response.ok || data.ok !== true) {
+      return {
+        ok: false,
+        error: typeof data.detail === 'string' && data.detail !== ''
+          ? data.detail
+          : typeof data.error === 'string' ? data.error : '修改失败，请重试。',
+      }
+    }
+    // 改完立刻刷新：`mustChangePassword` 要变回 false，页面才会放行
+    await refreshLoginStatus(['xiaoshigong'])
+    return { ok: true, error: '' }
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : '修改失败，请检查网络。',
+    }
+  }
 }

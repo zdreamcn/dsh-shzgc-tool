@@ -1134,7 +1134,7 @@ function CloudStudentPanel({ t, blocked }: {
    * 所以页面骨架、选项卡、按钮照常显示，只在真正要数据的这块给提示 ——
    * 老师能先看到功能长什么样，想用时再登录。
    */
-  blocked?: 'needLogin' | 'noClasses'
+  blocked?: 'needLogin' | 'noClasses' | 'mustChangePassword'
 }) {
   const [fields, setFields] = useState<LocalStudentField[]>([])
   /** 可维护字典（民族/学院/专业/班级/校区/宿舍楼…），由 Host 一次下发。 */
@@ -1846,15 +1846,19 @@ function CloudStudentPanel({ t, blocked }: {
     */}
     {blocked !== undefined && <div className="dcu-sp-blocked" data-dcu-sp-blocked={blocked}>
       <p>
-        {blocked === 'noClasses' ? t('loginHub.xsg.noClasses') : t('student.gateNeedLogin')}
+        {blocked === 'noClasses'
+          ? t('loginHub.xsg.noClasses')
+          : blocked === 'mustChangePassword'
+            ? t('student.gateChangePassword')
+            : t('student.gateNeedLogin')}
       </p>
-      {blocked === 'needLogin' && <button
+      {blocked !== 'noClasses' && <button
         type="button"
         className="dcu-ttv-apply"
         data-dcu-sp-blocked-login=""
         onClick={() => { openLoginHub('xiaoshigong') }}
       >
-        {t('student.gateOpen')}
+        {blocked === 'mustChangePassword' ? t('student.gateChangePasswordAction') : t('student.gateOpen')}
       </button>}
     </div>}
 
@@ -2316,8 +2320,16 @@ export function StudentProfileView({ t, onLeave }: {
    * 这也更符合使用习惯：老师想先看看这个功能长什么样，
    * 不该被一个弹窗挡住整页。
    */
-  /** 云端数据这一栏当前能不能拿数据：没登录 / 没班级 都不行。 */
-  const cloudBlocked = !xsgSignedIn || noClasses
+  /**
+   * 首次登录还没改初始密码。
+   *
+   * 后端在改掉之前拒绝所有数据接口 —— 所以这里也不发请求，
+   * 直接给「去改密码」的入口，别让老师对着一堆 403 发呆。
+   */
+  const mustChangePassword = xsgSignedIn
+    && hub.extra.xiaoshigong.mustChangePassword === true
+  /** 云端数据这一栏当前能不能拿数据：没登录 / 没分班 / 还没改初始密码 都不行。 */
+  const cloudBlocked = !xsgSignedIn || noClasses || mustChangePassword
 
   return <div className="dcu-sp-page" data-dcu-sp-page="">
     <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}{CLOUD_BANNER_STYLE}{EXPORT_DIALOG_STYLE}{IMPORT_DIALOG_STYLE}{DELETE_DIALOG_STYLE}</style>
@@ -2335,7 +2347,11 @@ export function StudentProfileView({ t, onLeave }: {
       <YibanPanel t={t} />
     </div>
     <div className="dcu-sp-panel" hidden={tab !== 'cloud'} data-dcu-sp-panel="cloud">
-      <CloudStudentPanel t={t} blocked={cloudBlocked ? (noClasses ? 'noClasses' : 'needLogin') : undefined} />
+      <CloudStudentPanel t={t} blocked={
+        cloudBlocked
+          ? mustChangePassword ? 'mustChangePassword' : noClasses ? 'noClasses' : 'needLogin'
+          : undefined
+      } />
     </div>
   </div>
 }

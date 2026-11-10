@@ -1,4 +1,4 @@
-﻿"""
+"""
 小石工账号接口：登录 / 退出 / 查当前登录状态。
 
 ## 路由
@@ -52,6 +52,9 @@ class StatusOut(BaseModel):
     username: str = ''
     displayName: str = ''
     role: str = ''
+    # 首次登录还没改密码（批量导入的账号初始密码 = 工号）。
+    # 前端靠它弹「请修改初始密码」，而不是让老师对着一堆加载失败发呆。
+    mustChangePassword: bool = False
     # 被授权的班级名（管理员为空 —— 表示不受限，不是"没有班级"）
     classes: list[str] = []
 
@@ -64,6 +67,7 @@ class LoginOut(BaseModel):
     displayName: str
     role: str
     classes: list[str] = []
+    mustChangePassword: bool = False
 
 
 def _find_account(db: Session, username: str) -> Account | None:
@@ -91,6 +95,7 @@ def read_status(
         displayName=user.display_name,
         role=user.role,
         classes=classes,
+        mustChangePassword=user.must_change_password,
     )
 
 
@@ -130,6 +135,7 @@ def login(payload: LoginIn, db: Session = Depends(get_db)) -> LoginOut:
         displayName=account.display_name or account.username,
         role=account.role,
         classes=[] if account.role == 'admin' else sorted(classes),
+        mustChangePassword=account.must_change_password,
     )
 
 
