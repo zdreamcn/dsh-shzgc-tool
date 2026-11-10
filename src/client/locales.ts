@@ -1,4 +1,4 @@
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+﻿import type {} from '@deepseek-ai/dsh-client-ui-slots'
 
 /** 本插件独占的界面文案命名空间。 */
 export const NS = 'michengai.codexUi'
@@ -436,10 +436,8 @@ export const zh = {
   'student.tabYiban': '易班采集数据',
   'student.tabCloud': '小石工云端数据',
   /* 整页拦截：没登录小石工账号时的提示 */
-  'student.gateChecking': '正在检查登录状态…',
   'student.gateNeedLogin': '需要登录小石工账号才能使用学生资料。',
   'student.gateOpen': '登录小石工账号',
-  'student.gateLeave': '返回会话',
   /* 云端连接状态条：文案全部走词典，英文界面不再冒出硬编码中文。 */
   'cloud.connected': '云端已连接',
   'cloud.view': '查看',
@@ -1335,10 +1333,8 @@ export const en: Record<keyof typeof zh, string> = {
   /* ---- Student profile ---- */
   'student.tabYiban': 'From Yiban',
   'student.tabCloud': 'Xiaoshigong cloud data',
-  'student.gateChecking': 'Checking sign-in status…',
   'student.gateNeedLogin': 'Sign in to your Xiaoshigong account to use student profiles.',
   'student.gateOpen': 'Sign in to Xiaoshigong account',
-  'student.gateLeave': 'Back to conversation',
   'cloud.connected': 'Cloud connected',
   'cloud.view': 'View',
   'cloud.save': 'Save',

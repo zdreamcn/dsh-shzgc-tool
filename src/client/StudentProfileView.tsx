@@ -1119,7 +1119,23 @@ function StudentDetailDialog({ t, id, known, onClose }: {
 
 const EMPTY_FORM: Record<string, string> = {}
 
-function CloudStudentPanel({ t }: { t: TranslateNS<typeof NS> }) {
+function CloudStudentPanel({ t, blocked }: {
+  t: TranslateNS<typeof NS>
+  /**
+   * 为什么拿不到云端数据。
+   *
+   * - `'needLogin'` 没登录小石工账号
+   * - `'noClasses'` 登录了但没被分配任何班级
+   * - `undefined`   正常
+   *
+   * ## 为什么在**面板内**提示，而不是整页挡掉
+   *
+   * 需求：**未登录时界面也应该能正常加载**。
+   * 所以页面骨架、选项卡、按钮照常显示，只在真正要数据的这块给提示 ——
+   * 老师能先看到功能长什么样，想用时再登录。
+   */
+  blocked?: 'needLogin' | 'noClasses'
+}) {
   const [fields, setFields] = useState<LocalStudentField[]>([])
   /** 可维护字典（民族/学院/专业/班级/校区/宿舍楼…），由 Host 一次下发。 */
   const [dicts, setDicts] = useState<DictMap>({})
@@ -1223,7 +1239,24 @@ function CloudStudentPanel({ t }: { t: TranslateNS<typeof NS> }) {
     }
   }, [])
 
-  useEffect(() => { void reload() }, [reload])
+  /*
+   * 只在「能拿数据」时才请求。
+   *
+   * 未登录时发请求会拿回 401，界面会显示"加载失败"——
+   * 那是误导：不是系统坏了，是没登录。所以干脆不请求，
+   * 直接在下面渲染提示。
+   *
+   * `blocked` 从有值变成 undefined（用户登录成功）时这里会重新跑，自动加载。
+   */
+  useEffect(() => {
+    if (blocked !== undefined) {
+      setState('ready')
+      setStudents([])
+      setFields([])
+      return
+    }
+    void reload()
+  }, [reload, blocked])
 
   /**
    * 筛选条件（需求：界面照搬易班那 6 项，但输入框用**模糊匹配**）。
@@ -1808,6 +1841,24 @@ function CloudStudentPanel({ t }: { t: TranslateNS<typeof NS> }) {
     {state === 'loading' && <LoadingBar testId="student-local" label={t('student.loadingLocal')} />}
 
     {/*
+      未登录 / 没分配班级：**只在数据区**给提示，页面其它部分照常可用。
+      登录成功后 `blocked` 变成 undefined，上面的 effect 会自动重新拉数据。
+    */}
+    {blocked !== undefined && <div className="dcu-sp-blocked" data-dcu-sp-blocked={blocked}>
+      <p>
+        {blocked === 'noClasses' ? t('loginHub.xsg.noClasses') : t('student.gateNeedLogin')}
+      </p>
+      {blocked === 'needLogin' && <button
+        type="button"
+        className="dcu-ttv-apply"
+        data-dcu-sp-blocked-login=""
+        onClick={() => { openLoginHub('xiaoshigong') }}
+      >
+        {t('student.gateOpen')}
+      </button>}
+    </div>}
+
+    {/*
       71 字段编辑区：**模态框**（需求）。
 
       原来它是页内一块区域，字段一多就把下面的列表挤走、还得整页滚动。
@@ -2237,7 +2288,13 @@ export function StudentProfileView({ t, onLeave }: {
     void refreshLoginStatus(['xiaoshigong'])
   }, [xsg.kind])
 
-  // 弹统一登录窗口（可关闭）：只在「确定没登录」时弹，查询中不弹
+  /*
+   * 弹统一登录窗口（可关闭）：只在**确定没登录**时自动弹一次。
+   *
+   * 查询中不弹 —— 否则每次进页面都会闪一下。
+   * 只自动弹一次（autoOpened）—— 否则用户点 × 之后每次重渲染又弹，
+   * 那个 × 就形同虚设。
+   */
   useEffect(() => {
     if (checking || xsgSignedIn) return
     if (autoOpened.current) return
@@ -2245,40 +2302,22 @@ export function StudentProfileView({ t, onLeave }: {
     openLoginHub('xiaoshigong')
   }, [checking, xsgSignedIn])
 
-  if (checking || !xsgSignedIn) {
-    return <div className="dcu-sp-page dcu-sp-gate" data-dcu-sp-gate="">
-      <style>{LOADING_STYLE}{SP_STYLE}</style>
-      <p className="dcu-sp-gate-text">
-        {checking ? t('student.gateChecking') : t('student.gateNeedLogin')}
-      </p>
-      {!checking && <button
-        type="button"
-        className="dcu-ttv-apply"
-        data-dcu-sp-gate-open=""
-        onClick={() => { openLoginHub('xiaoshigong') }}
-      >
-        {t('student.gateOpen')}
-      </button>}
-    </div>
-  }
-
-  // 登录了但没分配班级：明确提示，不给空表格
-  if (noClasses) {
-    return <div className="dcu-sp-page dcu-sp-gate" data-dcu-sp-gate="noclasses">
-      <style>{LOADING_STYLE}{SP_STYLE}</style>
-      <p className="dcu-sp-gate-text" data-dcu-sp-gate-noclasses="">
-        {t('loginHub.xsg.noClasses')}
-      </p>
-      {onLeave !== undefined && <button
-        type="button"
-        className="dcu-ttv-reload"
-        data-dcu-sp-gate-leave=""
-        onClick={onLeave}
-      >
-        {t('student.gateLeave')}
-      </button>}
-    </div>
-  }
+  /*
+   * ============ 未登录也照常渲染页面 ============
+   *
+   * 原来这里是 `if (checking || !xsgSignedIn) return <拦截页>`，
+   * 整页白掉只剩一行提示。反馈很明确：**界面应该能正常加载**。
+   *
+   * 所以放开：
+   *   · 页面骨架、两个选项卡、筛选栏、按钮 —— 全部正常显示
+   *   · 只有「拿数据」的地方才需要登录，未登录时在那里给提示 + 登录按钮
+   *   · 登录窗口照样自动弹一次，关掉也不影响浏览界面
+   *
+   * 这也更符合使用习惯：老师想先看看这个功能长什么样，
+   * 不该被一个弹窗挡住整页。
+   */
+  /** 云端数据这一栏当前能不能拿数据：没登录 / 没班级 都不行。 */
+  const cloudBlocked = !xsgSignedIn || noClasses
 
   return <div className="dcu-sp-page" data-dcu-sp-page="">
     <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}{CLOUD_BANNER_STYLE}{EXPORT_DIALOG_STYLE}{IMPORT_DIALOG_STYLE}{DELETE_DIALOG_STYLE}</style>
@@ -2296,7 +2335,7 @@ export function StudentProfileView({ t, onLeave }: {
       <YibanPanel t={t} />
     </div>
     <div className="dcu-sp-panel" hidden={tab !== 'cloud'} data-dcu-sp-panel="cloud">
-      <CloudStudentPanel t={t} />
+      <CloudStudentPanel t={t} blocked={cloudBlocked ? (noClasses ? 'noClasses' : 'needLogin') : undefined} />
     </div>
   </div>
 }
@@ -2312,6 +2351,11 @@ export function StudentProfileView({ t, onLeave }: {
 const EXPORT_STYLE = DIALOG_SHARED_STYLE
 
 const SP_STYLE = `
+/* 未登录 / 没班级：只在数据区提示，不影响页面其余部分 */
+.dcu-sp-blocked{display:flex;flex-direction:column;align-items:center;gap:12px;margin:28px auto;padding:20px 24px;max-width:520px;border-radius:12px;border:1px dashed rgba(0,0,0,.16);text-align:center}
+body[data-ds-dark-theme] .dcu-sp-blocked{border-color:rgba(255,255,255,.2)}
+.dcu-sp-blocked p{margin:0;font-size:13px;line-height:20px;color:var(--dcu-ttv-slot,#5b6961)}
+body[data-ds-dark-theme] .dcu-sp-blocked p{color:rgba(255,255,255,.65)}
 /* 整页拦截：没登录 / 没分配班级时的占位页 */
 .dcu-sp-gate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:60vh;text-align:center}
 .dcu-sp-gate-text{margin:0;font-size:13px;line-height:20px;color:var(--dcu-ttv-slot,#5b6961);max-width:420px}

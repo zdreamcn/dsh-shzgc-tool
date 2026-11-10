@@ -103,14 +103,33 @@ assert.doesNotMatch(profile, /openLoginHub\('xiaoshigong', true, true\)/,
   '不要用强制模式 —— 关掉弹窗后页面本来就没有数据可看')
 assert.match(profile, /if \(autoOpened\.current\) return/,
   '每次进页面只自动弹一次，否则用户点了 × 还会再弹')
-assert.match(profile, /if \(checking \|\| !xsgSignedIn\)/, '未登录时页面仍然不出数据')
-assert.match(profile, /data-dcu-sp-gate=""/, '拦截页要有稳定的锚点')
+
+/*
+ * **未登录也要照常渲染页面**（用户明确要求："即使不登录，这个界面也应该可以加载"）。
+ *
+ * 所以不能有整页 `return <拦截页>`；
+ * 只在「云端数据」那一栏里给提示（data-dcu-sp-blocked）。
+ *
+ * 断言要看**代码**，不能误伤注释 —— 注释里引用了旧写法做说明。
+ */
+const profileCode = profile
+  .split('\n')
+  .filter(line => !/^\s*(\/\/|\*|\/\*)/.test(line))
+  .join('\n')
+assert.doesNotMatch(profileCode, /if \(checking \|\| !xsgSignedIn\)/,
+  '不能整页挡住 —— 界面要能正常加载，只有数据区需要登录')
+assert.match(profile, /data-dcu-sp-blocked=\{blocked\}/,
+  '数据区要有「未登录」提示的锚点')
+// 未登录时不发请求（否则会拿回 401，界面显示"加载失败"，是误导）
+assert.match(profileCode, /if \(blocked !== undefined\) \{[\s\S]{0,220}?void reload\(\)/,
+  '未登录时不要请求数据，直接给提示；登录后再自动加载')
+
 // 查询中不弹 —— 否则每次进页面都会闪一下登录框
 assert.match(profile, /if \(checking \|\| xsgSignedIn\) return/,
   '查询中不要弹，避免闪一下登录框')
 // 没分配班级要给明确提示，不能是空表格
 assert.match(profile, /noClasses/, '要处理「登录了但没分配班级」')
-assert.match(profile, /data-dcu-sp-gate-noclasses/, '没班级时要有专门提示')
+assert.match(profile, /'noClasses'/, '没班级时要有专门提示')
 // 「离开，不登录」必须有出口
 assert.match(profile, /onLeave\?: \(\) => void/, '要给「离开」留出口')
 assert.match(panel, /onLeave=\{\(\) => \{ host\?\.selectPanel\?\.\(null\) \}\}/,
