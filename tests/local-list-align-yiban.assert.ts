@@ -76,9 +76,20 @@ assert.match(view, /node\.kind === 'class' && node\.parentId === major\.id/, '�
 t('字典联动：选项来自 dict 的层级树')
 
 // ⑥c 输入框是模糊匹配（不是精确相等）
-assert.match(view, /const hit = \(value: string \| undefined, keyword: string\): boolean =>\s*\n?\s*keyword === '' \|\| \(value \?\? ''\)\.toLowerCase\(\)\.includes\(keyword\.toLowerCase\(\)\)/,
-  '输入框要 contains 匹配')
-t('模糊匹配：输入框用包含匹配（易班那边是精确相等）')
+/*
+ * 过滤**已经挪到后端**：进页面不再拉全部学生，
+ * 老师填条件后带着条件去查，由后端做 ilike 包含匹配。
+ * 所以这里检查的是"条件被传下去"和"后端用 ilike"。
+ */
+assert.match(view, /studentNo: filterStudentNo[\s\S]{0,120}name: filterName/,
+  '把筛选条件传给后端（而不是拿回全量再在前端筛）')
+const studentsApi = readFileSync(
+  new URL('../backend/app/api/students.py', import.meta.url), 'utf8')
+assert.match(studentsApi, /Student\.student_no\.ilike\(/,
+  '后端的学号搜索要用 ilike（包含匹配，大小写不敏感）')
+assert.match(studentsApi, /Student\.name\.ilike\(/, '姓名同样用 ilike')
+assert.match(studentsApi, /Student\.id_card\.ilike\(/, '身份证同样用 ilike')
+t('模糊匹配：条件交给后端，用 ilike 做包含匹配')
 
 // ⑥d 有「清除」按钮
 assert.match(view, /data-dcu-sp-local-filter-clear=""/, '要有清除按钮')

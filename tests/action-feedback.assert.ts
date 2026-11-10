@@ -44,7 +44,7 @@ const checks: [string, RegExp, string][] = [
   ['删除成功', /toast\.show\(t\('student\.removed'\)/, '删除成功'],
   ['删除失败', /toast\.show\(cause instanceof Error \? cause\.message : '删除失败。', 'error'\)/, '删除失败'],
   ['下载模板', /已下载「学生导入模板\.xlsx」/, '下载模板成功'],
-  ['刷新', /已刷新，共 \$\{nextStudents\.length\} 条/, '刷新显示条数'],
+  ['刷新', /toast\.show\(`查到 \$\{next\.length\} 条`/, '查询显示条数'],
   ['照片上传', /照片上传完成：成功 \$\{data\.saved\} 张/, '照片上传结果'],
   ['照片失败', /没有照片导入成功/, '照片全部失败'],
   ['导出', /已导出「\$\{info\.filename\}」/, '导出文件名'],
@@ -54,12 +54,21 @@ for (const [label, pattern] of checks) {
 }
 t(`9 项操作反馈齐全：${checks.map(c => c[0]).join(' / ')}`)
 
-// ── ④ 刷新区分手动/自动 ────────────────────────────────
-assert.match(view, /const reload = useCallback\(async \(manual = false\)/,
-  'reload 要能区分手动/自动')
-assert.match(view, /if \(manual\) toast\.show/, '只有手动刷新才弹 Toast')
-assert.match(view, /void reload\(true\)/, '刷新按钮传 true')
-t('刷新：手动弹 Toast，自动刷新不弹')
+// ── ④ 查询区分手动/自动 ────────────────────────────────
+/*
+ * 原来是「刷新 reload(manual)」，现在改成「搜索 search(manual)」——
+ * 因为**进页面不再拉全部学生**（服务器压力），
+ * 老师选班级/填条件后点「搜索」才查。
+ */
+assert.match(view, /const search = useCallback\(async \(manual = false\)/,
+  'search 要能区分手动/自动')
+assert.match(view, /if \(manual\) toast\.show/, '只有手动搜索才弹 Toast')
+assert.match(view, /void search\(true\)/, '搜索按钮传 true')
+// 进页面只拉元数据，不拉学生
+assert.match(view, /void loadMeta\(\)/, '进页面只加载元数据')
+assert.doesNotMatch(view, /Promise\.all\(\[\s*\n\s*fetchLocalStudentFields\(\),\s*fetchLocalStudents\(\)/,
+  '进页面不得同时拉学生列表 —— 那正是要避免的负载')
+t('查询：手动弹 Toast，自动不弹；进页面只拉元数据不拉学生')
 
 // ── ⑤ 进度提示 ──────────────────────────────────────────
 assert.match(view, /toast\.show\(`正在上传 \$\{files\.length\} 张照片…`, 'loading'\)/,

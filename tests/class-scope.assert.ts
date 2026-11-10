@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 班级权限：老师只能看/改自己被分配班级的学生。
  *
  * ## 为什么要专门锁这个
@@ -121,8 +121,8 @@ assert.doesNotMatch(profileCode, /if \(checking \|\| !xsgSignedIn\)/,
 assert.match(profile, /data-dcu-sp-blocked=\{blocked\}/,
   '数据区要有「未登录」提示的锚点')
 // 未登录时不发请求（否则会拿回 401，界面显示"加载失败"，是误导）
-assert.match(profileCode, /if \(blocked !== undefined\) \{[\s\S]{0,220}?void reload\(\)/,
-  '未登录时不要请求数据，直接给提示；登录后再自动加载')
+assert.match(profileCode, /if \(blocked !== undefined\) \{[\s\S]{0,260}?void loadMeta\(\)/,
+  '未登录时不要请求数据；登录后先加载元数据（学生数据等搜索）')
 
 // 查询中不弹 —— 否则每次进页面都会闪一下登录框
 assert.match(profile, /if \(checking \|\| xsgSignedIn\) return/,

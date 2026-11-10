@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 学生资料 —— 客户端数据源。
  *
  * 两个选项卡各一套：
@@ -518,9 +518,38 @@ export async function addLocalDict(category: string, value: string): Promise<Rec
 }
 
 /** 全部本地学生。 */
-export async function fetchLocalStudents(signal?: AbortSignal): Promise<LocalStudent[]> {
+export async function fetchLocalStudents(
+  filter: {
+    college?: string
+    major?: string
+    className?: string
+    studentNo?: string
+    name?: string
+    idCard?: string
+  } = {},
+  signal?: AbortSignal,
+): Promise<LocalStudent[]> {
+  /*
+   * ## 必须带筛选条件（需求）
+   *
+   * 以前是无条件拉全部 —— 进页面就拉、每次操作后也拉。
+   * 全校几千学生，这是很实在的服务器压力，而老师 99% 的时候
+   * 只想看某一个班。
+   *
+   * 现在：进页面不拉，老师**选了班级 / 填了搜索词之后才拉**，
+   * 而且条件交给**后端**过滤（不是拉回来再在前端筛）。
+   */
+  const params: Record<string, string> = { mode: 'list' }
+  // 只传非空值：后端对空串是「不筛」，少传更干净
+  for (const [key, value] of Object.entries(filter)) {
+    if (typeof value === 'string' && value.trim() !== '') params[key] = value.trim()
+  }
+  // 一次最多 200 条：够一个班用，单个响应也不会太大
+  params.pageSize = '200'
+  params.page = '1'
+
   const response = await fetch(
-    `${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode: 'list' })}`,
+    `${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString(params)}`,
     { cache: 'no-store', signal },
   )
   const data = await readJson<{ students?: LocalStudent[] }>(response)

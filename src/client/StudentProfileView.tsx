@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 学生资料。
  *
  * 两个选项卡：
@@ -1188,6 +1188,31 @@ function CloudStudentPanel({ t, blocked }: {
   >(undefined)
   const [students, setStudents] = useState<LocalStudent[]>([])
   /**
+   * 老师是否已经查过一次。
+   *
+   * 用来区分「还没查」和「查了但没结果」——
+   * 这两种情况的界面完全不同：
+   *   · 还没查 → 提示"选个班级或输入条件后点搜索"
+   *   · 查了没结果 → 提示"没有符合条件的学生"
+   * 混在一起会让老师以为搜坏了。
+   */
+  const [searched, setSearched] = useState(false)
+  /** 正在查询（和"首次加载元数据"分开，两者的提示不一样）。 */
+  const [searching, setSearching] = useState(false)
+
+  /**
+   * 筛选条件（需求：界面照搬易班那 6 项，但输入框用**模糊匹配**）。
+   *
+   * 学院/专业/班级走字典联动；学号/姓名/身份证是输入框。
+   * 易班那边是精确匹配，这里放宽成包含匹配 —— 老师经常记不全学号。
+   */
+  const [filterCollege, setFilterCollege] = useState('')
+  const [filterMajor, setFilterMajor] = useState('')
+  const [filterClass, setFilterClass] = useState('')
+  const [filterStudentNo, setFilterStudentNo] = useState('')
+  const [filterName, setFilterName] = useState('')
+  const [filterIdCard, setFilterIdCard] = useState('')
+  /**
    * 本地学生的照片灯箱：存学生 id，非空即打开。
    *
    * 只用当前列表里**有照片**的学生，翻看时不会翻到空白。
@@ -1246,31 +1271,97 @@ function CloudStudentPanel({ t, blocked }: {
    * `manual` 为 true 时（老师点「刷新」）弹 Toast 说加载了几条；
    * 自动刷新（首次进页面、导入完成后）不弹 —— 太吵。
    */
-  const reload = useCallback(async (manual = false) => {
+  /**
+   * 只拉**元数据**（字段定义 + 字典树）。
+   *
+   * ## 为什么不在这里拉学生数据
+   *
+   * 以前进页面就把全部学生拉下来 —— 全校几千条，每次进页面、
+   * 每次操作后都要拉一遍，服务器压力很大。而老师 99% 的时候
+   * 只想看某一个班。
+   *
+   * 现在：元数据很小（几百 KB 的字典 + 字段表），照常拉；
+   * **学生数据等老师选班级 / 输入搜索词后才拉**（见 `search`）。
+   */
+  const loadMeta = useCallback(async (manual = false) => {
     try {
-      /*
-       * 字段元数据、学生列表、可维护字典一起拉（三个并行请求）。
-       * 字典单独一次拿全：编辑框里的民族/学院/专业等下拉都要用，
-       * 串行拉十几次会让打开编辑明显发顿。
-       */
-      const [nextFields, nextStudents, nextDicts] = await Promise.all([
-        fetchLocalStudentFields(), fetchLocalStudents(), fetchLocalDicts(),
+      const [nextFields, nextDicts] = await Promise.all([
+        fetchLocalStudentFields(), fetchLocalDicts(),
       ])
       if (!alive.current) return
       setFields(nextFields)
-      setStudents(nextStudents)
       setDicts(nextDicts.dicts)
       setNodes(nextDicts.nodes)
       setState('ready')
       setError('')
-      if (manual) toast.show(`已刷新，共 ${nextStudents.length} 条`, 'success')
+      if (manual) toast.show('元数据已刷新', 'success')
     } catch (cause) {
       if (!alive.current) return
-      const message = cause instanceof Error ? cause.message : '本地数据加载失败。'
+      const message = cause instanceof Error ? cause.message : '元数据加载失败。'
       setError(message)
       setState('error')
       if (manual) toast.show(message, 'error')
     }
+  }, [])
+
+  /**
+   * 按当前筛选条件查一次学生。
+   *
+   * ## 为什么要求「至少一个条件」
+   *
+   * 允许空条件查询等于允许"拉全部" —— 就是我们要避免的事。
+   * 老师想查全班的做法是：**选一个班级**（一个班也就几十人），
+   * 而不是不填任何条件。
+   */
+  const search = useCallback(async (manual = false): Promise<void> => {
+    const filter = {
+      college: filterCollege,
+      major: filterMajor,
+      className: filterClass,
+      studentNo: filterStudentNo,
+      name: filterName,
+      idCard: filterIdCard,
+    }
+    const hasCondition = Object.values(filter).some(value => value.trim() !== '')
+    if (!hasCondition) {
+      setStudents([])
+      setSearched(false)
+      setState('ready')
+      if (manual) toast.show('请先选班级或填写搜索条件', 'error')
+      return
+    }
+
+    setSearching(true)
+    setError('')
+    try {
+      const next = await fetchLocalStudents(filter)
+      if (!alive.current) return
+      setStudents(next)
+      setSearched(true)
+      setState('ready')
+      if (manual) toast.show(`查到 ${next.length} 条`, 'success')
+    } catch (cause) {
+      if (!alive.current) return
+      const message = cause instanceof Error ? cause.message : '查询失败。'
+      setError(message)
+      setState('error')
+      if (manual) toast.show(message, 'error')
+    } finally {
+      if (alive.current) setSearching(false)
+    }
+  }, [filterCollege, filterMajor, filterClass, filterStudentNo, filterName, filterIdCard])
+
+  /** 清空筛选条件并回到"还没查"的状态。 */
+  const clearSearch = useCallback((): void => {
+    setFilterCollege('')
+    setFilterMajor('')
+    setFilterClass('')
+    setFilterStudentNo('')
+    setFilterName('')
+    setFilterIdCard('')
+    setStudents([])
+    setSearched(false)
+    setError('')
   }, [])
 
   /*
@@ -1287,39 +1378,27 @@ function CloudStudentPanel({ t, blocked }: {
       setState('ready')
       setStudents([])
       setFields([])
+      setSearched(false)
       return
     }
-    void reload()
-  }, [reload, blocked])
+    /*
+     * 进页面**只拉元数据**，不拉学生。
+     *
+     * 学生数据等老师选班级 / 填搜索词后调 `search()` ——
+     * 全校几千条一进页面就拉，服务器压力太大，而且大部分时候用不上。
+     */
+    void loadMeta()
+  }, [loadMeta, blocked])
 
-  /**
-   * 筛选条件（需求：界面照搬易班那 6 项，但输入框用**模糊匹配**）。
+
+  /*
+   * 列表直接用查询结果 —— **过滤已经在后端做了**。
    *
-   * 学院/专业/班级走字典联动；学号/姓名/身份证是输入框。
-   * 易班那边是精确匹配，这里放宽成包含匹配 —— 老师经常记不全学号。
+   * 以前这里是前端对"全量学生"做 filter，因为那时候一次拉全部。
+   * 现在拉回来的就是符合条件的那批，再筛一遍只会让
+   * "改条件不重新查"时界面和数据对不上（看起来像假数据）。
    */
-  const [filterCollege, setFilterCollege] = useState('')
-  const [filterMajor, setFilterMajor] = useState('')
-  const [filterClass, setFilterClass] = useState('')
-  const [filterStudentNo, setFilterStudentNo] = useState('')
-  const [filterName, setFilterName] = useState('')
-  const [filterIdCard, setFilterIdCard] = useState('')
-
-  const visible = useMemo(() => {
-    /* 统一转小写做包含匹配；身份证里的 X 大小写都能命中 */
-    const hit = (value: string | undefined, keyword: string): boolean =>
-      keyword === '' || (value ?? '').toLowerCase().includes(keyword.toLowerCase())
-    const no = filterStudentNo.trim()
-    const name = filterName.trim()
-    const cert = filterIdCard.trim()
-    return students.filter(item =>
-      (filterCollege === '' || item.college === filterCollege)
-      && (filterMajor === '' || item.major === filterMajor)
-      && (filterClass === '' || item.className === filterClass)
-      && hit(item.studentNo, no)
-      && hit(item.name, name)
-      && hit(item.idCard, cert))
-  }, [students, filterCollege, filterMajor, filterClass, filterStudentNo, filterName, filterIdCard])
+  const visible = students
 
   /*
    * 筛选下拉的选项：从字典树里取（和录入表单用的是同一份数据）。
@@ -1856,8 +1935,9 @@ function CloudStudentPanel({ t, blocked }: {
       </label>
 
       <button type="button" className="dcu-ttv-reload"
-        onClick={() => { void reload(true) }}
-        disabled={busy}>{t('student.reload')}</button>
+        data-dcu-sp-cloudsearch=""
+        onClick={() => { void search(true) }}
+        disabled={busy || searching}>{t('student.doSearch')}</button>
       {/* 字典管理已删除（需求）：字典统一在云端维护，插件里不提供修改入口 */}
       {/*
         批量导出：先弹字段选择框（需求：可以选导出哪些字段），
@@ -1872,7 +1952,26 @@ function CloudStudentPanel({ t, blocked }: {
 
     {notice !== '' && <p className="dcu-sp-notice-line" data-dcu-sp-notice="">{notice}</p>}
     {error !== '' && <p className="dcu-sp-error" role="alert" data-dcu-sp-error="">{error}</p>}
-    {state === 'loading' && <LoadingBar testId="student-local" label={t('student.loadingLocal')} />}
+    {(state === 'loading' || searching) && <LoadingBar testId="student-local" label={t('student.loadingLocal')} />}
+
+    {/*
+      「还没查」和「查了没结果」必须分开：
+        · 还没查 → 引导老师去选班级 / 填条件（不是错误，别用红字）
+        · 查了没结果 → 说"没有符合条件的学生"
+      混在一起会让老师以为系统搜坏了。
+    */}
+    {blocked === undefined && !searching && !searched && <div className="dcu-sp-blocked"
+      data-dcu-sp-notsearched="">
+      <p>{t('student.needSearch')}</p>
+    </div>}
+    {blocked === undefined && !searching && searched && students.length === 0 && <div
+      className="dcu-sp-blocked" data-dcu-sp-empty="">
+      <p>{t('student.noResult')}</p>
+      <button type="button" className="dcu-ttv-reload"
+        data-dcu-sp-clear="" onClick={clearSearch}>
+        {t('student.clearFilter')}
+      </button>
+    </div>}
 
     {/*
       未登录 / 没分配班级：**只在数据区**给提示，页面其它部分照常可用。
@@ -2181,8 +2280,13 @@ function CloudStudentPanel({ t, blocked }: {
          */
         if (!options.keepOpen) setExcelFile(undefined)
         setNotice(`导入完成：成功 ${result.success} 条，失败 ${result.failed} 条`)
-        /* 列表照常刷新 —— 成功的那部分确实已经进库了 */
-        void reload()
+        /*
+         * 刷新列表 —— 用**当前筛选条件重新查**，而不是 reload。
+         *
+         * 导入成功后直接清空重查会丢掉老师的筛选（比如他正看着某个班），
+         * 而且列表里突然出现全校数据又成了我们想避免的负载。
+         */
+        if (searched) void search()
       }}
     />}
 
