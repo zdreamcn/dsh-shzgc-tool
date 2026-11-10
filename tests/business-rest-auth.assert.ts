@@ -39,9 +39,16 @@ const expectedPaths = [
   '/api/dsh-codex-ui/xiaoshigong-auth/status',
   '/api/dsh-codex-ui/xiaoshigong-auth/login',
   '/api/dsh-codex-ui/xiaoshigong-auth/logout',
-  /* 账号管理（管理员）：模板下载 + 账号列表。导入走 multipart 那条路 */
+  /*
+   * 账号管理（管理员）：模板下载 / 账号列表 / 名单上传。
+   *
+   * 上传单独一条精确路由，**不走 forwardMultipart** ——
+   * 那条路靠 `?mode=` 查路径，而这里前端就是 POST /account-admin/import。
+   * 一开始塞进 routes 表里，结果请求根本没进到那套分流逻辑，直接 404。
+   */
   '/api/dsh-codex-ui/account-admin/template',
   '/api/dsh-codex-ui/account-admin/list',
+  '/api/dsh-codex-ui/account-admin/import',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 

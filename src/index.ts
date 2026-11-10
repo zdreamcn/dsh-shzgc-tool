@@ -1,4 +1,4 @@
-﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -355,8 +355,6 @@ async function forwardMultipart(
     'import-apply': '/import/apply',
     'import-error-report': '/import/error-report',
     'import-photos': '/import/photos',
-    /* 老师账号批量导入：管理员专用，云端会再校验一次 require_admin */
-    'account-import': '/account-admin/import',
   }
   const path = routes[mode]
   if (path === undefined) {
@@ -2193,6 +2191,69 @@ export function apply(ctx: Context): void {
       'account-admin-list', `${CODEX_UI_API_ENDPOINTS.accountAdmin}/list`)
 
     /*
+     * 老师名单上传：**multipart 原样转发**。
+     *
+     * 为什么单独一条路由，而不是复用 `forwardJsonUpload`：
+     *   · 那条路用的 `forwardMultipart` 靠 `?mode=` 查路径，
+     *     而这里前端就是 `POST /account-admin/import`（没有 mode 参数）
+     *   · 硬塞一个 mode 进去也行，但会让"路径"和"mode"的对应关系多一处，
+     *     以后再加接口容易漏。独立一条更直白。
+     *
+     * 上限 8 MB：一份几百人的名单也就几十 KB，给足余量。
+     */
+    const disposeAccountImport = registerRouteSafely(ctx, host, 'account-admin-import', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.accountAdmin}/import`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+        const config = readCloudConfig()
+        let body: Buffer
+        try {
+          body = await readRawBody(request, 8 * 1024 * 1024)
+        } catch {
+          response.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
+          response.end(JSON.stringify({ ok: false, error: '文件太大（上限 8 MB）' }))
+          return
+        }
+        const session = await readXsgSession().catch(() => undefined)
+        const authToken = session?.token ?? config.token
+        const headers: Record<string, string> = {
+          'content-type': String(
+            (request.headers as Record<string, string | undefined>)['content-type'] ?? '',
+          ),
+        }
+        if (authToken !== '') headers.authorization = `Bearer ${authToken}`
+
+        try {
+          const upstream = await fetch(`${config.baseUrl}/api/account-admin/import`, {
+            method: 'POST',
+            headers,
+            body: new Uint8Array(body).buffer as ArrayBuffer,
+            signal: AbortSignal.timeout(60_000),
+          })
+          const buffer = Buffer.from(await upstream.arrayBuffer())
+          ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+            .writeHead(upstream.status, {
+              'content-type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
+              'content-length': String(buffer.byteLength),
+              'cache-control': 'no-store',
+            })
+          ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+        } catch (error) {
+          ctx.logger.warn('account-admin-import failed: %s',
+            error instanceof Error ? error.message : error)
+          response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
+          response.end(JSON.stringify({ ok: false, error: '连不上云端服务。' }))
+        }
+      },
+    })
+
+    /*
      * 请假审批系统（易班）登录。
      *
      * 验证码判定在服务端（实测：不带 captcha 字段也返回「验证码错误」），
@@ -2564,6 +2625,7 @@ export function apply(ctx: Context): void {
       disposeYibanLeave()
       disposeAccountTemplate()
       disposeAccountList()
+      disposeAccountImport()
       disposeXsgStatus()
       disposeXsgLogin()
       disposeXsgLogout()
