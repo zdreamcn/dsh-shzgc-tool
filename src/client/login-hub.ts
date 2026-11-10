@@ -397,12 +397,31 @@ export function refreshLoginStatus(which: readonly LoginServiceId[] = LOGIN_SERV
   inflight = (async () => {
     try {
       for (const id of which) {
-        // 每一轮都检查 generation：期间用户又点了「重新检查」就放弃这一轮的结果。
-        if (state.generation !== generation) return
-        if (id === 'deepseek') refreshDeepSeek()
-        else if (id === 'yiban') await refreshYiban()
-        else if (id === 'jw') await refreshJw()
-        else await refreshXiaoshigong()
+        /*
+         * generation 变了说明用户又点了「重新检查」，这一轮的结果已经过时。
+         *
+         * ⚠️ 用 `break` 而不是 `return`：原来写 `return` 时，
+         * 如果这一轮在 deepseek 那一步就被新的一轮顶掉，
+         * 后面的 xiaoshigong **一次都查不到**，
+         * 状态永远停在 `checking`，学生资料页就一直显示"正在检查登录状态"
+         * 而永远不弹登录框 —— 用户看到的就是"还是老样子"。
+         */
+        if (state.generation !== generation) break
+        /*
+         * 每个服务单独 try：某个接口挂了（云端没起来、网络抖动）
+         * 不能让后面的服务连查都没查过 —— 那样界面会一直转圈。
+         */
+        try {
+          if (id === 'deepseek') refreshDeepSeek()
+          else if (id === 'yiban') await refreshYiban()
+          else if (id === 'jw') await refreshJw()
+          else await refreshXiaoshigong()
+        } catch (error) {
+          setService(id, {
+            kind: 'error',
+            message: error instanceof Error ? error.message : '登录状态查询失败。',
+          })
+        }
       }
     } finally {
       inflight = undefined

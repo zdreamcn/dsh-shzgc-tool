@@ -94,6 +94,8 @@ const profile = readFileSync(
   new URL('../src/client/StudentProfileView.tsx', import.meta.url), 'utf8')
 const panel = readFileSync(
   new URL('../src/client/WorkspacePanel.tsx', import.meta.url), 'utf8')
+const hub = readFileSync(
+  new URL('../src/client/login-hub.ts', import.meta.url), 'utf8')
 
 assert.match(profile, /openLoginHub\('xiaoshigong'\)/,
   '没登录时弹**可关闭**的统一登录窗口（需求：可以关闭）')
@@ -113,6 +115,24 @@ assert.match(profile, /data-dcu-sp-gate-noclasses/, '没班级时要有专门提
 assert.match(profile, /onLeave\?: \(\) => void/, '要给「离开」留出口')
 assert.match(panel, /onLeave=\{\(\) => \{ host\?\.selectPanel\?\.\(null\) \}\}/,
   '「离开」要切回会话页（selectPanel(null)）')
-t('前端：没登录整页拦 + 强制弹窗 + 查询中不闪 + 没班级有提示 + 离开能回会话')
+
+/*
+ * 卡在 `checking` 会让整页永远"正在检查登录状态"、永远不弹登录框
+ * （用户反馈"还是老样子"的真正原因之一）。
+ *
+ * 两处防线：
+ *   ① 刷新循环里用 `break` 而不是 `return` ——
+ *      `return` 会让后面的服务一次都查不到
+ *   ② 每页自己再查一次 xiaoshigong，不依赖侧栏先查过
+ */
+assert.doesNotMatch(hub, /if \(state\.generation !== generation\) return/,
+  '刷新循环里不能 return（会让后面的服务永远停在 checking）')
+assert.match(hub, /if \(state\.generation !== generation\) break/,
+  '刷新循环被打断时用 break')
+assert.match(hub, /try \{\s*\n\s*if \(id === 'deepseek'\)[\s\S]{0,400}\} catch/,
+  '每个服务单独 try，一个失败不影响其余')
+assert.match(profile, /refreshLoginStatus\(\['xiaoshigong'\]\)/,
+  '学生资料页要自己查一次登录态，不能只靠侧栏')
+t('前端：可关闭登录窗 + 查询中不闪 + 没班级有提示 + 不会卡在 checking')
 
 console.log('\n✓ 班级权限：列表条件、逐行校验、导入明细、字典裁剪、整页拦截 全部到位')

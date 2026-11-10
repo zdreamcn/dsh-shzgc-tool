@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 学生资料。
  *
  * 两个选项卡：
@@ -30,7 +30,7 @@ import { ExportDialog, EXPORT_DIALOG_STYLE } from './ExportDialog.tsx'
 import { ImportDialog, IMPORT_DIALOG_STYLE } from './ImportDialog.tsx'
 import { buildXlsxBlob } from './browser-xlsx.ts'
 import { fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
-import { openLoginHub, useLoginHub } from './login-hub.ts'
+import { openLoginHub, refreshLoginStatus, useLoginHub } from './login-hub.ts'
 import {
   /* 采集功能已删除（需求）：不再引入 applyCollectLocalNodes / previewCollectLocalNodes / syncStudentOwner */
   LocalFieldError, YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, fetchLocalStudentFields,
@@ -2220,6 +2220,22 @@ export function StudentProfileView({ t, onLeave }: {
    * 所以每次进入这一页只自动弹**一次**，之后靠页面上的按钮手动打开。
    */
   const autoOpened = useRef(false)
+
+  /*
+   * 进页面时**自己查一次**小石工登录态。
+   *
+   * 不能只指望侧栏那个 `ensureLoginStatusLoaded()`：
+   * 它只在侧栏挂载时调，而且一旦状态已经是 `checking` 就直接返回。
+   * 如果有人先点过「登录」按钮触发过一轮刷新、之后状态卡在 checking，
+   * 这一页就会永远显示"正在检查登录状态"，永远不弹登录框 ——
+   * 用户看到的就是"还是老样子"。
+   *
+   * 这里显式只查 `xiaoshigong` 一个 —— 这一页不关心 DeepSeek/易班/教务。
+   */
+  useEffect(() => {
+    if (xsg.kind !== 'checking') return
+    void refreshLoginStatus(['xiaoshigong'])
+  }, [xsg.kind])
 
   // 弹统一登录窗口（可关闭）：只在「确定没登录」时弹，查询中不弹
   useEffect(() => {
