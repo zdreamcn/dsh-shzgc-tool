@@ -54,8 +54,9 @@ assert.match(leave, /images=\{previewGroup\.map\(entry => \(\{ id: entry\.id, na
 t('三方各给各的：教务走代理、本地直接用、请假附件同源')
 
 // ④ 本地照片地址确实是同源接口
-assert.match(view, /const src = `\$\{CODEX_UI_API_ENDPOINTS\.studentLocal\}\?\$\{new URLSearchParams\(\{ mode: 'photo', path: row\.photo \?\? '' \}\)\}`/,
-  '本地照片地址来自 studentLocal?mode=photo（同源）')
+// 常量已改名 studentLocal → studentCloud（数据在云端），路由路径仍是 student-local。
+assert.match(view, /const src = `\$\{CODEX_UI_API_ENDPOINTS\.studentCloud\}\?\$\{new URLSearchParams\(\{ mode: 'photo', path: row\.photo \?\? '' \}\)\}`/,
+  '学生照片地址来自 studentCloud?mode=photo（同源）')
 t('本地照片：由 Host 同源接口提供，所以保存能成功')
 
 // ⑤ 待保存的 data URL 也能存（同源，fetch 直接可用）

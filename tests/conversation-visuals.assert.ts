@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { tickMarkSize } from '../src/client/TurnNavigator.tsx'
 
@@ -54,7 +54,19 @@ assert.match(sidebar, /\.dcu-compact\{width:100%/, '折叠窄轨必须填满宿�
 assert.match(sidebar, /<img src=\{BRAND_LOGO_URL\}/, '侧栏品牌标识必须换成学院徽标')
 assert.match(sidebar, /<span className="dcu-brand-name">\{BRAND_NAME\}<\/span>/, '侧栏品牌标识必须显示“小石工”文字')
 assert.match(sidebar, /\.dcu-head-actions\{display:grid;grid-auto-flow:column;grid-auto-columns:28px;align-items:center;column-gap:8px;height:28px\}/, 'head actions grid')
-assert.match(sidebar, /\.dcu-head\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/, 'head single row')
+/*
+ * 表头必须单行，不能在插入设置入口后被挤成两行。
+ *
+ * 踩过的坑：原来是两列 `minmax(0,1fr) auto`，在品牌与右侧图标之间插进
+ * 设置节点后网格变成三列，第二列被挤到下一行 —— 用户看到的就是「图标掉下去了」。
+ * 所以这里断言三列，且**中间与右侧都是定宽**、只有品牌列可压缩：
+ * 定宽列永远不会被挤走，品牌名超长时自己省略。
+ */
+assert.match(
+  sidebar,
+  /\.dcu-head\{display:grid;grid-template-columns:minmax\(0,1fr\) auto auto;/,
+  'head single row：品牌可压缩 + 设置与右侧图标两列定宽，必须同处一行',
+)
 assert.match(sidebar, /\.dcu-head\{[^}]*height:var\(--dcu-header-height,34px\)/, '侧栏顶部与会话顶栏共用控件带高度')
 assert.match(sidebar, /\.dcu-head\{[^}]*padding:calc\(\(var\(--dcu-header-height,34px\) - 28px\)\/2\) 8px calc\(\(var\(--dcu-header-height,34px\) - 28px\)\/2\) 12px/, '顶部控件垂直居中，保留 Logo 左侧留白')
 assert.match(sidebar, /\.dcu-head \.dcu-icon\{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px/, 'head icons aligned')

@@ -64,7 +64,7 @@ t('新增弹框：用 dialogNested 层（高于通用弹框）')
  */
 const offenders: string[] = []
 for (const file of ['ComboSelect.tsx', 'ImageLightbox.tsx',
-  'StudentProfileView.tsx', 'JwCredentialDialog.tsx', 'dialog-style.ts']) {
+  'StudentProfileView.tsx', 'LoginHubDialog.tsx', 'dialog-style.ts']) {
   const src = read(file)
   for (const match of src.matchAll(/z-index:(\d+)/g)) {
     const value = Number(match[1])

@@ -21,11 +21,17 @@ import { filterSidebarSearchItems, type SidebarSearchItem } from './sidebar-sear
 import { EMPTY_COMPANION_TABS, type CompanionTabAvailability } from './companion-slots.ts'
 import { ChannelBrowser } from './ChannelBrowser.tsx'
 import { AccountBalanceCard } from './AccountBalanceCard.tsx'
-import { AccountActionsRow } from './AccountActionsRow.tsx'
+/*
+ * AccountActionsRow（未登录时的「登录 / 设置 / 意见反馈」一排）**不再挂在侧栏**：
+ * 其中「登录」已由 LoginHubButton 接管，点击不再转发给宿主的 OAuth，
+ * 而是打开能同时登录三个系统的统一弹窗。宿主自己的「更多」头像菜单保持原样，
+ * 所以这里不再引用它 —— 组件文件保留，其它地方要用仍可直接引。
+ */
 import type { AccountRemote } from './account-balance.ts'
 import { TimetableWindow } from './TimetableWindow.tsx'
-import { JwCredentialDialog } from './JwCredentialDialog.tsx'
-import { ensureJwLogin } from './jw-guard.ts'
+import { LoginHubButton } from './LoginHubButton.tsx'
+import { LoginHubDialog } from './LoginHubDialog.tsx'
+import { claimAutoOpen, ensureLoginStatusLoaded, observeHostSignIn, openLoginHub, refreshLoginStatus, requireLogin, signedOutServices } from './login-hub.ts'
 import { fetchAccountName, type ProfileRemote } from './timetable-header.ts'
 import { workspaceStore } from './workspace-store.ts'
 import { WORKSPACE_PANEL_ID } from './workspace-panels.ts'
@@ -211,12 +217,22 @@ const stylesheet = `
 body[data-we-sidebar-glass] .dcu-root{position:relative;background:transparent}body[data-we-sidebar-glass] .dcu-root::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-color:color-mix(in srgb,var(--we-sidebar-color,#fff) calc(var(--we-sidebar-alpha,.15)*.66*100%),transparent);background-image:linear-gradient(180deg,rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.14)),rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.04)) 38%,rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.01)));-webkit-backdrop-filter:blur(var(--we-sidebar-blur,16px)) saturate(var(--we-sidebar-saturate,1.8)) brightness(var(--we-glass-brightness,1.04)) contrast(1.01);backdrop-filter:blur(var(--we-sidebar-blur,16px)) saturate(var(--we-sidebar-saturate,1.8)) brightness(var(--we-glass-brightness,1.04)) contrast(1.01);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.32)),inset 0 -1px 0 rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.08)),inset 0 0 0 .5px rgba(255,255,255,calc(var(--we-sidebar-sheen,1)*.06))}body[data-ds-dark-theme][data-we-sidebar-glass] .dcu-root::before{background-color:color-mix(in srgb,var(--we-sidebar-color,#fff) calc(var(--we-sidebar-alpha,.15)*.33*100%),transparent)}body[data-we-appwindow][data-we-sidebar-glass] .dcu-root::before{-webkit-backdrop-filter:none;backdrop-filter:none}@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body[data-we-sidebar-glass] .dcu-root{background:#f2f8f3}body[data-ds-dark-theme][data-we-sidebar-glass] .dcu-root{background:#171d19}body[data-we-sidebar-glass] .dcu-root::before{display:none}}
 body[data-we-sidebar-glass] .dcu-expanded-shell,body[data-we-sidebar-glass] .dcu-compact-shell,body[data-we-sidebar-glass] .dcu-foot{position:relative}
 .dcu-expanded-shell{display:flex;width:100%;min-height:0;flex:1 1 0;overflow:hidden;flex-direction:column;transform-origin:left center;transition:opacity 500ms cubic-bezier(.16,1,.3,1),transform 500ms cubic-bezier(.16,1,.3,1);animation:dcu-sidebar-expanded-in 500ms cubic-bezier(.16,1,.3,1)}.dcu-compact-shell{display:none;width:56px}.dcu-root.dcu-collapsing .dcu-expanded-shell{opacity:0;transform:translateX(-6px);pointer-events:none}.dcu-root.dcu-compact .dcu-expanded-shell{display:none}.dcu-root.dcu-compact .dcu-compact-shell{display:flex;min-height:0;flex:1;flex-direction:column;align-items:center;animation:dcu-sidebar-compact-in 140ms ease-out}@keyframes dcu-sidebar-expanded-in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}@keyframes dcu-sidebar-compact-in{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
-.dcu-root *{box-sizing:border-box}.dcu-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;flex:none;height:var(--dcu-header-height,34px);padding:calc((var(--dcu-header-height,34px) - 28px)/2) 8px calc((var(--dcu-header-height,34px) - 28px)/2) 12px}.dcu-brand{border:0;background:transparent;color:inherit;padding:0;display:flex;align-items:center;min-width:0;overflow:hidden}.dcu-brand svg{display:block;width:auto;max-width:100%;height:24px;min-width:0}.dcu-head-actions{display:grid;grid-auto-flow:column;grid-auto-columns:28px;align-items:center;column-gap:8px;height:28px}
-/* 学院品牌：顶部徽标 + 「小石工」文字；折叠窄轨只保留徽标（图标化，不重复无障碍名称）。 */
-.dcu-brand{gap:8px;border-radius:8px;cursor:pointer}
+.dcu-root *{box-sizing:border-box}.dcu-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:8px;flex:none;height:var(--dcu-header-height,34px);padding:calc((var(--dcu-header-height,34px) - 28px)/2) 8px calc((var(--dcu-header-height,34px) - 28px)/2) 12px}.dcu-brand{border:0;background:transparent;color:inherit;padding:0;display:flex;align-items:center;min-width:0;overflow:hidden}.dcu-brand svg{display:block;width:auto;max-width:100%;height:24px;min-width:0}.dcu-head-actions{display:grid;grid-auto-flow:column;grid-auto-columns:28px;align-items:center;column-gap:8px;height:28px}
+/* 学院品牌：顶部徽标 + 「小石工」文字；折叠窄轨只保留徽标（图标化，不重复无障碍名称）。 */.dcu-brand{gap:8px;border-radius:8px;cursor:pointer}
 .dcu-brand:focus-visible{outline:2px solid var(--dcu-sidebar-primary);outline-offset:2px}
 .dcu-brand img{display:block;flex:none;width:24px;height:24px;object-fit:contain;user-select:none;-webkit-user-drag:none}
 .dcu-brand-name{min-width:0;overflow:hidden;color:var(--dcu-sidebar-primary);font-size:15px;font-weight:600;line-height:20px;letter-spacing:.02em;text-overflow:ellipsis;white-space:nowrap}
+/* 头部的设置入口：紧跟品牌名，只占一个 28×28 图标位，和右侧两个图标按钮同高。
+   槽位里渲染的是宿主的设置触发器（之前底部那份，带文字）；这里把它压成纯图标。 */
+.dcu-head-settings{display:flex;align-items:center;justify-content:center;flex:none}
+.dcu-head-settings>div{display:contents}
+.dcu-head-settings .dcu-settings-trigger{width:28px;min-height:28px;height:28px;padding:0;border-radius:50%;justify-content:center;flex:none}
+.dcu-head-settings .dcu-settings-trigger-content{display:flex;grid-template-columns:none;align-items:center;justify-content:center;width:auto;column-gap:0}
+/* 只留齿轮：槽位即使收到 wide 也传 false，这里再兜一层，防止以后有人改回去。 */
+.dcu-head-settings .dcu-settings-trigger-content>span{display:none}
+.dcu-head-settings .dcu-settings-trigger-content svg{width:16px;height:16px}
+/* 宿主连接状态指示器原本在底部设置行里；搬到头后它会多占一行，这里保持不侵入布局。 */
+.dcu-head-settings [class*="_indicator"]{position:absolute;pointer-events:none;opacity:0}
 .dcu-compact-brand{display:grid;place-items:center;width:36px;height:36px;flex:none;margin:2px 0 6px;border-radius:8px}
 .dcu-compact-brand img{display:block;width:24px;height:24px;object-fit:contain;user-select:none;-webkit-user-drag:none}
 .dcu-icon,.dcu-menu button,.dcu-footer-link{appearance:none;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}.dcu-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;color:var(--dcu-sidebar-icon)}.dcu-head .dcu-icon{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:0;padding:0;border-radius:50%;line-height:0}.dcu-head .dcu-icon svg{display:block;width:16px;height:16px}
@@ -236,9 +252,10 @@ body[data-we-sidebar-glass] .dcu-expanded-shell,body[data-we-sidebar-glass] .dcu
 .dcu-settings-seat [data-slot="settings.trigger"]>svg{color:var(--dcu-sidebar-icon)}
 /* 宿主列负责缩放，宽态内容保持展开宽度，避免中文竖排与工作区逐帧重排。 */
 .dcu-expanded-shell,.dcu-root:not(.dcu-compact)>.dcu-foot{width:var(--dcu-sidebar-expanded-width,240px);flex-shrink:0}
-/* 未登录时隐藏宿主原生的「更多」按钮：它的三个菜单项已由 .dcu-account-actions 直出成一排。
-   只隐藏按钮本身，菜单仍可被转发点击唤起，登录/反馈流程不受影响。 */
-.dcu-settings-seat [aria-haspopup="menu"][data-signed-out="true"]{display:none}
+/* 宿主的「更多」头像菜单保持可见。
+   以前未登录时会把它隐藏、改由本插件直出一排「登录 / 设置 / 意见反馈」；
+   现在那排只剩「登录」且已由 LoginHubButton 接管，设置与意见反馈交还宿主 —— 
+   所以这里**不能**再写隐藏它的规则，否则底部会少两个入口。 */
 /* 未登录的一排动作按钮：登录、设置、意见反馈。 */
 .dcu-account-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:0 10px 8px}
 .dcu-account-action{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:0;height:30px;padding:0 2px;border:1px solid var(--dcu-sidebar-border);border-radius:8px;background:transparent;color:var(--dcu-sidebar-navigation);font:inherit;font-size:12px;line-height:18px;font-weight:400;cursor:pointer;white-space:nowrap;transition:background 140ms ease-out,color 140ms ease-out,border-color 140ms ease-out}
@@ -246,6 +263,31 @@ body[data-we-sidebar-glass] .dcu-expanded-shell,body[data-we-sidebar-glass] .dcu
 .dcu-account-action:focus-visible{outline:2px solid var(--dcu-sidebar-primary);outline-offset:1px}
 .dcu-account-action svg{flex:none;width:15px;height:15px;color:var(--dcu-sidebar-icon)}
 .dcu-account-action span{min-width:0;white-space:nowrap}
+/* 统一登录按钮：宽态一行（图标 + 「登录」 + 三盏状态灯）。
+   三盏灯位置固定对应 DeepSeek / 易班 / 教务，绿=已登录、黄=过期、红=未登录；
+   数字角标已被灯取代 —— 数字只知道「几个」，灯能看出「哪个」。 */
+.dcu-login-hub-entry{display:flex;align-items:center;gap:7px;width:calc(100% - 20px);margin:0 10px 8px;height:30px;padding:0 9px;box-sizing:border-box;border:1px solid var(--dcu-sidebar-border);border-radius:8px;background:transparent;color:var(--dcu-sidebar-navigation);font:inherit;font-size:12px;line-height:18px;cursor:pointer;transition:background 140ms ease-out,color 140ms ease-out,border-color 140ms ease-out}
+.dcu-login-hub-entry:hover{background:var(--dcu-sidebar-hover);color:var(--dcu-sidebar-primary)}
+.dcu-login-hub-entry:focus-visible{outline:2px solid var(--dcu-sidebar-primary);outline-offset:1px}
+.dcu-login-hub-entry svg{flex:none;width:15px;height:15px;color:var(--dcu-sidebar-icon)}
+.dcu-login-hub-entry>span:first-of-type{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 三盏灯：靠右排列，间距 5px，直径 7px。 */
+.dcu-login-lights{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px}
+.dcu-login-light{width:7px;height:7px;border-radius:50%;flex:none;background:#d93a3a;box-shadow:0 0 0 1px color-mix(in srgb,currentColor 18%,transparent)}
+.dcu-login-light[data-light=in]{background:#12a150}
+.dcu-login-light[data-light=expired]{background:#e0a02c}
+.dcu-login-light[data-light=out]{background:#d93a3a}
+body[data-ds-dark-theme] .dcu-login-light[data-light=in]{background:#3fce7c}
+body[data-ds-dark-theme] .dcu-login-light[data-light=expired]{background:#e5b23c}
+body[data-ds-dark-theme] .dcu-login-light[data-light=out]{background:#ff6b6b}
+.dcu-compact-login{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--dcu-sidebar-navigation);cursor:pointer}
+.dcu-compact-login:hover{background:var(--dcu-sidebar-hover);color:var(--dcu-sidebar-primary)}
+.dcu-compact-login:focus-visible{outline:2px solid var(--dcu-sidebar-primary);outline-offset:1px}
+.dcu-compact-login svg{width:16px;height:16px;color:var(--dcu-sidebar-icon)}
+/* 窄轨：横向放不下「图标 + 三盏灯」，改成竖排三盏灯（占一列，高约 28px）。
+   点这里同样打开统一弹窗，灯的顺序与宽态、与弹窗选项卡都一致。 */
+.dcu-compact-login-stack{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.dcu-compact-login-stack .dcu-login-light{width:6px;height:6px}
 /* 余额卡片：头像上方、玻璃透明外框。标签一行，金额独占一行、加大字号并居中。 */
 .dcu-balance{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 10px 8px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--dcu-sidebar-primary) 14%,transparent);border-radius:10px;background:color-mix(in srgb,var(--dcu-sidebar-background) 42%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(31,39,36,.05);font-size:12px;line-height:18px;letter-spacing:.01em;text-align:center}
 body[data-ds-dark-theme] .dcu-balance{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 1px 2px rgba(0,0,0,.28)}
@@ -432,6 +474,25 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
   selectPanelRef.current = selectPanel
   toggleSidebarRef.current = toggleSidebar
   const expandSidebar = useCallback((): void => { toggleSidebarRef.current() }, [])
+  /*
+   * 登录中心的启动接线：
+   *   1. 首次挂载后查一次三个系统的登录态（串行、带缓存，见 login-hub.ts）。
+   *   2. 观察宿主 DeepSeek 登录态：宿主自己的 OAuth 走完没有任何回调，
+   *      DOM 上那个 data-signed-out 消失是唯一可用的信号。
+   *   3. 启动后**第一次进入工作台**时，只要还有没登录的系统就自动弹一次。
+   *      整个运行周期只弹这一次：用户关掉之后不再骚扰，改成靠按钮角标提示。
+   */
+  const autoOpenArmed = claimAutoOpen
+  useEffect(() => {
+    ensureLoginStatusLoaded()
+    const off = observeHostSignIn()
+    autoOpenArmed()
+    void refreshLoginStatus().then(next => {
+      // 用完名额才判断：否则三个都登录着也会白白占掉这次机会。
+      if (signedOutServices(next).length > 0) openLoginHub()
+    })
+    return off
+  }, [autoOpenArmed])
   const [openGroup, setOpenGroup] = useState<SidebarGroupId | null>(() => readSidebarGroupOpen(SIDEBAR_GROUP_IDS))
   /** 手风琴：点已展开的分组会收起，点另一个分组会先收起原来那个。 */
   const toggleGroup = useCallback((id: SidebarGroupId): void => {
@@ -549,38 +610,39 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
   /**
    * 「教师工作」子项的统一入口守卫。
    *
-   * 每个子项在打开前都先确认教务登录态：
+   * 每个子项在打开前都先确认**它自己声明的**依赖已登录（现在只有教务）：
    * 已登录 → 直接打开；未登录 → Host 用已存凭据自动登录；
-   * 没有凭据或密码失效 → 弹出账号密码框，登录成功后用户再点一次即可。
+   * 还是进不去 → 打开统一登录弹窗并激活教务选项卡，登录成功后用户再点一次即可。
    *
    * 这里不等待用户填完再打开页面，避免弹窗与工作台切换互相打断。
    */
-  const guardedTeacherRun = useCallback((open: () => void) => () => {
+  const guardedRun = useCallback((service: 'jw' | 'yiban', open: () => void) => () => {
     void (async () => {
       try {
-        const ready = await ensureJwLogin()
+        const ready = await requireLogin(service)
         if (ready) open()
       } catch (error) {
         // 守卫自身失败（如 Host 未加载）时仍然打开页面，由页面显示具体错误，
         // 否则用户点了没反应，比看到错误更难排查。
-        console.warn('[小石工] 教务登录检查失败：', error)
+        console.warn('[小石工] 登录检查失败：', error)
         open()
       }
     })()
   }, [])
-  /** 教师工作的子菜单。每个子项打开前都要确保教务已登录（见 guardedTeacherRun）。 */
+  /** 教师工作的子菜单。每个子项打开前都要确保教务已登录（见 guardedRun）。 */
   const TEACHER_MENU_ENTRIES: readonly MenuEntry[] = [
-    { key: 'timetable', label: 'sidebar.timetable', icon: <TimetableIcon size={16} />, run: guardedTeacherRun(() => { openWorkspaceTab({ id: 'timetable', labelKey: 'sidebar.timetable', kind: 'builtin' }) }) },
-    // 「教学设计」只收集用户自己填的信息，不读教务数据，因此不走教务登录守卫；
-    // 让它先弹账号密码框只会挡住本来能用的功能。
+    { key: 'timetable', label: 'sidebar.timetable', icon: <TimetableIcon size={16} />, run: guardedRun('jw', () => { openWorkspaceTab({ id: 'timetable', labelKey: 'sidebar.timetable', kind: 'builtin' }) }) },
+    // 「教学设计」只收集用户自己填的信息，不读教务数据，因此**不走登录守卫**；
+    // 让它先弹登录框只会挡住本来能用的功能。
     { key: 'lesson-design', label: 'sidebar.lessonDesign', icon: <LessonDesignIcon size={16} />, run: () => { openWorkspaceTab({ id: 'lesson-design', labelKey: 'sidebar.lessonDesign', kind: 'builtin' }) } },
   ]
   /**
    * 打开学生工作下的某个标签页。
    *
-   * 这些页面目前没有真实内容，统一走工作台的 builtin 标签，
-   * 由 WorkspacePanel 渲染「功能建设中」的说明页。
-   * 不做教务登录守卫：页面本身不读教务数据，先弹登录框只会挡住入口。
+   * 这里**不做**统一的登录守卫：学生工作里能用的几个页面依赖的系统并不一样
+   * （学生成绩、带班课表要教务；请假审批、学生资料要易班；还有两个页面什么都不读）。
+   * 依赖由**页面自己声明**，在页面内用 `requireLogin()` 拦 ——
+   * 在菜单层一刀切会挡住本来能用的功能。
    */
   const openStudentTab = (id: string, labelKey: string): void => {
     openWorkspaceTab({ id, labelKey, kind: 'builtin' })
@@ -738,7 +800,12 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     <style>{COMPOSER_TOOL_MENU_STYLE}</style>
     <NewConversationSuggestions t={t} prefill={prefillNewConversation} draftSource={newConversationDraft} />
     <div className="dcu-expanded-shell">
-    <header className="dcu-head"><button type="button" className="dcu-brand" aria-label={t('sidebar.newTask')} onClick={() => { beginSession() }}><img src={BRAND_LOGO_URL} alt="" aria-hidden="true" draggable={false} decoding="async" /><span className="dcu-brand-name">{BRAND_NAME}</span></button><div className="dcu-head-actions"><button type="button" className="dcu-icon" aria-label={t('sidebar.collapse')} onClick={toggleSidebar}><IconPanelLeftOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.search')} onClick={openSearch}><IconSearchOutlineMedium size={16} /></button></div></header>
+    <header className="dcu-head"><button type="button" className="dcu-brand" aria-label={t('sidebar.newTask')} onClick={() => { beginSession() }}><img src={BRAND_LOGO_URL} alt="" aria-hidden="true" draggable={false} decoding="async" /><span className="dcu-brand-name">{BRAND_NAME}</span></button>{/*
+      设置入口紧跟在「小石工」后面（需求：从底部搬上来，只留齿轮图标、不要文字）。
+      这里仍然是宿主 `sidebar.settings` 槽位的锚点，弹窗本体没动 ——
+      搬的只是外观位置，设置页的打开/关闭/深链跳转全部照旧。
+      收进窄轨时它自动变成 28×28 的圆形图标按钮，和右边两个图标按钮同高。
+    */}<div ref={settingsSeat} className="dcu-settings-seat dcu-head-settings">{renderSlot('sidebar.settings', { wide: false })}</div><div className="dcu-head-actions"><button type="button" className="dcu-icon" aria-label={t('sidebar.collapse')} onClick={toggleSidebar}><IconPanelLeftOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.search')} onClick={openSearch}><IconSearchOutlineMedium size={16} /></button></div></header>
     <nav className="dcu-menu" aria-label={t('sidebar.mainMenu')}>
       <button type="button" onClick={() => { beginSession() }}><MenuIcon><IconNewChatOutlineMedium size={16} /></MenuIcon>{t('sidebar.newTask')}</button>
       {/*
@@ -778,12 +845,14 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     </div>
     </div>
     <div className="dcu-compact-shell"><button type="button" className="dcu-icon" aria-label={t('sidebar.expand')} onClick={toggleSidebar}><IconPanelLeftOutlineMedium size={16} /></button><span className="dcu-compact-brand" aria-hidden="true"><img src={BRAND_LOGO_URL} alt="" draggable={false} decoding="async" /></span><nav className="dcu-compact-nav" aria-label={t('sidebar.mainMenu')}><button type="button" className="dcu-icon" aria-label={t('sidebar.newTask')} onClick={() => { beginSession() }}><IconNewChatOutlineMedium size={16} /></button><button type="button" className="dcu-icon" aria-label={t('sidebar.search')} onClick={openSearch}><IconSearchOutlineMedium size={16} /></button>{/* 窄轨：「自动化任务」独立顶层项 + 通用功能里的插件面板，均按官方原生行为切主区域。 */}{automationPanels.map(panel => <button key={panel.id} type="button" className="dcu-icon" aria-label={panel.label} title={panel.label} aria-current={activePanelId === panel.id ? 'page' : undefined} onClick={() => { selectPanelRef.current?.(panel.id) }}>{renderSlot('sidebar.panellist', { size: 16, active: activePanelId === panel.id }, { only: panel.id })}</button>)}{extensionPanels.map(panel => <button key={panel.id} type="button" className="dcu-icon" aria-label={panel.label} title={panel.label} onClick={() => { selectPanel?.(panel.id) }}>{renderSlot('sidebar.panellist', { size: 16, active: activePanelId === panel.id }, { only: panel.id })}</button>)}</nav></div>
-    <footer className="dcu-foot">{!visualCompact && <AccountBalanceCard account={accountRemote} t={t} />}<div className="dcu-footer-actions">{footerActions === undefined ? renderSlot('sidebar.footer.action', { wide: !visualCompact }) : visibleFooterActions.map(action => <Fragment key={action.id}>{renderSlot('sidebar.footer.action', { wide: !visualCompact }, { only: action.id })}</Fragment>)}</div>{!visualCompact && <AccountActionsRow t={t} />}<div ref={settingsSeat} className="dcu-settings-seat">{renderSlot('sidebar.settings', { wide: !visualCompact })}</div></footer>
+    <footer className="dcu-foot">{!visualCompact && <AccountBalanceCard account={accountRemote} t={t} />}<LoginHubButton t={t} compact={visualCompact} /><div className="dcu-footer-actions">{footerActions === undefined ? renderSlot('sidebar.footer.action', { wide: !visualCompact }) : visibleFooterActions.map(action => <Fragment key={action.id}>{renderSlot('sidebar.footer.action', { wide: !visualCompact }, { only: action.id })}</Fragment>)}</div></footer>
     {/* 逐条 only:id 各生成一个 data-slot 锚点；插件可能给锚点写 width:100%，footer-actions 必须保持竖排。 */}
     <SidebarSearch ref={search} imSettingsAvailable={showChannels} settingsSeat={settingsSeat} openSession={openSession} startSession={beginSession} t={t} useSessions={useSessions} useWorkspaces={useWorkspaces} />
     {workspaceShortcuts && <WorkspaceShortcutBridge source={workspaceShortcuts} openSearch={openSearch} startSession={id => { beginSession(id as WorkspaceId) }} renderDirectoryFlow={owner => renderSlot('sidebar.codex.directoryFlow', owner)} t={t} />}
-    {/* 教务账号密码框：教师工作子项未登录时由 jw-guard 触发，全局只需一份。 */}
-    <JwCredentialDialog t={t} />
+    {/* 统一登录：侧栏按钮打开它，任何页面缺登录时也弹它。全局只挂这一份。
+        原来的 JwCredentialDialog 已不再挂在侧栏 —— 教务登录也由这里统一承载，
+        各页面调 requireLogin('jw') 即可，不再各弹各的框。 */}
+    <LoginHubDialog t={t} />
   </aside>
 }
 

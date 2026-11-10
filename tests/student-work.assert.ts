@@ -170,11 +170,21 @@ assert.match(myView, /\{EXPORT_STYLE\}/, '必须把弹窗样式渲染进 DOM')
  */
 assert.match(panel, /tab\.id === 'leave-approval'[\s\S]{0,200}<LeaveApprovalView/, '请假审批必须渲染 LeaveApprovalView')
 const leaveView = readFileSync(new URL('../src/client/LeaveApprovalView.tsx', import.meta.url), 'utf8')
-assert.match(leaveView, /data-dcu-yiban-open/, '未登录时必须能打开登录弹窗')
-assert.match(leaveView, /data-dcu-yiban-logout/, '已登录时必须能退出')
+/*
+ * 页面内的「登录状态卡片」已整块删除（需求）：
+ * 登录状态由统一入口负责，页面里不再重复报状态。
+ * 现在只保留：
+ *   - 未登录时一行空状态 + 「登录易班」（走统一弹窗）
+ *   - 筛选栏里的「刷新」——删卡片后这是唯一的手动刷新入口
+ *   - 退出登录在统一弹窗里，页面内不再有
+ */
+assert.match(leaveView, /data-dcu-yiban-open/, '未登录时必须能打开统一登录弹窗')
+assert.match(leaveView, /data-dcu-yiban-guest/, '未登录时必须给一行空状态，不能是纯空白页')
+assert.doesNotMatch(leaveView, /data-dcu-yiban-card/, '页面内的登录状态卡片必须整块删除')
+assert.doesNotMatch(leaveView, /data-dcu-yiban-logout/, '退出登录已并入统一弹窗，页面内不再有')
+assert.match(leaveView, /data-dcu-leave-reload/, '删掉卡片后，刷新必须留在筛选栏里')
 assert.match(leaveView, /data-dcu-leave-table/, '必须渲染请假列表表格')
 assert.match(leaveView, /data-dcu-leave-view/, '必须能打开请假详情')
-assert.match(leaveView, /data-dcu-yiban-note/, '必须有写操作提示（原来这里是「只读」徽章）')
 assert.doesNotMatch(leaveView, /data-dcu-yiban-readonly/, '已有单条审核，不能再标注「只读」')
 assert.doesNotMatch(leaveView, /data-dcu-yiban-pending/, '业务已接上，不能再留「待对接」占位说明')
 
@@ -277,11 +287,13 @@ for (const item of EXPECTED) {
   assert.equal(inSidebar, inPanel, `${item.key} 在侧栏与工作台的登记必须一致`)
 }
 
-// ---- 不得误加教务登录守卫：这些页面不读教务数据 ----
+// ---- 不得误加登录守卫：八个入口依赖的系统各不相同 ----
+// 学生成绩/带班课表要教务，请假审批/学生资料要易班，其余不读上游 ——
+// 在菜单层一刀切会挡住本来能用的功能，依赖必须由**页面自己**声明。
 const studentBlock = sidebar.slice(
   sidebar.indexOf('const STUDENT_MENU_ENTRIES'),
   sidebar.indexOf('const GROUP_ENTRIES'),
 )
-assert.doesNotMatch(studentBlock, /guardedTeacherRun/, '学生工作入口不得套用教师课表的教务登录守卫')
+assert.doesNotMatch(studentBlock, /guardedRun|requireLogin/, '学生工作入口不得在菜单层统一加登录守卫')
 
 console.log('✓ 学生工作：八个入口齐全、顺序正确、图标各异、点开有「功能建设中」提示')

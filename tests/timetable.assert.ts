@@ -535,17 +535,30 @@ assert.doesNotMatch(clientSource, /Zmx6\.28621/, '客户端代码不得包含教
 
 // ---- 登录守卫与凭据管理 ----
 // 教师工作每个子项必须先过守卫
-assert.match(sidebar, /guardedTeacherRun/, '教师工作子项必须经过登录守卫')
-assert.match(sidebar, /ensureJwLogin/, '守卫必须调用教务登录检查')
-assert.match(sidebar, /<JwCredentialDialog/, '侧栏必须挂载账号密码弹窗')
+/*
+ * 守卫已从「侧栏自带一个 ensureJwLogin + JwCredentialDialog」迁到**登录中心**：
+ * 侧栏只声明依赖（requireLogin('jw')），弹什么由 login-hub 统一决定，
+ * 全局只挂一份 LoginHubDialog。这样教务和易班共用同一个弹窗，不会同时冒出两个框。
+ */
+assert.match(sidebar, /guardedRun/, '教师工作子项必须经过登录守卫')
+assert.match(sidebar, /requireLogin\(service\)/, '守卫必须走登录中心判断登录态')
+assert.match(sidebar, /<LoginHubDialog/, '侧栏必须挂载统一登录弹窗')
+assert.doesNotMatch(sidebar, /<JwCredentialDialog/, '侧栏不再单独挂教务弹窗（已并入统一登录）')
 const guard = readFileSync(new URL('../src/client/jw-guard.ts', import.meta.url), 'utf8')
-assert.match(guard, /needsCredentials/, '必须能识别「需要输入账号密码」')
-assert.match(guard, /status === 404/, '后端未加载必须与教务失败区分')
-assert.match(guard, /jwSession/, '守卫必须走登录态接口')
-const dialog = readFileSync(new URL('../src/client/JwCredentialDialog.tsx', import.meta.url), 'utf8')
-assert.match(dialog, /data-dcu-jw-username/, '弹窗必须有账号输入')
+/*
+ * jw-guard.ts 现在只剩「把账号密码交给 Host」这一件事，登录态检查整个搬到
+ * login-hub.ts 了。所以「需要输入账号密码」的识别放在 login-hub 上断言，
+ * 这里只保证提交路径仍然认得出 Host 的失败原因与「后端未加载」。
+ */
+assert.match(guard, /jwSession/, '凭据提交必须走教务登录态接口')
+assert.match(guard, /response\.status === 404/, '后端未加载必须与教务失败区分')
+const hub = readFileSync(new URL('../src/client/login-hub.ts', import.meta.url), 'utf8')
+assert.match(hub, /needsCredentials/, '登录中心必须能识别「需要输入账号密码」')
+assert.match(hub, /jwSession/, '登录中心必须走登录态接口')
+assert.match(hub, /status === 404/, '登录中心也要把「后端未加载」和「教务失败」区分开')
+const dialog = readFileSync(new URL('../src/client/LoginHubDialog.tsx', import.meta.url), 'utf8')
+assert.match(dialog, /data-dcu-lh-jw-username/, '弹窗必须有教务账号输入')
 assert.match(dialog, /type="password"/, '弹窗密码必须遮蔽')
-assert.match(dialog, /alertdialog/, '弹窗必须有对话框语义')
 const account = readFileSync(new URL('../src/client/JwAccountSection.tsx', import.meta.url), 'utf8')
 assert.match(account, /jwCredentials/, '设置页必须走凭据接口')
 assert.doesNotMatch(account, /localStorage/, '不得把密码存进浏览器存储')

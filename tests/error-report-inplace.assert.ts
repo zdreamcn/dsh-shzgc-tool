@@ -44,6 +44,36 @@ assert.match(reportBlock, /header_letter\[plain\] = get_column_letter\(index\)/,
   '表头 → 列字母要从原文件自己读')
 t('列字母从原文件读（外部不用传）')
 
+/*
+ * ── ④b 只保留失败行 ──────────────────────────────────────
+ *
+ * 需求：下载的失败明细**只含没导入成功的行**。
+ *
+ * 以前是全部保留、只把问题行标黄 —— 老师得从 200 行里自己翻出那 136 行，
+ * 而且改完重新上传时，之前成功的那批又会被判「学号/身份证重复」。
+ *
+ * 两个必须遵守的细节，这里都断言住：
+ *   ① **从下往上删**：openpyxl 的 delete_rows 不补偿下标，
+ *      从上往下删会错位（删完第 3 行，下一个"第 4 行"其实已是原第 5 行）。
+ *   ② **删在标色之前**：删完行号全变，先标色会把红字标到别的行上。
+ */
+assert.match(reportBlock, /ws\.delete_rows\(row_number, 1\)/, '要删掉成功导入的行')
+assert.match(
+  reportBlock,
+  /for row_number in range\(ws\.max_row, 1, -1\)/,
+  '必须从下往上删（delete_rows 不补偿下标）',
+)
+const deleteAt = reportBlock.indexOf('ws.delete_rows')
+const fillAt = reportBlock.indexOf('cell.fill = ROW_WARN_FILL')
+assert.ok(deleteAt > 0 && fillAt > 0 && deleteAt < fillAt,
+  '删行必须在标色之前，否则红字/黄底会标到别的行上')
+t('失败明细只留失败行：从下往上删，且删在标色之前')
+
+/* 「错误说明」要同时给出原行号和本表行号（删过行，两者不一样） */
+assert.match(reportBlock, /'原行号', '本表行号', '字段', '原因'/,
+  '错误说明要有原行号与本表行号两列')
+t('错误说明：原行号 + 本表行号，改完能直接定位')
+
 /* ── ⑤ 接口：校验逻辑和 apply 一致 ── */
 assert.match(api, /check_unique\(/,
   'error-report 也要查重（否则标出来的行号和 apply 对不上）')

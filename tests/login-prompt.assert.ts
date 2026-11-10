@@ -1,11 +1,22 @@
 /**
- * 未登录时统一弹登录框，而不是在页面里写一段文字。
+ * 页面自己声明依赖：需要数据的页面在缺登录时打开**统一登录弹窗**。
  *
- * 需求：教师工作、学生工作下任何需要登录的功能，遇到未登录状态
- * 都要**直接弹出登录框**，让用户当场输入账号。
+ * 需求复盘：教师工作、学生工作下任何需要登录的功能，遇到未登录状态都要
+ * **直接弹出登录框**，让用户当场输入，而不是在页面里写一段文字让他自己找路。
  *
- *   学生资料、请假审批  → 易班账号登录框（YibanLoginDialog）
- *   学校课表、学生成绩、带班课表、班级课表、场地课表 → 正方（教务）账号登录框（JwCredentialDialog）
+ * ## 这一版改了什么
+ *
+ * 以前是「各弹各的」：
+ *   学生资料、请假审批  → 页面内部自己渲染一个 `YibanLoginDialog`
+ *   课表五个页面        → 调 `openJwDialog()` 拉起全局的 `JwCredentialDialog`
+ *
+ * 两个框长得不一样，而且页面内部那份一旦和全局那份同时触发，
+ * 用户会看到**两个叠在一起的登录框**。
+ *
+ * 现在统一成「页面声明依赖 → 登录中心决定弹什么」：
+ *   - 需要教务数据：`requireLogin('jw')`
+ *   - 需要易班数据：`openLoginHub('yiban')`（已在页面内察觉缺登录时直接打开对应选项卡）
+ *   - **不读上游数据的页面不调用任何一个是**（教学设计、学生资料的本地自建数据）
  *
  * 已经保存过账号密码的情况由 Host 端自动登录，走不到弹框这一步。
  */
@@ -18,103 +29,150 @@ const read = (name: string): string =>
   readFileSync(new URL(`../src/client/${name}`, import.meta.url), 'utf8')
 
 const studentSrc = read('StudentProfileView.tsx')
+const leaveSrc = read('LeaveApprovalView.tsx')
 const gradesSrc = read('GradesView.tsx')
 const teacherSrc = read('TimetableView.tsx')
 const myClassesSrc = read('MyClassesTimetableView.tsx')
 const classSrc = read('ClassTimetableView.tsx')
 const roomSrc = read('RoomTimetableView.tsx')
 const gradesSourceSrc = read('grades-source.ts')
+const lessonSrc = read('LessonDesignView.tsx')
+const sidebarSrc = read('CodexSidebar.tsx')
 
-// ---- 一、易班侧：学生资料 ----
+// ---- 一、教务侧：五个页面全部改走 requireLogin('jw') ----
 
-/*
- * 学生资料必须用**弹框**，不是文字提示。
- * 首屏先查登录状态：没登录就直接把弹框拉起来。
- */
-assert.match(studentSrc, /import \{ YibanLoginDialog/, '学生资料要引入易班登录框')
-assert.match(studentSrc, /fetchYibanStatus/, '首屏要查易班登录状态')
-assert.match(
-  studentSrc,
-  /if \(!status\.loggedIn\) \{\s*\n\s*setLoginOpen\(true\)/,
-  '未登录时要立刻打开登录框',
-)
-assert.match(studentSrc, /<YibanLoginDialog/, '必须渲染登录框')
-// 任何接口抛出「需要登录」都要重新弹框
-assert.equal(
-  (studentSrc.match(/setLoginOpen\(true\)/g) ?? []).length >= 4,
-  true,
-  '每个「需要登录」的错误分支都要弹框，不能只弹首屏那一次',
-)
-// 原来那段文字提示必须删掉
-assert.doesNotMatch(
-  studentSrc,
-  /data-dcu-sp-needlogin/,
-  '未登录不能再在页面里写文字提示',
-)
-assert.doesNotMatch(studentSrc, /student\.needLoginTitle/, '不再引用旧的文字提示文案')
-t('学生资料：未登录直接弹易班登录框，不再写文字提示')
-
-// ---- 二、正方侧：五个页面统一走 openJwDialog ----
-
-/*
- * 正方侧有两种接法：
- *   A. 页面自己维护 `needsCredentials`（课表那几个）→ effect 里弹框
- *   B. 请求直接抛错（学生成绩）→ catch 里认出专用错误再弹框
- * 两种都要，不能只做一半。
- */
-// A 组：课表页
-const credentialPages: [string, string][] = [
+const jwPages: [string, string][] = [
   ['学校课表', teacherSrc],
   ['带班课表', myClassesSrc],
   ['班级课表', classSrc],
   ['场地课表', roomSrc],
+  ['学生成绩', gradesSrc],
 ]
-for (const [label, src] of credentialPages) {
+for (const [label, src] of jwPages) {
   assert.match(
     src,
-    /import \{ openJwDialog \} from '\.\/jw-guard\.ts'/,
-    `${label}要引入 openJwDialog`,
+    /import \{ requireLogin \} from '\.\/login-hub\.ts'/,
+    `${label}要从登录中心引入 requireLogin`,
   )
-  assert.match(
+  assert.doesNotMatch(
     src,
-    /if \(!needsCredentials\) return\s*\n\s*openJwDialog\(/,
-    `${label}在 needsCredentials 时要用 effect 弹登录框`,
+    /openJwDialog/,
+    `${label}不能再自己拉教务弹窗（会和统一弹窗撞车）`,
   )
+  assert.match(src, /requireLogin\('jw'\)/, `${label}必须声明自己依赖教务`)
 }
-t('正方侧（课表）：学校课表/带班课表/班级课表/场地课表 都在 effect 里弹登录框')
-
-// B 组：学生成绩，走错误类型
-assert.match(gradesSrc, /import \{ openJwDialog \} from '\.\/jw-guard\.ts'/, '学生成绩要引入 openJwDialog')
-assert.match(
-  gradesSrc,
-  /cause instanceof GradesNeedCredentialsError\) \{\s*\n\s*openJwDialog\(/,
-  '学生成绩在认出「需要凭据」时要弹登录框',
-)
-t('正方侧（学生成绩）：认出 428 专用错误后弹登录框')
+t('教务侧：课表四个页面 + 学生成绩全部改走 requireLogin(\'jw\')')
 
 /*
- * 原来那几处「return 一段文字」的写法必须去掉。
- * 页面要正常渲染，用户关掉弹框后还能看到页面骨架。
+ * 课表页是「察觉缺凭据就弹」，所以要保持「只在从有到无时弹一次」的写法：
+ * effect 依赖 needsCredentials，且页面照常渲染（不要 return 一段文字）。
  */
 for (const [label, src] of [
+  ['学校课表', teacherSrc],
   ['带班课表', myClassesSrc],
   ['班级课表', classSrc],
   ['场地课表', roomSrc],
 ] as const) {
+  assert.match(
+    src,
+    /if \(!needsCredentials\) return\s*\n\s*void requireLogin\('jw'\)/,
+    `${label}要在 needsCredentials 时走登录中心`,
+  )
   assert.doesNotMatch(
     src,
     /if \(needsCredentials\) \{\s*\n\s*return <div className="dcu-ttv-notice"/,
     `${label}不能再因为未登录就 return 一段文字提示`,
   )
 }
-t('去掉「return 一段文字提示」的旧写法，页面照常渲染')
+t('课表页：只在「从不需要变成需要」时弹一次，页面照常渲染')
 
-// ---- 三、学生成绩：428 要变成可识别的错误类型 ----
+// 学生成绩走的是错误类型分支。
+assert.match(
+  gradesSrc,
+  /cause instanceof GradesNeedCredentialsError\) \{\s*\n\s*void requireLogin\('jw'\)/,
+  '学生成绩在认出「需要凭据」时要走登录中心',
+)
+
+// ---- 二、易班侧：学生资料与请假审批 ----
+
+for (const [label, src] of [['学生资料', studentSrc], ['请假审批', leaveSrc]] as const) {
+  assert.match(
+    src,
+    /import \{ openLoginHub[,}]/,
+    `${label}要么打开统一弹窗的易班选项卡`,
+  )
+  assert.match(src, /openLoginHub\('yiban'\)/, `${label}必须指定易班那个选项卡`)
+  assert.doesNotMatch(
+    src,
+    /<YibanLoginDialog/,
+    `${label}不能自己再渲染一个易班登录框（会和统一弹窗叠两个）`,
+  )
+}
+t('易班侧：学生资料与请假审批改为打开统一弹窗的易班选项卡，不再各画一份')
+
+// 每个「需要登录」的错误分支都要处理，不能只处理首屏那一次。
+assert.ok(
+  (studentSrc.match(/openLoginHub\('yiban'\)/g) ?? []).length >= 4,
+  '学生资料每个「需要登录」的错误分支都要拉起登录',
+)
+assert.ok(
+  (leaveSrc.match(/openLoginHub\('yiban'\)/g) ?? []).length >= 3,
+  '请假审批首屏、会话过期、详情失败等分支都要拉起登录',
+)
+
+// 未登录也不能退回到「写一段文字」。
+assert.doesNotMatch(studentSrc, /data-dcu-sp-needlogin/, '未登录不能再在页面里写文字提示')
+assert.doesNotMatch(studentSrc, /student\.needLoginTitle/, '不再引用旧的文字提示文案')
+t('错误分支全覆盖；页面内不再有「请先登录」的文字提示')
 
 /*
- * 学生成绩原来把 428 当成普通 Error（「尚未配置…」），
- * 界面只能显示成一行红字。改成专用错误类型，界面才能据此弹框。
+ * 登录成功后的自动恢复。
+ *
+ * 登录动作发生在全局弹窗里，页面收不到回调 —— 只能订阅登录中心，
+ * 在「易班从没登录变成已登录」那一次跃迁时自己重新拉数据。
+ * 两个易班页面都必须有这条接线，否则用户登录完回到页面还是一片空。
  */
+for (const [label, src] of [['学生资料', studentSrc], ['请假审批', leaveSrc]] as const) {
+  assert.match(src, /useLoginHub\(\)/, `${label}要订阅登录中心感知登录成功`)
+  assert.match(
+    src,
+    /hub\.status\.yiban\.kind === 'in'/,
+    `${label}要判断易班是否已登录`,
+  )
+  assert.match(
+    src,
+    /if \(nowIn && !wasIn\.current\) handler\.current\(\)/,
+    `${label}只在「未登录 → 已登录」跃迁时刷新，不能每次查状态都重拉`,
+  )
+}
+t('登录成功后：两个易班页面靠「未登录 → 已登录」跃迁自动恢复数据')
+
+// ---- 三、不读上游数据的页面：不能加守卫 ----
+
+/*
+ * 这两处是**刻意**不加登录守卫的：
+ *   「教学设计」只把用户自己填的信息带进新会话，不读教务也不读易班；
+ *   「学生资料的本地自建数据」存在本机，同样不依赖上游。
+ * 给它们加守卫会把本来能用的功能挡在登录框后面。
+ */
+assert.doesNotMatch(lessonSrc, /requireLogin|openLoginHub/, '教学设计不读上游数据，不得加登录守卫')
+assert.match(
+  sidebarSrc,
+  /「教学设计」只收集用户自己填的信息，不读教务数据，因此\*\*不走登录守卫\*\*/,
+  '侧栏里要保留这条判断依据，避免以后有人又给它加上守卫',
+)
+t('教学设计：刻意不加守卫（不读上游数据，加了只会挡住可用功能）')
+
+// 学生工作**不能**在菜单层一刀切加守卫：八个入口依赖的系统并不相同。
+assert.match(
+  sidebarSrc,
+  /const openStudentTab = \(id: string, labelKey: string\): void => \{\s*\n\s*openWorkspaceTab/,
+  '学生工作的入口不能统一加守卫，依赖由各页面自己声明',
+)
+t('学生工作：菜单层不加守卫，依赖由页面自己声明')
+
+// ---- 四、学生成绩：428 要变成可识别的错误类型 ----
+
 assert.match(
   gradesSourceSrc,
   /export class GradesNeedCredentialsError/,
@@ -130,11 +188,6 @@ assert.doesNotMatch(
   /response\.status === 428\) throw new Error\('尚未配置/,
   '不能再把 428 当成普通 Error',
 )
-assert.match(
-  gradesSrc,
-  /cause instanceof GradesNeedCredentialsError/,
-  '界面要认出这个错误并弹框',
-)
-t('学生成绩：428 抛专用错误，界面据此弹教务登录框')
+t('学生成绩：428 抛专用错误，界面据此走登录中心')
 
-console.log('\n✓ 未登录统一弹登录框：易班 2 处、正方 5 处，页面内文字提示全部移除')
+console.log('\n✓ 页面声明依赖 → 统一登录：教务 5 处、易班 2 处、教学设计刻意不加')

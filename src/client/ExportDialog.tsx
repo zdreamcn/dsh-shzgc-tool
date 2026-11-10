@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 导出对话框：选字段 → 导出 .xlsx。
  *
  * ## 需求
@@ -124,7 +124,7 @@ export function ExportDialog({ t, onClose, onDone }: Props) {
         .map(field => field.key)
         .filter(key => selected.has(key))
 
-      const url = `${CODEX_UI_API_ENDPOINTS.studentLocal}?${new URLSearchParams({
+      const url = `${CODEX_UI_API_ENDPOINTS.studentCloud}?${new URLSearchParams({
         mode: 'export',
         fields: keys.join(','),
       })}`

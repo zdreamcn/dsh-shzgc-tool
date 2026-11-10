@@ -201,14 +201,28 @@ class Student(Base):
 
 
 class Account(Base):
-    """老师账号（登录功能做好后才用）。"""
+    """
+    小石工账号（老师和管理员）。
+
+    ## role
+
+    | 值 | 能做什么 |
+    |---|---|
+    | `'admin'`   | 管账号、分配班级；数据上**不做班级限制** |
+    | `'teacher'` | 只能看/改被分配班级的学生 |
+
+    ## password_hash
+
+    格式 `pbkdf2_sha256$迭代次数$盐$哈希`（见 `app/security.py`）。
+    用标准库 `hashlib.pbkdf2_hmac`，不引入 bcrypt 之类要编译的依赖。
+    """
 
     __tablename__ = 'account'
 
     id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True,
                                           default=uuid.uuid4)
     username: Mapped[str] = mapped_column(String(64), nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
     display_name: Mapped[str] = mapped_column(String(64), nullable=False, default='')
     role: Mapped[str] = mapped_column(String(16), nullable=False, default='teacher')
     disabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -218,11 +232,41 @@ class Account(Base):
         DateTime(timezone=True), nullable=True)
 
 
+class AccountClass(Base):
+    """
+    账号 ↔ 班级 的授权关系。
+
+    ## 为什么存 `dict_node.id` 而不是班级名
+
+    `student.class_name` 存的是**名字快照**（「大数据高25-1班」），
+    因为导出给人看时直接可读。但它会随班级改名而失效 ——
+    如果权限也按名字关联，学校改个班名，老师的权限就悄悄没了。
+
+    所以这里存 `dict_node.id`（班级节点的 UUID）。
+    查询时先把这个 id 翻译成当前的名字，再拿去过滤 `student.class_name`。
+
+    ## 一个老师多个班
+
+    一对多：同一个 account_id 可以有多行。
+    """
+
+    __tablename__ = 'account_class'
+
+    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True,
+                                          default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey('account.id', ondelete='CASCADE'), nullable=False)
+    # dict_node.id 是 BigInteger（见 DictNode）
+    class_node_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey('dict_node.id', ondelete='CASCADE'), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
 class Photo(Base):
     """照片元数据；文件存磁盘。"""
 
     __tablename__ = 'photo'
-
     id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True,
                                           default=uuid.uuid4)
     student_id: Mapped[uuid.UUID] = mapped_column(

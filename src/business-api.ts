@@ -60,7 +60,7 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
    */
   studentYiban: `${CODEX_UI_API_BASE}/student-yiban`,
   /**
-   * 学生资料 —— 「本地自建数据」选项卡（读写，存在本机 Profile）：
+   * 学生资料 —— 「小石工云端数据」选项卡（读写，数据在学校云端服务）：
    *   GET    ?mode=list                                  全部学生
    *   GET    ?mode=fields                                字段定义（界面列用）
    *   POST   ?mode=add        body={…字段}                新增
@@ -68,7 +68,10 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
    *   POST   ?mode=remove&id=                            删除
    *   POST   ?mode=import     body={rows|[,csv]}          批量导入
    *
-   * 不依赖任何上游接口，学校的系统再好用与否都不影响这块。
+   * 不依赖教务/易班任何上游接口，学校那两个系统怎么变都不影响这块。
+   *
+   * **路径仍是 `student-local`**：这是前后端已有的约定，
+   * 只改常量名不改路径 —— 改路径要连云端服务一起发版。
    */
-  studentLocal: `${CODEX_UI_API_BASE}/student-local`,
+  studentCloud: `${CODEX_UI_API_BASE}/student-local`,
 })

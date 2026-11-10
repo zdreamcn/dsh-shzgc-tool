@@ -27,7 +27,7 @@ import { MyClassesDialog } from './MyClassesDialog.tsx'
 // 否则弹窗会没有遮罩与面板样式，看起来像浮在页面上的散乱文字。
 import { EXPORT_STYLE } from './BatchExportDialog.tsx'
 import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
-import { openJwDialog } from './jw-guard.ts'
+import { requireLogin } from './login-hub.ts'
 // 按钮、提示条、加载态等通用件；不引入按钮就没有样式
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 
@@ -108,16 +108,17 @@ export function MyClassesTimetableView({ t }: { t: TranslateNS<typeof NS> }) {
   /*
    * 未登录教务时**直接弹登录框**（需求），不再只写一行文字让用户自己找路。
    *
-   * 弹框是全局挂在侧栏的 `JwCredentialDialog`，这里调用 `openJwDialog()`
-   * 把它拉起来即可。已经保存过账号密码的话，登录由 Host 端自动完成，
-   * 根本走不到这里。
+   * 弹框由登录中心统一提供（`requireLogin('jw')` → 激活统一登录弹窗的教务选项卡），
+   * 不再用页面自己那份 `JwCredentialDialog` —— 以前每个页面各弹各的，
+   * 同时触发时会出现两个长得不一样的登录框。
+   * 已经保存过账号密码的话，登录由 Host 端自动完成，根本走不到这里。
    *
    * 页面本身仍然渲染（而不是 return 一个提示页），
    * 这样用户关掉弹框后还能看到页面骨架，再点「重新加载」会重新弹。
    */
   useEffect(() => {
     if (!needsCredentials) return
-    openJwDialog(t('school.timetable.needLoginHint'))
+    void requireLogin('jw')
     // 只在「从不需要变成需要」时弹一次，避免每次 render 都弹
   }, [needsCredentials, t])
 

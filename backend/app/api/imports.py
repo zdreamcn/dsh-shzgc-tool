@@ -20,10 +20,11 @@
 """
 from __future__ import annotations
 
+import json
 import uuid
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from sqlalchemy import select
@@ -105,6 +106,8 @@ def download_template(
 @router.post('/apply')
 async def apply_import(
     file: UploadFile = File(...),
+    mode: str = Form('auto'),
+    dry_run: str = Form(''),
     db: Session = Depends(get_db),
     _user=Depends(get_current_user),
 ) -> dict:
@@ -113,25 +116,103 @@ async def apply_import(
 
     正确的行入库，错误的行跳过并把原因一并返回。
     返回结构里带 `errors`，前端可以据此生成「错误明细.xlsx」。
+
+    ## 参数
+
+    | 参数 | 取值 | 说明 |
+    |---|---|---|
+    | `mode`     | `auto`（默认） / `create` | auto = 按**身份证号**自动判断新增/更新/跳过；create = 只新增，撞车报错 |
+    | `dry_run`  | `1` 表示只统计不写库 | 给界面「预演」用 |
+
+    ## 为什么默认 auto
+
+    老师的工作流是「导出 → 改 → 整张传回」，传回来的是这批学生的完整状态。
+    不需要他先想"这次是新增还是更新"，系统看身份证号就知道。
+    界面上的模式选择按钮因此去掉了。
+
+    ## dry_run 怎么做到不写库
+
+    跑完全部行后**整体 rollback**。注意 `run_import` 内部每 BATCH_SIZE 行会
+    commit 一次 —— 所以 dry_run 时把批量提交掐掉（见下面的 `db.commit` 收尾），
+    改为最后统一回滚。
     """
+    # 兼容旧调用方：传 upsert 也按 auto 处理（两者行为一致）
+    upload_mode = 'create' if mode == 'create' else 'auto'
+    preview_only = dry_run not in ('', '0', 'false', 'False')
+
     data = await _read_upload(file)
     nodes, values = _load_dict(db)
 
     def work():
         try:
-            return run_import(data, db, nodes, values)
+            return run_import(data, db, nodes, values, mode=upload_mode, dry_run=preview_only)
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     # 逐行入库是阻塞操作，丢线程池（否则会占住事件循环，见 preview 的注释）
     result = await run_in_threadpool(work)
+    if preview_only:
+        # 预演：run_import 内部已跳过 commit，这里再整体回滚，确保一条都没落库
+        db.rollback()
+        payload = _serialize_result(result)
+        payload['dryRun'] = True
+        return payload
     return _serialize_result(result)
+
+
+def _parse_failed_rows(raw: str) -> list[dict] | None:
+    """
+    解析前端带上来的 `failed_rows`。
+
+    形状（前端 `result.errors` 原样传上来）：
+        [{"row": 56, "errors": [{"field": "户口本地址市", "message": "…"}]}, …]
+
+    - 空串 / 解析失败 → 返回 None，表示"没给"，走回退路径（重新校验）
+    - 有内容 → 返回规整后的列表，行号非法的条目丢弃
+
+    为什么要容忍坏数据而不是直接 400：这份东西只影响"明细文件长什么样"，
+    不该因为前端多传了个怪字段就整个下载失败。
+    """
+    text = (raw or '').strip()
+    if text == '':
+        return None
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(parsed, list):
+        return None
+
+    out: list[dict] = []
+    for item in parsed:
+        if not isinstance(item, dict):
+            continue
+        try:
+            row_number = int(item.get('row', 0))
+        except (TypeError, ValueError):
+            continue
+        if row_number < 2:
+            continue
+        errs: list[tuple[str, str]] = []
+        for err in item.get('errors') or []:
+            if not isinstance(err, dict):
+                continue
+            field = str(err.get('field') or '').strip()
+            message = str(err.get('message') or '').strip()
+            if field == '' and message == '':
+                continue
+            errs.append((field, message))
+        if errs:
+            out.append({'row': row_number, 'errors': errs})
+    # 有内容但全被过滤掉，等同于没给
+    return out or None
 
 
 @router.post('/error-report')
 async def error_report(
     file: UploadFile = File(...),
+    failed_rows: str = Form(''),
     db: Session = Depends(get_db),
     _user=Depends(get_current_user),
 ) -> Response:
@@ -140,17 +221,26 @@ async def error_report(
 
     ## 效果
 
-      1. 「学生数据」表：出错的格子**红字**，问题行**黄底**
+      1. 「学生数据」表：**删掉已成功的行**，只留失败行；出错的格子**红字**、整行**黄底**
       2. 插一个「错误说明」sheet，逐条列出「第几行 / 哪个字段 / 什么错」
       3. 其它 sheet 和原有格式**原样不动**
 
     老师改完「学生数据」**直接把这个文件重新上传**即可 ——
     列顺序、行号、格式都还是原样，不用对着另一份表改。
 
-    ## 校验逻辑必须和 apply 一致
+    ## 为什么**不再重新校验**
 
-    这里重新跑一遍 `validate_row` + `check_unique`（同一套函数、同样的
-    「先看单行校验过了才查重」顺序），所以标出来的行号和 apply 报的完全一样。
+    以前这里会把文件重跑一遍 `validate_row` + `check_unique` 来生成明细。
+    结果和界面对不上（用户反馈：界面显示失败 132 条，下载的明细却有 200 行）：
+
+      导入时 200 行里有 68 行成功**并已入库**；
+      点下载时重新查重，这 68 行因为「学号/身份证已存在」又变成失败，
+      于是明细里 200 行全是错的，还多出一堆假的「重复」提示。
+
+    现在改为：前端把**这一次导入的失败行号**（`failedRows`）一起传上来，
+    后端只按这份名单删行、标色，不再查库。两边必然一致。
+
+    没有 `failedRows` 时才回退到旧的重算行为（兼容还没刷新的老前端）。
 
     ## 两个性能坑（已避开）
 
@@ -176,6 +266,26 @@ async def error_report(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
+        provided = _parse_failed_rows(failed_rows)
+        if provided is not None:
+            # ---- 前端给了失败行号：以它为准，**不查库、不重算** ----
+            known_rows = {row_number for row_number, _row in rows}
+            row_errors: list[RowError] = []
+            for item in provided:
+                row_number = item['row']
+                if row_number not in known_rows:
+                    continue
+                for label, message in item['errors']:
+                    row_errors.append(RowError(
+                        row=row_number, field=label, column_letter='', message=message))
+            if not row_errors:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail='这份文件没有错误，不需要失败明细。',
+                )
+            return build_error_report(data, row_errors)
+
+        # ---- 没传（老前端 / 直接调接口）：回退到重新校验 ----
         existing = load_existing_unique(db, UNIQUE_FIELDS, Student)
         seen_in_batch: dict[str, dict[str, int]] = {}
 
@@ -257,6 +367,12 @@ def _serialize_result(result: ImportResult) -> dict:
     return {
         'success': result.success,
         'failed': result.failed,
+        # 自动模式下的统计：更新了几条、几条原样未变
+        'updated': result.updated,
+        'unchanged': result.unchanged,
+        # 每条更新的字段级变化（before/after）——
+        # 只有数字的话，老师没法判断"我是不是改错地方了"
+        'updatedRows': result.updated_rows,
         'createdIds': result.created_ids,
         'errors': [
             {

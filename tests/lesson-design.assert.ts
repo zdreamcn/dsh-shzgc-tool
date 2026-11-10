@@ -18,13 +18,13 @@ assert.match(teacherEntries, /key: 'lesson-design'/, '教师工作必须新增�
 assert.match(teacherEntries, /label: 'sidebar\.lessonDesign'/, '子项文案必须走词典')
 assert.match(teacherEntries, /id: 'lesson-design'[^}]*kind: 'builtin'/, '教学设计必须打开工作台的 builtin 选项卡')
 assert.equal(zh['sidebar.lessonDesign'], '教学设计', '侧栏入口必须叫「教学设计」')
-// 教学设计只读用户自己填的内容，不依赖教务登录；加守卫会让它白白弹账号密码框。
-assert.doesNotMatch(
-  teacherEntries.slice(teacherEntries.indexOf("key: 'lesson-design'")),
-  /guardedTeacherRun/,
-  '教学设计不得走教务登录守卫',
-)
-assert.match(teacherEntries, /guardedTeacherRun\(\(\) => \{\s*openWorkspaceTab\(\{ id: 'timetable'/, '学校课表仍必须保留登录守卫')
+// 教学设计只读用户自己填的内容，不依赖教务登录；加守卫会让它白白弹登录框。
+// （守卫已从 guardedTeacherRun 改名为 guardedRun(service, …)，这里按语义判断而不是按函数名。）
+// 切片只到「教学设计」那一条结束，后面的注释块也提到了 requireLogin，不能一并算进来。
+const lessonEntry = teacherEntries.slice(teacherEntries.indexOf("key: 'lesson-design'"))
+  .split('\n').slice(0, 1).join('\n')
+assert.doesNotMatch(lessonEntry, /guardedRun|requireLogin/, '教学设计不得走登录守卫')
+assert.match(teacherEntries, /guardedRun\('jw', \(\) => \{\s*openWorkspaceTab\(\{ id: 'timetable'/, '学校课表仍必须保留教务登录守卫')
 assert.match(sidebar, /function LessonDesignIcon[\s\S]*?<NotebookPen size=\{size\} className=\{className\} strokeWidth=\{1\.6\}/, '教学设计必须使用笔记本图标（lucide NotebookPen）')
 
 // ---- 工作台：按选项卡 id 渲染自有页面 ----

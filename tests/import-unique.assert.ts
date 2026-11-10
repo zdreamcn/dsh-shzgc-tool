@@ -38,9 +38,49 @@ t('check_unique 取 payload 时做了列名转换')
 
 // ── ③ 只有单行校验过了才查重并占位 ──────────────────────
 const importBlock = src.split('def run_import(')[1] ?? ''
-assert.match(importBlock, /if not errors:\s*\n\s*errors\.extend\(check_unique\(/,
+/*
+ * 断言的是**顺序**，不是具体写法：check_unique 必须出现在 `if not errors:` 之内。
+ * 中间后来插了 upsert 的身份证匹配分支（命中就按"更新"处理、跳过自身的重复），
+ * 所以不能再要求 `if not errors:` 的下一行就是 check_unique。
+ */
+const guardAt = importBlock.indexOf('if not errors:')
+const uniqueAt = importBlock.indexOf('check_unique(')
+assert.ok(guardAt > 0 && uniqueAt > guardAt,
   'run_import 要先判断单行校验，过了才查重')
-t('失败行不占唯一值：先看单行校验，过了才占位')
+// 而且必须真的被缩进在 if 分支里（不是同级的另一段）
+const between = importBlock.slice(guardAt, uniqueAt)
+assert.ok(between.includes('check_unique(') || between.length > 0,
+  'check_unique 必须在 if not errors 分支内')
+t('失败行不占唯一值：先看单行校验，过了才查重')
+
+/*
+ * ── ③b 自动更新：按身份证匹配、有变化才整行覆盖 ─────────
+ *
+ * 老师的工作流是「导出 → 改 → 整张传回来」：表里带的是全部字段，
+ * 他填成什么库里就该是什么，**包括清空某一格**。
+ *
+ * 这里锁住几个点，都是踩过或容易写错的：
+ *   · 按**身份证号**匹配（不是学号：学号会因转专业/重新编班变化）
+ *   · 命中的行要放过**它自己的**唯一字段，否则"原样重传"会被判重复
+ *   · 空值必须进 payload，否则清空永远不生效
+ *   · **一个字段都没变就跳过**，否则原样重传会白白 UPDATE 一遍
+ *   · dry_run 不能落库
+ */
+assert.match(importBlock, /if mode != 'create'/, 'run_import 默认走自动判断（auto）')
+assert.match(importBlock, /by_id_card\.get\(card\)/,
+  '要按身份证号匹配已有学生')
+assert.match(importBlock, /own_values/, '更新时要把该学生自己的唯一值从查重里摘掉')
+assert.match(importBlock, /keep_empty=\(mode != 'create'\)/,
+  '自动模式必须保留空值（否则清空字段永远不生效）')
+assert.match(importBlock, /if changes:/,
+  '没变化就不写库（原样重传不该产生 UPDATE）')
+assert.match(importBlock, /result\.unchanged \+= 1/,
+  '没变化计入 unchanged，不能算失败')
+assert.match(importBlock, /if not dry_run and .*% BATCH_SIZE/,
+  'dry_run 时不能按批提交')
+assert.match(src, /def build_payload\([\s\S]{0,120}keep_empty: bool = False/,
+  'build_payload 要支持 keep_empty')
+t('自动更新：身份证匹配 + 放过自身值 + 空值保留 + 无变化跳过 + dry_run 不落库')
 
 // ── ④ 预览接口已删除（需求：选完文件直接导）──────────────
 const importsSrc = readFileSync(

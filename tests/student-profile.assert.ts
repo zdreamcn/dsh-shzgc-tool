@@ -69,7 +69,10 @@ for (const mode of ['add', 'update', 'remove', 'import']) {
   assert.ok(indexSrc.includes(`mode === '${mode}'`), `本地路由缺少写操作 mode=${mode}`)
 }
 assert.ok(apiSrc.includes('studentYiban'), 'business-api 要有 studentYiban')
-assert.ok(apiSrc.includes('studentLocal'), 'business-api 要有 studentLocal')
+// 常量改名 studentLocal → studentCloud：数据在云端，键名不该再叫 local。
+// 路由路径保持 /student-local 不变（前后端既有约定）。
+assert.ok(apiSrc.includes('studentCloud'), 'business-api 要有 studentCloud')
+assert.ok(!apiSrc.includes('studentLocal:'), 'business-api 不应再有 studentLocal 常量')
 // 客户端：428 要转成「需要登录易班」，而不是当成普通错误
 assert.match(sourceSrc, /status === 428/, '客户端要识别 428 并提示登录易班')
 t('路由：易班只读五个 mode，本地可读写四个 mode，428 映射为需要登录')
@@ -79,13 +82,15 @@ t('路由：易班只读五个 mode，本地可读写四个 mode，428 映射为
 assert.match(panelSrc, /tab\.id === 'student-profile'/, '工作台要渲染学生资料')
 assert.match(panelSrc, /<StudentProfileView/, '必须用 StudentProfileView')
 assert.match(viewSrc, /data-dcu-sp-tab="yiban"/, '必须有「易班采集数据」选项卡')
-assert.match(viewSrc, /data-dcu-sp-tab="local"/, '必须有「本地自建数据」选项卡')
+// 这一栏叫 `cloud` 不叫 `local`：数据全在学校云端，本机 SQLite 已不再读写。
+assert.match(viewSrc, /data-dcu-sp-tab="cloud"/, '必须有「小石工云端数据」选项卡')
+assert.doesNotMatch(viewSrc, /data-dcu-sp-tab="local"/, '选项卡 id 不得再叫 local（数据在云端）')
 /*
  * 两个面板都常驻挂载（只切 hidden）。
  * 这和主工作台的做法一致：切回来不该重新拉数据。
  */
 assert.match(viewSrc, /hidden=\{tab !== 'yiban'\}/, '易班面板要常驻，仅切换可见性')
-assert.match(viewSrc, /hidden=\{tab !== 'local'\}/, '本地面板要常驻，仅切换可见性')
+assert.match(viewSrc, /hidden=\{tab !== 'cloud'\}/, '云端面板要常驻，仅切换可见性')
 t('界面：两个选项卡齐全，且都常驻不卸载')
 
 // ---- 四、列表行为（需求：一次拉完一个班，可搜姓名）----
@@ -361,8 +366,8 @@ assert.doesNotMatch(
   /^  const restored = pageCache !== undefined/m,
   '不能再写成每次 render 都重算的普通表达式',
 )
-// 选项卡也要记住
-assert.match(viewSrc, /readStudentCache\(\)\?\.tab \?\? 'yiban'/, '选项卡要从缓存恢复')
+// 选项卡也要记住；历史缓存里存的还是旧的 `local`，所以要先归一化再回退。
+assert.match(viewSrc, /normalizeTab\(readStudentCache\(\)\?\.tab\) \?\? 'yiban'/, '选项卡要从缓存恢复（并把旧的 local 映射成 cloud）')
 t('回来不重载：模块级缓存记住筛选与列表，重挂时直接恢复')
 
 /*

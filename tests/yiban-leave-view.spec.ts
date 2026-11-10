@@ -2363,12 +2363,17 @@ test('写操作：绝不请求批量审核、删除、修改、撤销端点', as
   }
 })
 
-test('写操作：页面不再标注「只读」，改为如实提示可单条审核', async () => {
+/*
+ * 页面顶部那块「请假审批系统（易班）[已登录] 可单条审核」的卡片已整块删除（需求）：
+ * 登录状态统一由侧栏入口 + 弹窗负责，页面里不再重复报状态。
+ * 这里只守住「不能退回成标注只读」这条底线 —— 页面本身仍然有单条审核写操作。
+ */
+test('写操作：页面内不再有登录状态卡片，也不得标注「只读」', async () => {
   const restore = installFetch()
   const view = render()
   try {
     await settle()
-    expect(view.container.querySelector('[data-dcu-yiban-note]')).not.toBeNull()
+    expect(view.container.querySelector('[data-dcu-yiban-card]'), '登录状态卡片应已删除').toBeNull()
     expect(view.container.querySelector('[data-dcu-yiban-readonly]')).toBeNull()
     expect(view.container.textContent).not.toContain('只读')
   } finally {

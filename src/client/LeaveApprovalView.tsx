@@ -16,7 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { fetchYibanStatus, logoutYiban, type YibanLoginStatus } from './YibanLoginDialog.tsx'
-import { YibanLoginDialog } from './YibanLoginDialog.tsx'
+import { openLoginHub, useLoginHub } from './login-hub.ts'
 import { ImageLightbox } from './ImageLightbox.tsx'
 import { EXPORT_STYLE } from './BatchExportDialog.tsx'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
@@ -208,7 +208,6 @@ function safeNumber(value: unknown, fallback: number): number {
 export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
   const [status, setStatus] = useState<YibanLoginStatus | undefined>(undefined)
   const [error, setError] = useState('')
-  const [dialogOpen, setDialogOpen] = useState(false)
   /**
    * 是否已自动弹过登录框。
    *
@@ -332,7 +331,7 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
        */
       if (!next.loggedIn && !autoOpened.current) {
         autoOpened.current = true
-        setDialogOpen(true)
+        openLoginHub('yiban')
       }
     } catch (cause) {
       if (alive.current) setError(cause instanceof Error ? cause.message : t('yiban.statusFailed'))
@@ -347,7 +346,7 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
    */
   useEffect(() => {
     if (!list.needsLogin) return
-    setDialogOpen(true)
+    openLoginHub('yiban')
     autoOpened.current = true
   }, [list.needsLogin])
 
@@ -374,7 +373,7 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
     } catch (cause) {
       if (!alive.current) return
       if (cause instanceof LeaveSessionExpiredError) {
-        setDialogOpen(true)
+        openLoginHub('yiban')
         setDetailError(cause.message)
       } else {
         setDetailError(cause instanceof Error ? cause.message : t('yiban.detailFailed'))
@@ -447,7 +446,7 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
     } catch (cause) {
       if (!alive.current) return
       if (cause instanceof LeaveSessionExpiredError) {
-        setDialogOpen(true)
+        openLoginHub('yiban')
         setReviewError(cause.message)
       } else {
         setReviewError(cause instanceof Error ? cause.message : t('yiban.reviewFailed'))
@@ -490,41 +489,29 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
   return <div className="dcu-yiban-page" data-dcu-yiban-page="">
     <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{YIBAN_STYLE}</style>
 
-    <div className="dcu-yiban-card" data-dcu-yiban-card="">
-      <div className="dcu-yiban-card-head">
-        <strong>{t('yiban.systemName')}</strong>
-        <span className="dcu-yiban-badge" data-dcu-yiban-state={loggedIn ? 'in' : 'out'}>
-          {status === undefined
-            ? t('yiban.stateUnknown')
-            : loggedIn ? t('yiban.stateIn') : t('yiban.stateOut')}
-        </span>
-        {/*
-          这里原来挂的是「只读」徽章。现在页面有了唯一的写操作（单条审核），
-          再写「只读」就是错的 —— 换成如实提示：审核会立刻生效。
-        */}
-        <span className="dcu-yiban-readonly" data-dcu-yiban-note="">{t('yiban.reviewNote')}</span>
-      </div>
-
-      {loggedIn && <p className="dcu-yiban-account" data-dcu-yiban-account="">
-        {t('yiban.loggedInAs').replace('{name}', status?.username === '' ? '—' : (status?.username ?? '—'))}
-      </p>}
-
-      {error !== '' && <p className="dcu-yiban-msg" role="alert" data-dcu-yiban-error="">{error}</p>}
-
-      <div className="dcu-yiban-actions">
-        {loggedIn
-          ? <button type="button" className="dcu-ttv-reload" data-dcu-yiban-logout="" onClick={() => { void logout() }}>
-            {t('yiban.logout')}
-          </button>
-          : <button type="button" className="dcu-ttv-apply" data-dcu-yiban-open="" onClick={() => setDialogOpen(true)}>
+    {/*
+      这里原来有一整块「请假审批系统（易班）[已登录] 可单条审核 / 当前登录：xxx /
+      退出登录 刷新 / 账号管理在设置里…」的卡片。
+      现在整块删掉：
+        - 登录状态由**统一登录入口**负责（侧栏底部按钮 + 缺登录时自动弹窗），
+          页面里再报一遍状态是重复的，而且「去设置里管理账号」那句早就指错了；
+        - 退出登录在统一弹窗的易班选项卡里；
+        - 刷新挪进了筛选栏 —— 它是页面工具，不该和登录信息捆在一起。
+      未登录时不再留一块空壳，改成一行的空状态（和「没有符合条件的请假记录」同类）。
+    */}
+    {!loggedIn && (
+      <div className="dcu-leave dcu-leave-guest" data-dcu-yiban-guest="">
+        <p className="dcu-leave-empty" role="status">{t('yiban.guestHint')}</p>
+        <div className="dcu-leave-filter-actions">
+          <button type="button" className="dcu-ttv-apply" data-dcu-yiban-open="" onClick={() => { openLoginHub('yiban') }}>
             {t('yiban.openLogin')}
-          </button>}
-        <button type="button" className="dcu-ttv-reload" onClick={() => { void reload() }}>{t('timetable.reload')}</button>
+          </button>
+          <button type="button" className="dcu-ttv-reload" onClick={() => { void reload() }}>{t('timetable.reload')}</button>
+        </div>
       </div>
+    )}
 
-      {/* 登录入口已移到设置里，这里说明一句，避免用户找不到「账号管理」 */}
-      <p className="dcu-yiban-pending" data-dcu-yiban-where="">{t('yiban.loginMoved')}</p>
-    </div>
+    {error !== '' && <p className="dcu-yiban-msg" role="alert" data-dcu-yiban-error="">{error}</p>}
 
     {loggedIn && <div className="dcu-leave" data-dcu-leave="">
       {/* ---- 筛选栏 ---- */}
@@ -641,6 +628,14 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
           </button>
           <button type="button" className="dcu-ttv-reload" data-dcu-leave-reset="" onClick={list.resetFilter}>
             {t('yiban.reset')}
+          </button>
+          {/*
+            刷新卡片删掉后，这是本页**唯一**的手动刷新入口：
+            学生刚提交的请假要能立刻看到，否则用户只能重开整个标签页。
+            它刷新的是列表本身（重新拉当前条件下的一页），不重跑登录态探测。
+          */}
+          <button type="button" className="dcu-ttv-reload" data-dcu-leave-reload="" onClick={list.reload}>
+            {t('timetable.reload')}
           </button>
           {list.dirty && <span className="dcu-leave-dirty">{t('yiban.filterDirty')}</span>}
         </div>
@@ -1166,14 +1161,32 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
       onClose={() => setPreview(undefined)}
     />}
 
-    {dialogOpen && <YibanLoginDialog
-      t={t}
-      initialUsername={status?.username ?? ''}
-      hasSavedPassword={status?.hasSavedPassword === true}
-      onClose={() => setDialogOpen(false)}
-      onSuccess={() => { setDialogOpen(false); void reload(); list.reload() }}
-    />}
+    {/*
+      登录不在这页里画：统一登录弹窗是全局那一份（侧栏挂载）。
+      这里只监听「易班从没登录变成已登录」，好在用户登完之后自动把列表拉起来。
+    */}
+    <YibanSignedInWatch onSignedIn={() => { void reload(); list.reload() }} />
   </div>
+}
+
+/**
+ * 监听「易班登录成功」，通知所在页面重新拉数据。
+ *
+ * 登录发生在**全局**统一弹窗里，本页收不到回调；可靠信号只有登录中心里
+ * 易班那一栏从「未登录 / 过期」跃迁到「已登录」。只在跃迁那一次回调，
+ * 否则每次刷新状态都会重新拉一遍列表。
+ */
+function YibanSignedInWatch({ onSignedIn }: { onSignedIn: () => void }) {
+  const hub = useLoginHub()
+  const wasIn = useRef(hub.status.yiban.kind === 'in')
+  const handler = useRef(onSignedIn)
+  handler.current = onSignedIn
+  useEffect(() => {
+    const nowIn = hub.status.yiban.kind === 'in'
+    if (nowIn && !wasIn.current) handler.current()
+    wasIn.current = nowIn
+  }, [hub.status.yiban.kind])
+  return null
 }
 
 /** 登录卡片与弹窗的样式。 */

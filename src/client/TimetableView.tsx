@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
-import { openJwDialog } from './jw-guard.ts'
+import { requireLogin } from './login-hub.ts'
 import { TimetableGrid } from './TimetableGrid.tsx'
 import { ClassTimetableView } from './ClassTimetableView.tsx'
 import { RoomTimetableView } from './RoomTimetableView.tsx'
@@ -43,7 +43,7 @@ export function TeacherTimetableView({ t, pickDirectory }: { t: TranslateNS<type
    */
   useEffect(() => {
     if (!needsCredentials) return
-    openJwDialog(t('school.timetable.needLoginHint'))
+    void requireLogin('jw')
   }, [needsCredentials, t])
 
   // 选项原样来自接口。「全部」这类空值不参与选择，但保留给服务端语义。
@@ -182,7 +182,7 @@ export function TeacherTimetableView({ t, pickDirectory }: { t: TranslateNS<type
       <span>{error ?? t('timetable.errorFallback')}</span>
       {/* 未登录时不再写一行提示，而是直接弹登录框（见下方 effect） */}
       {needsCredentials && <button type="button" className="dcu-ttv-reload"
-        onClick={() => openJwDialog(t('school.timetable.needLoginHint'))}>{t('school.timetable.needLogin')}</button>}
+        onClick={() => void requireLogin('jw')}>{t('school.timetable.needLogin')}</button>}
     </div>}
 
     {/* 名册拿不到时不能停在空白：说明是账号对不上还是教务没数据 */}

@@ -49,9 +49,11 @@ assert.doesNotMatch(index, /listAllDicts\(localStoreDb\)/, '不再读本机扁�
 t('字典来源：民族/入学年级也上云')
 
 // ④ 改名为「小石工云端数据」
-assert.match(locales, /'student\.tabLocal': '小石工云端数据'/, '标签已改名')
-assert.doesNotMatch(locales, /'student\.tabLocal': '本地自建数据'/, '旧名字已去掉')
-t('改名：本地自建数据 → 小石工云端数据')
+// 键名也一并统一：数据早就不在本机了，键名再叫 tabLocal 只会误导后来的人。
+assert.match(locales, /'student\.tabCloud': '小石工云端数据'/, '标签已改名')
+assert.doesNotMatch(locales, /'student\.tabCloud': '本地自建数据'/, '旧名字已去掉')
+assert.doesNotMatch(locales, /'student\.tabLocal'/, '键名不得再叫 tabLocal（数据在云端）')
+t('改名：本地自建数据 → 小石工云端数据（键名 tabLocal → tabCloud）')
 
 // ⑤ 后端有扁平字典表和接口
 const schema = readFileSync(new URL('../backend/schema.sql', import.meta.url), 'utf8')

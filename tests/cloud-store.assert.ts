@@ -28,11 +28,22 @@ const store = read('cloud-store.ts')
 const index = read('index.ts')
 const banner = read('client/CloudBanner.tsx')
 
-// ① 默认地址是那台服务器
-assert.match(api, /DEFAULT_CLOUD_BASE_URL = 'https:\/\/shzgczyjsxy-dsh\.nobody\.icu'/, '默认云端地址')
+/*
+ * ① 默认地址是**本地开发后端**。
+ *
+ * 开发期间不想每改一行代码就打包上传、重启服务器，所以默认打本机 :8000，
+ * 数据在本地 `shzgczyjsxy_dev`，碰不到线上那台。
+ *
+ * 线上地址仍然保留成常量（PRODUCTION_CLOUD_BASE_URL），上线发行时把默认值换过去即可。
+ * 界面上「改地址」写的 cloud-config.json 优先级更高，所以日常不需要改代码。
+ */
+assert.match(api, /DEFAULT_CLOUD_BASE_URL = 'http:\/\/127\.0\.0\.1:8000'/, '默认应指向本地开发后端')
+assert.match(api, /PRODUCTION_CLOUD_BASE_URL = 'https:\/\/shzgczyjsxy-dsh\.nobody\.icu'/, '线上地址仍要保留，便于上线时切换')
 assert.match(api, /export function readCloudConfig/, '配置可读')
 assert.match(api, /export function writeCloudConfig/, '配置可写')
-t('配置：默认连学校的服务器，可改')
+// 配置文件的地址必须能覆盖默认值，否则界面上「改地址」就白做了。
+assert.match(api, /baseUrl === '' \? DEFAULT_CLOUD_BASE_URL : baseUrl\.replace/, '配置文件里的地址优先于默认值')
+t('配置：默认连本地开发后端，线上地址保留待切换，界面可改')
 
 // ② 所有请求带超时和错误处理
 assert.match(api, /const TIMEOUT_MS = 15_000/, '请求 15 秒超时')

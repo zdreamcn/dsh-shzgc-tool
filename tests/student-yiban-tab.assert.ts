@@ -23,9 +23,10 @@ const locales = read('client/locales.ts')
 
 // ① 第一层选项卡
 assert.match(form, /className="dcu-stf-top-tabs"/, '要有第一层选项卡')
-assert.match(form, /data-dcu-stf-top-tab="local"[\s\S]{0,200}data-dcu-stf-top-tab="yiban"/, '两个选项卡：本地/易班')
-assert.match(view, /const \[topTab, setTopTab\] = useState<'local' \| 'yiban'>\('local'\)/, '默认停在本地资料')
-t('选项卡：详情顶部有「本地资料 / 易班信息」两层')
+// 选项卡 id 已从 local 改为 cloud：数据在云端，名字不该再叫本地。
+assert.match(form, /data-dcu-stf-top-tab="cloud"[\s\S]{0,200}data-dcu-stf-top-tab="yiban"/, '两个选项卡：云端/易班')
+assert.match(view, /const \[topTab, setTopTab\] = useState<'cloud' \| 'yiban'>\('cloud'\)/, '默认停在云端资料')
+t('选项卡：详情顶部有「云端资料 / 易班信息」两层')
 
 // ② 只在详情里显示（新增没有）
 assert.match(view, /yibanSlot=\{editingId === '' \? undefined : <YibanTab/, '新增时不显示易班选项卡')

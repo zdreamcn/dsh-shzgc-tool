@@ -22,6 +22,7 @@ import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { matchLocalMajorCode } from './student-source.ts'
 import { RegionPicker, joinRegion, splitRegion } from './RegionPicker.tsx'
+import { computeHukouFlags } from './hukou-rules.ts'
 import { ComboSelect, COMBO_STYLE } from './ComboSelect.tsx'
 import { DatePicker } from './DatePicker.tsx'
 import {
@@ -152,46 +153,7 @@ const SYNC_SOURCE: StudentFieldKey = 'idCardAddress'
 /** 哪些字段带「同身份证地址」勾选框。 */
 const HAS_SYNC = new Set(['hukouAddress', 'homeAddress'])
 
-/** 新疆维吾尔自治区的省级名（与 region 数据里一致）。 */
-const XINJIANG = '新疆维吾尔自治区'
-
-/** 新疆的「自治区直辖县级行政区划」节点名（在第二段）。 */
-const XJ_DIRECT = '新疆维吾尔自治区-自治区直辖县级行政区划'
-
-/**
- * 南疆四地州（需求）：**地级层**就是这四个。
- *
- * 注意还有一批县级市挂在「自治区直辖县级行政区划」下，也属于南疆
- *（见 SOUTH_XINJIANG_DIRECT）—— 这个集合只覆盖地级判断。
- */
-const SOUTH_XINJIANG = new Set([
-  '喀什地区', '和田地区', '阿克苏地区', '克孜勒苏柯尔克孜自治州',
-])
-
-/**
- * 「自治区直辖县级行政区划」里属于南疆的县级市（需求）。
- *
- * 阿拉尔、图木舒克、昆玉、草湖 —— 地理上属于南疆，
- * 但它们挂在「自治区直辖县级行政区划」下（第二段是那个长名字），
- * 所以必须看**第三段（区县）**才判得出来。
- */
-const SOUTH_XINJIANG_DIRECT = new Set([
-  '阿拉尔市', '图木舒克市', '昆玉市', '草湖市',
-])
-
-/**
- * 兵团城市（需求）：新疆「自治区直辖县级行政区划」下的这 13 个市
- * 全部判定为兵团户口。
- *
- * 为什么现在能自动判：之前说「兵团与地方在同一地市交错，光凭区划名
- * 分不出来」—— 那是针对**地级**说的（比如阿克苏地区既有兵团团场也有
- * 地方县市）。但「自治区直辖县级行政区划」这一层本身就是兵团师市合一的市，
- * 名单明确，可以直接判。
- */
-const BINGTUAN_CITIES = new Set([
-  '石河子市', '阿拉尔市', '图木舒克市', '五家渠市', '北屯市', '铁门关市',
-  '双河市', '可克达拉市', '昆玉市', '胡杨河市', '新星市', '白杨市', '草湖市',
-])
+/** 新疆的「自治区直辖县级行政区划」判定见 hukou-rules.ts（对前缀容错）。 */
 
 /** 民族等字典由外部传入（来自数据库）。 */
 export type DictMap = Record<string, string[]>
@@ -212,13 +174,13 @@ for (const field of STUDENT_FIELDS) {
 
 /** 照片相对路径 → 同源代理 URL（照片在 C 盘，不在静态资源里）。 */
 export function photoSrc(relative: string): string {
-  return `${CODEX_UI_API_ENDPOINTS.studentLocal}?${new URLSearchParams({ mode: 'photo', path: relative })}`
+  return `${CODEX_UI_API_ENDPOINTS.studentCloud}?${new URLSearchParams({ mode: 'photo', path: relative })}`
 }
 
 export function StudentFormPanel({
-  t, form, dicts, nodes, fieldErrors, pendingPhoto, onChange, onBlurField,
+  t, form, dicts, nodes, fieldErrors, pendingPhoto, onChange, onChangeMany, onBlurField,
   onPickPhoto, onPreviewPhoto, onSave, onCancel, busy, error, onSync,
-  readOnly, editing, onToggleEdit, yibanSlot, topTab = 'local', onTopTabChange,
+  readOnly, editing, onToggleEdit, yibanSlot, topTab = 'cloud', onTopTabChange,
 }: {
   t: TranslateNS<typeof NS>
   form: StudentForm
@@ -235,6 +197,14 @@ export function StudentFormPanel({
    */
   pendingPhoto?: { base64: string; ext: string; preview: string }
   onChange: (key: StudentFieldKey, value: string) => void
+  /**
+   * 一次写入多个字段。
+   *
+   * 户籍三项要跟户口本地址**同时**写：连发多次 onChange 时，
+   * React 批处理会让每个回调都基于同一份旧快照，后写的把先写的盖掉 ——
+   * 算得出来也会被覆盖成旧值。
+   */
+  onChangeMany?: (patch: Partial<Record<StudentFieldKey, string>>) => void
   /** 字段失焦时触发即时校验（需求：不等点保存）。 */
   onBlurField: (key: StudentFieldKey, value: string) => void
   /** 选/清除待保存的照片（传 undefined 表示清除）。 */
@@ -277,8 +247,8 @@ export function StudentFormPanel({
    */
   yibanSlot?: React.ReactNode
   /** 当前是哪个顶层选项卡。 */
-  topTab?: 'local' | 'yiban'
-  onTopTabChange?: (tab: 'local' | 'yiban') => void
+  topTab?: 'cloud' | 'yiban'
+  onTopTabChange?: (tab: 'cloud' | 'yiban') => void
 }) {
   /** 当前展开的分组（一次只看一组，71 个字段平铺太长）。 */
   const [openGroup, setOpenGroup] = useState(0)
@@ -331,45 +301,28 @@ export function StudentFormPanel({
   }
 
   /**
-   * 根据户口本地址算出三个户籍判断（需求）。
+   * 改户口本地址，并连带重算三项户籍判断。
    *
-   * 值形如 `省/市/区/详细地址`，三段分别对应 省 / 地级 / 县级：
+   * 规则本身在 `hukou-rules.ts`，这里只管**怎么写回去**。
    *
-   * | 判断 | 规则 |
-   * |---|---|
-   * | 是否新疆户籍 | 省级 == 新疆 |
-   * | 是否南疆四地州 | 地级 ∈ {喀什,和田,阿克苏,克孜勒苏} **或** 县级 ∈ {阿拉尔,图木舒克,昆玉,草湖} |
-   * | 是否兵团户籍 | 地级 == 「自治区直辖县级行政区划」**且** 县级 ∈ 13 个兵团市 |
+   * ## 为什么一次写四个字段，而不是连发四次 onChange
    *
-   * ## 为什么南疆要分两级判
-   *
-   * 阿拉尔/图木舒克/昆玉/草湖地理上属南疆，但区划上挂在
-   * 「自治区直辖县级行政区划」下 —— 第二段是那个长名字，看不出来，
-   * 必须看第三段（县级市）才判得对。
-   *
-   * ## 兵团为什么能自动判
-   *
-   * 「自治区直辖县级行政区划」这一层本身就是兵团师市合一的市，名单明确。
-   * 之前说的「交错分不出来」是针对地级（阿克苏地区之类）说的 ——
-   * 那些仍然不做自动判断。
+   * 以前是 `onChange('hukouAddress')` + `onChange('xinjiangHukou')` + … 连发四次。
+   * 外层是 `setEditing(prev => ({ ...prev, [key]: value }))`，四次都在同一次事件里，
+   * React 批处理时**每个回调拿到的是同一份 prev 快照**，后写的会覆盖先写的 ——
+   * 算得出来，也可能被覆盖成旧值。改成一次交一个 patch，从根上没有这个窗口。
    */
   const setHukouAddress = (next: string): void => {
+    const flags = computeHukouFlags(next)
+    if (onChangeMany !== undefined) {
+      onChangeMany({ hukouAddress: next, ...flags })
+      return
+    }
+    /* 调用方没给批量接口时（理论上不会发生）退回逐个写，行为仍然正确。 */
     onChange('hukouAddress', next)
-    const parts = splitRegion(next).region.split('/')
-    const province = parts[0] ?? ''
-    const city = parts[1] ?? ''
-    const district = parts[2] ?? ''
-
-    onChange('xinjiangHukou', province === XINJIANG ? '是' : '否')
-
-    /* 南疆：地级四地州，或直辖县级里的四个南疆市 */
-    const south = SOUTH_XINJIANG.has(city)
-      || (city === XJ_DIRECT && SOUTH_XINJIANG_DIRECT.has(district))
-    onChange('southXinjiang', south ? '是' : '否')
-
-    /* 兵团：只在「自治区直辖县级行政区划」下，且县级市在 13 个名单里 */
-    const bingtuan = province === XINJIANG && city === XJ_DIRECT && BINGTUAN_CITIES.has(district)
-    onChange('bingtuanHukou', bingtuan ? '是' : '否')
+    onChange('xinjiangHukou', flags.xinjiangHukou)
+    onChange('southXinjiang', flags.southXinjiang)
+    onChange('bingtuanHukou', flags.bingtuanHukou)
   }
 
   /**
@@ -734,9 +687,9 @@ export function StudentFormPanel({
         切到「易班信息」时底部按钮也会跟着变（见下面 actions）。
       */}
       {yibanSlot !== undefined && <div className="dcu-stf-top-tabs" data-dcu-stf-top-tabs="">
-        <button type="button" data-dcu-stf-top-tab="local"
-          data-active={topTab === 'local'}
-          onClick={() => onTopTabChange?.('local')}>{t('student.tabLocalData')}</button>
+        <button type="button" data-dcu-stf-top-tab="cloud"
+          data-active={topTab === 'cloud'}
+          onClick={() => onTopTabChange?.('cloud')}>{t('student.tabCloudData')}</button>
         <button type="button" data-dcu-stf-top-tab="yiban"
           data-active={topTab === 'yiban'}
           onClick={() => onTopTabChange?.('yiban')}>{t('student.tabYibanInfo')}</button>

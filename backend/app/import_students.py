@@ -101,15 +101,21 @@ PATTERNS = {
     'bankName': (re.compile(r'^[\u4e00-\u9fa5]{6,}$'), '应为 6 个以上汉字'),
     'bankName': (re.compile(r'^[\u4e00-\u9fa5]{6,}$'), '应为 6 个以上汉字'),
     'middleSchool': (re.compile(r'^[\u4e00-\u9fa5]{4,}$'), '应为 4 个以上汉字'),
-    'name': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
+    # 姓名：2 个以上汉字，「·」只作**分隔符**出现，不能在首尾或在开头。
+    #
+    # 旧写法 `^[\u4e00-\u9fa5·]{2,}$` 把「·」当普通字符，导致
+    # 「·王小明」「王·小明·」这类明显不对的值也能通过（测试数据发现的）。
+    # 现在要求：首尾必须是汉字，中间才允许「·」，且「·」不能连续出现。
+    '_name': (re.compile(r'^[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$'), '应为汉字，中间可用「·」分隔'),
+    'name': (re.compile(r'^[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$'), '应为汉字，中间可用「·」分隔'),
     # 姓名字段一堆，用同一套规则（之前漏了 6 个，实测才发现）
-    'formerName': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
-    'counselor': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
-    'headTeacher': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
-    'fatherName': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
-    'motherName': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
-    'guardianName': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
-    'villageName': (re.compile(r'^[\u4e00-\u9fa5·]{2,}$'), '应为 2 个以上汉字'),
+    'formerName': (re.compile(r'^[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$'), '应为汉字，中间可用「·」分隔'),
+    'counselor': (re.compile(r'^[\u4e00-\u9fa5]+$'), '应为汉字'),
+    'headTeacher': (re.compile(r'^[\u4e00-\u9fa5]+$'), '应为汉字'),
+    'fatherName': (re.compile(r'^[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$'), '应为汉字，中间可用「·」分隔'),
+    'motherName': (re.compile(r'^[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$'), '应为汉字，中间可用「·」分隔'),
+    'guardianName': (re.compile(r'^[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$'), '应为汉字，中间可用「·」分隔'),
+    'villageName': (re.compile(r'^[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$'), '应为汉字，中间可用「·」分隔'),
     # 日期：只要是 2025-09-01 这种形状就放行（Excel 里也是这么校验的）
     'leagueAt': (re.compile(r'^\d{4}-\d{2}-\d{2}$'), '应为 2025-09-01 这样的日期'),
     'partyAt': (re.compile(r'^\d{4}-\d{2}-\d{2}$'), '应为 2025-09-01 这样的日期'),
@@ -143,6 +149,17 @@ class ImportResult:
     created_ids: list[str] = field(default_factory=list)
     # 失败行的**原始值**（表头 -> 值），前端据此生成「失败明细.xlsx」
     failed_rows: list[tuple[int, dict[str, str]]] = field(default_factory=list)
+    # ── 以下是「新增并更新」模式才有的统计 ──
+    # 身份证命中已有学生、且确实改到了字段的条数
+    updated: int = 0
+    # 命中了已有学生、但一个字段都没变（原样上传），不算失败
+    unchanged: int = 0
+    # 每条更新的明细：{row, name, studentNo, changes:{列名:{before, after}}}
+    #
+    # 为什么要有：界面上只说「将更新 132 条」是个数字，
+    # 老师没法判断"我是不是改错地方了"。有了它才能显示
+    # 「电话 130… → 139…」「宿舍号 102室 → (空)」这种具体变化。
+    updated_rows: list[dict[str, Any]] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -301,6 +318,17 @@ def validate_row(
         except ValueError:
             pass   # 格式错误上面已经报过了
 
+    # ---- 2c. 年月范围 ----
+    #
+    # 正则只能保证形状是 `\d{4}-\d{2}`，管不了月份是不是 01~12。
+    # 之前 `2024-13` 能一路通过校验入库（测试数据发现的）。
+    month_label = by_key.get('enrollMonth', '入学年月')
+    month_text = row.get(month_label, '').strip()
+    if re.fullmatch(r'\d{4}-\d{2}', month_text):
+        month_number = int(month_text.split('-')[1])
+        if not 1 <= month_number <= 12:
+            add(month_label, f'「{echo(month_text)}」月份不对（应为 01~12）')
+
     # ---- 3. 字典值必须存在 ----
     for label, field_def in field_map.items():
         value = row.get(label, '')
@@ -457,31 +485,74 @@ def parse_id_card(id_card: str) -> dict[str, str]:
     return out
 
 
+# 户籍判定名单：与前端共用同一份 JSON（`src/data/hukou-rules.json` 的副本）。
+#
+# 为什么不再写字面量：这三个判断原来在这里和前端各写一套，规则**不一样**，
+# 同一个学生在界面上录是「兵团=是」、导入进来是「兵团=否」。
+# 而且这里旧规则是「地址里含『兵团』二字」—— 户口本地址根本不含这俩字，
+# 所以导入的兵团市学生**从来就没判对过**。
+HUKOU_RULES_FILE = ROOT / 'data' / 'hukou-rules.json'
+
+
+def _load_hukou_rules() -> dict[str, Any]:
+    """读共享名单。文件缺失时退回内置默认值，保证导入不会因此整批失败。"""
+    try:
+        with HUKOU_RULES_FILE.open(encoding='utf-8') as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return {
+            'province': '新疆维吾尔自治区',
+            'directCounty': '自治区直辖县级',
+            'southPrefectures': ['喀什地区', '和田地区', '阿克苏地区', '克孜勒苏柯尔克孜自治州'],
+            'southDirectCities': ['阿拉尔市', '图木舒克市', '昆玉市', '草湖市'],
+            'bingtuanCities': [
+                '石河子市', '阿拉尔市', '图木舒克市', '五家渠市', '北屯市', '铁门关市',
+                '双河市', '可克达拉市', '昆玉市', '胡杨河市', '新星市', '白杨市', '草湖市',
+            ],
+        }
+
+
+_HUKOU_RULES = _load_hukou_rules()
+XINJIANG_PROVINCE: str = _HUKOU_RULES['province']
+# 「自治区直辖县级行政区划」的识别片段：**用包含判定**，不写完整名。
+# 这一层的显示名曾经带上级前缀（「新疆维吾尔自治区-自治区直辖县级行政区划」），
+# 写死完整名的话，改名一次就全线失效，而且**不会有任何报错**。
+XJ_DIRECT_FRAGMENT: str = _HUKOU_RULES['directCounty']
+SOUTH_PREFECTURES = set(_HUKOU_RULES['southPrefectures'])
+SOUTH_DIRECT_CITIES = set(_HUKOU_RULES['southDirectCities'])
+BINGTUAN_CITIES = set(_HUKOU_RULES['bingtuanCities'])
+
+
 def parse_hukou_flags(hukou_address: str) -> dict[str, str]:
     """
-    从户口本地址算三个户籍判断（和录入界面的规则一致）：
+    从户口本地址算三个户籍判断 —— **口径与前端 `src/client/hukou-rules.ts` 完全一致**。
 
-      是否新疆户籍      = 省级 == 新疆维吾尔自治区
-      是否南疆四地州户籍 = 省==新疆 且 市 ∈ {和田地区, 喀什地区, 克州, 阿克苏地区}
-      是否兵团户籍      = 地址里含「兵团」或「生产建设兵团」
+    地址形如「新疆维吾尔自治区/自治区直辖县级行政区划/草湖市/放到」，
+    前三段分别是 省 / 地级 / 县级：
 
-    地址形如「新疆维吾尔自治区/石河子市/东城街道」。
+      是否新疆户籍    = 省级 == 新疆维吾尔自治区
+      是否南疆四地州  = 地级 ∈ 四个地州，或 地级是直辖县级 且 县级 ∈ 四个南疆市
+      是否兵团户籍    = 省级 == 新疆 且 地级是直辖县级 且 县级 ∈ 13 个兵团市
+
+    旧实现的两个错误（都已在测试里锁住，防止改回去）：
+      ① 兵团靠「地址里含兵团二字」判断 —— 户口本地址不含这俩字，恒为「否」；
+      ② 南疆只看市级名 —— 阿拉尔/图木舒克/昆玉/草湖挂在直辖县级下，判不出来。
     """
-    parts = [item.strip() for item in hukou_address.split('/') if item.strip()]
+    parts = [item.strip() for item in hukou_address.split('/')]
     province = parts[0] if parts else ''
     city = parts[1] if len(parts) > 1 else ''
-    whole = hukou_address
+    district = parts[2] if len(parts) > 2 else ''
 
-    is_xinjiang = '是' if province.startswith('新疆') else '否'
-    south = '否'
-    if is_xinjiang == '是' and any(key in city for key in ('和田', '喀什', '克孜勒苏', '阿克苏')):
-        south = '是'
-    is_bingtuan = '是' if ('兵团' in whole or '生产建设' in whole) else '否'
+    is_xinjiang = province == XINJIANG_PROVINCE
+    direct = XJ_DIRECT_FRAGMENT in city
+
+    south = city in SOUTH_PREFECTURES or (direct and district in SOUTH_DIRECT_CITIES)
+    bingtuan = is_xinjiang and direct and district in BINGTUAN_CITIES
 
     return {
-        'xinjiangHukou': is_xinjiang,
-        'southXinjiang': south,
-        'bingtuanHukou': is_bingtuan,
+        'xinjiangHukou': '是' if is_xinjiang else '否',
+        'southXinjiang': '是' if south else '否',
+        'bingtuanHukou': '是' if bingtuan else '否',
     }
 
 
@@ -506,7 +577,7 @@ def build_error_report(
     errors: list[RowError],
 ) -> bytes:
     """
-    在**老师上传的原文件**上标色，返回新的 xlsx。
+    在**老师上传的原文件**上改，返回一份**只含失败行**的 xlsx。
 
     ## 为什么不重新生成一份
 
@@ -522,12 +593,26 @@ def build_error_report(
 
     ## 做什么
 
-      1. 「学生数据」表：出错的**单元格标红字**，问题**整行标黄底**
-      2. 在最前面插入「错误说明」sheet，逐条列出「第几行 / 哪个字段 / 什么错」
-      3. 其它 sheet（填写说明、选项）**原样不动**，原有的值、格式也都不动
+      1. 「学生数据」表：**删掉已成功导入的行**，只留下失败的
+         （以前是全部保留、只给行标黄，老师还得从 200 行里自己找那 136 行）
+      2. 留下的行：出错的**单元格标红字**，问题**整行标黄底**
+      3. 在最前面插入「错误说明」sheet，逐条列出「第几行 / 哪个字段 / 什么错」
+      4. 其它 sheet（填写说明、选项）**原样不动**，原有的值、格式也都不动
 
-    老师改完「学生数据」直接上传即可 —— 多出来的「错误说明」sheet
-    在读取时会被忽略（只读「学生数据」）。
+    ## 为什么只留失败行
+
+    成功的那批**已经入库了**，把它们一起给回去有三个坏处：
+      · 老师改完重新上传时，这批又会被判「学号/身份证重复」
+      · 200 行里翻 136 行，容易看漏
+      · 文件体积和打开时间都白花
+
+    删行时**从下往上删**，否则删掉一行后下面的行号会前移，删错位。
+
+    ## 行号
+
+    「错误说明」里记的是**原文件的行号**，和老师手上的那份对得上；
+    但「学生数据」表删过行，行号会变 —— 所以错误说明里额外加一列
+    「本表行号」，方便在新文件里定位。
     """
     source = load_workbook(io.BytesIO(original))
     if SHEET_NAME in source.sheetnames:
@@ -548,8 +633,31 @@ def build_error_report(
     for item in errors:
         by_row.setdefault(item.row, []).append(item)
 
-    # ---- 标色 ----
-    for row_number, items in by_row.items():
+    # ---- 先删掉**成功导入**的行，只留失败的 ----
+    #
+    # 两个必须遵守的规则：
+    #
+    #   ① **从下往上删**。openpyxl 的 delete_rows 不会补偿下标：
+    #      从上往下删时，删掉第 3 行后，原来的第 4 行变成了第 3 行，
+    #      而循环下一个要删的是"第 4 行" —— 删掉的是原第 5 行，全错位。
+    #   ② **在标色之前删**。删完行号全变，先标色会把红字标到别的行上。
+    failed_rows = set(by_row)
+    for row_number in range(ws.max_row, 1, -1):
+        if row_number not in failed_rows:
+            ws.delete_rows(row_number, 1)
+
+    # 删完之后，失败行按原顺序排在 2、3、4… 行
+    # 原行号 → 新行号，供「错误说明」里给出本表位置
+    new_row_of: dict[int, int] = {
+        original_row: 2 + offset
+        for offset, original_row in enumerate(sorted(failed_rows))
+    }
+
+    # ---- 标色（此时表里只剩失败行）----
+    for original_row, items in by_row.items():
+        row_number = new_row_of.get(original_row)
+        if row_number is None:
+            continue
         # 整行黄底
         for cell in ws[row_number]:
             cell.fill = ROW_WARN_FILL
@@ -564,37 +672,43 @@ def build_error_report(
 
     # ---- 「错误说明」sheet（插在最前面）----
     explain = source.create_sheet('错误说明', 0)
-    explain.column_dimensions['A'].width = 10
-    explain.column_dimensions['B'].width = 24
-    explain.column_dimensions['C'].width = 64
+    explain.column_dimensions['A'].width = 12
+    explain.column_dimensions['B'].width = 12
+    explain.column_dimensions['C'].width = 24
+    explain.column_dimensions['D'].width = 64
 
     explain['A1'] = '导入失败明细'
     explain['A1'].font = Font(bold=True, size=14)
-    explain.merge_cells('A1:C1')
+    explain.merge_cells('A1:D1')
 
-    explain['A2'] = ('右边「学生数据」表里：**黄色背景**的是有问题的行，'
-                     '**红色字体**的格子是具体填错的地方。')
+    explain['A2'] = ('本文件**只保留了没导入成功的行** —— 已经导进去的已从「学生数据」里删除，'
+                     '不用再管。黄色背景是有问题的行，红色字体是具体填错的地方。')
     explain['A2'].font = Font(size=11, color='FF5B6961')
-    explain.merge_cells('A2:C2')
-    explain['A3'] = ('改完「学生数据」后，直接把这个文件重新上传即可。'
+    explain.merge_cells('A2:D2')
+    explain['A3'] = ('改完「学生数据」后，直接把这个文件重新上传即可（只会补进这些行）。'
                      '本表和「填写说明」「选项」都不用管。')
     explain['A3'].font = Font(size=11, color='FF5B6961')
-    explain.merge_cells('A3:C3')
+    explain.merge_cells('A3:D3')
+    explain['A4'] = ('「原行号」是老师上传那份里的行号；'
+                     '「本表行号」是当前这份文件里的行号（删过行，两者会不一样）。')
+    explain['A4'].font = Font(size=11, color='FF5B6961')
+    explain.merge_cells('A4:D4')
 
-    for index, title in enumerate(['行号', '字段', '原因'], start=1):
-        cell = explain.cell(row=5, column=index, value=title)
+    for index, title in enumerate(['原行号', '本表行号', '字段', '原因'], start=1):
+        cell = explain.cell(row=6, column=index, value=title)
         cell.fill = HEADER_FILL
         cell.font = Font(bold=True)
         cell.border = BORDER
 
-    row = 5
+    row = 6
     for item in errors:
         row += 1
         explain.cell(row=row, column=1, value=item.row).border = BORDER
-        explain.cell(row=row, column=2, value=item.field).border = BORDER
-        explain.cell(row=row, column=3, value=item.message).border = BORDER
+        explain.cell(row=row, column=2, value=new_row_of.get(item.row, '')).border = BORDER
+        explain.cell(row=row, column=3, value=item.field).border = BORDER
+        explain.cell(row=row, column=4, value=item.message).border = BORDER
 
-    explain.freeze_panes = 'A6'
+    explain.freeze_panes = 'A7'
 
     buffer = io.BytesIO()
     source.save(buffer)
@@ -703,9 +817,19 @@ def join_regions(row: dict[str, str]) -> dict[str, str]:
 def build_payload(
     row: dict[str, str],
     nodes: dict[str, list[dict[str, Any]]],
+    keep_empty: bool = False,
 ) -> dict[str, Any]:
     """
     把一行的 {表头: 值} 转成入库用的 payload（camelCase 字段名）。
+
+    ## keep_empty 为什么需要
+
+    默认（新增）时把空值**丢掉**：数据库列有自己的默认值，硬塞 `''` 没意义，
+    而且 `enrollScore` 之类还要求是数字。
+
+    但**更新**时必须保留空值 —— 老师把「宿舍号」清空代表"这位学生退宿了"，
+    这是真实的修改意图。以前空值被丢掉，于是那一列永远改不掉
+    （sheet 里删掉内容，库里还是旧值，而且没有任何提示）。
     """
     field_map = load_field_map()
     payload: dict[str, Any] = {}
@@ -715,7 +839,7 @@ def build_payload(
         if field_def['kind'] == 'region':
             continue   # 地区单独处理（要拼）
         value = row.get(label, '')
-        if value != '':
+        if value != '' or keep_empty:
             payload[key] = value
 
     # 地区拼回斜杠格式
@@ -731,6 +855,10 @@ def build_payload(
             payload['enrollScore'] = float(score)
         except ValueError:
             payload.pop('enrollScore', None)
+    elif 'enrollScore' in payload and payload['enrollScore'] == '':
+        # keep_empty 时会被塞成空串，但这一列是**数字**类型，空串写不进去。
+        # 清空分数就写成 None（数据库里是 NULL）。
+        payload['enrollScore'] = None
 
     return payload
 
@@ -837,12 +965,51 @@ def run_import(
     db: Any,
     nodes: dict[str, list[dict[str, Any]]],
     values: dict[str, list[str]],
+    mode: str = 'auto',
+    dry_run: bool = False,
 ) -> ImportResult:
     """
-    执行导入：逐行校验 → 好的入库、坏的收集错误。
+    执行导入：逐行校验 → 按身份证号自动判断新增/更新/跳过 → 写入。
 
     `db` 是 SQLAlchemy Session。**每行单独提交**，
     这样某行失败不会把前面成功的也回滚。
+
+    ## 默认全自动（mode='auto'）
+
+    老师的工作流是「导出 → 改 → 整张传回」，传回来的是这批学生的**完整状态**。
+    所以不需要他先选"新增还是更新"，系统按**身份证号**判断：
+
+    | 情况 | 处理 | 计入 |
+    |---|---|---|
+    | 库里没有这个身份证 | 新增 | `success` |
+    | 有，且所有字段都相同 | **跳过，不写库** | `unchanged` |
+    | 有，且有字段不同 | 整行覆盖 | `updated` |
+
+    「所有字段都相同就跳过」很关键：老师把没改动的表原样传回时，
+    不会产生 200 次无意义的 UPDATE，也不会因为他某个空字段把库里值清掉
+    —— 他会以为"我什么都没改，数据怎么变了"。
+
+    ## 为什么按身份证号匹配
+
+    身份证唯一且终身不变。学号会因转专业、重新编班变化，
+    拿学号匹配会把"同一个人"当成两个人，更新变成新增。
+
+    ## 保留的 mode 取值
+
+    | mode | 含义 |
+    |---|---|
+    | `'auto'`（默认） | 自动判断：新增 / 更新 / 跳过 |
+    | `'create'`       | 只新增。身份证撞车就报错（兼容老行为） |
+
+    ## 空单元格 = 清空
+
+    因为传的是完整表，留空就代表"这个字段现在应该是空的"。
+    真要保留旧值，老师不要动那一格就行（导出的表本来就带着值）。
+
+    ## dry_run
+
+    只统计、**不写库**，供界面预演确认。会带回每行改了哪些字段（before/after），
+    让老师能看出"咦，宿舍号怎么变了 132 条"这种误操作。
     """
     from sqlalchemy import select
 
@@ -865,10 +1032,23 @@ def run_import(
     # 本批内已用过的值（防同一份表里填重复）
     seen_in_batch: dict[str, dict[str, int]] = {}
 
+    # auto / upsert 用：身份证号 → 已有学生
+    by_id_card: dict[str, Any] = {}
+    if mode != 'create':
+        for student in db.scalars(select(Student)).all():
+            card = str(student.id_card or '').strip().upper()
+            if card != '':
+                by_id_card[card] = student
+
     for row_number, row in rows:
         errors = validate_row(row, field_map, region_tree, nodes, values)
 
-        payload = build_payload(row, nodes)
+        # 非 create 模式保留空值：老师清空某一格 = 想把这个字段清掉，
+        # 是真实的修改意图，不能在 payload 阶段就被丢掉（见 build_payload 注释）。
+        payload = build_payload(row, nodes, keep_empty=(mode != 'create'))
+
+        # 这一行要更新哪一个已有学生（身份证命中的情况）
+        target = None
 
         # ---- 唯一性 ----
         #
@@ -881,8 +1061,39 @@ def run_import(
         #
         # 现在：先看单行校验过没过；过了才查重并占位。
         if not errors:
-            errors.extend(check_unique(
-                payload, UNIQUE_FIELDS, existing, seen_in_batch, row_number))
+            if mode != 'create':
+                # 身份证命中已有学生 → 这一行是**更新**，不算重复
+                card = str(payload.get('idCard') or '').strip().upper()
+                target = by_id_card.get(card) if card != '' else None
+            if target is not None:
+                # ---- 更新路径的查重 ----
+                #
+                # 这个学生自己的唯一字段（学号/电话/身份证…）当然会和库里的自己撞车，
+                # 那是**正常的**，必须放过去。只有被**别人**占用的才拦。
+                #
+                # 一开始我只排除了 id_card，结果学号和电话照样报重复
+                #（实测：upsert 原样重传 5 条全失败）。正确做法是把
+                # 「这一行对应学生自己持有的值」全部从 existing 里临时摘掉。
+                own_values: dict[str, set[str]] = {}
+                for col, _label in UNIQUE_FIELDS:
+                    value = str(getattr(target, col) or '').strip()
+                    if value != '':
+                        own_values.setdefault(col, set()).add(value)
+                shadow = {
+                    col: {k: v for k, v in mapping.items() if k not in own_values.get(col, set())}
+                    for col, mapping in existing.items()
+                }
+                # seen_in_batch 里也可能记着这个学生自己的值（同一份表里重复出现时），
+                # 那几个也要摘掉，否则「原样重传」会被判「和第 X 行重复」。
+                own_seen = {
+                    col: {k: v for k, v in mapping.items() if k not in own_values.get(col, set())}
+                    for col, mapping in seen_in_batch.items()
+                }
+                errors.extend(check_unique(
+                    payload, UNIQUE_FIELDS, shadow, own_seen, row_number))
+            else:
+                errors.extend(check_unique(
+                    payload, UNIQUE_FIELDS, existing, seen_in_batch, row_number))
 
         if errors:
             result.failed += 1
@@ -910,7 +1121,7 @@ def run_import(
                 ))
             continue
 
-        # ---- 入库 ----
+        # ---- 入库（新增 / 更新）----
         #
         # **用 savepoint 而不是每行 commit**。
         #
@@ -920,11 +1131,53 @@ def run_import(
         # 每 BATCH_SIZE 行 flush + commit 一次。
         try:
             with db.begin_nested():
-                student = Student(**to_column_names(payload))
-                db.add(student)
+                if target is not None:
+                    # ---- 更新：先比差异，一个字段没变就跳过 ----
+                    #
+                    # 「一个都没变就跳过」这一步很关键：
+                    # 老师把没改动的表原样传回时，不应产生 200 次无意义的 UPDATE，
+                    # 更不该因为他某一格空着就把库里值清掉 —— 他会奇怪
+                    # 「我什么都没改，数据怎么变了」。
+                    #
+                    # 有变化才整行覆盖。空值在这里是**真实的修改意图**
+                    #（学生退宿 → 宿舍号就该清空），不是"没填"。
+                    # 自动算的字段（性别/生日/专业代码/三个户籍判断）
+                    # 在 payload 里已经带了新算的值，所以不会被误清。
+                    columns = to_column_names(payload)
+                    changes: dict[str, dict[str, str]] = {}
+                    for column, value in columns.items():
+                        before = getattr(target, column, '')
+                        before_text = '' if before is None else str(before)
+                        after_text = '' if value is None else str(value)
+                        if before_text == after_text:
+                            continue
+                        changes[column] = {'before': before_text, 'after': after_text}
+
+                    if changes:
+                        for column, value in columns.items():
+                            if column in changes:
+                                setattr(target, column, value)
+                        result.updated += 1
+                        result.updated_rows.append({
+                            'row': row_number,
+                            'name': str(getattr(target, 'name', '') or ''),
+                            'studentNo': str(getattr(target, 'student_no', '') or ''),
+                            # 列名 → {before, after}，界面据此显示"电话 130… → 139…"
+                            'changes': changes,
+                        })
+                    else:
+                        # 一个字段都没变：算「无变化」，不算失败，
+                        # 否则老师会把一份没改动的表当成出错
+                        result.unchanged += 1
+                    student = target
+                else:
+                    student = Student(**to_column_names(payload))
+                    db.add(student)
+                    result.success += 1
+                    result.created_ids.append('')   # 真实 id 在 flush 后补
             db.flush()
-            result.success += 1
-            result.created_ids.append(str(student.id))
+            if target is None:
+                result.created_ids[-1] = str(student.id)
 
             # 立刻加进「已存在」，后续行能查到重
             for col, _label in UNIQUE_FIELDS:
@@ -932,8 +1185,12 @@ def run_import(
                 if value != '':
                     existing.setdefault(col, {})[value] = (
                         f'{student.name}（{student.student_no}）')
+            if target is None:
+                card = str(student.id_card or '').strip().upper()
+                if card != '':
+                    by_id_card[card] = student
 
-            if result.success % BATCH_SIZE == 0:
+            if not dry_run and (result.success + result.updated) % BATCH_SIZE == 0:
                 db.commit()
         except Exception as exc:  # noqa: BLE001
             # savepoint 已经回滚了这一行，外层事务还能继续
@@ -943,5 +1200,7 @@ def run_import(
                 message=f'入库失败：{exc}',
             ))
 
-    db.commit()
+    # dry_run 时**不能 commit** —— 外面要整体 rollback 撤销这次预演
+    if not dry_run:
+        db.commit()
     return result

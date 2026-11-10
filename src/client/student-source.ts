@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 学生资料 —— 客户端数据源。
  *
  * 两个选项卡各一套：
@@ -336,7 +336,7 @@ export async function fetchStudentDetail(
 /** 本地学生字段定义。 */
 export async function fetchLocalStudentFields(signal?: AbortSignal): Promise<LocalStudentField[]> {
   const response = await fetch(
-    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'fields' })}`,
+    `${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode: 'fields' })}`,
     { cache: 'no-store', signal },
   )
   const data = await readJson<{ fields?: LocalStudentField[] }>(response)
@@ -367,7 +367,7 @@ export type LocalDictBundle = {
  */
 export async function fetchLocalDicts(signal?: AbortSignal): Promise<LocalDictBundle> {
   const response = await fetch(
-    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'dicts' })}`,
+    `${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode: 'dicts' })}`,
     { cache: 'no-store', signal },
   )
   const data = await readJson<{ dicts?: Record<string, string[]>; nodes?: LocalNode[] }>(response)
@@ -376,7 +376,7 @@ export async function fetchLocalDicts(signal?: AbortSignal): Promise<LocalDictBu
 
 /** 层级节点增删。返回更新后的全部节点。 */
 export async function postLocalNode(body: Record<string, unknown>, mode: 'node-add' | 'node-remove'): Promise<LocalNode[]> {
-  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode })}`, {
+  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode })}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -447,7 +447,7 @@ export type CollectApplyResult = {
  */
 export async function previewCollectLocalNodes(): Promise<CollectPreview> {
   const response = await fetch(
-    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'node-collect-preview' })}`,
+    `${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode: 'node-collect-preview' })}`,
     { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' },
   )
   const data = await readJson<{ preview?: CollectPreview }>(response)
@@ -462,7 +462,7 @@ export async function previewCollectLocalNodes(): Promise<CollectPreview> {
  */
 export async function applyCollectLocalNodes(preview: CollectPreview): Promise<CollectApplyResult> {
   const response = await fetch(
-    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'node-collect-apply' })}`,
+    `${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode: 'node-collect-apply' })}`,
     {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -480,7 +480,7 @@ export async function applyCollectLocalNodes(preview: CollectPreview): Promise<C
  */
 export async function syncStudentOwner(moves: MovedClass[]): Promise<{ updated: number; students: LocalStudent[] }> {
   const response = await fetch(
-    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'student-sync-owner' })}`,
+    `${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode: 'student-sync-owner' })}`,
     {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -497,7 +497,7 @@ export async function syncStudentOwner(moves: MovedClass[]): Promise<{ updated: 
  * 匹配不上返回空串，界面就保持用户手选的值。
  */
 export async function matchLocalMajorCode(majorName: string): Promise<string> {
-  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'match-major-code' })}`, {
+  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode: 'match-major-code' })}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ majorName }),
@@ -508,7 +508,7 @@ export async function matchLocalMajorCode(majorName: string): Promise<string> {
 
 /** 新增一个字典项，返回更新后的全部字典。 */
 export async function addLocalDict(category: string, value: string): Promise<Record<string, string[]>> {
-  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'dict-add' })}`, {
+  const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode: 'dict-add' })}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ category, value }),
@@ -520,7 +520,7 @@ export async function addLocalDict(category: string, value: string): Promise<Rec
 /** 全部本地学生。 */
 export async function fetchLocalStudents(signal?: AbortSignal): Promise<LocalStudent[]> {
   const response = await fetch(
-    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'list' })}`,
+    `${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode: 'list' })}`,
     { cache: 'no-store', signal },
   )
   const data = await readJson<{ students?: LocalStudent[] }>(response)
@@ -552,7 +552,7 @@ type LocalMutationResult = { students: LocalStudent[]; id: string }
 
 async function postLocal(mode: string, body: unknown, id?: string): Promise<LocalMutationResult> {
   const response = await fetch(
-    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode, id })}`,
+    `${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode, id })}`,
     {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -594,7 +594,7 @@ export async function importLocalStudents(
   input: { rows?: unknown[]; csv?: string },
 ): Promise<{ added: number; skipped: number; students: LocalStudent[] }> {
   const response = await fetch(
-    `${CODEX_UI_API_ENDPOINTS.studentLocal}${queryString({ mode: 'import' })}`,
+    `${CODEX_UI_API_ENDPOINTS.studentCloud}${queryString({ mode: 'import' })}`,
     {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

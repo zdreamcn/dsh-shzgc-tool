@@ -11,13 +11,18 @@
 /** 未登录时宿主账号按钮的选择器；data-signed-out 只在未登录出现。 */
 export const ACCOUNT_TRIGGER_SELECTOR = '[aria-haspopup="menu"][data-signed-out="true"]'
 
-export type AccountActionId = 'signin' | 'settings' | 'contact'
+export type AccountActionId = 'signin' | 'settings' | 'contact' | 'signout'
 
 /** 中文与英文界面下宿主菜单项的标签，命中任意一个即视为该动作。 */
 const ACTION_LABELS: Record<AccountActionId, readonly string[]> = {
   signin: ['登录', 'Sign in'],
   settings: ['设置', 'Settings'],
   contact: ['意见反馈', 'Feedback'],
+  /*
+   * 「退出登录」。只在宿主已经登录时存在（未登录时菜单里是「登录 / 设置 / 意见反馈」）。
+   * 文案按宿主中英文两套，前缀匹配即可 —— 它后面不带快捷键。
+   */
+  signout: ['退出登录', 'Sign out', 'Log out'],
 }
 
 function nextFrame(): Promise<void> {
@@ -49,16 +54,31 @@ export function isSignedOut(): boolean {
 }
 
 /**
+ * 已登录时宿主菜单触发按钮的选择器。
+ *
+ * 与「未登录」相反：那时按钮带 `data-signed-out="true"` 且显示「登录」；
+ * 登录之后同一个位置的按钮变成头像菜单，**没有** data-signed-out 属性。
+ * 所以用 `:not([data-signed-out="true"])` 来认它。
+ */
+export const ACCOUNT_MENU_SELECTOR = '[aria-haspopup="menu"]:not([data-signed-out="true"])'
+
+/**
  * 把动作转发给宿主：菜单已开就直接点，否则先点触发按钮渲染菜单，再点到目标项。
+ *
+ * @param id 目标动作。
+ * @param selector 用哪个触发按钮；「退出登录」只在已登录菜单里，要传 `ACCOUNT_MENU_SELECTOR`。
  * @returns 是否成功触达宿主菜单项。
  */
-export async function invokeAccountAction(id: AccountActionId): Promise<boolean> {
+export async function invokeAccountAction(
+  id: AccountActionId,
+  selector: string = ACCOUNT_TRIGGER_SELECTOR,
+): Promise<boolean> {
   const direct = findMenuItem(id)
   if (direct !== undefined) {
     direct.click()
     return true
   }
-  const trigger = document.querySelector<HTMLButtonElement>(ACCOUNT_TRIGGER_SELECTOR)
+  const trigger = document.querySelector<HTMLButtonElement>(selector)
   if (trigger === null) return false
   trigger.click()
   await nextFrame()

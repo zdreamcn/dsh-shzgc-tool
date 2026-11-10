@@ -80,7 +80,7 @@ const jwSessionEndpoint = CODEX_UI_API_ENDPOINTS.jwSession
 const jwCredentialsEndpoint = CODEX_UI_API_ENDPOINTS.jwCredentials
 const gradesEndpoint = CODEX_UI_API_ENDPOINTS.grades
 const studentYibanEndpoint = CODEX_UI_API_ENDPOINTS.studentYiban
-const studentLocalEndpoint = CODEX_UI_API_ENDPOINTS.studentLocal
+const studentLocalEndpoint = CODEX_UI_API_ENDPOINTS.studentCloud
 const classTimetableEndpoint = CODEX_UI_API_ENDPOINTS.classTimetable
 const classCascadeEndpoint = CODEX_UI_API_ENDPOINTS.classCascade
 const roomTimetableEndpoint = CODEX_UI_API_ENDPOINTS.roomTimetable
@@ -261,6 +261,35 @@ async function forwardJsonUpload(
             ? 'image/jpeg'
             : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     form.append(fieldName, new Blob([new Uint8Array(buffer)], { type }), name)
+  }
+
+  /*
+   * 「失败明细」要按**这一次导入的失败行号**生成，不能靠云端重新校验 ——
+   * 刚导入成功的那批已经进库，重算会立刻被判「重复」，明细行数就对不上
+   *（用户反馈：界面显示失败 132 条，下载的明细却有 200 行）。
+   *
+   * 前端 → Host 是 JSON（failedRows 是数组），Host → 云端是 multipart，
+   * 所以这里序列化成 JSON 字符串放进一个表单字段（FormData 只收字符串/Blob）。
+   */
+  if (Array.isArray(body.failedRows)) {
+    form.append('failed_rows', JSON.stringify(body.failedRows))
+  }
+
+  /*
+   * 导入方式与预演标记也要带过去。
+   *
+   * `mode=upsert` 是「新增并更新」（按身份证号匹配、整行覆盖）；
+   * `dryRun` 是预演，云端跑完整体回滚、只回统计。
+   *
+   * 这两个是**纯字符串/布尔**，云端用 Form 参数接收。
+   * 漏了任何一个，界面就会「选了新增并更新、实际只做了新增」，
+   * 或者「预演结果是真的已经写库了」—— 后者尤其危险。
+   */
+  if (typeof body.mode === 'string' && body.mode !== '') {
+    form.append('mode', body.mode)
+  }
+  if (body.dryRun === true) {
+    form.append('dry_run', '1')
   }
 
   const headers: Record<string, string> = {}
@@ -1655,8 +1684,23 @@ export function apply(ctx: Context): void {
             return
           }
           if (request.method === 'PUT' || request.method === 'POST') {
-            const body = JSON.parse(await readRequestBody(request)) as unknown
-            const credentials = parseJwCredentials(body)
+            /*
+             * `{ action: 'logout' }`：只清会话，**保留已存凭据**。
+             *
+             * 统一登录弹窗里的「退出」用它。不能用 DELETE —— 那是「删掉账号密码」，
+             * 会让用户下次连静默重登都没有，和「退出登录」完全不是一回事。
+             * 退出后下次进入教务功能，Host 仍会用存下来的凭据自动登录回来；
+             * 真要换账号，走设置页的「清除」。
+             */
+            const raw = JSON.parse(await readRequestBody(request)) as unknown
+            const record = raw !== null && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+            if (record.action === 'logout') {
+              jwSession.reset()
+              const stored = await readJwCredentials()
+              send(200, { ok: true, configured: stored !== undefined, username: stored?.username ?? '' })
+              return
+            }
+            const credentials = parseJwCredentials(raw)
             if (credentials === undefined) {
               send(400, { ok: false, error: '账号或密码格式无效。' })
               return

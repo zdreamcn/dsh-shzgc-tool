@@ -29,7 +29,8 @@ import { CloudBanner, CLOUD_BANNER_STYLE } from './CloudBanner.tsx'
 import { ExportDialog, EXPORT_DIALOG_STYLE } from './ExportDialog.tsx'
 import { ImportDialog, IMPORT_DIALOG_STYLE } from './ImportDialog.tsx'
 import { buildXlsxBlob } from './browser-xlsx.ts'
-import { YibanLoginDialog, fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
+import { fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
+import { openLoginHub, useLoginHub } from './login-hub.ts'
 import {
   /* 采集功能已删除（需求）：不再引入 applyCollectLocalNodes / previewCollectLocalNodes / syncStudentOwner */
   LocalFieldError, YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, fetchLocalStudentFields,
@@ -39,7 +40,7 @@ import {
   type LocalStudent, type LocalStudentField, type StudentDetail, type StudentFieldGroup, type StudentListRow, type StudentOption,
 } from './student-source.ts'
 
-type Tab = 'yiban' | 'local'
+type Tab = 'yiban' | 'cloud'
 
 /**
  * 把文件读成 base64（不含 data: 前缀）。
@@ -153,7 +154,20 @@ type StudentPageCache = {
   /** 缓存建立时刻，用于判断是否过期。 */
   at: number
   /** 用户停在哪个选项卡。 */
-  tab: 'yiban' | 'local'
+  tab: 'yiban' | 'cloud'
+}
+
+/**
+ * 把历史缓存里的选项卡 id 归一化。
+ *
+ * 这一栏原来叫 `local`（本机 SQLite 时代的名字），现在数据全在云端，已统一定为 `cloud`。
+ * 但用户浏览器的 localStorage 里还存着旧的 `'local'` —— 直接丢掉会让老用户
+ * 每刷新一次就跳回「易班采集数据」。所以这里把旧值映射过来。
+ */
+function normalizeTab(value: string | undefined): Tab | undefined {
+  if (value === 'yiban' || value === 'cloud') return value
+  if (value === 'local') return 'cloud'
+  return undefined
 }
 
 /**
@@ -290,13 +304,12 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const [needCondition, setNeedCondition] = useState(false)
   const [needLogin, setNeedLogin] = useState(false)
   /**
-   * 登录框是否打开。
+   * 易班登录状态（用于「已保存密码」之类提示）。
    *
-   * 需求：**未登录时直接弹登录框**，不要在界面上写一段文字让用户自己找路。
-   * 用户关掉弹框后，可以用筛选区右上角的「登录易班」再打开。
+   * 登录框**不在这里**：本页所有「未登录」的时机统一调 `openLoginHub('yiban')`，
+   * 弹的是全局那一份三选项卡弹窗，不再自带一个 `YibanLoginDialog` ——
+   * 以前请假审批和学生资料各弹各的，同时触发时页面上会出现两个登录框。
    */
-  const [loginOpen, setLoginOpen] = useState(false)
-  /** 已保存的易班账号信息，用于预填与「已保存密码」判断。 */
   const [loginStatus, setLoginStatus] = useState<YibanLoginStatus | undefined>(undefined)
   /** 姓名/学号本地搜索：整个班已在内存里，边输边筛。 */
   /** 正在看详情的学生 id；空串表示没打开。 */
@@ -318,7 +331,7 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
       if (!alive.current) return
       if (cause instanceof YibanStudentNeedLoginError) {
         setNeedLogin(true)
-        setLoginOpen(true)
+        openLoginHub('yiban')
       }
     }
   }, [])
@@ -347,11 +360,11 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
         setLoginStatus(status)
       } catch {
         if (!alive.current) return
-        setLoginOpen(true)
+        openLoginHub('yiban')
         return
       }
       if (!status.loggedIn) {
-        setLoginOpen(true)
+        openLoginHub('yiban')
         return
       }
       await loadColleges()
@@ -369,7 +382,7 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
         setNeedLogin(false)
       } catch (cause) {
         if (!alive.current) return
-        if (cause instanceof YibanStudentNeedLoginError) { setNeedLogin(true); setLoginOpen(true) }
+        if (cause instanceof YibanStudentNeedLoginError) { setNeedLogin(true); openLoginHub('yiban') }
         setMajors([])
       }
     })()
@@ -395,7 +408,7 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
         setNeedLogin(false)
       } catch (cause) {
         if (!alive.current) return
-        if (cause instanceof YibanStudentNeedLoginError) { setNeedLogin(true); setLoginOpen(true) }
+        if (cause instanceof YibanStudentNeedLoginError) { setNeedLogin(true); openLoginHub('yiban') }
         setClasses([])
       }
     })()
@@ -449,7 +462,7 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
       if (!alive.current) return
       if (cause instanceof YibanStudentNeedLoginError) {
         setNeedLogin(true)
-        setLoginOpen(true)
+        openLoginHub('yiban')
       } else {
         setListError(cause instanceof Error ? cause.message : '学生名单加载失败。')
       }
@@ -677,7 +690,7 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
           onClick={clearExact}>{t('student.clearSearch')}</button>}
         {/* 未登录时自动弹框；这里再给一个手动入口，关掉弹框后也能回来 */}
         {needLogin && <button type="button" className="dcu-ttv-reload" data-dcu-sp-login=""
-          onClick={() => setLoginOpen(true)}>{t('student.loginYiban')}</button>}
+          onClick={() => { openLoginHub('yiban') }}>{t('student.loginYiban')}</button>}
       </div>
       {/* 需求：去掉「本页筛选」—— 精确查询已经够用，多一个框反而干扰 */}
     </div>
@@ -843,22 +856,39 @@ function YibanPanel({ t }: { t: TranslateNS<typeof NS> }) {
     </div>}
 
     {/*
-      易班登录框：未登录时自动弹出（需求），关掉后可用筛选区右侧「登录易班」再打开。
-      登录成功后重新拉学院，并把 needLogin 清掉。
+      易班登录不在这页里画：统一登录弹窗是全局那一份（侧栏挂载）。
+      这里只在「用户已登录、页面上还挂着未登录提示」时兜一下状态，
+      让用户回到本页后提示能自己消失。
     */}
-    {loginOpen && <YibanLoginDialog
-      t={t}
-      initialUsername={loginStatus?.username ?? ''}
-      hasSavedPassword={loginStatus?.hasSavedPassword === true}
-      onClose={() => setLoginOpen(false)}
-      onSuccess={() => {
-        setLoginOpen(false)
-        setNeedLogin(false)
-        void loadColleges()
-        void fetchYibanStatus().then(setLoginStatus).catch(() => { /* 状态拿不到不影响使用 */ })
-      }}
-    />}
+    {needLogin && <YibanLoginWatcher onSignedIn={() => {
+      setNeedLogin(false)
+      void loadColleges()
+      void fetchYibanStatus().then(setLoginStatus).catch(() => { /* 状态拿不到不影响使用 */ })
+    }} />}
   </>
+}
+
+/**
+ * 监听「易班登录成功」，通知所在页面重新拉数据。
+ *
+ * 登录动作发生在**全局**的统一登录弹窗里，本页收不到任何回调；
+ * 唯一可靠的信号是登录中心里易班那一栏从「未登录/过期」变成「已登录」。
+ * 所以这里订阅那份 store，检测到跃迁就回调一次。
+ *
+ * 用 ref 存上一次的登录态而不是用 state：回调里要清 needLogin，
+ * 若把它放进依赖，会在同一次渲染里反复触发。
+ */
+function YibanLoginWatcher({ onSignedIn }: { onSignedIn: () => void }) {
+  const hub = useLoginHub()
+  const wasIn = useRef(hub.status.yiban.kind === 'in')
+  const handler = useRef(onSignedIn)
+  handler.current = onSignedIn
+  useEffect(() => {
+    const nowIn = hub.status.yiban.kind === 'in'
+    if (nowIn && !wasIn.current) handler.current()
+    wasIn.current = nowIn
+  }, [hub.status.yiban.kind])
+  return null
 }
 
 /** 学生详情弹窗：按分组展示有值的字段。 */
@@ -1089,7 +1119,7 @@ function StudentDetailDialog({ t, id, known, onClose }: {
 
 const EMPTY_FORM: Record<string, string> = {}
 
-function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
+function CloudStudentPanel({ t }: { t: TranslateNS<typeof NS> }) {
   const [fields, setFields] = useState<LocalStudentField[]>([])
   /** 可维护字典（民族/学院/专业/班级/校区/宿舍楼…），由 Host 一次下发。 */
   const [dicts, setDicts] = useState<DictMap>({})
@@ -1150,7 +1180,7 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
   /* 关闭时「有未保存改动」需要点两次：第一次提示，第二次才真关 */
   const [closeArmed, setCloseArmed] = useState(false)
   /** 第一层选项卡（需求）：本地资料 / 易班信息。 */
-  const [topTab, setTopTab] = useState<'local' | 'yiban'>('local')
+  const [topTab, setTopTab] = useState<'cloud' | 'yiban'>('cloud')
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -1283,7 +1313,7 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     setBaseline(form)
     setPendingPhoto(undefined)
     /* 每次打开都从「本地资料」开始，不要停在上一个人的易班页 */
-    setTopTab('local')
+    setTopTab('cloud')
   }
 
   /**
@@ -1313,7 +1343,7 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
    */
   const flushPendingPhoto = async (studentId: string): Promise<string | undefined> => {
     if (pendingPhoto === undefined) return undefined
-    const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=photo`, {
+    const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentCloud}?mode=photo`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       /*
@@ -1531,7 +1561,7 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
     setError('')
     try {
       const response = await fetch(
-        `${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=import-template`)
+        `${CODEX_UI_API_ENDPOINTS.studentCloud}?mode=import-template`)
       if (!response.ok) {
         const data = await response.json() as { error?: string; detail?: string }
         throw new Error(data.error ?? data.detail ?? `下载失败（HTTP ${response.status}）`)
@@ -1577,7 +1607,7 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
         payload.push({ filename: file.name, data: await fileToBase64(file) })
       }
       const response = await fetch(
-        `${CODEX_UI_API_ENDPOINTS.studentLocal}?mode=import-photos`,
+        `${CODEX_UI_API_ENDPOINTS.studentCloud}?mode=import-photos`,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -1815,6 +1845,28 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
               })
             }}
             /*
+             * 批量写入：户籍三项必须和户口本地址在同一次 state 更新里落下去。
+             * 分开发多次 onChange 会被批处理合并、互相覆盖（见 StudentFormPanel 的注释）。
+             */
+            onChangeMany={patch => {
+              /*
+               * `Partial<Record<…, string>>` 展开后值可能是 undefined，
+               * 而表单 state 是 `Record<string, string>`，所以剔掉空值再合并。
+               */
+              const clean: Record<string, string> = {}
+              for (const [key, value] of Object.entries(patch)) {
+                if (value !== undefined) clean[key] = value
+              }
+              setEditing(prev => ({ ...(prev ?? {}), ...clean }))
+              setFieldErrors(prev => {
+                const keys = Object.keys(clean)
+                if (keys.every(key => prev[key] === undefined)) return prev
+                const next = { ...prev }
+                for (const key of keys) delete next[key]
+                return next
+              })
+            }}
+            /*
              * 失焦即校验（需求）：不让用户等到点保存才知道哪里不对。
              * 规则在 schema 里，纯前端判断，不发请求。
              */
@@ -1947,7 +1999,7 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
                   title={`${student.name ?? ''}（点击放大）`}
                   onClick={() => setLocalLightboxId(student.id)}>
                   <img className="dcu-sp-thumb" loading="lazy"
-                    src={`${CODEX_UI_API_ENDPOINTS.studentLocal}?${new URLSearchParams({ mode: 'photo', path: student.photo })}`}
+                    src={`${CODEX_UI_API_ENDPOINTS.studentCloud}?${new URLSearchParams({ mode: 'photo', path: student.photo })}`}
                     alt={student.name ?? ''} />
                 </button>}
             </td>
@@ -1987,7 +2039,7 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
            * 本地照片本来就由 Host 的同源接口提供（`mode=photo`），
            * 所以显示地址和下载地址是同一个 —— 不需要再套一层代理。
            */
-          const src = `${CODEX_UI_API_ENDPOINTS.studentLocal}?${new URLSearchParams({ mode: 'photo', path: row.photo ?? '' })}`
+          const src = `${CODEX_UI_API_ENDPOINTS.studentCloud}?${new URLSearchParams({ mode: 'photo', path: row.photo ?? '' })}`
           return { id: row.id, name: row.name ?? '', url: src, downloadUrl: src }
         })}
       initialId={localLightboxId}
@@ -2022,9 +2074,19 @@ function LocalPanel({ t }: { t: TranslateNS<typeof NS> }) {
       t={t}
       file={excelFile}
       onClose={() => setExcelFile(undefined)}
-      onDone={result => {
-        setExcelFile(undefined)
+      onDone={(result, options) => {
+        /*
+         * **有失败行就别关弹窗**。
+         *
+         * 以前这里无条件 setExcelFile(undefined)，于是「成功 64 / 失败 136」
+         * 这种情况弹窗连同失败明细瞬间消失，老师根本不知道哪些行没导进去。
+         * 现在由弹窗告诉我们 keepOpen：
+         *   · 全部成功 → 关掉，列表已经刷新
+         *   · 有失败   → 留在原地，让老师看明细、点「下载失败明细」
+         */
+        if (!options.keepOpen) setExcelFile(undefined)
         setNotice(`导入完成：成功 ${result.success} 条，失败 ${result.failed} 条`)
+        /* 列表照常刷新 —— 成功的那部分确实已经进库了 */
         void reload()
       }}
     />}
@@ -2103,7 +2165,7 @@ export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
    */
   const [tab, setTabState] = usePersistentState<Tab>(
     'student-profile/tab',
-    () => readStudentCache()?.tab ?? 'yiban',
+    () => normalizeTab(readStudentCache()?.tab) ?? 'yiban',
   )
   /** 切栏时同步写进 localStorage 缓存，保证刷新页面后也记得住。 */
   const setTab = (next: Tab): void => {
@@ -2115,9 +2177,9 @@ export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
     <style>{TIMETABLE_SHARED_STYLE}{EXPORT_STYLE}{LOADING_STYLE}{SP_STYLE}{CLOUD_BANNER_STYLE}{EXPORT_DIALOG_STYLE}{IMPORT_DIALOG_STYLE}{DELETE_DIALOG_STYLE}</style>
     <div className="dcu-sp-tabs" role="tablist" data-dcu-sp-tabs="">
       {/* 需求：本地自建数据在第一栏，易班采集数据在第二栏 */}
-      <button type="button" role="tab" aria-selected={tab === 'local'}
-        data-dcu-sp-tab="local" data-active={tab === 'local'}
-        onClick={() => setTab('local')}>{t('student.tabLocal')}</button>
+      <button type="button" role="tab" aria-selected={tab === 'cloud'}
+        data-dcu-sp-tab="cloud" data-active={tab === 'cloud'}
+        onClick={() => setTab('cloud')}>{t('student.tabCloud')}</button>
       <button type="button" role="tab" aria-selected={tab === 'yiban'}
         data-dcu-sp-tab="yiban" data-active={tab === 'yiban'}
         onClick={() => setTab('yiban')}>{t('student.tabYiban')}</button>
@@ -2126,8 +2188,8 @@ export function StudentProfileView({ t }: { t: TranslateNS<typeof NS> }) {
     <div className="dcu-sp-panel" hidden={tab !== 'yiban'} data-dcu-sp-panel="yiban">
       <YibanPanel t={t} />
     </div>
-    <div className="dcu-sp-panel" hidden={tab !== 'local'} data-dcu-sp-panel="local">
-      <LocalPanel t={t} />
+    <div className="dcu-sp-panel" hidden={tab !== 'cloud'} data-dcu-sp-panel="cloud">
+      <CloudStudentPanel t={t} />
     </div>
   </div>
 }

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 学生成绩页面（改版）。
  *
  * 数据来自正方教务 N309003「查询学生成绩」，只读。
@@ -24,7 +24,7 @@ import { NS } from './locales.ts'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { EXPORT_STYLE } from './BatchExportDialog.tsx'
 import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
-import { openJwDialog } from './jw-guard.ts'
+import { requireLogin } from './login-hub.ts'
 import { usePersistentState } from './persist-state.ts'
 import {
   fetchGradeCascade, fetchGradeMeta, fetchGradesAll, fetchGradesPage, fetchRoles,
@@ -364,7 +364,7 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
          * 登录成功后由弹框回调重新走一遍探测。
          */
         if (cause instanceof GradesNeedCredentialsError) {
-          openJwDialog(t('grades.needLoginHint'))
+          void requireLogin('jw')
           setMetaLoading(false)
           setLoadingStage('done')
           setRoleReady(false)

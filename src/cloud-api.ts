@@ -44,8 +44,23 @@ export type CloudConfig = {
   token: string
 }
 
-/** 默认地址（部署好的那台服务器）。 */
-export const DEFAULT_CLOUD_BASE_URL = 'https://shzgczyjsxy-dsh.nobody.icu'
+/**
+ * 默认地址 —— **本地开发后端**。
+ *
+ * 开发阶段所有读写都打本机 `start-api.bat` 起的服务，数据库是本地的
+ * `shzgczyjsxy_dev`，不碰线上那台。这样改代码→构建→重开 DSH 就能看到效果，
+ * 不用每次都打包上传、重启服务器。
+ *
+ * 要连线上时**不用改这里**，在界面上改地址即可
+ * （学生资料 → 小石工云端数据 → 顶部连接条「查看」→「改地址」），
+ * 配置写在 `<Profile>/cloud-config.json`，比代码优先。
+ *
+ * 上线发行时把这一行换回线上地址即可 —— 这是全项目唯一写死地址的地方。
+ */
+export const DEFAULT_CLOUD_BASE_URL = 'http://127.0.0.1:8000'
+
+/** 线上正式环境地址。切回去时把上面那行换成这个。 */
+export const PRODUCTION_CLOUD_BASE_URL = 'https://shzgczyjsxy-dsh.nobody.icu'
 
 const CONFIG_FILE = 'cloud-config.json'
 /** 请求超时：云端在国内，正常几十毫秒；超过 15 秒肯定有问题。 */

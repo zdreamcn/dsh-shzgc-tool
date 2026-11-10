@@ -7,7 +7,7 @@ import { matchClassName } from './class-search.ts'
 import { useClassTimetable, fetchClassSheet, type ClassFilter, type ClassOption } from './class-timetable-source.ts'
 import { BatchExportDialog, EXPORT_STYLE, type ExportCandidate } from './BatchExportDialog.tsx'
 import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
-import { openJwDialog } from './jw-guard.ts'
+import { requireLogin } from './login-hub.ts'
 import { ExportResultDialog } from './ExportResultDialog.tsx'
 import { useTimetableExport } from './use-timetable-export.ts'
 import type { PrintSheet } from './timetable-print.ts'
@@ -96,7 +96,7 @@ export function ClassTimetableView({ t, pickDirectory, scopeToMyClasses = false 
    */
   useEffect(() => {
     if (!needsCredentials) return
-    openJwDialog(t('school.timetable.needLoginHint'))
+    void requireLogin('jw')
   }, [needsCredentials, t])
 
   /*
