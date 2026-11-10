@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 统一登录弹窗：DeepSeek / 学校易班 / 正方教务，三个选项卡一个框。
  *
  * ## 为什么自己画容器，不用宿主的 Modal
@@ -526,6 +526,21 @@ function ChangePasswordPane({ t, username }: {
     <button type="button" className="dcu-lh-primary" disabled={busy}
       data-dcu-xsg-pwsubmit="" onClick={() => { void submit() }}>
       {busy ? t('loginHub.xsg.pwSubmitting') : t('loginHub.xsg.pwSubmit')}
+    </button>
+
+    {/*
+      **必须有退出。**
+
+      改密面板一出现就占满整个选项卡，如果只给「修改密码」一个按钮，
+      老师登错了账号（比如用了别人的工号）就卡在这儿 ——
+      既进不去，也退不出来，只能关掉整个 DSH。
+      用户实测反馈过：「首次登录没改密码的情况下，没有退出按钮」。
+    */}
+    <button type="button" className="dcu-exp-cancel dcu-lh-block"
+      data-dcu-xsg-changepw-logout="" disabled={busy}
+      onClick={() => { void logoutXiaoshigong().then(() => { void refreshLoginStatus(['xiaoshigong']) }) }}
+    >
+      {t('loginHub.xsg.pwLogout')}
     </button>
   </div>
 }

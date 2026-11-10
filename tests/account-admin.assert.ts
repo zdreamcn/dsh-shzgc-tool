@@ -142,5 +142,23 @@ assert.match(profile, /owner: loginHubSnapshot\(\)\.extra\.xiaoshigong\.displayN
 assert.match(profile, /key=\{`cloud-\$\{currentOwner\}`\}/,
   '面板要以当前用户为 key —— 换账号时整块重新挂载，状态和缓存一起重置')
 t('换账号：缓存校验归属 + 面板按用户重新挂载')
+/* ---------------- 十、改密面板必须有「退出」 ---------------- */
+
+/*
+ * 用户实测反馈：「首次登录没改密码的情况下，没有退出按钮」。
+ *
+ * 改密面板一出现就占满整个小石工选项卡。如果只给「修改密码」，
+ * 老师登错了账号（用了别人的工号）就卡死在这儿 ——
+ * 既进不去（没改密码拿不到数据），也退不出来（面板里没有退出），
+ * 只能关掉整个 DSH。这是很实在的可用性问题。
+ */
+const hubDialog = read('LoginHubDialog.tsx')
+const changePane = hubDialog.slice(hubDialog.indexOf('function ChangePasswordPane'))
+const paneBody = changePane.slice(0, changePane.indexOf('/* 易班'))
+assert.match(paneBody, /data-dcu-xsg-changepw-logout=""/,
+  '改密面板里要有退出按钮')
+assert.match(paneBody, /logoutXiaoshigong\(\)/,
+  '退出按钮要真的清会话（不是只关弹窗）')
+t('改密面板：有退出按钮，登错账号能退出来')
 
 console.log('\n✓ 账号管理前端约定全部到位')
