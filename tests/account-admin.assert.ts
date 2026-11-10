@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 账号管理页 + 首次登录强制改密的**前端**约定。
  *
  * 后端已经测过（导入建号、初始密码=工号、改密规则）。
@@ -17,6 +17,8 @@ const read = (path: string): string =>
 const sidebar = read('CodexSidebar.tsx')
 const hub = read('login-hub.ts')
 const admin = read('AccountAdminView.tsx')
+const hostSrc = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8')
+const session = readFileSync(new URL('../src/xsg-session.ts', import.meta.url), 'utf8')
 
 /* ---------------- 一、侧栏只订阅「角色」这一个值 ---------------- */
 
@@ -50,5 +52,26 @@ assert.match(admin, /accountAdmin\}\/list/, '要能看账号列表')
 assert.match(admin, /accountAdmin\.initialPasswordNote/,
   '导入后必须提示「初始密码就是工号，要让老师改」')
 t('管理页：模板下载 / 上传导入 / 账号列表 / 初始密码提示')
+
+console.log('\n✓ 账号管理前端约定全部到位')
+/* ---------------- 四、Host 的 /status 必须去问云端 ---------------- */
+
+/*
+ * 踩过两次同类问题：Host 从**本地会话文件**拼 `/status` 响应，
+ * 云端返回的新字段一个都传不到前端。
+ * 结果老师改完密码，前端还拿着登录那一刻的旧快照，
+ * 永远停在「请先修改初始密码」，界面上根本没有改密入口。
+ */
+assert.match(hostSrc, /api\/xiaoshigong-auth\/status`/,
+  'Host 的 /status 要转发到云端，而不是只读本地会话文件')
+assert.match(hostSrc, /mustChangePassword: live\.mustChangePassword === true/,
+  '必须把云端的 mustChangePassword 透传出去')
+// 云端 401（token 失效/账号停用）要清本地会话，否则前端一直以为还登着
+assert.match(hostSrc, /if \(upstream\.status === 401\)[\s\S]{0,300}clearXsgSession\(\)/,
+  '云端说 401 时要清掉本地会话')
+// 离线兜底也要存这个字段
+assert.match(session, /mustChangePassword\?: boolean/,
+  '会话文件要存 mustChangePassword，云端连不上时才不会误判')
+t('Host /status：转发云端取实时状态，401 清会话，离线有兜底')
 
 console.log('\n✓ 账号管理前端约定全部到位')

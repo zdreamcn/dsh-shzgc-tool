@@ -41,6 +41,14 @@ export type XsgSession = {
   role: string
   /** 被授权的班级名。管理员为空数组（表示不受限）。 */
   classes: string[]
+  /**
+   * 登录那一刻是否还没改初始密码。
+   *
+   * 只用于**云端连不上时的兜底**；平时以云端返回的实时状态为准。
+   * 不存这个字段的话，离线时会误判成「已改过密码」，
+   * 前端就不再展示改密入口，而请求全被 403 —— 比显示旧值更糟。
+   */
+  mustChangePassword?: boolean
   /** 本地登录时刻，界面上显示"已登录"时用。 */
   loggedInAt: string
 }
@@ -84,6 +92,7 @@ export async function readXsgSession(path = xsgSessionPath()): Promise<XsgSessio
         ? record.classes.map(item => cleanText(item, 64)).filter(item => item !== '')
         : [],
       loggedInAt: cleanText(record.loggedInAt, 40),
+      mustChangePassword: record.mustChangePassword === true,
     }
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined

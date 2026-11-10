@@ -2055,6 +2055,54 @@ export function apply(ctx: Context): void {
           xsgSend(response, 200, { ok: true, loggedIn: false, username: '', displayName: '', role: '', classes: [] })
           return
         }
+        /*
+         * **优先问云端要最新状态**，而不是只从本地会话文件拼。
+         *
+         * 为什么：会话文件存的是**登录那一刻**的快照。
+         * 老师改完密码后 `must_change_password` 变成 false，文件里还是旧值；
+         * 只看文件的话前端会一直以为"还没改密码"，永远停在改密表单上。
+         *
+         * 本地会话文件只负责一件事：**存 token**。状态以云端为准。
+         */
+        const config = readCloudConfig()
+        try {
+          const upstream = await fetch(`${config.baseUrl}/api/xiaoshigong-auth/status`, {
+            headers: { authorization: `Bearer ${session.token}` },
+            signal: AbortSignal.timeout(8_000),
+          })
+          if (upstream.ok) {
+            const live = await upstream.json() as Record<string, unknown>
+            xsgSend(response, 200, {
+              ok: true,
+              loggedIn: true,
+              username: typeof live.username === 'string' ? live.username : session.username,
+              displayName: typeof live.displayName === 'string' ? live.displayName : session.displayName,
+              role: typeof live.role === 'string' ? live.role : session.role,
+              // 班级也以云端为准：管理员可能在别处刚给这个老师加了班
+              classes: Array.isArray(live.classes) ? live.classes.map(String) : session.classes,
+              mustChangePassword: live.mustChangePassword === true,
+            })
+            return
+          }
+          if (upstream.status === 401) {
+            /*
+             * token 失效或账号被停用：清掉本地会话，让前端回到"未登录"。
+             * 保留会话只会让前端反复拿到 401 却以为还登着。
+             */
+            await clearXsgSession()
+            xsgSend(response, 200, {
+              ok: true, loggedIn: false, username: '', displayName: '', role: '', classes: [],
+            })
+            return
+          }
+          /* 其它错误（5xx）：云端暂时不可用，退回本地快照，别把用户踢下线 */
+          ctx.logger.warn('xiaoshigong status upstream %d, falling back to local session', upstream.status)
+        } catch (error) {
+          ctx.logger.warn('xiaoshigong status upstream failed: %s',
+            error instanceof Error ? error.message : error)
+        }
+
+        // ---- 兜底：云端没答上来，用本地快照（至少能显示"登着谁"）----
         xsgSend(response, 200, {
           ok: true,
           loggedIn: true,
@@ -2062,6 +2110,7 @@ export function apply(ctx: Context): void {
           displayName: session.displayName,
           role: session.role,
           classes: session.classes,
+          mustChangePassword: session.mustChangePassword === true,
         })
       } catch (error) {
         ctx.logger.warn('xiaoshigong status failed: %s', error instanceof Error ? error.message : error)
@@ -2124,6 +2173,8 @@ export function apply(ctx: Context): void {
           displayName: typeof payload.displayName === 'string' ? payload.displayName : '',
           role: typeof payload.role === 'string' ? payload.role : 'teacher',
           classes: Array.isArray(payload.classes) ? payload.classes.map(String) : [],
+          // 存下来只做离线兜底；在线时以云端为准（见 status 路由）
+          mustChangePassword: payload.mustChangePassword === true,
           loggedInAt: new Date().toISOString(),
         }
         await writeXsgSession(session)
