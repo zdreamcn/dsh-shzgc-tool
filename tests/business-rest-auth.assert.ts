@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+﻿import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -51,6 +51,13 @@ const expectedPaths = [
   '/api/dsh-codex-ui/account-admin/import',
   /* 改密码：**普通老师自己用**，不是管理员专用。POST + JSON 请求体 */
   '/api/dsh-codex-ui/account-admin/change-password',
+  /* 四个账号操作：添加 / 改班级 / 重置密码 / 停用启用 */
+  '/api/dsh-codex-ui/account-admin/create',
+  '/api/dsh-codex-ui/account-admin/set-classes',
+  '/api/dsh-codex-ui/account-admin/reset-password',
+  '/api/dsh-codex-ui/account-admin/disable',
+  /* 改班级弹窗要列出全部班级 */
+  '/api/dsh-codex-ui/account-admin/classes',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 

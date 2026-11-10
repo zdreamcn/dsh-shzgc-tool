@@ -2318,6 +2318,9 @@ export function apply(ctx: Context): void {
       'account-admin-template', `${CODEX_UI_API_ENDPOINTS.accountAdmin}/template`)
     const disposeAccountList = registerAccountAdminGet(
       'account-admin-list', `${CODEX_UI_API_ENDPOINTS.accountAdmin}/list`)
+    /* 「改班级」弹窗要列出字典里全部班级（管理员不受班级限制） */
+    const disposeAccountClasses = registerAccountAdminGet(
+      'account-admin-classes', `${CODEX_UI_API_ENDPOINTS.accountAdmin}/classes`)
 
     /*
      * 改密码：**普通用户自己用的**，不是管理员专用。
@@ -2375,6 +2378,72 @@ export function apply(ctx: Context): void {
           }
         },
       })
+
+    /*
+     * 账号管理的四个操作：添加 / 改班级 / 重置密码 / 停用启用。
+     *
+     * 全部是 `POST + JSON`，和 `change-password` 一模一样的转发方式，
+     * 所以抽成一个工厂函数 —— 复制四遍迟早会漏掉一处
+     *（这个项目里"Host 少一条路由"已经出过三次：import、change-password、
+     *  以及 /status 丢字段）。
+     */
+    const registerAccountAdminPost = (
+      label: string,
+      suffix: string,
+      maxBytes: number,
+    ): (() => void) => registerRouteSafely(ctx, host, label, {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.accountAdmin}${suffix}`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+        const config = readCloudConfig()
+        let raw: string
+        try {
+          raw = await readRequestBody(request, maxBytes)
+        } catch {
+          response.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
+          response.end(JSON.stringify({ ok: false, error: '请求体过大。' }))
+          return
+        }
+        const authToken = await resolveHostAuthToken(config)
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        if (authToken !== '') headers.authorization = `Bearer ${authToken}`
+        try {
+          const upstream = await fetch(`${config.baseUrl}/api/account-admin${suffix}`, {
+            method: 'POST',
+            headers,
+            body: raw,
+            signal: AbortSignal.timeout(30_000),
+          })
+          const buffer = Buffer.from(await upstream.arrayBuffer())
+          ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+            .writeHead(upstream.status, {
+              'content-type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
+              'content-length': String(buffer.byteLength),
+              'cache-control': 'no-store',
+            })
+          ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+        } catch (error) {
+          ctx.logger.warn(`${label} failed: %s`, error instanceof Error ? error.message : error)
+          response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
+          response.end(JSON.stringify({ ok: false, error: '连不上云端服务。' }))
+        }
+      },
+    })
+
+    const disposeAccountCreate = registerAccountAdminPost(
+      'account-admin-create', '/create', 8 * 1024)
+    const disposeAccountSetClasses = registerAccountAdminPost(
+      'account-admin-set-classes', '/set-classes', 256 * 1024)
+    const disposeAccountResetPassword = registerAccountAdminPost(
+      'account-admin-reset-password', '/reset-password', 8 * 1024)
+    const disposeAccountDisable = registerAccountAdminPost(
+      'account-admin-disable', '/disable', 8 * 1024)
 
     /*
      * 老师名单上传：**multipart 原样转发**。
@@ -2810,8 +2879,13 @@ export function apply(ctx: Context): void {
       disposeYibanLeave()
       disposeAccountTemplate()
       disposeAccountList()
+      disposeAccountClasses()
       disposeAccountImport()
       disposeAccountChangePassword()
+      disposeAccountCreate()
+      disposeAccountSetClasses()
+      disposeAccountResetPassword()
+      disposeAccountDisable()
       disposeXsgStatus()
       disposeXsgLogin()
       disposeXsgLogout()

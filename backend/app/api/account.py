@@ -106,21 +106,49 @@ def login(payload: LoginIn, db: Session = Depends(get_db)) -> LoginOut:
 
     ⚠️ 这个 token 是**给 Host** 的。Host 存进 profile 文件，
     之后所有云端请求由 Host 自动带上它。浏览器拿不到。
+
+    ## 失败次数限制
+
+    连续失败 5 次锁 15 分钟（按账号，不按 IP —— 学校内网共用一个出口）。
+    锁定期间直接 429，**不验密码**：验一次要算 600k 次 PBKDF2，
+    被刷的时候也是笔 CPU 账。
     """
+    from ..login_throttle import (
+        lock_message, locked_remaining, record_failure, record_success,
+    )
+
+    # 先看有没有被锁 —— 锁着就别白算哈希了
+    remaining = locked_remaining(payload.username)
+    if remaining > 0:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=lock_message(remaining),
+        )
+
     account = _find_account(db, payload.username)
 
     # 账号不存在和密码错，返回**同一句**，不给人试探空间
     if account is None or not verify_password(payload.password, account.password_hash):
+        left = record_failure(payload.username)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail='账号或密码不正确',
+            detail=(
+                '账号或密码不正确'
+                if left > 0
+                else lock_message(15 * 60)
+            ),
         )
     # 停用要单独说：账号是对的，让用户直接去找管理员，别再试密码
     if account.disabled:
+        # 密码对了但账号停用：清掉失败计数，免得管理员启用后还被锁
+        record_success(payload.username)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail='该账号已停用，请联系管理员',
         )
+
+    # 登录成功：清零失败计数
+    record_success(payload.username)
 
     # 记一下登录时间（排查"谁什么时候登过"用）
     from datetime import datetime, timezone
