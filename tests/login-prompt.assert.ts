@@ -98,7 +98,7 @@ assert.match(
 for (const [label, src] of [['学生资料', studentSrc], ['请假审批', leaveSrc]] as const) {
   assert.match(
     src,
-    /import \{ openLoginHub[,}]/,
+    /import \{[^}]*\bopenLoginHub\b[^}]*\} from '\.\/login-hub\.ts'/,
     `${label}要么打开统一弹窗的易班选项卡`,
   )
   assert.match(src, /openLoginHub\('yiban'\)/, `${label}必须指定易班那个选项卡`)

@@ -19,6 +19,7 @@ const hub = read('login-hub.ts')
 const admin = read('AccountAdminView.tsx')
 const hostSrc = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8')
 const session = readFileSync(new URL('../src/xsg-session.ts', import.meta.url), 'utf8')
+const profile = read('StudentProfileView.tsx')
 
 /* ---------------- 一、侧栏只订阅「角色」这一个值 ---------------- */
 
@@ -120,5 +121,26 @@ assert.match(hostSrc, /let updated: unknown\[\] = \[\][\s\S]{0,200}catch \(refre
 assert.match(hostSrc, /let remaining: unknown\[\] = \[\][\s\S]{0,200}catch \(refreshError\)/,
   '删除：同样要吞掉刷新失败')
 t('写库成功 ≠ 刷新列表成功：刷新失败不能把成功响应顶掉')
+/* ---------------- 七、换账号必须换数据 ---------------- */
+
+/*
+ * 用户实测：「切换到 admin 账号，学生资料里的权限还是上一个账号的」。
+ *
+ * 两层原因：
+ *   ① localStorage 缓存键是固定的，没记是谁的
+ *   ② CloudStudentPanel 的状态（学生列表/字段/字典）在换账号时不会重置
+ *      （工作台标签页常驻，组件没卸载）
+ *
+ * 结果是**把上一个人的数据摆在了新用户面前** —— 看起来像权限失效，
+ * 实际是数据串了，比"没刷新"严重得多。
+ */
+assert.match(profile, /owner\?: string/, '缓存要记下属于哪个登录用户')
+assert.match(profile, /if \(\(parsed\.owner \?\? ''\) !== currentOwner\)/,
+  '读缓存时要校验归属，不是当前用户的直接丢掉')
+assert.match(profile, /owner: loginHubSnapshot\(\)\.extra\.xiaoshigong\.displayName/,
+  '写缓存时统一盖上当前用户的戳')
+assert.match(profile, /key=\{`cloud-\$\{currentOwner\}`\}/,
+  '面板要以当前用户为 key —— 换账号时整块重新挂载，状态和缓存一起重置')
+t('换账号：缓存校验归属 + 面板按用户重新挂载')
 
 console.log('\n✓ 账号管理前端约定全部到位')

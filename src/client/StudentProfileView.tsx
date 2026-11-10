@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 学生资料。
  *
  * 两个选项卡：
@@ -30,7 +30,7 @@ import { ExportDialog, EXPORT_DIALOG_STYLE } from './ExportDialog.tsx'
 import { ImportDialog, IMPORT_DIALOG_STYLE } from './ImportDialog.tsx'
 import { buildXlsxBlob } from './browser-xlsx.ts'
 import { fetchYibanStatus, type YibanLoginStatus } from './YibanLoginDialog.tsx'
-import { openLoginHub, refreshLoginStatus, useLoginHub } from './login-hub.ts'
+import { loginHubSnapshot, openLoginHub, refreshLoginStatus, useLoginHub } from './login-hub.ts'
 import {
   /* 采集功能已删除（需求）：不再引入 applyCollectLocalNodes / previewCollectLocalNodes / syncStudentOwner */
   LocalFieldError, YibanStudentNeedLoginError, addLocalStudent, fetchLocalDicts, fetchLocalStudentFields,
@@ -155,6 +155,14 @@ type StudentPageCache = {
   at: number
   /** 用户停在哪个选项卡。 */
   tab: 'yiban' | 'cloud'
+  /**
+   * 这份缓存属于哪个登录用户（小石工账号的显示名）。
+   *
+   * 缓存键是固定的，不按用户分。没有这个字段的话，
+   * 换个账号登录会直接读到上一个人的名单 —— 看起来像权限失效，
+   * 实际是把别人的数据显示出来了。
+   */
+  owner?: string
 }
 
 /**
@@ -199,6 +207,24 @@ function readStudentCache(): StudentPageCache | undefined {
       console.info('[student-cache] 缓存过期（%d 秒前），忽略', Math.round(age / 1000))
       return undefined
     }
+    /*
+     * **缓存必须属于当前登录的用户**。
+     *
+     * 缓存键是固定的（不按用户分），所以 A 老师登录时缓存下来的名单，
+     * B 老师登录后会直接读到 —— 界面显示的仍是 A 的班级和学生。
+     * 用户实测过：「切换到 admin 账号，学生资料的权限还是上一个账号的」。
+     *
+     * 这比"数据没刷新"更严重：看起来像权限失效，实际是显示了别人的数据。
+     *
+     * 旧缓存没有 `owner` 字段（那时还没有这个校验），一律当作不匹配 ——
+     * 宁可多加载一次，也不能把别人的数据摆出来。
+     */
+    const currentOwner = loginHubSnapshot().extra.xiaoshigong.displayName ?? ''
+    if ((parsed.owner ?? '') !== currentOwner) {
+      console.info('[student-cache] 缓存属于「%s」，当前是「%s」，忽略',
+        parsed.owner ?? '(未知)', currentOwner)
+      return undefined
+    }
     console.info('[student-cache] 命中缓存：%d 行，%d 秒前', parsed.students.length, Math.round(age / 1000))
     return parsed
   } catch (error) {
@@ -215,7 +241,15 @@ function writeStudentCache(value: StudentPageCache): void {
       console.info('[student-cache] localStorage 不可用，无法写缓存')
       return
     }
-    window.localStorage.setItem(STUDENT_CACHE_KEY, JSON.stringify(value))
+    /*
+     * 写入时**必须记下当前登录用户**，否则下次换账号登录会读到别人的数据。
+     * 这里统一在写入层盖章，调用方不用各自记得传。
+     */
+    const stamped: StudentPageCache = {
+      ...value,
+      owner: loginHubSnapshot().extra.xiaoshigong.displayName ?? '',
+    }
+    window.localStorage.setItem(STUDENT_CACHE_KEY, JSON.stringify(stamped))
   } catch (error) {
     // 写不进去就算了，功能照常，只是下次得重新拉
     console.info('[student-cache] 写缓存失败：', error)
@@ -2307,6 +2341,24 @@ export function StudentProfileView({ t, onLeave }: {
   }, [checking, xsgSignedIn])
 
   /*
+   * ============ 换账号 → 换人 → 换数据 ============
+   *
+   * 用户实测反馈：「切换到 admin 账号，学生资料里的权限还是上一个账号的」。
+   *
+   * 原因不止缓存：`CloudStudentPanel` 里那份学生列表、字段定义、字典，
+   * 都是**组件状态**。只要组件没被卸载（工作台标签页常驻），
+   * 换账号后它们原样留着 —— 显示的仍是上一个人的班级和学生。
+   *
+   * 这比"没刷新"严重得多：看起来像权限失效，实际是把别人的数据摆出来了。
+   *
+   * 修法：把「当前是谁」当 key 传给面板，换人时整块重新挂载 ——
+   * 状态、缓存、请求全部跟着重置。比逐个清状态可靠得多。
+   */
+  const currentOwner = xsgSignedIn
+    ? (hub.extra.xiaoshigong.displayName ?? hub.extra.xiaoshigong.role ?? '')
+    : ''
+
+  /*
    * ============ 未登录也照常渲染页面 ============
    *
    * 原来这里是 `if (checking || !xsgSignedIn) return <拦截页>`，
@@ -2347,7 +2399,12 @@ export function StudentProfileView({ t, onLeave }: {
       <YibanPanel t={t} />
     </div>
     <div className="dcu-sp-panel" hidden={tab !== 'cloud'} data-dcu-sp-panel="cloud">
-      <CloudStudentPanel t={t} blocked={
+      {/*
+        `key` 用当前登录人 —— 换账号时 React 会卸载重建整个面板，
+        学生列表、字段定义、字典、筛选条件全部重置，
+        不会残留上一个人的数据。
+      */}
+      <CloudStudentPanel key={`cloud-${currentOwner}`} t={t} blocked={
         cloudBlocked
           ? mustChangePassword ? 'mustChangePassword' : noClasses ? 'noClasses' : 'needLogin'
           : undefined
