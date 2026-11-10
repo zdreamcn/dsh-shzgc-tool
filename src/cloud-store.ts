@@ -80,48 +80,53 @@ function toStoreError(cause: unknown): StoreError {
  * 云端 API 的支持是按字段筛选，所以这里把 keyword 同时传给三个字段 ——
  * 后端是 OR 关系（任一命中即返回）。
  */
-export async function listStudents(keyword = ''): Promise<LocalStudentRecord[]> {
-  const needle = keyword.trim()
+/**
+ * 拉学生列表。
+ *
+ * ## 参数从「一个关键词」改成「筛选条件对象」
+ *
+ * 旧签名是 `listStudents(keyword = '')`，而且**无关键词时会把全部学生
+ * 一页页拉完**（几千条）。这在全校规模下是很实在的服务器压力，
+ * 也正是用户反馈"进页面就加载全部学生"的根源。
+ *
+ * 另外旧实现的"有词就三个字段各查一次再合并"是绕法 ——
+ * 后端本来就有 className / name / studentNo / idCard 四个参数，
+ * 直接透传即可，还省掉两次多余请求。
+ *
+ * ## 现在的约定
+ *
+ * 调用方**必须**带至少一个条件（界面上已经拦住）。
+ * 这里不再提供"无条件 = 拉全部"的分支 —— 那是要避免的负载。
+ */
+export async function listStudents(
+  filter: {
+    college?: string
+    major?: string
+    className?: string
+    studentNo?: string
+    name?: string
+    idCard?: string
+    page?: number
+    pageSize?: number
+  } = {},
+): Promise<LocalStudentRecord[]> {
   const cfg = config()
 
-  if (needle === '') {
-    /*
-     * 无关键词：取全部。
-     * 云端分页默认 15 条，这里要拿全部 —— 一次拉到上限（200）× 翻页。
-     * 学生总数几千条，分几页拉完可接受；再多应该改成真正的分页查询。
-     */
-    const all: LocalStudentRecord[] = []
-    let page = 1
-    for (;;) {
-      const res = await cloud.listStudents(cfg, { page, pageSize: 200 })
-      all.push(...res.items.map(toRecord))
-      if (all.length >= res.total || res.items.length === 0) break
-      page += 1
-      if (page > 50) break   // 保险丝：最多 10000 条
+  // 只留非空条件：后端对空串是「不筛」，少传更干净
+  const query: Record<string, string | number> = {}
+  for (const [key, value] of Object.entries(filter)) {
+    if (typeof value === 'string') {
+      if (value.trim() !== '') query[key] = value.trim()
+    } else if (typeof value === 'number') {
+      query[key] = value
     }
-    return all
   }
 
-  /*
-   * 有关键词：三个字段各查一次再合并去重。
-   *
-   * 为什么不在后端加一个 `keyword` 参数：那要改后端接口，
-   * 而当前后端已经上线，先用前端合并解决。
-   */
-  const seen = new Map<string, LocalStudentRecord>()
-  for (const field of ['studentNo', 'name', 'className'] as const) {
-    try {
-      const res = await cloud.listStudents(cfg, { [field]: needle, pageSize: 200 })
-      for (const item of res.items) {
-        const record = toRecord(item)
-        seen.set(record.id, record)
-      }
-    } catch {
-      /* 单个字段查失败不影响其它字段 */
-    }
-  }
-  return [...seen.values()].sort((a, b) =>
-    (a.studentNo ?? '').localeCompare(b.studentNo ?? '', 'zh-CN'))
+  // 一次最多 200 条：够一个班用，单个响应也不会太大
+  if (query.pageSize === undefined) query.pageSize = 200
+
+  const res = await cloud.listStudents(cfg, query)
+  return res.items.map(toRecord)
 }
 
 /** 查单条。 */

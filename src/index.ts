@@ -1,4 +1,4 @@
-/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -1430,7 +1430,32 @@ export function apply(ctx: Context): void {
               return
             }
             if (mode === 'list') {
-              const keyword = (url.searchParams.get('keyword') ?? '').trim()
+              /*
+               * 6 项筛选条件全部透传给云端。
+               *
+               * ⚠️ 原来这里只读了一个 `keyword`（早期遗留），
+               * 别的条件一个都没传 —— 老师在界面上选了班级，
+               * 请求打到云端时却是"无筛选"，于是查出全校学生。
+               * 用户实测发现过：「筛选了班级，列表还是全部班级的」。
+               *
+               * 参数名要和后端 `StudentQuerySchema` 的别名一致
+               *（className / studentNo / idCard 是 camelCase）。
+               */
+              const pick = (name: string): string => (url.searchParams.get(name) ?? '').trim()
+              const query: Record<string, string | number> = {}
+              for (const key of ['college', 'major', 'className', 'studentNo', 'name', 'idCard']) {
+                const value = pick(key)
+                if (value !== '') query[key] = value
+              }
+              /*
+               * 分页：前端传 pageSize 就跟着传，不传则用后端的默认值。
+               * 一次性把全校拉回来正是我们要避免的负载。
+               */
+              const pageSize = pick('pageSize')
+              if (pageSize !== '') query.pageSize = Number(pageSize)
+              const page = pick('page')
+              if (page !== '') query.page = Number(page)
+
               /*
                * 单独 try/catch，把云端的真实错误暴露出来。
                *
@@ -1438,7 +1463,7 @@ export function apply(ctx: Context): void {
                * 「学生数据操作失败」，看不出是网络还是数据问题。
                */
               try {
-                const students = await cloudListStudents(keyword)
+                const students = await cloudListStudents(query)
                 send(200, { ok: true, students, home: toolHome() })
               } catch (cause) {
                 const reason = cause instanceof Error ? cause.message : String(cause)
@@ -1601,7 +1626,7 @@ export function apply(ctx: Context): void {
              * ⚠️ **写库已经成功了**，后面这一步失败绝不能把整个响应当错误。
              *
              * 原来的写法是：
-             *   send(200, { ok: true, id, students: await cloudListStudents('') })
+             *   send(200, { ok: true, id, students: await cloudListStudents() })
              * —— `await` 在参数位置先执行，一旦刷新列表抛异常（网络抖动、
              * 401、超时…），`send(200, …)` 根本不会执行，异常冒到外层 catch
              * 变成错误响应。用户看到「无法保存 · 请先登录」，
@@ -1612,7 +1637,7 @@ export function apply(ctx: Context): void {
              */
             let students: unknown[] = []
             try {
-              students = await cloudListStudents('')
+              students = await cloudListStudents()
             } catch (refreshError) {
               ctx.logger.warn('新增成功但刷新列表失败（数据已入库）：%s',
                 refreshError instanceof Error ? refreshError.message : refreshError)
@@ -1633,7 +1658,7 @@ export function apply(ctx: Context): void {
             // 同 add：写库已成功，刷新列表失败不能把整个响应当错误
             let updated: unknown[] = []
             try {
-              updated = await cloudListStudents('')
+              updated = await cloudListStudents()
             } catch (refreshError) {
               ctx.logger.warn('修改成功但刷新列表失败（数据已入库）：%s',
                 refreshError instanceof Error ? refreshError.message : refreshError)
@@ -1650,7 +1675,7 @@ export function apply(ctx: Context): void {
             // 同 add：删除已生效，刷新列表失败不能把整个响应当错误
             let remaining: unknown[] = []
             try {
-              remaining = await cloudListStudents('')
+              remaining = await cloudListStudents()
             } catch (refreshError) {
               ctx.logger.warn('删除成功但刷新列表失败（已删除）：%s',
                 refreshError instanceof Error ? refreshError.message : refreshError)

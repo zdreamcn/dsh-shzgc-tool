@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 班级权限：老师只能看/改自己被分配班级的学生。
  *
  * ## 为什么要专门锁这个
@@ -211,5 +211,31 @@ assert.match(exportCode, /disabled=\{busy \|\| selectedCount === 0 \|\| pickedCl
 assert.match(importsSrc, /if not wanted:[\s\S]{0,220}请至少选择一个班级再导出/,
   '后端也要拒绝「不传班级」的导出请求')
 t('导出：必须指定班级，没有「全部」退路（前后端各拦一次）')
+/* ---------------- 九、列表筛选条件必须真的传下去 ---------------- */
 
-console.log('\n✓ 班级权限：列表条件、逐行校验、导入明细、字典裁剪、整页拦截、导出必选班级 全部到位')
+const hostSrc2 = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8')
+const cloudStore = readFileSync(new URL('../src/cloud-store.ts', import.meta.url), 'utf8')
+
+/*
+ * 踩过的真 bug：Host 的 list 分支只读了一个早期遗留的 `keyword` 参数，
+ * className / name / studentNo / idCard 一个都没传 ——
+ * 老师选了班级，请求到云端却是"无筛选"，查出全校学生。
+ * 用户实测发现：「筛选了班级，列表还是全部班级的」。
+ */
+assert.match(hostSrc2, /for \(const key of \['college', 'major', 'className', 'studentNo', 'name', 'idCard'\]\)/,
+  'Host 要把 6 项筛选条件都透传给云端')
+assert.match(hostSrc2, /cloudListStudents\(query\)/,
+  '把条件对象传给 cloudListStudents')
+
+/*
+ * cloud-store 的 listStudents 原来叫 `listStudents(keyword = '')`，
+ * 而且**无关键词时会把全部学生一页页拉完**。
+ * 现在必须接收条件对象，且不再提供"无条件 = 拉全部"分支。
+ */
+assert.match(cloudStore, /export async function listStudents\(\s*\n\s*filter: \{/,
+  'listStudents 要接收筛选条件对象')
+assert.doesNotMatch(cloudStore, /if \(needle === ''\)/,
+  '不能再有「无关键词就拉全部」的分支')
+t('列表筛选：Host 透传 6 项条件，cloud-store 不再拉全部')
+
+console.log('\n✓ 班级权限 + 筛选透传 + 导出必选班级 全部到位')

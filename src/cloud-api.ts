@@ -248,7 +248,15 @@ export type CloudStudentList = {
 }
 
 export async function listStudents(
-  config: CloudConfig,
+  /*
+   * `config` 默认自己读 —— 这样调用方可以**只传查询条件**：
+   *     listStudents({ className: '学前高25-2班' })
+   *
+   * 之前没有默认值，Host 里写成 `cloudListStudents('')` 时，
+   * 那个 `''` 被当成了 config（baseUrl 是 undefined）——
+   * 因为都是位置参数，看不出错在哪。
+   */
+  config: CloudConfig = readCloudConfig(),
   query: {
     college?: string
     major?: string

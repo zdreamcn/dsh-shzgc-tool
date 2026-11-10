@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 学生资料。
  *
  * 两个选项卡：
@@ -1892,11 +1892,14 @@ function CloudStudentPanel({ t, blocked }: {
       </Field>
       {/* 清除：一键恢复「全部」 */}
       <div className="dcu-sp-actions-row">
+        {/* 需求：搜索按钮紧跟在「清除」旁边，别跟下面的操作按钮混在一起 */}
         <button type="button" className="dcu-ttv-reload" data-dcu-sp-local-filter-clear=""
-          onClick={() => {
-            setFilterCollege(''); setFilterMajor(''); setFilterClass('')
-            setFilterStudentNo(''); setFilterName(''); setFilterIdCard('')
-          }}>清除</button>
+          onClick={clearSearch}>清除</button>
+        <button type="button" className="dcu-ttv-apply" data-dcu-sp-cloudsearch=""
+          disabled={busy || searching}
+          onClick={() => { void search(true) }}>
+          {searching ? '搜索中…' : t('student.doSearch')}
+        </button>
       </div>
     </div>
 
@@ -1934,10 +1937,7 @@ function CloudStudentPanel({ t, blocked }: {
         <span>批量导入个人照片</span>
       </label>
 
-      <button type="button" className="dcu-ttv-reload"
-        data-dcu-sp-cloudsearch=""
-        onClick={() => { void search(true) }}
-        disabled={busy || searching}>{t('student.doSearch')}</button>
+      {/* 搜索按钮已移到筛选行（紧跟在「清除」旁边） */}
       {/* 字典管理已删除（需求）：字典统一在云端维护，插件里不提供修改入口 */}
       {/*
         批量导出：先弹字段选择框（需求：可以选导出哪些字段），
