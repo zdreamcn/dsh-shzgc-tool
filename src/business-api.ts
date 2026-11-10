@@ -87,4 +87,12 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
    * `Authorization: Bearer`。浏览器只问「现在登着谁」。
    */
   xiaoshigongAuth: `${CODEX_UI_API_BASE}/xiaoshigong-auth`,
+  /**
+   * 账号管理（**管理员专用**）：
+   *   GET  /template        下载老师导入模板
+   *   POST /import          批量导入老师账号（multipart xlsx）
+   *   POST /change-password 老师自己改密码
+   *   GET  /list            账号列表（不返回密码 —— 库里是哈希）
+   */
+  accountAdmin: `${CODEX_UI_API_BASE}/account-admin`,
 })

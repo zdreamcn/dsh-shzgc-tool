@@ -10,7 +10,7 @@ import {
 } from './host-icons.ts'
 import {
   BedDouble, Briefcase, CalendarDays, ClipboardList, FileBadge, FileCheck2, GraduationCap,
-  IdCard, NotebookPen, Star, User,
+  IdCard, KeyRound, NotebookPen, Star, User,
 } from 'lucide-react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
@@ -31,7 +31,7 @@ import type { AccountRemote } from './account-balance.ts'
 import { TimetableWindow } from './TimetableWindow.tsx'
 import { LoginHubButton } from './LoginHubButton.tsx'
 import { LoginHubDialog } from './LoginHubDialog.tsx'
-import { claimAutoOpen, ensureLoginStatusLoaded, observeHostSignIn, openLoginHub, refreshLoginStatus, requireLogin, signedOutServices } from './login-hub.ts'
+import { claimAutoOpen, ensureLoginStatusLoaded, observeHostSignIn, openLoginHub, refreshLoginStatus, requireLogin, signedOutServices, useXiaoshigongRole } from './login-hub.ts'
 import { fetchAccountName, type ProfileRemote } from './timetable-header.ts'
 import { workspaceStore } from './workspace-store.ts'
 import { WORKSPACE_PANEL_ID } from './workspace-panels.ts'
@@ -124,6 +124,10 @@ function KeyStudentIcon({ size = 16, className }: SidebarIconProps) {
 }
 function InternshipIcon({ size = 16, className }: SidebarIconProps) {
   return <Briefcase size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+/** 账号管理：两个人形，和「学生资料」的证件图标区分开（断言要求入口图标互不复用）。 */
+function AccountAdminIcon({ size = 16, className }: SidebarIconProps) {
+  return <KeyRound size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
 }
 
 type SidebarGroupSpec = {
@@ -457,6 +461,14 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
   const automationPanels = [...panels].filter(panel => AUTOMATION_PANEL_IDS.has(panel.id)).sort((left, right) => left.order - right.order)
   const extensionPanels = [...panels].filter(panel => !AUTOMATION_PANEL_IDS.has(panel.id)).sort((left, right) => left.order - right.order)
   const visibleFooterActions = useSyncExternalStore(footerActions?.subscribe ?? subscribeEmptyCompanionTabs, footerActions?.getSnapshot ?? getEmptyFooterActions, footerActions?.getSnapshot ?? getEmptyFooterActions)
+  /*
+   * 小石工账号身份：决定「账号管理」这一项要不要出现在菜单里。
+   *
+   * **必须挂在组件顶层**，不能写在下面 `STUDENT_MENU_ENTRIES` 那个数组里 ——
+   * 那个数组的初始化代码在渲染期执行，写在那儿等于每次渲染都新订阅一次，
+   * 侧栏会被反复重渲染（footer 的 renderSlot 调用次数会暴涨，测试会炸）。
+   */
+  const isXsgAdmin = useXiaoshigongRole() === 'admin'
   const activePanelId = usePanelInfo(info => info.activePanelId)
   const panelActive = activePanelId !== null && activePanelId !== ''
   const compact = collapsed || width < 80
@@ -663,6 +675,20 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     { key: 'class-timetable', label: 'sidebar.classTimetable', icon: <ClassTimetableIcon size={16} />, run: () => { openStudentTab('class-timetable', 'sidebar.classTimetable') } },
     { key: 'key-student', label: 'sidebar.keyStudent', icon: <KeyStudentIcon size={16} />, run: () => { openStudentTab('key-student', 'sidebar.keyStudent') } },
     { key: 'internship', label: 'sidebar.internship', icon: <InternshipIcon size={16} />, run: () => { openStudentTab('internship', 'sidebar.internship') } },
+    /*
+     * 账号管理：只有管理员能看到。
+     *
+     * 为什么放这里而不是设置页：设置页要走一整套插槽委托，
+     * 而这里是现成的工作台标签页 —— 加一行菜单就能用。
+     */
+    ...(isXsgAdmin
+      ? [{
+        key: 'account-admin',
+        label: 'sidebar.accountAdmin' as const,
+        icon: <AccountAdminIcon size={16} />,
+        run: () => { openStudentTab('account-admin', 'sidebar.accountAdmin') },
+      }]
+      : []),
   ]
   /** 分组 → 二级条目；新增分组只需在此登记，渲染保持数据驱动。 */
   const GROUP_ENTRIES: Readonly<Record<SidebarGroupSpec['items'], readonly MenuEntry[]>> = {

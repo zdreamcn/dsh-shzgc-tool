@@ -355,6 +355,8 @@ async function forwardMultipart(
     'import-apply': '/import/apply',
     'import-error-report': '/import/error-report',
     'import-photos': '/import/photos',
+    /* 老师账号批量导入：管理员专用，云端会再校验一次 require_admin */
+    'account-import': '/account-admin/import',
   }
   const path = routes[mode]
   if (path === undefined) {
@@ -374,7 +376,15 @@ async function forwardMultipart(
   }
 
   const headers: Record<string, string> = { 'content-type': contentType }
-  if (config.token !== '') headers.authorization = `Bearer ${config.token}`
+  /*
+   * 认证头：小石工账号的 token 存在会话文件里（**不在 config.token**）。
+   * 不读它的话，云端会以 401 拒绝 —— 学生导入和老师导入都是这样。
+   */
+  const session = await readXsgSession().catch(() => undefined)
+  const authToken = session !== undefined && session.token !== ''
+    ? session.token
+    : config.token
+  if (authToken !== '') headers.authorization = `Bearer ${authToken}`
 
   try {
     const upstream = await fetch(`${config.baseUrl}/api${path}`, {
@@ -2132,6 +2142,57 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 账号管理（管理员）：模板下载 + 账号列表。
+     *
+     * 导入走 multipart，由 `forwardMultipart('account-import')` 那条路转发。
+     * 这两个是 GET，走 JSON 转发即可。
+     */
+    const registerAccountAdminGet = (
+      label: string,
+      path: string,
+    ): (() => void) => registerRouteSafely(ctx, host, label, {
+      kind: 'exact',
+      path,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          response.writeHead(405, { allow: 'GET, HEAD' })
+          response.end()
+          return
+        }
+        const config = readCloudConfig()
+        const session = await readXsgSession().catch(() => undefined)
+        const authToken = session?.token ?? config.token
+        try {
+          const upstream = await fetch(`${config.baseUrl}/api${path.slice('/api/dsh-codex-ui'.length)}`, {
+            headers: authToken === '' ? {} : { authorization: `Bearer ${authToken}` },
+            signal: AbortSignal.timeout(30_000),
+          })
+          const buffer = Buffer.from(await upstream.arrayBuffer())
+          const outHeaders: Record<string, string> = {
+            'content-type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
+            'content-length': String(buffer.byteLength),
+            'cache-control': 'no-store',
+          }
+          const disposition = upstream.headers.get('content-disposition')
+          if (disposition !== null) outHeaders['content-disposition'] = disposition
+          ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+            .writeHead(upstream.status, outHeaders)
+          ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+        } catch (error) {
+          ctx.logger.warn(`${label} failed: %s`, error instanceof Error ? error.message : error)
+          response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
+          response.end(JSON.stringify({ ok: false, error: '连不上云端服务。' }))
+        }
+      },
+    })
+
+    const disposeAccountTemplate = registerAccountAdminGet(
+      'account-admin-template', `${CODEX_UI_API_ENDPOINTS.accountAdmin}/template`)
+    const disposeAccountList = registerAccountAdminGet(
+      'account-admin-list', `${CODEX_UI_API_ENDPOINTS.accountAdmin}/list`)
+
+    /*
      * 请假审批系统（易班）登录。
      *
      * 验证码判定在服务端（实测：不带 captcha 字段也返回「验证码错误」），
@@ -2501,6 +2562,8 @@ export function apply(ctx: Context): void {
       disposeSessionMove()
       disposeYibanLogin()
       disposeYibanLeave()
+      disposeAccountTemplate()
+      disposeAccountList()
       disposeXsgStatus()
       disposeXsgLogin()
       disposeXsgLogout()

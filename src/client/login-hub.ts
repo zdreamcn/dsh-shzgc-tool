@@ -222,6 +222,30 @@ export function loginHubSnapshot(): HubState {
   return state
 }
 
+/**
+ * 只订阅「小石工账号的角色」。
+ *
+ * ## 为什么不用 `useLoginHub()`
+ *
+ * `useLoginHub` 返回**整个状态对象**。任何服务的状态一变
+ *（查登录态、点刷新、别人登录…）都会产生新对象，订阅者立刻重渲染。
+ *
+ * 侧栏是常驻组件，跟着重渲染有两个代价：
+ *   · 白费性能
+ *   · `renderSlot` 每渲染一次调一次，插槽委托次数被放大
+ *     （实测：footer 的 renderSlot 从 1 次变 6 次，直接把测试打挂）
+ *
+ * 这里用选择器订阅：快照是**原始字符串**，
+ * `useSyncExternalStore` 用 `Object.is` 比较，值没变就不触发渲染。
+ */
+export function useXiaoshigongRole(): string {
+  return useSyncExternalStore(
+    subscribe,
+    () => state.extra.xiaoshigong.role ?? '',
+    () => '',
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* 状态判定                                                            */
 /* ------------------------------------------------------------------ */

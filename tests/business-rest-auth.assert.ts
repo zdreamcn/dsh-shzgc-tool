@@ -39,6 +39,9 @@ const expectedPaths = [
   '/api/dsh-codex-ui/xiaoshigong-auth/status',
   '/api/dsh-codex-ui/xiaoshigong-auth/login',
   '/api/dsh-codex-ui/xiaoshigong-auth/logout',
+  /* 账号管理（管理员）：模板下载 + 账号列表。导入走 multipart 那条路 */
+  '/api/dsh-codex-ui/account-admin/template',
+  '/api/dsh-codex-ui/account-admin/list',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 
