@@ -23,6 +23,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { resolveProfileDir } from './jw-credentials.ts'
+import { readXsgSession } from './xsg-session.ts'
 
 /** 云端请求失败。 */
 export class CloudError extends Error {
@@ -76,6 +77,16 @@ export function cloudConfigPath(profileDir?: string): string {
  *
  * 文件不存在或读不出来就用默认值 —— 让插件开箱即用，
  * 用户不用先去设置里填地址。
+ *
+ * ## token 从哪来
+ *
+ * 这个函数的 `token` 字段**不再从配置文件读**（那是早期占位）。
+ * 真正的 token 由小石工账号登录产生，存在 `.dsh-xiaoshigong-session.json`
+ * （见 `xsg-session.ts`），由 `request()` 在读配置之后叠加进来。
+ *
+ * 为什么不在这里合并？因为 `readCloudConfig` 是**同步**的，
+ * 而读会话文件是异步的。保持它同步（很多调用方依赖同步语义），
+ * 把异步的 token 叠加放在真正发请求的地方。
  */
 export function readCloudConfig(path = cloudConfigPath()): CloudConfig {
   try {
@@ -117,9 +128,22 @@ export function cloudConfigExists(path = cloudConfigPath()): boolean {
 /* HTTP                                                                */
 /* ------------------------------------------------------------------ */
 
+/**
+ * 取这次请求该用的 token。
+ *
+ * 顺序：小石工会话文件 → 配置里的 token（早期占位，现在恒空）。
+ *
+ * 为什么要异步读文件而不是缓存：token 在登录/退出时会变，
+ * 缓存住就会出现「刚退出还能读数据」。会话文件几百字节，读一次可忽略。
+ */
+async function resolveAuthToken(config: CloudConfig): Promise<string> {
+  const session = await readXsgSession().catch(() => undefined)
+  if (session !== undefined && session.token !== '') return session.token
+  return config.token
+}
+
 /** 拼完整 URL。 */
-function url(base: string, path: string, query?: Record<string, string | number>): string {
-  const full = `${base}/api${path}`
+function url(base: string, path: string, query?: Record<string, string | number>): string {  const full = `${base}/api${path}`
   if (query === undefined) return full
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query)) {
@@ -148,7 +172,16 @@ async function request<T>(
   try {
     const headers: Record<string, string> = { accept: 'application/json' }
     if (options.body !== undefined) headers['content-type'] = 'application/json'
-    if (config.token !== '') headers.authorization = `Bearer ${config.token}`
+    /*
+     * 认证头：优先用**小石工账号**的 token（存在 Host 的会话文件里），
+     * 没有再退回配置里的 token（早期占位，现在恒为空）。
+     *
+     * 每次请求都读一次文件而不是缓存：token 会在登录/退出时变，
+     * 缓存住就会出现「刚退出还能读数据」。会话文件很小，
+     * 读一次几微秒，完全不是瓶颈。
+     */
+    const authToken = await resolveAuthToken(config)
+    if (authToken !== '') headers.authorization = `Bearer ${authToken}`
 
     const response = await fetch(url(config.baseUrl, path, options.query), {
       method,

@@ -1,4 +1,4 @@
-/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -9,6 +9,7 @@ import { moveSessionToWorkspace, SessionMoveError } from './session-migration.ts
 import { registerOnboardingSettings } from './onboarding-settings.ts'
 import { JwCredentialsMissingError, jwSession } from './jw-session.ts'
 import { clearJwCredentials, parseJwCredentials, readJwCredentials, writeJwCredentials } from './jw-credentials.ts'
+import { clearXsgSession, readXsgSession, writeXsgSession } from './xsg-session.ts'
 import { parsePinnedWorkspaceIds, parseStoredWorkspaceGroups, readWorkspacePreferences, WORKSPACE_PREFERENCES_VERSION, writeWorkspacePreferences } from './workspace-preferences.ts'
 import { registerTeachingPlanSkill } from './teaching-plan-skill.ts'
 import { markLessonDesignSession } from './lesson-design-sessions.ts'
@@ -89,6 +90,7 @@ const lessonDesignSessionEndpoint = CODEX_UI_API_ENDPOINTS.lessonDesignSession
 const timetablePdfEndpoint = CODEX_UI_API_ENDPOINTS.timetablePdf
 const yibanLoginEndpoint = CODEX_UI_API_ENDPOINTS.yibanLogin
 const yibanLeaveEndpoint = CODEX_UI_API_ENDPOINTS.yibanLeave
+const xsgAuthEndpoint = CODEX_UI_API_ENDPOINTS.xiaoshigongAuth
 const maxPreferencesBodyBytes = 32 * 1024
 /**
  * 课表导出请求体上限。
@@ -1979,6 +1981,157 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 小石工账号登录。
+     *
+     * ## 职责
+     *
+     * 前端只和这里打交道；**token 由 Host 持有**，不回到浏览器：
+     *
+     *   POST /login  → 转发云端拿 token → 存进 Profile 文件 → 只回"登着谁"
+     *   GET  /status → 读本地会话 → 带回账号和被授权的班级
+     *   POST /logout → 删本地会话
+     *
+     * 之后所有云端请求（学生数据、导入导出等）由 `cloud-api.ts` 的
+     * `resolveAuthToken()` 自动带上 `Authorization: Bearer`。
+     *
+     * ## 为什么前端不存 token
+     *
+     * 和教务/易班凭据同一个理由：浏览器里同源脚本可读 localStorage，
+     * 而 Host 是独立的 Node 进程。凭据类东西一律留在 Host。
+     *
+     * ## 为什么拆成三条精确路由
+     *
+     * 宿主的 `webServer.register` 只支持 `kind: 'exact'`，没有前缀匹配。
+     * 所以 `/login`、`/status`、`/logout` 各注册一条。
+     */
+    const registerXsgRoute = (
+      label: string,
+      suffix: string,
+      handler: (request: Parameters<Parameters<ReturnType<typeof hostServices>['webServer']['register']>[0]['handler']>[0], response: Parameters<Parameters<ReturnType<typeof hostServices>['webServer']['register']>[0]['handler']>[1]) => Promise<void>,
+    ): (() => void) => registerRouteSafely(ctx, host, label, {
+      kind: 'exact',
+      path: `${xsgAuthEndpoint}${suffix}`,
+      handler,
+    })
+
+    /** 三条路由共用的响应工具。 */
+    const xsgSend = (response: Parameters<Parameters<ReturnType<typeof hostServices>['webServer']['register']>[0]['handler']>[1], status: number, body: unknown): void => {
+      response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+      response.end(JSON.stringify(body))
+    }
+
+    const disposeXsgStatus = registerXsgRoute('xiaoshigong-auth-status', '/status', async (request, response) => {
+      if (!authenticateBusinessRequest(ctx, request, response)) return
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        response.writeHead(405, { allow: 'GET, HEAD' })
+        response.end()
+        return
+      }
+      try {
+        const session = await readXsgSession()
+        if (session === undefined) {
+          xsgSend(response, 200, { ok: true, loggedIn: false, username: '', displayName: '', role: '', classes: [] })
+          return
+        }
+        xsgSend(response, 200, {
+          ok: true,
+          loggedIn: true,
+          username: session.username,
+          displayName: session.displayName,
+          role: session.role,
+          classes: session.classes,
+        })
+      } catch (error) {
+        ctx.logger.warn('xiaoshigong status failed: %s', error instanceof Error ? error.message : error)
+        xsgSend(response, 503, { ok: false, error: '账号服务暂不可用。' })
+      }
+    })
+
+    const disposeXsgLogin = registerXsgRoute('xiaoshigong-auth-login', '/login', async (request, response) => {
+      if (!authenticateBusinessRequest(ctx, request, response)) return
+      if (request.method !== 'POST') {
+        response.writeHead(405, { allow: 'POST' })
+        response.end()
+        return
+      }
+      try {
+        const raw = await readRequestBody(request, maxPreferencesBodyBytes)
+        const parsed = JSON.parse(raw) as unknown
+        const record = parsed !== null && typeof parsed === 'object' ? parsed as Record<string, unknown> : {}
+        const username = typeof record.username === 'string' ? record.username.trim() : ''
+        const password = typeof record.password === 'string' ? record.password : ''
+        if (username === '' || password === '') {
+          xsgSend(response, 400, { ok: false, error: '请填写账号和密码。' })
+          return
+        }
+
+        const config = readCloudConfig()
+        const upstream = await fetch(`${config.baseUrl}/api/xiaoshigong-auth/login`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({ username, password }),
+          signal: AbortSignal.timeout(30_000),
+        })
+        const text = await upstream.text()
+        let payload: Record<string, unknown> = {}
+        try {
+          payload = JSON.parse(text) as Record<string, unknown>
+        } catch {
+          xsgSend(response, 502, { ok: false, error: `云端返回的不是 JSON：${text.slice(0, 120)}` })
+          return
+        }
+        if (!upstream.ok || typeof payload.token !== 'string') {
+          /*
+           * 云端对「账号或密码不正确」回 401 + detail，「已停用」回 403 + detail。
+           * 原样转给界面，只带 detail，不带其它字段。
+           */
+          const detail = typeof payload.detail === 'string' && payload.detail !== ''
+            ? payload.detail
+            : upstream.status === 401 ? '账号或密码不正确' : `登录失败（HTTP ${upstream.status}）`
+          xsgSend(
+            response,
+            upstream.status === 401 || upstream.status === 403 ? upstream.status : 502,
+            { ok: false, error: detail },
+          )
+          return
+        }
+
+        const session = {
+          token: payload.token,
+          username: typeof payload.username === 'string' ? payload.username : username,
+          displayName: typeof payload.displayName === 'string' ? payload.displayName : '',
+          role: typeof payload.role === 'string' ? payload.role : 'teacher',
+          classes: Array.isArray(payload.classes) ? payload.classes.map(String) : [],
+          loggedInAt: new Date().toISOString(),
+        }
+        await writeXsgSession(session)
+        // **响应里不带 token** —— 它已经留在 Host 了
+        xsgSend(response, 200, {
+          ok: true,
+          username: session.username,
+          displayName: session.displayName,
+          role: session.role,
+          classes: session.classes,
+        })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '登录失败。'
+        ctx.logger.warn('xiaoshigong login failed: %s', message)
+        xsgSend(response, 503, { ok: false, error: message })
+      }
+    })
+
+    const disposeXsgLogout = registerXsgRoute('xiaoshigong-auth-logout', '/logout', async (request, response) => {
+      if (!authenticateBusinessRequest(ctx, request, response)) return
+      if (request.method !== 'POST') {
+        response.writeHead(405, { allow: 'POST' })
+        response.end()
+        return
+      }
+      await clearXsgSession()
+      xsgSend(response, 200, { ok: true })
+    })
+
+    /*
      * 请假审批系统（易班）登录。
      *
      * 验证码判定在服务端（实测：不带 captcha 字段也返回「验证码错误」），
@@ -2348,6 +2501,9 @@ export function apply(ctx: Context): void {
       disposeSessionMove()
       disposeYibanLogin()
       disposeYibanLeave()
+      disposeXsgStatus()
+      disposeXsgLogin()
+      disposeXsgLogout()
       disposeTimetablePdf()
       disposeTimetable()
       disposeTimetableTerms()
