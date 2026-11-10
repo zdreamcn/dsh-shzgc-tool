@@ -7,6 +7,7 @@ import { MyClassesTimetableView } from './MyClassesTimetableView.tsx'
 import { LeaveApprovalView } from './LeaveApprovalView.tsx'
 import { GradesView } from './GradesView.tsx'
 import { AccountAdminView } from './AccountAdminView.tsx'
+import { CertificateView } from './CertificateView.tsx'
 import { StudentProfileView } from './StudentProfileView.tsx'
 import { LessonDesignView } from './LessonDesignView.tsx'
 import { workspaceStore } from './workspace-store.ts'
@@ -251,6 +252,9 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
    *   「易班采集数据」读学校易班学工系统（需要先登录易班）
    *   「本地自建数据」存在本机，自己录入/导入/编辑
    */
+  if (tab.id === 'school-certificate') {
+    return <CertificateView t={t} />
+  }
   if (tab.id === 'account-admin') {
     return <AccountAdminView t={t} />
   }

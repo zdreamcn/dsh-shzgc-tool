@@ -95,4 +95,11 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
    *   GET  /list            账号列表（不返回密码 —— 库里是哈希）
    */
   accountAdmin: `${CODEX_UI_API_BASE}/account-admin`,
+  /**
+   * 在校证明：
+   *   GET  /templates  证明类型（学信网未注册学籍 / 在学证明）
+   *   POST /generate   按选定的学生生成 PDF
+   *   POST /preview    生成前预检（选的人是不是都在自己班里）
+   */
+  certificates: `${CODEX_UI_API_BASE}/certificates`,
 })

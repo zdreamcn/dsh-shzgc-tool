@@ -58,6 +58,9 @@ const expectedPaths = [
   '/api/dsh-codex-ui/account-admin/disable',
   /* 改班级弹窗要列出全部班级 */
   '/api/dsh-codex-ui/account-admin/classes',
+  /* 在校证明：模板列表（GET）+ 生成 PDF（POST，返回二进制） */
+  '/api/dsh-codex-ui/certificates/templates',
+  '/api/dsh-codex-ui/certificates/generate',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 

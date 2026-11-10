@@ -1,0 +1,347 @@
+﻿/**
+ * 在校证明 —— 按选定的学生在校证明模板批量生成 PDF。
+ *
+ * ## 流程
+ *
+ *   选模板（学信网未注册学籍 / 在学证明）
+ *     → 选班级或填条件 → 搜索
+ *     → 勾选学生
+ *     → 生成 PDF（每名学生一页）→ 下载 → 打印 → 盖章
+ *
+ * ## 为什么搜索和「学生资料」一样要求条件
+ *
+ * 和那边同一个理由：进页面就拉全校学生，服务器压力大，而且老师
+ * 99% 的时候只给某一个班开证明。所以这里也**必须带条件**才查。
+ *
+ * ## 权限
+ *
+ * 和学生资料完全一致（后端 `class_scope_condition`）：
+ * 老师只能给自己班的学生开，选到别人的会被 403。
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
+import { NS } from './locales.ts'
+import {
+  fetchLocalDicts, fetchLocalStudents, type LocalNode, type LocalStudent,
+} from './student-source.ts'
+import { openLoginHub, useLoginHub } from './login-hub.ts'
+
+/** 每种证明类型（后端 `/certificates/templates` 返回）。 */
+type TemplateOption = { id: string; label: string }
+
+export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
+  const hub = useLoginHub()
+  const signedIn = hub.status.xiaoshigong.kind === 'in'
+  const mustChange = hub.extra.xiaoshigong.mustChangePassword === true
+  const noClasses = signedIn
+    && hub.extra.xiaoshigong.role !== 'admin'
+    && (hub.extra.xiaoshigong.classes ?? []).length === 0
+
+  const [templates, setTemplates] = useState<TemplateOption[]>([])
+  const [template, setTemplate] = useState('')
+  const [nodes, setNodes] = useState<LocalNode[]>([])
+
+  const [filterClass, setFilterClass] = useState('')
+  const [filterStudentNo, setFilterStudentNo] = useState('')
+  const [filterName, setFilterName] = useState('')
+
+  const [students, setStudents] = useState<LocalStudent[]>([])
+  const [searched, setSearched] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [picked, setPicked] = useState<string[]>([])
+
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  /* ---------------- 元数据 ---------------- */
+  useEffect(() => {
+    if (!signedIn || mustChange) return
+    let alive = true
+    void (async () => {
+      try {
+        const [tplRes, dicts] = await Promise.all([
+          fetch(`${CODEX_UI_API_ENDPOINTS.certificates}/templates`, { cache: 'no-store' }),
+          fetchLocalDicts(),
+        ])
+        if (!alive) return
+        setNodes(dicts.nodes)
+        if (tplRes.ok) {
+          const data = await tplRes.json() as { templates?: TemplateOption[] }
+          const list = Array.isArray(data.templates) ? data.templates : []
+          setTemplates(list)
+          // 默认选第一个（学信网未注册学籍）
+          if (list.length > 0) setTemplate(prev => prev === '' ? list[0]!.id : prev)
+        }
+      } catch {
+        /* 元数据失败不阻塞页面，搜索时还会再报 */
+      }
+    })()
+    return () => { alive = false }
+  }, [signedIn, mustChange])
+
+  /** 班级下拉：只列当前用户能看到的班（后端已按权限裁剪字典）。 */
+  const classOptions = useMemo(() => {
+    const names = nodes.filter(node => node.kind === 'class').map(node => node.name)
+    return [...new Set(names)].sort()
+  }, [nodes])
+
+  /* ---------------- 搜索 ---------------- */
+  const search = useCallback(async (): Promise<void> => {
+    const className = filterClass
+    const studentNo = filterStudentNo.trim()
+    const name = filterName.trim()
+    if (className === '' && studentNo === '' && name === '') {
+      setError(t('cert.needCondition'))
+      return
+    }
+    setSearching(true)
+    setError('')
+    setNotice('')
+    try {
+      const rows = await fetchLocalStudents({ className, studentNo, name })
+      setStudents(rows)
+      setPicked([])
+      setSearched(true)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('cert.searchFailed'))
+    } finally {
+      setSearching(false)
+    }
+  }, [filterClass, filterStudentNo, filterName, t])
+
+  const allPicked = students.length > 0 && picked.length === students.length
+  const toggle = (id: string): void => {
+    setPicked(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id])
+  }
+
+  /* ---------------- 生成 ---------------- */
+  const generate = async (): Promise<void> => {
+    if (picked.length === 0) {
+      setError(t('cert.needStudents'))
+      return
+    }
+    if (template === '') {
+      setError(t('cert.needTemplate'))
+      return
+    }
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.certificates}/generate`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ template, ids: picked }),
+      })
+      if (!response.ok) {
+        const text = await response.text()
+        let detail = ''
+        try { detail = String((JSON.parse(text) as { detail?: unknown }).detail ?? '') } catch { detail = '' }
+        setError(detail !== '' ? detail : `${t('cert.failed')}（HTTP ${response.status}）`)
+        return
+      }
+      const blob = await response.blob()
+      if (blob.size === 0) {
+        setError(t('cert.emptyFile'))
+        return
+      }
+      const label = templates.find(item => item.id === template)?.label ?? '在校证明'
+      const filename = `${label}-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.pdf`
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = filename
+      anchor.click()
+      URL.revokeObjectURL(url)
+      setNotice(t('cert.done').replace('{n}', String(picked.length)).replace('{file}', filename))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('cert.failed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /* ---------------- 未登录 / 需改密 ---------------- */
+  if (!signedIn || mustChange) {
+    return <div className="dcu-cert-page">
+      <style>{CERT_STYLE}</style>
+      <div className="dcu-cert-gate" data-dcu-cert-gate="">
+        <p>{mustChange ? t('student.gateChangePassword') : t('student.gateNeedLogin')}</p>
+        <button type="button" className="dcu-ttv-apply"
+          onClick={() => { openLoginHub('xiaoshigong') }}>
+          {mustChange ? t('student.gateChangePasswordAction') : t('student.gateOpen')}
+        </button>
+      </div>
+    </div>
+  }
+  if (noClasses) {
+    return <div className="dcu-cert-page">
+      <style>{CERT_STYLE}</style>
+      <div className="dcu-cert-gate" data-dcu-cert-gate="noclasses">
+        <p>{t('loginHub.xsg.noClasses')}</p>
+      </div>
+    </div>
+  }
+
+  return <div className="dcu-cert-page" data-dcu-cert="">
+    <style>{CERT_STYLE}</style>
+
+    <div className="dcu-cert-head">
+      <h2>{t('cert.title')}</h2>
+      <p>{t('cert.desc')}</p>
+    </div>
+
+    {/* 模板选择 */}
+    <div className="dcu-cert-templates" data-dcu-cert-templates="">
+      <span className="dcu-cert-label">{t('cert.templateLabel')}</span>
+      {templates.map(item => <label key={item.id} className="dcu-cert-radio"
+        data-active={template === item.id}>
+        <input type="radio" name="dcu-cert-template" value={item.id}
+          checked={template === item.id} disabled={busy}
+          data-dcu-cert-template={item.id}
+          onChange={() => { setTemplate(item.id) }} />
+        <span>{item.label}</span>
+      </label>)}
+    </div>
+
+    {/* 筛选 */}
+    <div className="dcu-cert-filters" data-dcu-cert-filters="">
+      <label>
+        <span>{t('cert.class')}</span>
+        <select value={filterClass} disabled={searching}
+          data-dcu-cert-class=""
+          onChange={event => { setFilterClass(event.target.value) }}>
+          <option value="">{t('cert.allClasses')}</option>
+          {classOptions.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>{t('cert.studentNo')}</span>
+        <input value={filterStudentNo} disabled={searching}
+          data-dcu-cert-studentno="" placeholder={t('cert.fuzzy')}
+          onChange={event => { setFilterStudentNo(event.target.value) }}
+          onKeyDown={event => { if (event.key === 'Enter') void search() }} />
+      </label>
+      <label>
+        <span>{t('cert.name')}</span>
+        <input value={filterName} disabled={searching}
+          data-dcu-cert-name="" placeholder={t('cert.fuzzy')}
+          onChange={event => { setFilterName(event.target.value) }}
+          onKeyDown={event => { if (event.key === 'Enter') void search() }} />
+      </label>
+      <button type="button" className="dcu-ttv-reload" disabled={searching}
+        data-dcu-cert-clear=""
+        onClick={() => {
+          setFilterClass(''); setFilterStudentNo(''); setFilterName('')
+          setStudents([]); setPicked([]); setSearched(false); setError('')
+        }}>
+        {t('cert.clear')}
+      </button>
+      <button type="button" className="dcu-ttv-apply" disabled={searching}
+        data-dcu-cert-search=""
+        onClick={() => { void search() }}>
+        {searching ? t('cert.searching') : t('cert.search')}
+      </button>
+    </div>
+
+    {error !== '' && <p className="dcu-cert-error" role="alert">{error}</p>}
+    {notice !== '' && <p className="dcu-cert-notice">{notice}</p>}
+
+    {!searched && <p className="dcu-cert-hint">{t('cert.needConditionHint')}</p>}
+
+    {searched && students.length === 0 && <p className="dcu-cert-hint">{t('student.noResult')}</p>}
+
+    {students.length > 0 && <>
+      <div className="dcu-cert-listhead">
+        <label className="dcu-cert-check">
+          <input type="checkbox" checked={allPicked}
+            data-dcu-cert-all=""
+            onChange={() => { setPicked(allPicked ? [] : students.map(item => item.id)) }} />
+          <span>{t('cert.selectAll')}</span>
+        </label>
+        <span className="dcu-cert-count" data-dcu-cert-count="">
+          {t('cert.pickedCount').replace('{n}', String(picked.length)).replace('{total}', String(students.length))}
+        </span>
+      </div>
+
+      <table className="dcu-cert-table" data-dcu-cert-table="">
+        <thead>
+          <tr>
+            <th />
+            <th>{t('cert.colNo')}</th>
+            <th>{t('cert.colName')}</th>
+            <th>{t('cert.colClass')}</th>
+            <th>{t('cert.colCollege')}</th>
+            <th>{t('cert.colMajor')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {students.map(row => <tr key={row.id} data-dcu-cert-row={row.id}
+            data-picked={picked.includes(row.id)}>
+            <td>
+              <input type="checkbox" checked={picked.includes(row.id)} disabled={busy}
+                data-dcu-cert-pick={row.id}
+                onChange={() => { toggle(row.id) }} />
+            </td>
+            <td className="dcu-cert-mono">{row.studentNo}</td>
+            <td>{row.name}</td>
+            <td>{row.className}</td>
+            <td>{row.college}</td>
+            <td>{row.major}</td>
+          </tr>)}
+        </tbody>
+      </table>
+
+      <div className="dcu-cert-actions">
+        <button type="button" className="dcu-ttv-apply" disabled={busy || picked.length === 0}
+          data-dcu-cert-generate=""
+          onClick={() => { void generate() }}>
+          {busy ? t('cert.generating') : t('cert.generate').replace('{n}', String(picked.length))}
+        </button>
+      </div>
+    </>}
+  </div>
+}
+
+const CERT_STYLE = `
+.dcu-cert-page{padding:20px 24px;font:13px/20px var(--dsw-font-family,system-ui);color:var(--dsw-alias-label-primary,#23292b);overflow:auto;height:100%;box-sizing:border-box}
+body[data-ds-dark-theme] .dcu-cert-page{color:#e6ebe8}
+.dcu-cert-head h2{margin:0 0 6px;font-size:16px;font-weight:600}
+.dcu-cert-head p{margin:0 0 16px;color:var(--dcu-ttv-slot,#5b6961);font-size:12.5px;line-height:19px;max-width:760px}
+body[data-ds-dark-theme] .dcu-cert-head p{color:rgba(255,255,255,.6)}
+.dcu-cert-gate{display:flex;flex-direction:column;align-items:center;gap:12px;margin:30px auto;padding:20px 24px;max-width:560px;border-radius:12px;border:1px dashed rgba(0,0,0,.16);text-align:center}
+body[data-ds-dark-theme] .dcu-cert-gate{border-color:rgba(255,255,255,.2)}
+.dcu-cert-gate p{margin:0;font-size:13px;line-height:20px;color:var(--dcu-ttv-slot,#5b6961)}
+body[data-ds-dark-theme] .dcu-cert-gate p{color:rgba(255,255,255,.65)}
+.dcu-cert-templates{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding:12px 14px;border-radius:10px;background:rgba(0,0,0,.03)}
+body[data-ds-dark-theme] .dcu-cert-templates{background:rgba(255,255,255,.05)}
+.dcu-cert-label{font-size:12.5px;font-weight:600;color:var(--dcu-ttv-slot,#5b6961)}
+body[data-ds-dark-theme] .dcu-cert-label{color:rgba(255,255,255,.6)}
+.dcu-cert-radio{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:8px;border:1px solid rgba(0,0,0,.14);cursor:pointer;font-size:12.5px}
+.dcu-cert-radio[data-active=true]{border-color:#15a93c;background:rgba(21,169,60,.08);font-weight:600}
+body[data-ds-dark-theme] .dcu-cert-radio{border-color:rgba(255,255,255,.2)}
+.dcu-cert-filters{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.dcu-cert-filters label{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.dcu-cert-filters label span{color:var(--dcu-ttv-slot,#5b6961)}
+body[data-ds-dark-theme] .dcu-cert-filters label span{color:rgba(255,255,255,.55)}
+.dcu-cert-filters select,.dcu-cert-filters input{font:inherit;font-size:12.5px;padding:6px 9px;border-radius:7px;border:1px solid rgba(0,0,0,.16);background:transparent;color:inherit;min-width:130px}
+body[data-ds-dark-theme] .dcu-cert-filters select,body[data-ds-dark-theme] .dcu-cert-filters input{border-color:rgba(255,255,255,.2)}
+.dcu-cert-error{margin:8px 0;padding:8px 11px;border-radius:8px;background:rgba(192,54,44,.09);color:#c0362c;font-size:12.5px}
+.dcu-cert-notice{margin:8px 0;padding:8px 11px;border-radius:8px;background:rgba(21,169,60,.08);color:#128a34;font-size:12.5px}
+.dcu-cert-hint{margin:14px 0;font-size:12.5px;line-height:19px;color:var(--dcu-ttv-slot,#6d7a72)}
+body[data-ds-dark-theme] .dcu-cert-hint{color:rgba(255,255,255,.55)}
+.dcu-cert-listhead{display:flex;align-items:center;gap:14px;margin:10px 0 6px}
+.dcu-cert-check{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}
+.dcu-cert-count{font-size:12px;color:var(--dcu-ttv-slot,#6d7a72)}
+body[data-ds-dark-theme] .dcu-cert-count{color:rgba(255,255,255,.55)}
+.dcu-cert-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.dcu-cert-table th{text-align:left;font-weight:600;padding:7px 10px;border-bottom:1px solid rgba(0,0,0,.12);color:var(--dcu-ttv-slot,#5b6961);white-space:nowrap}
+body[data-ds-dark-theme] .dcu-cert-table th{border-bottom-color:rgba(255,255,255,.16);color:rgba(255,255,255,.6)}
+.dcu-cert-table td{padding:6px 10px;border-bottom:1px solid rgba(0,0,0,.06)}
+body[data-ds-dark-theme] .dcu-cert-table td{border-bottom-color:rgba(255,255,255,.08)}
+.dcu-cert-table tr[data-picked=true]{background:rgba(21,169,60,.07)}
+.dcu-cert-mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,monospace}
+.dcu-cert-actions{display:flex;justify-content:flex-end;margin-top:14px}
+`

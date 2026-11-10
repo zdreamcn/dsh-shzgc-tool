@@ -2360,6 +2360,66 @@ export function apply(ctx: Context): void {
       'account-admin-classes', `${CODEX_UI_API_ENDPOINTS.accountAdmin}/classes`)
 
     /*
+     * 在校证明：模板列表（GET）+ 生成 PDF（POST）。
+     *
+     * 生成返回的是 **PDF 二进制**，和导出那套一样：原样转发字节，
+     * 不能走 JSON 解析（会把 zip/pdf 毁掉）。
+     */
+    const disposeCertTemplates = registerAccountAdminGet(
+      'certificate-templates', `${CODEX_UI_API_ENDPOINTS.certificates}/templates`)
+
+    const disposeCertGenerate = registerRouteSafely(ctx, host, 'certificate-generate', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.certificates}/generate`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+        const config = readCloudConfig()
+        let raw: string
+        try {
+          raw = await readRequestBody(request, 256 * 1024)
+        } catch {
+          response.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
+          response.end(JSON.stringify({ ok: false, error: '请求体过大。' }))
+          return
+        }
+        const authToken = await resolveHostAuthToken(config)
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        if (authToken !== '') headers.authorization = `Bearer ${authToken}`
+        try {
+          const upstream = await fetch(`${config.baseUrl}/api/certificates/generate`, {
+            method: 'POST',
+            headers,
+            body: raw,
+            // 生成 PDF 要开 Word/LibreOffice，比普通接口慢得多
+            signal: AbortSignal.timeout(180_000),
+          })
+          const buffer = Buffer.from(await upstream.arrayBuffer())
+          const outHeaders: Record<string, string> = {
+            'content-type': upstream.headers.get('content-type') ?? 'application/pdf',
+            'content-length': String(buffer.byteLength),
+            'cache-control': 'no-store',
+          }
+          // 文件名由云端给出（含中文，已经 URL 编码过）
+          const disposition = upstream.headers.get('content-disposition')
+          if (disposition !== null) outHeaders['content-disposition'] = disposition
+          ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+            .writeHead(upstream.status, outHeaders)
+          ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+        } catch (error) {
+          ctx.logger.warn('certificate generate failed: %s',
+            error instanceof Error ? error.message : error)
+          response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
+          response.end(JSON.stringify({ ok: false, error: '连不上云端服务。' }))
+        }
+      },
+    })
+
+    /*
      * 改密码：**普通用户自己用的**，不是管理员专用。
      *
      * 为什么不用上面的 registerAccountAdminGet：那个写死了只允许 GET，
@@ -2917,6 +2977,8 @@ export function apply(ctx: Context): void {
       disposeAccountTemplate()
       disposeAccountList()
       disposeAccountClasses()
+      disposeCertTemplates()
+      disposeCertGenerate()
       disposeAccountImport()
       disposeAccountChangePassword()
       disposeAccountCreate()
