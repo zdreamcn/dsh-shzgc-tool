@@ -68,13 +68,11 @@ export function ExportDialog({ t, classOptions = [], onClose, onDone }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   /**
-   * 导出范围。
+   * 勾选的班级名。
    *
-   * 默认「全部班级」—— 保持老行为（以前就是导出全部），
-   * 想让老师选班级时才多点两下。
+   * **导出必须指定班级**（需求），初始为空 ——
+   * 一个都不选就点导出会被拦住，不会"悄悄导出全部"。
    */
-  const [scope, setScope] = useState<'all' | 'class'>('all')
-  /** 勾选的班级名（scope === 'class' 时生效）。 */
   const [pickedClasses, setPickedClasses] = useState<string[]>([])
 
   /** 按分组归类字段。 */
@@ -130,12 +128,11 @@ export function ExportDialog({ t, classOptions = [], onClose, onDone }: Props) {
       return
     }
     /*
-     * 选了「指定班级」但一个都没勾：直接拦。
-     *
-     * 不拦的话会走"不传班级 = 导出全部"的逻辑，
-     * 老师以为在导某个班，实际把全校导走了 —— 反直觉且危险。
+     * **必须指定班级**（需求）。一个都没勾就拦，
+     * 不能走"不传班级 = 导出全部"那条路 ——
+     * 老师以为在导某个班，实际把全校导走了。
      */
-    if (scope === 'class' && pickedClasses.length === 0) {
+    if (pickedClasses.length === 0) {
       setError('请至少选择一个班级')
       return
     }
@@ -154,10 +151,10 @@ export function ExportDialog({ t, classOptions = [], onClose, onDone }: Props) {
         mode: 'export',
         fields: keys.join(','),
         /*
-         * 班级范围：逗号分隔的班级名。不传 = 全部。
+         * 班级范围：逗号分隔的班级名。**必传**（上面的校验保证非空）。
          * 后端还会按权限再过滤一次 —— 老师永远导不到别人的班。
          */
-        ...(scope === 'class' ? { classes: pickedClasses.join(',') } : {}),
+        classes: pickedClasses.join(','),
       })}`
 
       /*
@@ -214,24 +211,25 @@ export function ExportDialog({ t, classOptions = [], onClose, onDone }: Props) {
       </p>
 
       {/*
-        导出范围：全部 / 指定班级。
+        **必须指定班级**（需求）：没有"全部班级"这个选项。
+        所以这里始终显示班级勾选列表，一个都不选就点导出会被拦住。
+
         班级列表只包含**当前用户能看到的班**（后端已按权限裁剪），
         所以这里不用再判权限。
       */}
       <div className="dcu-expdlg-scope" data-dcu-export-scope="">
-        <div className="dcu-expdlg-scope-tabs">
-          <button type="button" data-active={scope === 'all'} disabled={busy}
-            data-dcu-export-scope-all=""
-            onClick={() => { setScope('all') }}>
-            全部班级
-          </button>
-          <button type="button" data-active={scope === 'class'} disabled={busy}
-            data-dcu-export-scope-class=""
-            onClick={() => { setScope('class') }}>
-            指定班级
-          </button>
+        <div className="dcu-expdlg-scope-head">
+          <strong>导出哪些班级</strong>
+          {classOptions.length > 1 && <>
+            <button type="button" className="dcu-expdlg-link" disabled={busy}
+              data-dcu-export-classes-all=""
+              onClick={() => { setPickedClasses([...classOptions]) }}>全选</button>
+            <button type="button" className="dcu-expdlg-link" disabled={busy}
+              data-dcu-export-classes-none=""
+              onClick={() => { setPickedClasses([]) }}>全不选</button>
+          </>}
         </div>
-        {scope === 'class' && <div className="dcu-expdlg-scope-list">
+        <div className="dcu-expdlg-scope-list">
           {classOptions.length === 0
             ? <p className="dcu-expdlg-scope-empty">没有可选班级（可能还没分配到班级）</p>
             : classOptions.map(name => <label key={name} className="dcu-expdlg-check"
@@ -245,10 +243,11 @@ export function ExportDialog({ t, classOptions = [], onClose, onDone }: Props) {
                 }} />
               <span>{name}</span>
             </label>)}
-        </div>}
-        {scope === 'class' && classOptions.length > 0 && <p className="dcu-expdlg-scope-hint">
-          已选 {pickedClasses.length} 个班级
-          {pickedClasses.length === 0 && '（至少选一个）'}
+        </div>
+        {classOptions.length > 0 && <p className="dcu-expdlg-scope-hint" data-empty={pickedClasses.length === 0}>
+          {pickedClasses.length === 0
+            ? '还没有选择班级 —— 请至少勾选一个'
+            : `已选 ${pickedClasses.length} 个班级`}
         </p>}
       </div>
 
@@ -321,9 +320,9 @@ export function ExportDialog({ t, classOptions = [], onClose, onDone }: Props) {
         <button type="button" className="dcu-expdlg-cancel" disabled={busy}
           data-dcu-export-cancel="" onClick={onClose}>取消</button>
         <button type="button" className="dcu-expdlg-submit"
-          disabled={busy || selectedCount === 0}
+          disabled={busy || selectedCount === 0 || pickedClasses.length === 0}
           data-dcu-export-submit="" onClick={() => { void doExport() }}>
-          {busy ? '导出中…' : `导出（${selectedCount} 个字段）`}
+          {busy ? '导出中…' : `导出（${pickedClasses.length} 个班级 · ${selectedCount} 个字段）`}
         </button>
       </div>
     </div>
@@ -375,11 +374,10 @@ body[data-ds-dark-theme] .dcu-expdlg-cancel{border-color:rgba(255,255,255,.18)}
 body[data-ds-dark-theme] .dcu-expdlg-cancel:hover{background:rgba(255,255,255,.08)}
 .dcu-expdlg-scope{margin:10px 0 12px;padding:10px 12px;border-radius:9px;background:rgba(0,0,0,.03)}
 body[data-ds-dark-theme] .dcu-expdlg-scope{background:rgba(255,255,255,.05)}
-.dcu-expdlg-scope-tabs{display:flex;gap:8px;margin-bottom:8px}
-.dcu-expdlg-scope-tabs button{appearance:none;font:inherit;font-size:12.5px;padding:5px 12px;border-radius:7px;border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;cursor:pointer}
-.dcu-expdlg-scope-tabs button[data-active=true]{background:#15a93c;border-color:#15a93c;color:#fff;font-weight:600}
-body[data-ds-dark-theme] .dcu-expdlg-scope-tabs button{border-color:rgba(255,255,255,.2)}
+.dcu-expdlg-scope-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12.5px}
+.dcu-expdlg-scope-head strong{font-weight:600}
 .dcu-expdlg-scope-list{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;max-height:150px;overflow:auto;font-size:12.5px}
+.dcu-expdlg-scope-hint[data-empty=true]{color:#c0362c}
 .dcu-expdlg-scope-empty,.dcu-expdlg-scope-hint{margin:4px 0 0;font-size:12px;color:var(--dcu-ttv-slot,#6d7a72)}
 body[data-ds-dark-theme] .dcu-expdlg-scope-empty,body[data-ds-dark-theme] .dcu-expdlg-scope-hint{color:rgba(255,255,255,.55)}
 .dcu-expdlg-check[data-checked=true]{background:rgba(21,169,60,.08);border-radius:6px}

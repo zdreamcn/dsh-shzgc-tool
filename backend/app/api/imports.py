@@ -638,10 +638,22 @@ async def export_students(
     if scope is not None:
         query = query.where(scope)
 
-    if isinstance(raw_classes, list) and raw_classes:
-        wanted = [str(item).strip() for item in raw_classes if str(item).strip() != '']
-        if wanted:
-            query = query.where(Student.class_name.in_(wanted))
+    # **班级必选**（需求）。
+    #
+    # 前端已经拦了一次，这里再拦一次 —— 前端校验挡不住直接调接口的人，
+    # 而"不传班级 = 导出全部"是最容易出事的默认行为
+    #（老师以为在导某个班，实际把全校导走了）。
+    wanted = [
+        str(item).strip()
+        for item in (raw_classes if isinstance(raw_classes, list) else [])
+        if str(item).strip() != ''
+    ]
+    if not wanted:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='请至少选择一个班级再导出',
+        )
+    query = query.where(Student.class_name.in_(wanted))
 
     if isinstance(raw_ids, list) and raw_ids:
         ids = []

@@ -186,5 +186,30 @@ assert.match(importsSrc, /raw_classes = payload\.get\('classes'\)/,
 assert.match(importsSrc, /async def export_students\([\s\S]{0,200}user=Depends\(require_password_changed\)/,
   'export_students 的依赖名必须是 user —— 用 _user 就拿不到权限上下文')
 t('导出：班级权限 + 按班级筛选')
+/* ---------------- 八、导出必须指定班级（不允许"全部"） ---------------- */
 
-console.log('\n✓ 班级权限：列表条件、逐行校验、导入明细、字典裁剪、整页拦截、导出 全部到位')
+const exportDlg = readFileSync(
+  new URL('../src/client/ExportDialog.tsx', import.meta.url), 'utf8')
+const exportCode = exportDlg.split('\n')
+  .filter(line => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n')
+
+/*
+ * 需求：导出必须指定班级，取消"全部班级"。
+ *
+ * 关键在于**不能**有"不传班级 = 导出全部"的退路 ——
+ * 老师以为在导某个班、实际把全校导走了，是很难发现的事故。
+ */
+assert.doesNotMatch(exportCode, /全部班级/,
+  '不能有「全部班级」选项')
+assert.match(exportCode, /if \(pickedClasses\.length === 0\) \{[\s\S]{0,120}请至少选择一个班级/,
+  '一个班级都没选时要拦住')
+assert.match(exportCode, /classes: pickedClasses\.join\(','\)/,
+  '班级参数要**无条件**传（不再有 scope 判断）')
+assert.match(exportCode, /disabled=\{busy \|\| selectedCount === 0 \|\| pickedClasses\.length === 0\}/,
+  '没选班级时导出按钮要置灰')
+// 后端也要拦：前端校验挡不住直接调接口的人
+assert.match(importsSrc, /if not wanted:[\s\S]{0,220}请至少选择一个班级再导出/,
+  '后端也要拒绝「不传班级」的导出请求')
+t('导出：必须指定班级，没有「全部」退路（前后端各拦一次）')
+
+console.log('\n✓ 班级权限：列表条件、逐行校验、导入明细、字典裁剪、整页拦截、导出必选班级 全部到位')
