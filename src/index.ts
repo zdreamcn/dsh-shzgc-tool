@@ -1,4 +1,4 @@
-/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -2256,6 +2256,64 @@ export function apply(ctx: Context): void {
       'account-admin-list', `${CODEX_UI_API_ENDPOINTS.accountAdmin}/list`)
 
     /*
+     * 改密码：**普通用户自己用的**，不是管理员专用。
+     *
+     * 为什么不用上面的 registerAccountAdminGet：那个写死了只允许 GET，
+     * 而改密是 POST + JSON 请求体。
+     *
+     * 也不能复用 `forwardJsonUpload`：它按 `?mode=` 查路径，
+     * 这里前端就是 POST /account-admin/change-password。
+     */
+    const disposeAccountChangePassword = registerRouteSafely(
+      ctx, host, 'account-admin-change-password', {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.accountAdmin}/change-password`,
+        handler: async (request, response) => {
+          if (!authenticateBusinessRequest(ctx, request, response)) return
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+          const config = readCloudConfig()
+          let raw: string
+          try {
+            raw = await readRequestBody(request, 16 * 1024)
+          } catch {
+            response.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({ ok: false, error: '请求体过大。' }))
+            return
+          }
+          const session = await readXsgSession().catch(() => undefined)
+          const authToken = session?.token ?? config.token
+          const headers: Record<string, string> = { 'content-type': 'application/json' }
+          if (authToken !== '') headers.authorization = `Bearer ${authToken}`
+          try {
+            const upstream = await fetch(
+              `${config.baseUrl}/api/account-admin/change-password`, {
+                method: 'POST',
+                headers,
+                body: raw,
+                signal: AbortSignal.timeout(30_000),
+              })
+            const buffer = Buffer.from(await upstream.arrayBuffer())
+            ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+              .writeHead(upstream.status, {
+                'content-type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
+                'content-length': String(buffer.byteLength),
+                'cache-control': 'no-store',
+              })
+            ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+          } catch (error) {
+            ctx.logger.warn('account-admin-change-password failed: %s',
+              error instanceof Error ? error.message : error)
+            response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({ ok: false, error: '连不上云端服务。' }))
+          }
+        },
+      })
+
+    /*
      * 老师名单上传：**multipart 原样转发**。
      *
      * 为什么单独一条路由，而不是复用 `forwardJsonUpload`：
@@ -2691,6 +2749,7 @@ export function apply(ctx: Context): void {
       disposeAccountTemplate()
       disposeAccountList()
       disposeAccountImport()
+      disposeAccountChangePassword()
       disposeXsgStatus()
       disposeXsgLogin()
       disposeXsgLogout()

@@ -49,6 +49,8 @@ const expectedPaths = [
   '/api/dsh-codex-ui/account-admin/template',
   '/api/dsh-codex-ui/account-admin/list',
   '/api/dsh-codex-ui/account-admin/import',
+  /* 改密码：**普通老师自己用**，不是管理员专用。POST + JSON 请求体 */
+  '/api/dsh-codex-ui/account-admin/change-password',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 
