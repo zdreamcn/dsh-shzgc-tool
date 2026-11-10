@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 班级权限：老师只能看/改自己被分配班级的学生。
  *
  * ## 为什么要专门锁这个
@@ -168,5 +168,23 @@ assert.match(hubDialog, /import \{[^}]*DIALOG_SHARED_STYLE[^}]*\} from '\.\/dial
   '要引入 DIALOG_SHARED_STYLE')
 assert.match(hubDialog, /<style>\{DIALOG_SHARED_STYLE\}/,
   '渲染时必须注入 DIALOG_SHARED_STYLE，否则遮罩不生效、弹窗糊在侧栏里')
+/* ---------------- 七、导出必须带班级权限 ---------------- */
 
-console.log('\n✓ 班级权限：列表条件、逐行校验、导入明细、字典裁剪、整页拦截 全部到位')
+/*
+ * 「列表挡了、导出没挡」是最常见的越权漏法：
+ * 老师按列表只能看到自己班，但导出接口如果只按 ids 过滤，
+ * 他往请求体里塞别人的学生 id 就能把全校导走。
+ *
+ * 实测确认过：修之前 export 里只有 `Student.id.in_(ids)` 一个条件。
+ */
+const importsSrc = readBackend('api/imports.py')
+assert.match(importsSrc, /scope = class_scope_condition\(Student\.class_name, user\)/,
+  '导出要先加班级范围，再加用户勾选的班级和 ids')
+assert.match(importsSrc, /raw_classes = payload\.get\('classes'\)/,
+  '导出要支持按班级筛选')
+// 导出的依赖必须拿到 user（不是 _user），否则加不了班级条件
+assert.match(importsSrc, /async def export_students\([\s\S]{0,200}user=Depends\(require_password_changed\)/,
+  'export_students 的依赖名必须是 user —— 用 _user 就拿不到权限上下文')
+t('导出：班级权限 + 按班级筛选')
+
+console.log('\n✓ 班级权限：列表条件、逐行校验、导入明细、字典裁剪、整页拦截、导出 全部到位')

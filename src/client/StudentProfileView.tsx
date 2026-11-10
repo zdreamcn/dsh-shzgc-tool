@@ -2137,6 +2137,12 @@ function CloudStudentPanel({ t, blocked }: {
 
     {exportOpen && <ExportDialog
       t={t}
+      /*
+       * 可选班级从**已加载的学生列表**里现取 ——
+       * 那份数据本来就在手上，再打一次接口纯属浪费。
+       * 排序后去重：下拉里按班级名排，找起来快。
+       */
+      classOptions={[...new Set(students.map(item => item.className).filter(name => name !== ''))].sort()}
       onClose={() => setExportOpen(false)}
       onDone={info => {
         toast.show(`已导出「${info.filename}」（${Math.round(info.size / 1024)} KB）`,

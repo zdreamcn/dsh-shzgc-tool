@@ -1478,7 +1478,19 @@ export function apply(ctx: Context): void {
                 ? []
                 : rawFields.split(',').map(item => item.trim()).filter(item => item !== '')
 
-              const forwarded = await forwardCloudJson('/import/export', { fields: keys })
+              /*
+               * 班级范围：逗号分隔的班级名。空 = 导出全部（当前用户能看到的）。
+               *
+               * 这只是**缩小范围**，不是权限 ——
+               * 云端会把班级条件和权限条件同时拼进 WHERE，
+               * 所以就算这里传了别人的班名也导不到。
+               */
+              const rawClasses = (url.searchParams.get('classes') ?? '').trim()
+              const classes = rawClasses === ''
+                ? []
+                : rawClasses.split(',').map(item => item.trim()).filter(item => item !== '')
+
+              const forwarded = await forwardCloudJson('/import/export', { fields: keys, classes })
               if (forwarded.status !== 200) {
                 response.writeHead(forwarded.status, forwarded.headers)
                 ;(response as unknown as { end(chunk: Buffer): void }).end(forwarded.body)

@@ -1,4 +1,4 @@
-﻿"""
+"""
 批量导入 / 下载模板 接口。
 
 ## 两个端点
@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import get_current_user, require_password_changed
+from ..permissions import class_scope_condition
 from ..import_students import (
     ImportResult, build_error_report, read_rows, run_import, validate_row,
     header_letters, load_field_map, load_region_tree,
@@ -577,7 +578,7 @@ async def upload_photos(
 async def export_students(
     payload: dict,
     db: Session = Depends(get_db),
-    _user=Depends(require_password_changed),
+    user=Depends(require_password_changed),
 ) -> Response:
     """
     导出学生数据 + 照片，打成一个 zip。
@@ -619,7 +620,29 @@ async def export_students(
     fields = [str(item) for item in raw_fields] if isinstance(raw_fields, list) else None
 
     raw_ids = payload.get('ids') if isinstance(payload, dict) else None
+    raw_classes = payload.get('classes') if isinstance(payload, dict) else None
     query = select(Student)
+
+    # ⚠️ 班级权限必须在导出时也生效。
+    #
+    # 之前这里只按 ids 过滤，没有班级条件 ——
+    # 老师只要往请求体里塞别人的学生 id，就能把全校数据导走。
+    # 这是"列表挡了、导出没挡"的经典漏法。
+    #
+    # 顺序很重要：
+    #   ① 先加班级范围（老师 = 自己的班，管理员 = 不限）
+    #   ② 再按用户勾选的班级收窄
+    #   ③ 最后按 ids 收窄（如果传了）
+    # 这样即便请求里带了别人的学生，也会被 ① 过滤掉。
+    scope = class_scope_condition(Student.class_name, user)
+    if scope is not None:
+        query = query.where(scope)
+
+    if isinstance(raw_classes, list) and raw_classes:
+        wanted = [str(item).strip() for item in raw_classes if str(item).strip() != '']
+        if wanted:
+            query = query.where(Student.class_name.in_(wanted))
+
     if isinstance(raw_ids, list) and raw_ids:
         ids = []
         for item in raw_ids:
