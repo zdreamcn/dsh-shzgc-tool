@@ -237,5 +237,30 @@ assert.match(cloudStore, /export async function listStudents\(\s*\n\s*filter: \{
 assert.doesNotMatch(cloudStore, /if \(needle === ''\)/,
   '不能再有「无关键词就拉全部」的分支')
 t('列表筛选：Host 透传 6 项条件，cloud-store 不再拉全部')
+/* ---------------- 十、字典缓存必须按用户区分 ---------------- */
 
-console.log('\n✓ 班级权限 + 筛选透传 + 导出必选班级 全部到位')
+/*
+ * 踩过的真 bug：用户反馈「登录普通老师账号，依旧能显示筛选所有班级」。
+ *
+ * Host 的字典缓存是**进程级**的，只存一份、不区分用户。
+ * 管理员登录一次（缓存里是全校 219 个班），老师再登录就直接命中
+ * 那份缓存 —— 班级下拉里冒出全校所有班。
+ *
+ * 虽然后端查询仍会按权限拦（老师查别人的班 total=0），
+ * 但界面上能选到别人的班，老师会以为系统坏了。
+ */
+const cloudStoreSrc = readFileSync(
+  new URL('../src/cloud-store.ts', import.meta.url), 'utf8')
+const hostSrc3 = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8')
+
+assert.match(cloudStoreSrc, /let dictCache: \{ key: string;/, '字典缓存要带用户键')
+assert.match(cloudStoreSrc, /return createHash\('sha256'\)\.update\(token\)/,
+  '缓存键要用登录 token 的哈希（不同用户不同键）')
+assert.match(cloudStoreSrc, /dictCache\.key === key/, '命中缓存前要校验用户')
+assert.match(hostSrc3, /await writeXsgSession\(session\)[\s\S]{0,600}clearDictCache\(\)/,
+  '登录成功后要清字典缓存（换人必须重拉）')
+assert.match(hostSrc3, /await clearXsgSession\(\)[\s\S]{0,200}clearDictCache\(\)/,
+  '退出时也要清字典缓存')
+t('字典缓存按用户区分：换账号重拉，不会串到上一个人的班级')
+
+console.log('\n✓ 班级权限 + 筛选透传 + 导出必选班级 + 字典缓存按人 全部到位')

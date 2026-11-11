@@ -1,4 +1,4 @@
-﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -55,6 +55,7 @@ import { loadDictStore } from './local-dict-store.ts'
 import {
   addStudent as cloudAddStudent,
   checkHealth as cloudCheckHealth,
+  clearDictCache,
   listAllNodes as cloudListAllNodes,
   listDictValues as cloudListDictValues,
   listStudents as cloudListStudents,
@@ -2280,6 +2281,14 @@ export function apply(ctx: Context): void {
           loggedInAt: new Date().toISOString(),
         }
         await writeXsgSession(session)
+        /*
+         * **换人登录 → 清字典缓存**。
+         *
+         * 字典是按人裁剪过的：管理员的树里有全校班，老师的树里只有自己管的。
+         * 不清的话，管理员登过之后老师再登，班级下拉还是全校的
+         * （用户实测：「登录普通老师账号，依旧能显示筛选所有班级」）。
+         */
+        clearDictCache()
         // **响应里不带 token** —— 它已经留在 Host 了
         xsgSend(response, 200, {
           ok: true,
@@ -2303,6 +2312,8 @@ export function apply(ctx: Context): void {
         return
       }
       await clearXsgSession()
+      // 退出也要清字典缓存 —— 下一个人登录不该看到上一个人的班级
+      clearDictCache()
       xsgSend(response, 200, { ok: true })
     })
 

@@ -23,6 +23,8 @@
 import type { LocalStudentRecord } from './local-store.ts'
 import * as cloud from './cloud-api.ts'
 import { CloudError, readCloudConfig, type CloudConfig } from './cloud-api.ts'
+import { createHash } from 'node:crypto'
+import { readXsgSession } from './xsg-session.ts'
 
 /** 校验错误（和 local-store 的返回形状一致）。 */
 export type StoreError = { error: string; fieldErrors?: Record<string, string> }
@@ -212,14 +214,44 @@ export type CloudNode = {
  * 字典不常变（一个学期几次），但每次打开界面都要读 ——
  * 缓存在内存里，进程重启才失效。加一个短 TTL 兜底，
  * 采集后能较快看到新数据。
+ *
+ * ## ⚠️ **缓存必须按用户区分**
+ *
+ * 字典是**按人裁剪过的**：管理员的树里有全校 200+ 个班，
+ * 老师的树里只有他自己管的几个班。
+ *
+ * 原来缓存不区分用户，进程里只存一份 —— 管理员登录一次之后，
+ * 老师再登录就直接命中管理员那份缓存，**班级下拉里出现全校所有班**
+ * （用户实测发现：「登录普通老师账号，依旧能显示筛选所有班级」）。
+ *
+ * 这不只是显示问题：界面上能选到别人的班，虽然最终查询会被后端的
+ * 班级条件拦下，但老师会以为系统坏了。
+ *
+ * 现在把「登录 token 的指纹」作为缓存键 —— 换个人就是另一份缓存。
  */
-let dictCache: { nodes: CloudNode[]; versionId: number; at: number } | undefined
+let dictCache: { key: string; nodes: CloudNode[]; versionId: number; at: number } | undefined
 const DICT_CACHE_MS = 60_000   // 1 分钟
 
-/** 取整棵字典树（带缓存）。 */
+/**
+ * 缓存键：用当前登录 token 的指纹。
+ *
+ * 不直接存 token（那是凭据，不该散落在缓存键里），
+ * 只取它的哈希前缀 —— 不同用户/不同登录一定是不同的串。
+ * 没登录时返回空串，等于不缓存（匿名请求本来就该现查）。
+ */
+async function cacheKey(): Promise<string> {
+  const session = await readXsgSession().catch(() => undefined)
+  const token = session?.token ?? ''
+  if (token === '') return ''
+  return createHash('sha256').update(token).digest('hex').slice(0, 16)
+}
+
+/** 取整棵字典树（带缓存，**按用户区分**）。 */
 export async function listAllNodes(): Promise<CloudNode[]> {
   const now = Date.now()
-  if (dictCache !== undefined && now - dictCache.at < DICT_CACHE_MS) {
+  const key = await cacheKey()
+  if (key !== '' && dictCache !== undefined && dictCache.key === key
+    && now - dictCache.at < DICT_CACHE_MS) {
     return dictCache.nodes
   }
   const tree = await cloud.getDictTree(config())
@@ -233,8 +265,18 @@ export async function listAllNodes(): Promise<CloudNode[]> {
     capacity: node.capacity ?? undefined,
     genderLimit: node.genderLimit ?? undefined,
   }))
-  dictCache = { nodes, versionId: tree.versionId, at: now }
+  // 未登录时不缓存 —— 匿名拿到的树可能是被拒的，留着重用会误导
+  dictCache = key === '' ? undefined : { key, nodes, versionId: tree.versionId, at: now }
   return nodes
+}
+
+/**
+ * 清掉字典缓存。
+ *
+ * 登录 / 退出时调 —— 换个人必须重新拉树，否则还是上一个人的班级。
+ */
+export function clearDictCache(): void {
+  dictCache = undefined
 }
 
 /** 按种类筛节点。 */
@@ -243,11 +285,6 @@ export async function listNodes(kind?: string, parentId?: string): Promise<Cloud
   if (kind !== undefined) pool = pool.filter(node => node.kind === kind)
   if (parentId !== undefined) pool = pool.filter(node => node.parentId === parentId)
   return pool
-}
-
-/** 手动清缓存（云端字典更新后调）。 */
-export function clearDictCache(): void {
-  dictCache = undefined
 }
 
 /**
