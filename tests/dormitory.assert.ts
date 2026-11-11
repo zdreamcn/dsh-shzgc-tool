@@ -125,13 +125,33 @@ assert.match(view, /data-dcu-dorm-movedialog=""/, '要有换宿舍弹窗')
 assert.match(view, /ids, building: targetBuilding, room: targetRoom/, '提交 ids + 楼 + 房间')
 
 /*
- * 房间号支持**手输 + 模糊匹配候选**（用户要求）。
- * 候选来自字典的 dormRoom 节点。
+ * 房间号是**下拉，只能从字典里选**（用户要求：不允许手输）。
+ *
+ * 但字典里有 911 个房间（4号公寓就 178 间），全铺在一个下拉里没法找 ——
+ * 所以按选中的宿舍楼过滤，只列该楼下的房间。
  */
-assert.match(view, /node\.kind === 'dormRoom'/, '房间号候选来自字典 dormRoom 节点')
-assert.match(view, /name\.includes\(needle\)/, '模糊匹配用包含')
-assert.match(view, /data-dcu-dorm-suggestitem=/, '要能点击候选项填充')
-t('换宿舍：手输房间号 + 模糊匹配候选')
+assert.match(view, /if \(node\.kind !== 'dormRoom'\) continue/, '房间候选来自字典 dormRoom 节点')
+assert.match(view, /roomsByBuilding/, '要按宿舍楼把房间分好组')
+assert.match(view, /const roomOptions = roomsByBuilding\.get\(building\) \?\? \[\]/,
+  '只列当前宿舍楼下的房间')
+assert.match(view, /data-dcu-dorm-moveroom=""/, '房间号要能选')
+
+// 必须是 select，不能是 input（用户明确要求只能从列表里选）
+const moveRoomBlock = view.slice(
+  view.indexOf('data-dcu-dorm-moveroom=""') - 300,
+  view.indexOf('data-dcu-dorm-moveroom=""') + 100,
+)
+assert.match(moveRoomBlock, /<select/, '房间号要用原生下拉')
+assert.doesNotMatch(view, /knownRooms/, '手输候选列表已移除')
+
+// 换楼要清掉已选房间，否则留下「5号公寓 / 4号公寓的331室」这种组合
+assert.match(view, /setBuilding\(event\.target\.value\)\s*\n\s*setRoom\(''\)/,
+  '换宿舍楼时要清空已选房间')
+
+// 提交前再守一道：房间必须在当前楼的列表里
+assert.match(view, /if \(!roomOptions\.includes\(targetRoom\)\)/,
+  '提交前要校验房间在列表里')
+t('换宿舍：房间号只能从下拉选（按楼过滤 + 提交前校验）')
 
 /* ---------------- 九、点整行勾选 ---------------- */
 

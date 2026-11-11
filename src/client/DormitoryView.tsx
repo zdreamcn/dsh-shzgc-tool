@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 宿舍管理 —— 看自己分管的学生都住在哪些宿舍，支持批量换宿舍。
  *
  * ## 数据从哪来
@@ -509,7 +509,15 @@ function MoveDialog({
   const [room, setRoom] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [knownRooms, setKnownRooms] = useState<string[]>([])
+
+  /**
+   * 宿舍楼 → 该楼下的房间。
+   *
+   * 为什么要这份映射：字典里 911 个房间，全铺在一个下拉里没法找
+   *（4号公寓就有 178 间）。**按选中的楼过滤**之后只剩一两百个，
+   * 还能靠输入首字母快速定位。
+   */
+  const [roomsByBuilding, setRoomsByBuilding] = useState<Map<string, string[]>>(new Map())
 
   /* 候选：从字典里取宿舍楼 / 宿舍号节点（进弹窗时拉一次） */
   useEffect(() => {
@@ -520,7 +528,7 @@ function MoveDialog({
           `${CODEX_UI_API_ENDPOINTS.studentCloud}?mode=dicts`, { cache: 'no-store' })
         if (!response.ok) return
         const payload = await response.json() as {
-          nodes?: { kind: string; name: string }[]
+          nodes?: { id: string; kind: string; name: string; parentId: string }[]
         }
         if (!alive) return
         const nodes = payload.nodes ?? []
@@ -529,8 +537,8 @@ function MoveDialog({
          * 宿舍楼：保留字典里的顺序（「未分配」排第一），不要去重排序 ——
          * 后端已经按 sort_order 排好了，前端再 sort 会打乱。
          */
-        const buildingNames = nodes
-          .filter(node => node.kind === 'dormBuilding')
+        const buildingNodes = nodes.filter(node => node.kind === 'dormBuilding')
+        const buildingNames = buildingNodes
           .map(node => node.name.trim())
           .filter(name => name !== '')
         if (buildingNames.length > 0) {
@@ -539,32 +547,52 @@ function MoveDialog({
           setBuilding(prev => prev === '' ? buildingNames[0]! : prev)
         }
 
-        const roomNames = nodes
-          .filter(node => node.kind === 'dormRoom')
-          .map(node => node.name.trim())
-          .filter(name => name !== '')
-        setKnownRooms([...new Set(roomNames)].sort())
+        /* 房间按 parentId 归到各自楼下 */
+        const nameById = new Map(
+          buildingNodes.map(node => [node.id, node.name.trim()]),
+        )
+        const grouped = new Map<string, string[]>()
+        for (const node of nodes) {
+          if (node.kind !== 'dormRoom') continue
+          const parentName = nameById.get(node.parentId)
+          if (parentName === undefined) continue
+          const roomName = node.name.trim()
+          if (roomName === '') continue
+          const list = grouped.get(parentName) ?? []
+          if (!list.includes(roomName)) list.push(roomName)
+          grouped.set(parentName, list)
+        }
+        // 房间按名字排序（101室、102室……），字典的 sort_order 不一定可靠
+        for (const [key, list] of grouped) {
+          grouped.set(key, [...list].sort((a, b) =>
+            a.localeCompare(b, 'zh-CN', { numeric: true })))
+        }
+        setRoomsByBuilding(grouped)
       } catch {
-        /* 拿不到字典不影响手输 */
+        /* 拿不到字典时下拉会是空的，submit 会提示要选 */
       }
     })()
     return () => { alive = false }
   }, [])
 
-  /** 模糊匹配：输入包含即可，最多 8 条。 */
-  const suggestions = useMemo(() => {
-    const needle = room.trim()
-    if (needle === '') return []
-    return knownRooms
-      .filter(name => name.includes(needle))
-      .slice(0, 8)
-  }, [room, knownRooms])
+  /** 当前宿舍楼下的房间列表。 */
+  const roomOptions = roomsByBuilding.get(building) ?? []
 
+  /*
+   * 提交前校验：**必须是字典里存在的房间**。
+   *
+   * 用户要求房间号只能从下拉里选，不能手输。下拉本身已经限定了，
+   * 这里再守一道 —— 万一以后有人把 select 改成 input，也不会漏进去。
+   */
   const submit = async (): Promise<void> => {
     const targetBuilding = building.trim()
     const targetRoom = room.trim()
     if (targetBuilding === '' || targetRoom === '') {
       setError(t('dorm.needBoth'))
+      return
+    }
+    if (!roomOptions.includes(targetRoom)) {
+      setError(t('dorm.roomNotInList'))
       return
     }
     setBusy(true)
@@ -611,7 +639,14 @@ function MoveDialog({
         */}
         <select value={building} disabled={busy}
           data-dcu-dorm-movebuilding=""
-          onChange={event => { setBuilding(event.target.value) }}>
+          onChange={event => {
+            /*
+             * 换楼必须清掉已选房间 —— 否则会留下
+             * 「5号公寓 / 4号公寓的331室」这种实际不存在的组合。
+             */
+            setBuilding(event.target.value)
+            setRoom('')
+          }}>
           {buildingList.length === 0 && <option value="">（没有可选宿舍楼）</option>}
           {buildingList.map(name => <option key={name} value={name}>{name}</option>)}
         </select>
@@ -619,20 +654,19 @@ function MoveDialog({
 
       <label className="dcu-dorm-field">
         <span>{t('dorm.room')}</span>
-        <input value={room} disabled={busy} data-dcu-dorm-moveroom=""
-          placeholder={t('dorm.roomPlaceholder')}
-          onChange={event => { setRoom(event.target.value) }}
-          onKeyDown={event => { if (event.key === 'Enter') void submit() }} />
+        {/*
+          房间号也是**下拉，只能从字典里选**（用户要求）。
+          选项按上面选的宿舍楼过滤 —— 否则 911 个房间铺在一起没法找。
+        */}
+        <select value={room} disabled={busy || roomOptions.length === 0}
+          data-dcu-dorm-moveroom=""
+          onChange={event => { setRoom(event.target.value) }}>
+          <option value="">
+            {roomOptions.length === 0 ? t('dorm.noRoomForBuilding') : t('dorm.pickRoom')}
+          </option>
+          {roomOptions.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
       </label>
-
-      {/* 模糊匹配候选 */}
-      {suggestions.length > 0 && <div className="dcu-dorm-suggest" data-dcu-dorm-suggest="">
-        {suggestions.map(name => <button key={name} type="button" disabled={busy}
-          data-dcu-dorm-suggestitem={name}
-          onClick={() => { setRoom(name) }}>
-          {name}
-        </button>)}
-      </div>}
 
       {error !== '' && <p className="dcu-dorm-error" role="alert">{error}</p>}
 
