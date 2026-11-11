@@ -1,0 +1,317 @@
+﻿"""
+宿舍管理接口。
+
+## 功能
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET  | `/overview` | 按宿舍楼 → 房间分组，列出我分管的学生 |
+| POST | `/move`     | 批量换宿舍（只改宿舍楼 + 房间号） |
+| POST | `/export`   | 导出宿舍门牌（Excel） |
+
+## 权限
+
+全部走 `require_password_changed` + `class_scope_condition`：
+**老师只能看/改自己班的学生**，和别人共用同一套班级权限。
+
+## 数据来源
+
+直接读学生表上已有的字段：
+
+    student.dorm_building  宿舍楼名称（如「4号公寓」）
+    student.dorm_room      房间号（如「524室」）
+
+**不另建「宿舍」表** —— 宿舍是学生的属性，不是独立实体。
+换宿舍 = 改这两个字段，学生资料那边立刻同步（同一行数据）。
+"""
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..deps import require_password_changed
+from ..models_sql import Student
+from ..permissions import class_scope_condition
+
+router = APIRouter(tags=['dormitory'])
+
+# 「未分配宿舍」分组用的假楼名（前端据此显示成灰色/提示色）
+UNASSIGNED = '未分配宿舍'
+
+
+def _is_unassigned(student: Student) -> bool:
+    """
+    宿舍楼或房间号**任一为空**就算未分配。
+
+    用户确认：「任一为空就算未分配」—— 数据不完整时老师得能看见，
+    而不是被悄悄塞进某个宿舍。
+    """
+    return student.dorm_building.strip() == '' or student.dorm_room.strip() == ''
+
+
+def _brief(student: Student) -> dict[str, Any]:
+    return {
+        'id': str(student.id),
+        'studentNo': student.student_no,
+        'name': student.name,
+        'className': student.class_name,
+        'college': student.college,
+        'major': student.major,
+        'nation': student.nation,
+        'gender': student.gender,
+        'phone': student.phone,
+        'dormBuilding': student.dorm_building,
+        'dormRoom': student.dorm_room,
+    }
+
+
+@router.get('/overview')
+def overview(
+    db: Session = Depends(get_db),
+    user=Depends(require_password_changed),
+) -> dict:
+    """
+    按宿舍楼 → 房间分组的学生名单。
+
+    返回结构（前端直接渲染折叠树）：
+
+        {
+          'buildings': [
+            {
+              'building': '4号公寓',
+              'total': 23,
+              'rooms': [
+                {
+                  'room': '331室',
+                  'total': 2,
+                  'classes': [            # 房间内按班级分组
+                    {'className': '大数据高25-1班', 'students': [...]}
+                  ]
+                }
+              ]
+            }
+          ],
+          'unassigned': {'total': 3, 'students': [...]}   # 任一为空的学生
+        }
+
+    ## 为什么在服务端分组
+
+    学生几百上千条，前端分组要先把全部数据拉过去再算 ——
+    服务端用一条 SQL 排好序、直接给出分组结构，省一次循环，
+    而且「未分配」的判断（任一为空）逻辑只在一处。
+    """
+    query = select(Student)
+    scope = class_scope_condition(Student.class_name, user)
+    if scope is not None:
+        query = query.where(scope)
+    students = list(db.scalars(
+        query.order_by(Student.dorm_building, Student.dorm_room, Student.class_name, Student.student_no)
+    ).all())
+
+    # building -> room -> className -> [student]
+    tree: dict[str, dict[str, dict[str, list[Student]]]] = {}
+    unassigned: list[Student] = []
+
+    for student in students:
+        if _is_unassigned(student):
+            unassigned.append(student)
+            continue
+        building = student.dorm_building.strip()
+        room = student.dorm_room.strip()
+        class_name = student.class_name.strip() or '（未分班）'
+        tree.setdefault(building, {}).setdefault(room, {}).setdefault(class_name, []).append(student)
+
+    buildings: list[dict[str, Any]] = []
+    for building in sorted(tree.keys()):
+        rooms_out: list[dict[str, Any]] = []
+        building_total = 0
+        for room in sorted(tree[building].keys()):
+            groups = tree[building][room]
+            room_total = sum(len(items) for items in groups.values())
+            building_total += room_total
+            rooms_out.append({
+                'room': room,
+                'total': room_total,
+                'classes': [
+                    {
+                        'className': class_name,
+                        'students': [_brief(item) for item in groups[class_name]],
+                    }
+                    for class_name in sorted(groups.keys())
+                ],
+            })
+        buildings.append({
+            'building': building,
+            'total': building_total,
+            'rooms': rooms_out,
+        })
+
+    return {
+        'ok': True,
+        'total': len(students),
+        'buildings': buildings,
+        'unassigned': {
+            'total': len(unassigned),
+            'students': [_brief(item) for item in sorted(unassigned, key=lambda s: (s.class_name, s.student_no))],
+        },
+    }
+
+
+class MoveIn(BaseModel):
+    ids: list[str] = Field(..., min_length=1)
+    building: str = Field(..., min_length=1)
+    room: str = Field(..., min_length=1)
+
+
+@router.post('/move')
+def move(
+    payload: MoveIn,
+    db: Session = Depends(get_db),
+    user=Depends(require_password_changed),
+) -> dict:
+    """
+    批量换宿舍：**只改宿舍楼和房间号**。
+
+    用户确认：床号和住宿费不动（`dorm_fee` 不碰）。
+
+    ## 权限
+
+    和查看一样 —— 只有自己班的学生能被改。
+    ids 里混进别人的学生时，那些直接跳过并在 `skipped` 里报出来，
+    不让整批失败（老师可能界面刷新慢，勾到了旧数据）。
+    """
+    building = payload.building.strip()
+    room = payload.room.strip()
+    if building == '' or room == '':
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='宿舍楼和房间号都不能为空',
+        )
+    if len(building) > 64 or len(room) > 64:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='宿舍楼或房间号太长（最多 64 字）',
+        )
+
+    wanted: list[uuid.UUID] = []
+    for raw in payload.ids:
+        try:
+            wanted.append(uuid.UUID(str(raw)))
+        except (ValueError, TypeError):
+            continue
+    if not wanted:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='没有有效的学生')
+
+    query = select(Student).where(Student.id.in_(wanted))
+    scope = class_scope_condition(Student.class_name, user)
+    if scope is not None:
+        query = query.where(scope)
+    students = list(db.scalars(query).all())
+
+    allowed = {student.id for student in students}
+    skipped = [str(item) for item in wanted if item not in allowed]
+
+    for student in students:
+        student.dorm_building = building
+        student.dorm_room = room
+        # dorm_building_id / dorm_room_id 是字典外键，这里**不猜** ——
+        # 手输的房间号在字典里未必存在，写一个错的 id 反而更糟。
+        # 需要的话以后单独做「把名称对齐到字典」的工具。
+        student.dorm_building_id = None
+        student.dorm_room_id = None
+
+    db.commit()
+
+    return {
+        'ok': True,
+        'moved': len(students),
+        'skipped': skipped,
+        'message': f'{len(students)} 名学生已调到 {building} {room}',
+    }
+
+
+class ExportIn(BaseModel):
+    # 可选：只导出某个楼（前端筛选时顺手传过来）
+    building: str | None = None
+
+
+@router.post('/export')
+def export(
+    payload: ExportIn,
+    db: Session = Depends(get_db),
+    user=Depends(require_password_changed),
+):
+    """
+    导出「宿舍门牌」—— 一行一个学生，按楼、房间排序。
+
+    字段：宿舍楼 / 房间号 / 姓名 / 学号 / 班级 / 民族 / 性别 / 电话
+    """
+    from io import BytesIO
+    from urllib.parse import quote
+
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    query = select(Student)
+    scope = class_scope_condition(Student.class_name, user)
+    if scope is not None:
+        query = query.where(scope)
+    if payload.building is not None and payload.building.strip() != '':
+        query = query.where(Student.dorm_building == payload.building.strip())
+
+    students = list(db.scalars(
+        query.order_by(Student.dorm_building, Student.dorm_room, Student.class_name, Student.student_no)
+    ).all())
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = '宿舍门牌'
+
+    headers = ['宿舍楼', '房间号', '姓名', '学号', '班级', '民族', '性别', '电话']
+    sheet.append(headers)
+    fill = PatternFill('solid', fgColor='E8F5E9')
+    for column in range(1, len(headers) + 1):
+        cell = sheet.cell(row=1, column=column)
+        cell.font = Font(bold=True)
+        cell.fill = fill
+        cell.alignment = Alignment(horizontal='center', vertical='center')
+
+    for student in students:
+        unassigned = _is_unassigned(student)
+        sheet.append([
+            student.dorm_building or ('未分配' if unassigned else ''),
+            student.dorm_room or ('未分配' if unassigned else ''),
+            student.name,
+            student.student_no,
+            student.class_name,
+            student.nation,
+            student.gender,
+            student.phone,
+        ])
+
+    widths = {'宿舍楼': 14, '房间号': 12, '姓名': 16, '学号': 16,
+              '班级': 22, '民族': 12, '性别': 8, '电话': 16}
+    for index, header in enumerate(headers, 1):
+        sheet.column_dimensions[get_column_letter(index)].width = widths.get(header, 12)
+    sheet.freeze_panes = 'A2'
+
+    buffer = BytesIO()
+    workbook.save(buffer)
+    suffix = payload.building.strip() if payload.building else '全部'
+    filename = f'宿舍门牌-{suffix}.xlsx'
+    return Response(
+        content=buffer.getvalue(),
+        media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={
+            'content-disposition': f"attachment; filename*=UTF-8''{quote(filename)}",
+            'cache-control': 'no-store',
+        },
+    )

@@ -1,0 +1,690 @@
+/**
+ * 宿舍管理 —— 看自己分管的学生都住在哪些宿舍，支持批量换宿舍。
+ *
+ * ## 数据从哪来
+ *
+ * 直接读学生资料上的 `dormBuilding` / `dormRoom` 字段（后端 `/dormitory/overview`
+ * 已经按「宿舍楼 → 房间 → 班级」分好组）。**不另建宿舍表** ——
+ * 宿舍是学生的属性，学生资料那边永远一致。
+ *
+ * ## 权限
+ *
+ * 和学生资料同一套班级范围：老师只能看/改自己班的学生。
+ *
+ * ## 未分配
+ *
+ * 宿舍楼或房间号**任一为空**就算未分配，单独列一个分组 ——
+ * 老师得能看见谁还没安排，而不是被悄悄塞进某个宿舍。
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
+import { NS } from './locales.ts'
+import { openLoginHub, useLoginHub } from './login-hub.ts'
+
+type DormStudent = {
+  id: string
+  studentNo: string
+  name: string
+  className: string
+  college: string
+  major: string
+  nation: string
+  gender: string
+  phone: string
+  dormBuilding: string
+  dormRoom: string
+}
+
+type RoomGroup = {
+  room: string
+  total: number
+  classes: { className: string; students: DormStudent[] }[]
+}
+
+type BuildingGroup = {
+  building: string
+  total: number
+  rooms: RoomGroup[]
+}
+
+type Overview = {
+  ok: boolean
+  total: number
+  buildings: BuildingGroup[]
+  unassigned: { total: number; students: DormStudent[] }
+}
+
+export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
+  const hub = useLoginHub()
+  const signedIn = hub.status.xiaoshigong.kind === 'in'
+  const mustChange = hub.extra.xiaoshigong.mustChangePassword === true
+  const noClasses = signedIn
+    && hub.extra.xiaoshigong.role !== 'admin'
+    && (hub.extra.xiaoshigong.classes ?? []).length === 0
+
+  const [data, setData] = useState<Overview | undefined>(undefined)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  /** 展开的节点：`b:4号公寓` / `r:4号公寓/331室` */
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+
+  /** 筛选 */
+  const [filterBuilding, setFilterBuilding] = useState('')
+  const [filterClass, setFilterClass] = useState('')
+  const [filterName, setFilterName] = useState('')
+
+  /** 多选（用于批量换宿舍） */
+  const [picked, setPicked] = useState<string[]>([])
+  const [moving, setMoving] = useState(false)
+
+  const load = useCallback(async (): Promise<void> => {
+    setLoading(true)
+    setError('')
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.dormitory}/overview`, {
+        cache: 'no-store',
+      })
+      if (!response.ok) {
+        setError(`${t('dorm.loadFailed')}（HTTP ${response.status}）`)
+        return
+      }
+      const payload = await response.json() as Overview
+      setData(payload)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('dorm.loadFailed'))
+    } finally {
+      setLoading(false)
+    }
+  }, [t])
+
+  useEffect(() => {
+    if (!signedIn || mustChange) return
+    void load()
+  }, [signedIn, mustChange, load])
+
+  /* ---------------- 筛选后的树 ---------------- */
+
+  const keyword = filterName.trim()
+
+  /** 一个学生是否命中当前筛选。 */
+  const hit = useCallback((student: DormStudent): boolean => {
+    if (filterClass !== '' && student.className !== filterClass) return false
+    if (keyword !== '' && !student.name.includes(keyword) && !student.studentNo.includes(keyword)) {
+      return false
+    }
+    return true
+  }, [filterClass, keyword])
+
+  /**
+   * 过滤后的树。
+   *
+   * 筛选是**逐层往下筛**的：楼 → 房间 → 班级 → 学生，
+   * 空掉的房间/楼整个不显示（而不是显示成 0 人，那样反而乱）。
+   */
+  const tree = useMemo(() => {
+    if (data === undefined) return { buildings: [] as BuildingGroup[], unassigned: [] as DormStudent[] }
+
+    const buildings: BuildingGroup[] = []
+    for (const building of data.buildings) {
+      if (filterBuilding !== '' && building.building !== filterBuilding) continue
+      const rooms: RoomGroup[] = []
+      for (const room of building.rooms) {
+        const classes = room.classes
+          .map(group => ({
+            className: group.className,
+            students: group.students.filter(hit),
+          }))
+          .filter(group => group.students.length > 0)
+        if (classes.length === 0) continue
+        rooms.push({
+          room: room.room,
+          total: classes.reduce((sum, group) => sum + group.students.length, 0),
+          classes,
+        })
+      }
+      if (rooms.length === 0) continue
+      buildings.push({
+        building: building.building,
+        total: rooms.reduce((sum, room) => sum + room.total, 0),
+        rooms,
+      })
+    }
+
+    return {
+      buildings,
+      unassigned: data.unassigned.students.filter(hit),
+    }
+  }, [data, filterBuilding, filterClass, hit])
+
+  /** 筛选下拉的数据来源（始终用全量，不用过滤后的，否则选项会越选越少）。 */
+  const buildingOptions = useMemo(
+    () => (data?.buildings ?? []).map(item => item.building),
+    [data],
+  )
+  const classOptions = useMemo(() => {
+    const names = new Set<string>()
+    for (const building of data?.buildings ?? []) {
+      for (const room of building.rooms) {
+        for (const group of room.classes) names.add(group.className)
+      }
+    }
+    for (const student of data?.unassigned.students ?? []) names.add(student.className)
+    return [...names].sort()
+  }, [data])
+
+  const matchedCount = useMemo(() => {
+    const fromRooms = tree.buildings.reduce((sum, b) => sum + b.total, 0)
+    return fromRooms + tree.unassigned.length
+  }, [tree])
+
+  /* ---------------- 交互 ---------------- */
+
+  const toggleNode = (key: string): void => {
+    setExpanded(prev => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  const allStudents = useMemo(() => {
+    const list: DormStudent[] = []
+    for (const building of tree.buildings) {
+      for (const room of building.rooms) {
+        for (const group of room.classes) list.push(...group.students)
+      }
+    }
+    list.push(...tree.unassigned)
+    return list
+  }, [tree])
+
+  const toggleStudent = (id: string): void => {
+    setPicked(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id])
+  }
+
+  /** 拖选文字时不误触（和在校证明同一个处理）。 */
+  const pressAtRef = useRef<{ x: number; y: number } | null>(null)
+  const DRAG_THRESHOLD = 5
+  const handleRowMouseDown = (event: React.MouseEvent): void => {
+    pressAtRef.current = { x: event.clientX, y: event.clientY }
+  }
+  const handleRowClick = (event: React.MouseEvent, id: string): void => {
+    const target = event.target as HTMLElement
+    if (target.closest('input, a, button') !== null) return
+    const start = pressAtRef.current
+    pressAtRef.current = null
+    if (start !== null) {
+      const moved = Math.abs(event.clientX - start.x) > DRAG_THRESHOLD
+        || Math.abs(event.clientY - start.y) > DRAG_THRESHOLD
+      if (moved) return
+    }
+    toggleStudent(id)
+  }
+
+  /* ---------------- 导出 ---------------- */
+
+  const exportXlsx = async (): Promise<void> => {
+    setError('')
+    setNotice('')
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.dormitory}/export`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ building: filterBuilding === '' ? null : filterBuilding }),
+      })
+      if (!response.ok) {
+        setError(`${t('dorm.exportFailed')}（HTTP ${response.status}）`)
+        return
+      }
+      const blob = await response.blob()
+      if (blob.size === 0) {
+        setError(t('dorm.exportEmpty'))
+        return
+      }
+      const suffix = filterBuilding === '' ? '全部' : filterBuilding
+      const filename = `宿舍门牌-${suffix}.xlsx`
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = filename
+      anchor.click()
+      URL.revokeObjectURL(url)
+      setNotice(t('dorm.exported').replace('{file}', filename))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('dorm.exportFailed'))
+    }
+  }
+
+  /* ---------------- 未登录 / 需改密 ---------------- */
+  if (!signedIn || mustChange) {
+    return <div className="dcu-dorm-page">
+      <style>{DORM_STYLE}</style>
+      <div className="dcu-dorm-gate">
+        <p>{mustChange ? t('student.gateChangePassword') : t('student.gateNeedLogin')}</p>
+        <button type="button" className="dcu-ttv-apply"
+          onClick={() => { openLoginHub('xiaoshigong') }}>
+          {mustChange ? t('student.gateChangePasswordAction') : t('student.gateOpen')}
+        </button>
+      </div>
+    </div>
+  }
+  if (noClasses) {
+    return <div className="dcu-dorm-page">
+      <style>{DORM_STYLE}</style>
+      <div className="dcu-dorm-gate"><p>{t('loginHub.xsg.noClasses')}</p></div>
+    </div>
+  }
+
+  return <div className="dcu-dorm-page" data-dcu-dorm="">
+    <style>{DORM_STYLE}</style>
+
+    <div className="dcu-dorm-head">
+      <h2>{t('dorm.title')}</h2>
+      <p>{t('dorm.desc')}</p>
+    </div>
+
+    {/* 筛选 */}
+    <div className="dcu-dorm-filters" data-dcu-dorm-filters="">
+      <label>
+        <span>{t('dorm.building')}</span>
+        <select value={filterBuilding} data-dcu-dorm-building=""
+          onChange={event => { setFilterBuilding(event.target.value) }}>
+          <option value="">{t('dorm.allBuildings')}</option>
+          {buildingOptions.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>{t('dorm.class')}</span>
+        <select value={filterClass} data-dcu-dorm-class=""
+          onChange={event => { setFilterClass(event.target.value) }}>
+          <option value="">{t('dorm.allClasses')}</option>
+          {classOptions.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>{t('dorm.student')}</span>
+        <input value={filterName} data-dcu-dorm-name=""
+          placeholder={t('dorm.namePlaceholder')}
+          onChange={event => { setFilterName(event.target.value) }} />
+      </label>
+      <button type="button" className="dcu-ttv-reload" data-dcu-dorm-refresh=""
+        disabled={loading} onClick={() => { void load() }}>
+        {loading ? t('dorm.loading') : t('dorm.refresh')}
+      </button>
+      <button type="button" className="dcu-ttv-apply" data-dcu-dorm-export=""
+        onClick={() => { void exportXlsx() }}>
+        {t('dorm.exportDoorplate')}
+      </button>
+    </div>
+
+    {error !== '' && <p className="dcu-dorm-error" role="alert">{error}</p>}
+    {notice !== '' && <p className="dcu-dorm-notice">{notice}</p>}
+
+    <div className="dcu-dorm-summary" data-dcu-dorm-summary="">
+      {t('dorm.summary')
+        .replace('{n}', String(matchedCount))
+        .replace('{all}', String(data?.total ?? 0))}
+      {picked.length > 0 && <span className="dcu-dorm-picked">
+        {t('dorm.picked').replace('{n}', String(picked.length))}
+      </span>}
+      {picked.length > 0 && <button type="button" className="dcu-ttv-apply dcu-dorm-movebtn"
+        data-dcu-dorm-move=""
+        onClick={() => { setMoving(true) }}>
+        {t('dorm.moveTitle')}
+      </button>}
+      {picked.length > 0 && <button type="button" className="dcu-expdlg-link"
+        onClick={() => { setPicked([]) }}>{t('dorm.clearPick')}</button>}
+    </div>
+
+    {loading && data === undefined && <p className="dcu-dorm-hint">{t('dorm.loading')}</p>}
+    {!loading && data !== undefined && allStudents.length === 0
+      && <p className="dcu-dorm-hint">{t('dorm.empty')}</p>}
+    {data !== undefined && allStudents.length > 0 && matchedCount === 0
+      && <p className="dcu-dorm-hint">{t('dorm.noMatch')}</p>}
+
+    {/* 折叠树 */}
+    <div className="dcu-dorm-tree" data-dcu-dorm-tree="">
+      {tree.buildings.map(building => {
+        const bKey = `b:${building.building}`
+        const open = expanded.has(bKey)
+        return <section key={building.building} className="dcu-dorm-building"
+          data-dcu-dorm-building-node={building.building}>
+          <button type="button" className="dcu-dorm-node"
+            data-dcu-dorm-toggle={bKey}
+            onClick={() => { toggleNode(bKey) }}>
+            <span className="dcu-dorm-caret">{open ? '▾' : '▸'}</span>
+            <strong>{building.building}</strong>
+            <span className="dcu-dorm-count">{t('dorm.people').replace('{n}', String(building.total))}</span>
+          </button>
+
+          {open && building.rooms.map(room => {
+            const rKey = `r:${building.building}/${room.room}`
+            const roomOpen = expanded.has(rKey)
+            return <div key={room.room} className="dcu-dorm-room"
+              data-dcu-dorm-room-node={`${building.building}/${room.room}`}>
+              <button type="button" className="dcu-dorm-node dcu-dorm-roomhead"
+                data-dcu-dorm-toggle={rKey}
+                onClick={() => { toggleNode(rKey) }}>
+                <span className="dcu-dorm-caret">{roomOpen ? '▾' : '▸'}</span>
+                <strong>{room.room}</strong>
+                <span className="dcu-dorm-count">{t('dorm.people').replace('{n}', String(room.total))}</span>
+                <span className="dcu-dorm-classes">
+                  {room.classes.map(group => (
+                    <span key={group.className} className="dcu-dorm-tag">
+                      {group.className} {group.students.length}
+                    </span>
+                  ))}
+                </span>
+              </button>
+
+              {roomOpen && room.classes.map(group => <div key={group.className}
+                className="dcu-dorm-classgroup">
+                <div className="dcu-dorm-classname">{group.className}</div>
+                <table className="dcu-dorm-table">
+                  <thead>
+                    <tr>
+                      <th />
+                      <th>{t('dorm.colName')}</th>
+                      <th>{t('dorm.colNo')}</th>
+                      <th>{t('dorm.colNation')}</th>
+                      <th>{t('dorm.colGender')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {group.students.map(student => <tr key={student.id}
+                      data-dcu-dorm-student={student.id}
+                      data-picked={picked.includes(student.id)}
+                      onClick={event => { handleRowClick(event, student.id) }}
+                      onMouseDown={handleRowMouseDown}>
+                      <td>
+                        <input type="checkbox" checked={picked.includes(student.id)}
+                          data-dcu-dorm-pick={student.id}
+                          onChange={() => { toggleStudent(student.id) }} />
+                      </td>
+                      <td>{student.name}</td>
+                      <td className="dcu-dorm-mono">{student.studentNo}</td>
+                      <td>{student.nation}</td>
+                      <td>{student.gender}</td>
+                    </tr>)}
+                  </tbody>
+                </table>
+              </div>)}
+            </div>
+          })}
+        </section>
+      })}
+
+      {/* 未分配宿舍 */}
+      {tree.unassigned.length > 0 && (() => {
+        const uKey = 'b:__unassigned__'
+        const open = expanded.has(uKey)
+        const groups = new Map<string, DormStudent[]>()
+        for (const student of tree.unassigned) {
+          const key = student.className === '' ? '（未分班）' : student.className
+          groups.set(key, [...(groups.get(key) ?? []), student])
+        }
+        return <section className="dcu-dorm-building dcu-dorm-unassigned"
+          data-dcu-dorm-unassigned="">
+          <button type="button" className="dcu-dorm-node" data-dcu-dorm-toggle={uKey}
+            onClick={() => { toggleNode(uKey) }}>
+            <span className="dcu-dorm-caret">{open ? '▾' : '▸'}</span>
+            <strong>{t('dorm.unassigned')}</strong>
+            <span className="dcu-dorm-count">
+              {t('dorm.people').replace('{n}', String(tree.unassigned.length))}
+            </span>
+          </button>
+          {open && [...groups.keys()].sort().map(classKey => <div key={classKey}
+            className="dcu-dorm-classgroup">
+            <div className="dcu-dorm-classname">{classKey}</div>
+            <table className="dcu-dorm-table">
+              <tbody>
+                {groups.get(classKey)!.map(student => <tr key={student.id}
+                  data-dcu-dorm-student={student.id}
+                  data-picked={picked.includes(student.id)}
+                  onClick={event => { handleRowClick(event, student.id) }}
+                  onMouseDown={handleRowMouseDown}>
+                  <td>
+                    <input type="checkbox" checked={picked.includes(student.id)}
+                      data-dcu-dorm-pick={student.id}
+                      onChange={() => { toggleStudent(student.id) }} />
+                  </td>
+                  <td>{student.name}</td>
+                  <td className="dcu-dorm-mono">{student.studentNo}</td>
+                  <td>{student.nation}</td>
+                  <td>{student.gender}</td>
+                </tr>)}
+              </tbody>
+            </table>
+          </div>)}
+        </section>
+      })()}
+    </div>
+
+    {moving && <MoveDialog
+      t={t}
+      ids={picked}
+      buildings={buildingOptions}
+      onClose={() => { setMoving(false) }}
+      onDone={async message => {
+        setMoving(false)
+        setPicked([])
+        setNotice(message)
+        await load()
+      }}
+    />}
+  </div>
+}
+
+/* ------------------------------------------------------------------ */
+/* 换宿舍弹窗                                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 换宿舍：选宿舍楼 + 房间号，房间号支持**从字典模糊匹配**。
+ *
+ * 用户要求：可以手输，输入时自动跳出匹配项供选择。
+ */
+function MoveDialog({
+  t, ids, buildings, onClose, onDone,
+}: {
+  t: TranslateNS<typeof NS>
+  ids: string[]
+  buildings: string[]
+  onClose: () => void
+  onDone: (message: string) => void | Promise<void>
+}) {
+  const [building, setBuilding] = useState(buildings[0] ?? '')
+  const [room, setRoom] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [knownRooms, setKnownRooms] = useState<string[]>([])
+
+  /* 房间候选：从字典里取 dormRoom 节点（进弹窗时拉一次） */
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      try {
+        const response = await fetch(
+          `${CODEX_UI_API_ENDPOINTS.studentCloud}?mode=dicts`, { cache: 'no-store' })
+        if (!response.ok) return
+        const payload = await response.json() as {
+          nodes?: { kind: string; name: string }[]
+        }
+        if (!alive) return
+        const names = (payload.nodes ?? [])
+          .filter(node => node.kind === 'dormRoom')
+          .map(node => node.name.trim())
+          .filter(name => name !== '')
+        setKnownRooms([...new Set(names)].sort())
+      } catch {
+        /* 拿不到字典不影响手输 */
+      }
+    })()
+    return () => { alive = false }
+  }, [])
+
+  /** 模糊匹配：输入包含即可，最多 8 条。 */
+  const suggestions = useMemo(() => {
+    const needle = room.trim()
+    if (needle === '') return []
+    return knownRooms
+      .filter(name => name.includes(needle))
+      .slice(0, 8)
+  }, [room, knownRooms])
+
+  const submit = async (): Promise<void> => {
+    const targetBuilding = building.trim()
+    const targetRoom = room.trim()
+    if (targetBuilding === '' || targetRoom === '') {
+      setError(t('dorm.needBoth'))
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.dormitory}/move`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ids, building: targetBuilding, room: targetRoom }),
+      })
+      const payload = await response.json() as {
+        ok?: boolean
+        moved?: number
+        message?: string
+        detail?: unknown
+      }
+      if (!response.ok || payload.ok !== true) {
+        setError(typeof payload.detail === 'string'
+          ? payload.detail
+          : `${t('dorm.moveFailed')}（HTTP ${response.status}）`)
+        return
+      }
+      await onDone(payload.message ?? t('dorm.moved').replace('{n}', String(payload.moved ?? ids.length)))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('dorm.moveFailed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <div className="dcu-exp-mask" onClick={event => {
+    if (event.target === event.currentTarget && !busy) onClose()
+  }}>
+    <div className="dcu-dorm-move" role="dialog" aria-modal="true" data-dcu-dorm-movedialog="">
+      <strong>{t('dorm.moveTitle')}</strong>
+      <p className="dcu-dorm-movehint">{t('dorm.moveHint').replace('{n}', String(ids.length))}</p>
+
+      <label className="dcu-dorm-field">
+        <span>{t('dorm.building')}</span>
+        <input value={building} disabled={busy} list="dcu-dorm-buildings"
+          data-dcu-dorm-movebuilding=""
+          onChange={event => { setBuilding(event.target.value) }} />
+        <datalist id="dcu-dorm-buildings">
+          {buildings.map(name => <option key={name} value={name} />)}
+        </datalist>
+      </label>
+
+      <label className="dcu-dorm-field">
+        <span>{t('dorm.room')}</span>
+        <input value={room} disabled={busy} data-dcu-dorm-moveroom=""
+          placeholder={t('dorm.roomPlaceholder')}
+          onChange={event => { setRoom(event.target.value) }}
+          onKeyDown={event => { if (event.key === 'Enter') void submit() }} />
+      </label>
+
+      {/* 模糊匹配候选 */}
+      {suggestions.length > 0 && <div className="dcu-dorm-suggest" data-dcu-dorm-suggest="">
+        {suggestions.map(name => <button key={name} type="button" disabled={busy}
+          data-dcu-dorm-suggestitem={name}
+          onClick={() => { setRoom(name) }}>
+          {name}
+        </button>)}
+      </div>}
+
+      {error !== '' && <p className="dcu-dorm-error" role="alert">{error}</p>}
+
+      <div className="dcu-dorm-moveactions">
+        <button type="button" className="dcu-ttv-reload" disabled={busy}
+          data-dcu-dorm-movecancel="" onClick={onClose}>{t('dorm.cancel')}</button>
+        <button type="button" className="dcu-ttv-apply" disabled={busy}
+          data-dcu-dorm-moveok="" onClick={() => { void submit() }}>
+          {busy ? t('dorm.moving') : t('dorm.moveOk')}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+const DORM_STYLE = `
+.dcu-dorm-page{padding:20px 24px;font:13px/20px var(--dsw-font-family,system-ui);color:var(--dsw-alias-label-primary,#23292b);overflow:auto;height:100%;box-sizing:border-box}
+body[data-ds-dark-theme] .dcu-dorm-page{color:#e6ebe8}
+.dcu-dorm-head h2{margin:0 0 6px;font-size:16px;font-weight:600}
+.dcu-dorm-head p{margin:0 0 14px;color:var(--dcu-ttv-slot,#5b6961);font-size:12.5px;line-height:19px;max-width:760px}
+body[data-ds-dark-theme] .dcu-dorm-head p{color:rgba(255,255,255,.6)}
+.dcu-dorm-gate{display:flex;flex-direction:column;align-items:center;gap:12px;margin:30px auto;padding:20px 24px;max-width:560px;border-radius:12px;border:1px dashed rgba(0,0,0,.16);text-align:center}
+body[data-ds-dark-theme] .dcu-dorm-gate{border-color:rgba(255,255,255,.2)}
+.dcu-dorm-gate p{margin:0;color:var(--dcu-ttv-slot,#5b6961)}
+body[data-ds-dark-theme] .dcu-dorm-gate p{color:rgba(255,255,255,.65)}
+.dcu-dorm-filters{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.dcu-dorm-filters label{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.dcu-dorm-filters label span{color:var(--dcu-ttv-slot,#5b6961)}
+body[data-ds-dark-theme] .dcu-dorm-filters label span{color:rgba(255,255,255,.55)}
+.dcu-dorm-filters select,.dcu-dorm-filters input{font:inherit;font-size:12.5px;padding:6px 9px;border-radius:7px;border:1px solid rgba(0,0,0,.16);background:transparent;color:inherit;min-width:130px}
+body[data-ds-dark-theme] .dcu-dorm-filters select,body[data-ds-dark-theme] .dcu-dorm-filters input{border-color:rgba(255,255,255,.2)}
+.dcu-dorm-error{margin:8px 0;padding:8px 11px;border-radius:8px;background:rgba(192,54,44,.09);color:#c0362c;font-size:12.5px}
+.dcu-dorm-notice{margin:8px 0;padding:8px 11px;border-radius:8px;background:rgba(21,169,60,.08);color:#128a34;font-size:12.5px}
+.dcu-dorm-hint{margin:12px 0;font-size:12.5px;color:var(--dcu-ttv-slot,#6d7a72)}
+body[data-ds-dark-theme] .dcu-dorm-hint{color:rgba(255,255,255,.55)}
+.dcu-dorm-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 12px;font-size:12.5px;color:var(--dcu-ttv-slot,#5b6961)}
+body[data-ds-dark-theme] .dcu-dorm-summary{color:rgba(255,255,255,.6)}
+.dcu-dorm-picked{font-weight:600;color:#15a93c}
+.dcu-dorm-movebtn{margin-left:4px}
+.dcu-dorm-tree{display:flex;flex-direction:column;gap:8px}
+.dcu-dorm-building{border:1px solid rgba(0,0,0,.09);border-radius:10px;overflow:hidden}
+body[data-ds-dark-theme] .dcu-dorm-building{border-color:rgba(255,255,255,.12)}
+.dcu-dorm-unassigned{border-color:rgba(230,150,0,.45);background:rgba(230,150,0,.04)}
+.dcu-dorm-node{display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;border:0;background:rgba(0,0,0,.03);font:inherit;font-size:13px;cursor:pointer;text-align:left;color:inherit}
+body[data-ds-dark-theme] .dcu-dorm-node{background:rgba(255,255,255,.05)}
+.dcu-dorm-node:hover{background:rgba(0,0,0,.06)}
+body[data-ds-dark-theme] .dcu-dorm-node:hover{background:rgba(255,255,255,.09)}
+.dcu-dorm-roomhead{padding-left:26px;background:rgba(0,0,0,.015)}
+body[data-ds-dark-theme] .dcu-dorm-roomhead{background:rgba(255,255,255,.025)}
+.dcu-dorm-caret{width:12px;flex:none;opacity:.6}
+.dcu-dorm-count{font-size:12px;color:var(--dcu-ttv-slot,#6d7a72);font-weight:400}
+body[data-ds-dark-theme] .dcu-dorm-count{color:rgba(255,255,255,.5)}
+.dcu-dorm-classes{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.dcu-dorm-tag{font-size:11.5px;padding:1px 8px;border-radius:10px;background:rgba(21,169,60,.1);color:#128a34;font-weight:400}
+body[data-ds-dark-theme] .dcu-dorm-tag{background:rgba(21,169,60,.16);color:#6fd48a}
+.dcu-dorm-classgroup{padding:8px 12px 10px 40px}
+.dcu-dorm-classname{font-size:12px;font-weight:600;color:var(--dcu-ttv-slot,#5b6961);margin:6px 0 4px}
+body[data-ds-dark-theme] .dcu-dorm-classname{color:rgba(255,255,255,.6)}
+.dcu-dorm-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.dcu-dorm-table th{text-align:left;font-weight:500;padding:4px 8px;color:var(--dcu-ttv-slot,#7a8580);border-bottom:1px solid rgba(0,0,0,.07);font-size:11.5px}
+body[data-ds-dark-theme] .dcu-dorm-table th{color:rgba(255,255,255,.5);border-bottom-color:rgba(255,255,255,.1)}
+.dcu-dorm-table td{padding:4px 8px;border-bottom:1px solid rgba(0,0,0,.04)}
+body[data-ds-dark-theme] .dcu-dorm-table td{border-bottom-color:rgba(255,255,255,.06)}
+.dcu-dorm-table tbody tr{cursor:pointer}
+.dcu-dorm-table tbody tr:hover{background:rgba(0,0,0,.035)}
+body[data-ds-dark-theme] .dcu-dorm-table tbody tr:hover{background:rgba(255,255,255,.06)}
+.dcu-dorm-table tbody tr[data-picked=true]{background:rgba(21,169,60,.09)}
+.dcu-dorm-mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,monospace}
+.dcu-dorm-move{width:min(440px,100%);padding:20px 22px;border-radius:14px;background:var(--dsw-alias-bg-base,#fff);box-shadow:0 24px 64px rgba(16,24,20,.28);box-sizing:border-box}
+body[data-ds-dark-theme] .dcu-dorm-move{background:#22271f;color:#e6ebe8}
+.dcu-dorm-move strong{font-size:14px;display:block;margin-bottom:6px}
+.dcu-dorm-movehint{margin:0 0 14px;font-size:12.5px;color:var(--dcu-ttv-slot,#5b6961)}
+body[data-ds-dark-theme] .dcu-dorm-movehint{color:rgba(255,255,255,.6)}
+.dcu-dorm-field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:12px}
+.dcu-dorm-field span{color:var(--dcu-ttv-slot,#5b6961)}
+body[data-ds-dark-theme] .dcu-dorm-field span{color:rgba(255,255,255,.55)}
+.dcu-dorm-field input{font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.16);background:transparent;color:inherit}
+body[data-ds-dark-theme] .dcu-dorm-field input{border-color:rgba(255,255,255,.2)}
+.dcu-dorm-suggest{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 12px}
+.dcu-dorm-suggest button{font:inherit;font-size:12px;padding:3px 10px;border-radius:12px;border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;cursor:pointer}
+.dcu-dorm-suggest button:hover{background:rgba(21,169,60,.1);border-color:#15a93c}
+body[data-ds-dark-theme] .dcu-dorm-suggest button{border-color:rgba(255,255,255,.2)}
+.dcu-dorm-moveactions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+`

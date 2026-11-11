@@ -102,4 +102,11 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
    *   POST /preview    生成前预检（选的人是不是都在自己班里）
    */
   certificates: `${CODEX_UI_API_BASE}/certificates`,
+  /**
+   * 宿舍管理：
+   *   GET  /overview  按宿舍楼 → 房间分组的学生名单（只看自己班的）
+   *   POST /move      批量换宿舍（只改宿舍楼 + 房间号）
+   *   POST /export    导出宿舍门牌（xlsx）
+   */
+  dormitory: `${CODEX_UI_API_BASE}/dormitory`,
 })

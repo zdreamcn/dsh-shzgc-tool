@@ -1,0 +1,137 @@
+/**
+ * 宿舍管理的约定。
+ *
+ * 核心设计：**不另建「宿舍」表** —— 宿舍是学生的属性（`dorm_building` /
+ * `dorm_room`），换宿舍就是改这两个字段，学生资料那边永远一致。
+ */
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const t = (message: string): void => { console.log(`✓ ${message}`) }
+
+const backend = (path: string): string =>
+  readFileSync(new URL(`../backend/app/${path}`, import.meta.url), 'utf8')
+
+const api = backend('api/dormitory.py')
+const view = readFileSync(
+  new URL('../src/client/DormitoryView.tsx', import.meta.url), 'utf8')
+const panel = readFileSync(
+  new URL('../src/client/WorkspacePanel.tsx', import.meta.url), 'utf8')
+
+/* ---------------- 一、数据来源 ---------------- */
+
+/*
+ * 宿舍安排直接读学生表上的字段，不另建表。
+ * 换宿舍 = 改 Student.dorm_building / dorm_room，
+ * 「小石工云端数据」的学生资料那边立刻就是新的（同一行）。
+ */
+assert.match(api, /student\.dorm_building/, '宿舍楼读学生字段')
+assert.match(api, /student\.dorm_room/, '房间号读学生字段')
+assert.doesNotMatch(api, /class Dorm|dorm_table|Dormitory\(/, '不另建宿舍表')
+t('数据来源：宿舍是学生属性，不另建表')
+
+/* ---------------- 二、班级权限 ---------------- */
+
+/*
+ * 必须和自己管的班一致 —— 用户要求「必须的」。
+ * 查看和修改都套同一个 class_scope_condition。
+ */
+assert.match(api, /class_scope_condition\(Student\.class_name, user\)/,
+  '概览要按班级范围过滤')
+assert.match(api, /require_password_changed/, '必须改过初始密码')
+// 换宿舍也要过滤（否则能改别人班的学生）
+const moveBlock = api.slice(api.indexOf('def move('), api.indexOf('class ExportIn'))
+assert.match(moveBlock, /class_scope_condition\(Student\.class_name, user\)/,
+  '换宿舍也要按班级范围过滤')
+t('权限：查看和修改都只限自己班')
+
+/* ---------------- 三、未分配判断 ---------------- */
+
+/*
+ * 宿舍楼或房间号**任一为空**就算未分配（用户确认）。
+ * 老师得能看见谁还没安排，而不是被悄悄塞进某个宿舍。
+ */
+assert.match(api, /def _is_unassigned/, '要有未分配判断')
+assert.match(api, /student\.dorm_building\.strip\(\) == '' or student\.dorm_room\.strip\(\) == ''/,
+  '任一为空就算未分配')
+assert.match(api, /unassigned/, '返回里要带未分配分组')
+t('未分配：宿舍楼或房间号任一为空')
+
+/* ---------------- 四、按班级分组 ---------------- */
+
+/*
+ * 一个宿舍里可能住不同班的学生，要按班级分类显示（用户要求）。
+ * 服务端直接给出 building → room → class 三层结构，前端只管渲染。
+ */
+assert.match(api, /'classes': \[/, '房间内要按班级分组')
+assert.match(api, /'className': class_name,/, '分组带班级名')
+assert.match(api, /'students': \[_brief\(item\) for item in groups\[class_name\]\]/,
+  '分组里带学生列表')
+t('分组：宿舍楼 → 房间 → 班级 → 学生（服务端分好）')
+
+/* ---------------- 五、换宿舍只改两个字段 ---------------- */
+
+/*
+ * 用户确认：只改宿舍楼和房间号，床号和住宿费不动。
+ */
+assert.match(moveBlock, /student\.dorm_building = building/, '改宿舍楼')
+assert.match(moveBlock, /student\.dorm_room = room/, '改房间号')
+assert.doesNotMatch(moveBlock, /student\.dorm_fee/, '不能动住宿费')
+t('换宿舍：只改宿舍楼 + 房间号（不碰住宿费和床号）')
+
+/* 越权的学生跳过而不是整批失败（界面刷新慢时可能勾到旧数据） */
+assert.match(moveBlock, /skipped/, '越权的学生要报在 skipped 里')
+t('换宿舍：越权的跳过并报出来，不让整批失败')
+
+/* ---------------- 六、导出 ---------------- */
+
+assert.match(api, /宿舍门牌/, '导出的文件名要叫「宿舍门牌」')
+for (const header of ['宿舍楼', '房间号', '姓名', '学号', '班级', '民族', '性别', '电话']) {
+  assert.ok(api.includes(`'${header}'`), `导出的表头要含「${header}」`)
+}
+t('导出：宿舍门牌（楼/房间/姓名/学号/班级/民族/性别/电话）')
+
+/* ---------------- 七、前端 ---------------- */
+
+assert.match(panel, /tab\.id === 'dormitory'/, '工作台要点到宿舍管理页面')
+assert.match(panel, /<DormitoryView/, '渲染宿舍管理组件')
+
+// 折叠树
+assert.match(view, /data-dcu-dorm-toggle=/, '要能折叠展开')
+assert.match(view, /data-dcu-dorm-building-node=/, '按宿舍楼分组')
+assert.match(view, /data-dcu-dorm-room-node=/, '按房间分组')
+assert.match(view, /data-dcu-dorm-unassigned=""/, '未分配宿舍单独一组')
+
+// 筛选
+assert.match(view, /data-dcu-dorm-building=""/, '按宿舍楼筛选')
+assert.match(view, /data-dcu-dorm-class=""/, '按班级筛选')
+assert.match(view, /data-dcu-dorm-name=""/, '按姓名/学号筛选')
+
+// 导出按钮文案
+assert.match(view, /dorm\.exportDoorplate/, '导出按钮叫「导出宿舍门牌」')
+t('前端：折叠树 + 三级筛选 + 导出宿舍门牌')
+
+/* ---------------- 八、换宿舍弹窗 ---------------- */
+
+assert.match(view, /data-dcu-dorm-movedialog=""/, '要有换宿舍弹窗')
+assert.match(view, /ids, building: targetBuilding, room: targetRoom/, '提交 ids + 楼 + 房间')
+
+/*
+ * 房间号支持**手输 + 模糊匹配候选**（用户要求）。
+ * 候选来自字典的 dormRoom 节点。
+ */
+assert.match(view, /node\.kind === 'dormRoom'/, '房间号候选来自字典 dormRoom 节点')
+assert.match(view, /name\.includes\(needle\)/, '模糊匹配用包含')
+assert.match(view, /data-dcu-dorm-suggestitem=/, '要能点击候选项填充')
+t('换宿舍：手输房间号 + 模糊匹配候选')
+
+/* ---------------- 九、点整行勾选 ---------------- */
+
+/*
+ * 和在校证明一样：整行可点，但拖选文字时不误触。
+ */
+assert.match(view, /const DRAG_THRESHOLD = 5/, '要有拖动阈值')
+assert.match(view, /if \(moved\) return/, '拖动（选文字）时不触发勾选')
+t('交互：点整行勾选，拖选文字不误触')
+
+console.log('\n✓ 宿舍管理：数据来源 + 权限 + 分组 + 换宿舍 + 导出 + 交互 全部到位')

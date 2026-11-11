@@ -98,6 +98,8 @@ const IMPLEMENTED = new Set([
   'class-timetable', 'leave-approval', 'student-grade', 'student-profile',
   // 在校证明已实现（生成 PDF 打印盖章），不再走「功能建设中」
   'school-certificate',
+  // 宿舍管理已实现（按宿舍楼/房间分组查看 + 批量换宿舍）
+  'dormitory',
 ])
 
 test('未实现的入口点开后显示「功能建设中」', async () => {

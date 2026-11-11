@@ -1,4 +1,4 @@
-/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -2431,6 +2431,71 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 宿舍管理：
+     *   GET  /overview  按宿舍楼 → 房间分组（只看自己班的）
+     *   POST /move      批量换宿舍
+     *   POST /export    导出宿舍门牌（xlsx 二进制）
+     */
+    const disposeDormOverview = registerAccountAdminGet(
+      'dormitory-overview', `${CODEX_UI_API_ENDPOINTS.dormitory}/overview`)
+
+    /** 宿舍的两个 POST 接口：都只是转发 JSON，返回体按需是 JSON 或二进制。 */
+    const registerDormPost = (label: string, action: string): (() => void) =>
+      registerRouteSafely(ctx, host, label, {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.dormitory}/${action}`,
+        handler: async (request, response) => {
+          if (!authenticateBusinessRequest(ctx, request, response)) return
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+          const config = readCloudConfig()
+          let raw: string
+          try {
+            raw = await readRequestBody(request, 256 * 1024)
+          } catch {
+            response.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({ ok: false, error: '请求体过大。' }))
+            return
+          }
+          const authToken = await resolveHostAuthToken(config)
+          const headers: Record<string, string> = { 'content-type': 'application/json' }
+          if (authToken !== '') headers.authorization = `Bearer ${authToken}`
+          try {
+            const upstream = await fetch(
+              `${config.baseUrl}/api/dormitory/${action}`, {
+                method: 'POST',
+                headers,
+                body: raw,
+                // 导出要写 xlsx，比普通接口慢一些
+                signal: AbortSignal.timeout(120_000),
+              })
+            const buffer = Buffer.from(await upstream.arrayBuffer())
+            const outHeaders: Record<string, string> = {
+              'content-type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
+              'content-length': String(buffer.byteLength),
+              'cache-control': 'no-store',
+            }
+            const disposition = upstream.headers.get('content-disposition')
+            if (disposition !== null) outHeaders['content-disposition'] = disposition
+            ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+              .writeHead(upstream.status, outHeaders)
+            ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+          } catch (error) {
+            ctx.logger.warn('dormitory %s failed: %s', action,
+              error instanceof Error ? error.message : error)
+            response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({ ok: false, error: '连不上云端服务。' }))
+          }
+        },
+      })
+
+    const disposeDormMove = registerDormPost('dormitory-move', 'move')
+    const disposeDormExport = registerDormPost('dormitory-export', 'export')
+
+    /*
      * 改密码：**普通用户自己用的**，不是管理员专用。
      *
      * 为什么不用上面的 registerAccountAdminGet：那个写死了只允许 GET，
@@ -2990,6 +3055,9 @@ export function apply(ctx: Context): void {
       disposeAccountClasses()
       disposeCertTemplates()
       disposeCertGenerate()
+      disposeDormOverview()
+      disposeDormMove()
+      disposeDormExport()
       disposeAccountImport()
       disposeAccountChangePassword()
       disposeAccountCreate()
