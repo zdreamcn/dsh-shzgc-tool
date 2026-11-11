@@ -49,12 +49,17 @@ MAX_STUDENTS = 200   # 一次最多开这么多份，防止误选整校
 
 @router.get('/templates')
 def list_templates(_user=Depends(require_password_changed)) -> dict:
-    """界面上的两个单选项。"""
+    """
+    界面上的两个单选项。
+
+    **顺序即默认值** —— 前端把第一个设为默认选中。
+    用户要求「在学证明」排在前面且默认选中（在校证明用得更多）。
+    """
     return {
         'ok': True,
         'templates': [
             {'id': key, 'label': DISPLAY_LABELS[key]}
-            for key in ('freshman', 'senior')
+            for key in ('senior', 'freshman')
         ],
     }
 

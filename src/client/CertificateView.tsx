@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 在校证明 —— 按选定的学生在校证明模板批量生成 PDF。
  *
  * ## 流程
@@ -91,7 +91,13 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
           const data = await tplRes.json() as { templates?: TemplateOption[] }
           const list = Array.isArray(data.templates) ? data.templates : []
           setTemplates(list)
-          // 默认选第一个（学信网未注册学籍）
+          /*
+           * 默认选第一个 —— 由后端 `/templates` 的顺序决定。
+           *
+           * 用户要求「在学证明」排前面且默认选中（用得更多），
+           * 所以后端把 `senior` 放在了第一位。前端不硬编码 id，
+           * 以后学校想调顺序只改后端一处。
+           */
           if (list.length > 0) setTemplate(prev => prev === '' ? list[0]!.id : prev)
         }
       } catch {

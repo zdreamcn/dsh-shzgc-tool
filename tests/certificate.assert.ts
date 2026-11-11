@@ -276,5 +276,20 @@ assert.match(view, /target\.closest\('input, a, button'\) !== null\) return/,
   '点在复选框/按钮上时不要重复触发')
 assert.match(view, /dcu-cert-table tbody tr\{cursor:pointer/, '整行要显示手形光标')
 t('学生列表：点整行勾选，拖选文字不误触，复选框保留')
+/* ---------------- 十五、模板顺序与默认选中 ---------------- */
 
-console.log('\n✓ 在校证明：版式/数据/权限/多选/校验/搜索/整行勾选 全部到位')
+/*
+ * 用户要求：「在学证明」排在「学信网未注册学籍」前面，并且默认选中。
+ *
+ * 顺序由**后端一处**决定（`/templates` 的返回顺序），前端取第一个作默认，
+ * 不硬编码 id —— 以后学校想调顺序只改后端。
+ */
+assert.match(api, /for key in \('senior', 'freshman'\)/,
+  '模板顺序：在学证明(senior) 要在前面')
+assert.match(view, /prev === '' \? list\[0\]!\.id : prev/,
+  '前端默认选中第一个（由后端顺序决定）')
+assert.doesNotMatch(view, /setTemplate\('senior'\)/,
+  '不要在界面代码里写死默认模板 —— 顺序归后端管')
+t('模板：在学证明排第一且默认选中（顺序由后端决定）')
+
+console.log('\n✓ 在校证明：版式/数据/权限/多选/校验/搜索/整行勾选/模板顺序 全部到位')
