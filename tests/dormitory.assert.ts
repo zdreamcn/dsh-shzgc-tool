@@ -372,5 +372,43 @@ assert.match(doorplate, /while para is not None and para\.tag != f'\{W\}p'/, '�
 assert.match(doorplate, /groups\.extend\(_split_by_paragraph\(nodes\)\)/,
   '分支里的节点也要按段落再切一次')
 t('门牌标题：班级和辅导员分两行（按段落切分，不合并）')
+/* ---------------- 六·四、导出前必须选宿舍 ---------------- */
 
-console.log('\n✓ 宿舍管理：数据/权限/换宿舍/门牌/审计/未分配/混住超员 全部到位')
+/*
+ * 用户要求：「导出的时候，要选择导出哪些宿舍的，而不是一次性全部导出。」
+ *
+ * 所以 `rooms` 是必填的 —— 空列表直接 400，不静默导全部。
+ */
+assert.match(api, /class ExportRoom\(BaseModel\)/, '要有宿舍选择项类型')
+assert.match(api, /rooms: list\[ExportRoom\] = Field\(default_factory=list\)/, '导出接收宿舍列表')
+assert.match(api, /请至少选择一间宿舍再生成门牌/, '空列表要报错，不能导全部')
+assert.match(api, /if \(item\.dorm_building\.strip\(\), item\.dorm_room\.strip\(\)\) in wanted/,
+  '要按 (楼, 房间) 精确过滤')
+
+/*
+ * 辅导员电话列表**跟着选中的宿舍变**（用户确认）。
+ * `/counselors` 支持 `?building=&room=` 过滤。
+ */
+assert.match(api, /def list_counselors\(\s*\n\s*building: str \| None = None,\s*\n\s*room: str \| None = None/,
+  '辅导员清单要支持按宿舍过滤')
+
+/*
+ * Host 那条路由**不能**用 registerAccountAdminGet ——
+ * 它会丢掉浏览器发来的 query（`?building=&room=`）。
+ */
+const hostSrc = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8')
+const counselorRoute = hostSrc.slice(
+  hostSrc.indexOf("'dormitory-counselors'") - 200,
+  hostSrc.indexOf("'dormitory-counselors'") + 900,
+)
+assert.match(counselorRoute, /new URL\(request\.url/, '要读浏览器的查询参数')
+assert.match(counselorRoute, /counselors\$\{search\}/, '要拼到上游 URL 上')
+
+/* 前端：弹窗里有宿舍勾选 + 全选（门牌可以批量印，用户确认保留全选） */
+assert.match(view, /data-dcu-dorm-exportrooms=""/, '要有宿舍选择区')
+assert.match(view, /data-dcu-dorm-exportroom=/, '每个宿舍能勾选')
+assert.match(view, /data-dcu-dorm-exportall=""/, '要有全选')
+assert.match(view, /dorm\.pickRoomFirst/, '没勾宿舍要提示')
+t('导出：先选宿舍（支持全选），辅导员电话跟着选中的宿舍变')
+
+console.log('\n✓ 宿舍管理：数据/权限/换宿舍/门牌/导出选择/审计/混住超员 全部到位')

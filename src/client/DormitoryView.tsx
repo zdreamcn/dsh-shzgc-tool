@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 宿舍管理 —— 看自己分管的学生都住在哪些宿舍，支持批量换宿舍。
  *
  * ## 数据从哪来
@@ -307,7 +307,10 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
   const [exporting, setExporting] = useState(false)
 
   /** 真正生成并下载（弹窗里点「生成门牌」时调）。 */
-  const runExport = async (counselorPhones: Record<string, string>): Promise<boolean> => {
+  const runExport = async (
+    rooms: { building: string; room: string }[],
+    counselorPhones: Record<string, string>,
+  ): Promise<boolean> => {
     setError('')
     setNotice('')
     try {
@@ -336,8 +339,8 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
         setError(t('dorm.exportEmpty'))
         return false
       }
-      const suffix = filterBuilding === '' ? '全部' : filterBuilding
-      const filename = `宿舍门牌-${suffix}.docx`
+      // 文件名用选中的间数，和后端保持一致
+      const filename = `宿舍门牌-${rooms.length}间.docx`
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
@@ -614,9 +617,10 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
 
     {exporting && <ExportDialog
       t={t}
+      buildings={data?.buildings ?? []}
       onClose={() => { setExporting(false) }}
-      onExport={async phones => {
-        const ok = await runExport(phones)
+      onExport={async (rooms, phones) => {
+        const ok = await runExport(rooms, phones)
         if (ok) setExporting(false)
         return ok
       }}
@@ -848,42 +852,108 @@ function MoveDialog({
  * 空的会在输入框下面显示一行提示，不阻止生成。
  */
 function ExportDialog({
-  t, onClose, onExport,
+  t, buildings, onClose, onExport,
 }: {
   t: TranslateNS<typeof NS>
+  /** 页面上已经加载好的宿舍树，直接拿来给老师勾选。 */
+  buildings: BuildingGroup[]
   onClose: () => void
-  onExport: (phones: Record<string, string>) => Promise<boolean>
+  onExport: (
+    rooms: { building: string; room: string }[],
+    phones: Record<string, string>,
+  ) => Promise<boolean>
 }) {
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [classes, setClasses] = useState<{ className: string; counselor: string }[]>([])
   const [phones, setPhones] = useState<Record<string, string>>({})
-  const [loading, setLoading] = useState(true)
+  const [loadingClasses, setLoadingClasses] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  /* 打开时拉一次班级清单（含辅导员姓名） */
+  /** 宿舍的唯一键：`楼/房间`。 */
+  const keyOf = (building: string, room: string): string => `${building}/${room}`
+
+  /** 全部宿舍（扁平），给「全选」用。 */
+  const allRooms = useMemo(() => {
+    const list: { building: string; room: string }[] = []
+    for (const building of buildings) {
+      for (const room of building.rooms) {
+        list.push({ building: building.building, room: room.room })
+      }
+    }
+    return list
+  }, [buildings])
+
+  const toggleRoom = (building: string, room: string): void => {
+    const key = keyOf(building, room)
+    setPicked(prev => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  const toggleBuilding = (building: string, rooms: string[]): void => {
+    setPicked(prev => {
+      const next = new Set(prev)
+      const keys = rooms.map(room => keyOf(building, room))
+      const allPicked = keys.every(key => next.has(key))
+      for (const key of keys) {
+        if (allPicked) next.delete(key)
+        else next.add(key)
+      }
+      return next
+    })
+  }
+
+  /*
+   * 辅导员电话列表**跟着选中的宿舍变**（用户要求）。
+   *
+   * 勾了 4号公寓 329室，就只拉那间宿舍里出现的班；
+   * 一间都没勾时列全部（让老师先看到有哪些班）。
+   */
   useEffect(() => {
     let alive = true
+    const pickedRooms = allRooms.filter(item => picked.has(keyOf(item.building, item.room)))
+
     void (async () => {
+      setLoadingClasses(true)
       try {
-        const response = await fetch(
-          `${CODEX_UI_API_ENDPOINTS.dormitory}/counselors`, { cache: 'no-store' })
-        if (!response.ok) {
-          setError(`${t('dorm.exportFailed')}（HTTP ${response.status}）`)
-          return
-        }
-        const payload = await response.json() as {
-          classes?: { className: string; counselor: string }[]
+        const responses = await Promise.all(
+          pickedRooms.length === 0
+            ? [fetch(`${CODEX_UI_API_ENDPOINTS.dormitory}/counselors`, { cache: 'no-store' })]
+            : pickedRooms.map(item => fetch(
+                `${CODEX_UI_API_ENDPOINTS.dormitory}/counselors`
+                + `?building=${encodeURIComponent(item.building)}&room=${encodeURIComponent(item.room)}`,
+                { cache: 'no-store' })),
+        )
+        if (!alive) return
+        const merged = new Map<string, string>()
+        for (const response of responses) {
+          if (!response.ok) continue
+          const payload = await response.json() as {
+            classes?: { className: string; counselor: string }[]
+          }
+          for (const item of payload.classes ?? []) {
+            if (!merged.has(item.className) || merged.get(item.className) === '') {
+              merged.set(item.className, item.counselor)
+            }
+          }
         }
         if (!alive) return
-        setClasses(payload.classes ?? [])
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : t('dorm.exportFailed'))
+        setClasses([...merged.entries()]
+          .map(([className, counselor]) => ({ className, counselor }))
+          .sort((a, b) => a.className.localeCompare(b.className, 'zh-CN')))
+      } catch {
+        if (alive) setClasses([])
       } finally {
-        if (alive) setLoading(false)
+        if (alive) setLoadingClasses(false)
       }
     })()
     return () => { alive = false }
-  }, [t])
+  }, [picked, allRooms])
 
   /** 手机号格式问题（空不算问题 —— 允许留空）。 */
   const phoneIssue = (value: string): string => {
@@ -895,63 +965,136 @@ function ExportDialog({
   const hasIssue = Object.values(phones).some(value => phoneIssue(value) !== '')
 
   const submit = async (): Promise<void> => {
+    if (picked.size === 0) {
+      setError(t('dorm.pickRoomFirst'))
+      return
+    }
     if (hasIssue) {
       setError(t('dorm.phoneInvalid'))
       return
     }
     setBusy(true)
     setError('')
+    const rooms = allRooms.filter(item => picked.has(keyOf(item.building, item.room)))
     const cleaned: Record<string, string> = {}
     for (const [key, value] of Object.entries(phones)) {
       const text = value.trim()
       if (text !== '') cleaned[key] = text
     }
-    const ok = await onExport(cleaned)
+    const ok = await onExport(rooms, cleaned)
     if (!ok) setBusy(false)
   }
 
   return <div className="dcu-exp-mask" onClick={event => {
     if (event.target === event.currentTarget && !busy) onClose()
   }}>
-    <div className="dcu-dorm-move" role="dialog" aria-modal="true" data-dcu-dorm-exportdialog="">
+    <div className="dcu-dorm-move dcu-dorm-exportdlg" role="dialog" aria-modal="true"
+      data-dcu-dorm-exportdialog="">
       <strong>{t('dorm.exportTitle')}</strong>
       <p className="dcu-dorm-movehint">{t('dorm.exportHint')}</p>
 
-      {loading && <p className="dcu-dorm-movehint">{t('dorm.loading')}</p>}
-
-      {!loading && classes.length === 0 && <p className="dcu-dorm-movehint">
-        {t('dorm.exportNoClass')}
-      </p>}
-
-      {!loading && classes.map(item => {
-        const value = phones[item.className] ?? ''
-        const issue = phoneIssue(value)
-        return <label key={item.className} className="dcu-dorm-field">
-          <span>
-            {item.className}
-            {item.counselor !== '' && <em className="dcu-dorm-counselor">
-              {' '}{item.counselor}
-            </em>}
+      {/* 宿舍选择 */}
+      <div className="dcu-dorm-exportrooms" data-dcu-dorm-exportrooms="">
+        <div className="dcu-dorm-exportrooms-head">
+          <span>{t('dorm.exportPickRooms')}</span>
+          <button type="button" className="dcu-expdlg-link" disabled={busy}
+            data-dcu-dorm-exportall=""
+            onClick={() => { setPicked(new Set(allRooms.map(r => keyOf(r.building, r.room)))) }}>
+            {t('dorm.selectAllRooms')}
+          </button>
+          <button type="button" className="dcu-expdlg-link" disabled={busy}
+            onClick={() => { setPicked(new Set()) }}>{t('dorm.clearPick')}</button>
+          <span className="dcu-dorm-exportcount">
+            {t('dorm.roomsPicked').replace('{n}', String(picked.size))}
           </span>
-          <input value={value} disabled={busy}
-            data-dcu-dorm-counselorphone={item.className}
-            placeholder={t('dorm.counselorPhonePlaceholder')}
-            onChange={event => {
-              setPhones(prev => ({ ...prev, [item.className]: event.target.value }))
-            }} />
-          {issue !== '' && <em className="dcu-dorm-fielderr">{issue}</em>}
-          {issue === '' && value.trim() === '' && <em className="dcu-dorm-fieldhint">
-            {t('dorm.counselorPhoneOptional')}
-          </em>}
-        </label>
-      })}
+        </div>
+
+        {buildings.length === 0 && <p className="dcu-dorm-movehint">{t('dorm.empty')}</p>}
+
+        {buildings.map(building => {
+          const open = expanded.has(building.building)
+          const rooms = building.rooms.map(room => room.room)
+          const pickedInBuilding = rooms.filter(room => picked.has(keyOf(building.building, room)))
+          return <div key={building.building} className="dcu-dorm-exportbuilding">
+            <div className="dcu-dorm-exportrow">
+              <button type="button" className="dcu-dorm-exportcaret"
+                onClick={() => {
+                  setExpanded(prev => {
+                    const next = new Set(prev)
+                    if (next.has(building.building)) next.delete(building.building)
+                    else next.add(building.building)
+                    return next
+                  })
+                }}>{open ? '▾' : '▸'}</button>
+              <label className="dcu-cert-check">
+                <input type="checkbox" disabled={busy}
+                  data-dcu-dorm-exportbuilding={building.building}
+                  checked={rooms.length > 0 && pickedInBuilding.length === rooms.length}
+                  onChange={() => { toggleBuilding(building.building, rooms) }} />
+                <strong>{building.building}</strong>
+              </label>
+              <span className="dcu-dorm-exportcount">
+                {pickedInBuilding.length > 0
+                  ? t('dorm.roomsPicked').replace('{n}', String(pickedInBuilding.length))
+                  : ''}
+              </span>
+            </div>
+            {open && <div className="dcu-dorm-exportrooms-list">
+              {building.rooms.map(room => <label key={room.room} className="dcu-cert-check"
+                data-checked={picked.has(keyOf(building.building, room.room))}>
+                <input type="checkbox" disabled={busy}
+                  data-dcu-dorm-exportroom={keyOf(building.building, room.room)}
+                  checked={picked.has(keyOf(building.building, room.room))}
+                  onChange={() => { toggleRoom(building.building, room.room) }} />
+                <span>{room.room}</span>
+                <em className="dcu-dorm-exportpeople">
+                  {t('dorm.people').replace('{n}', String(room.total))}
+                </em>
+              </label>)}
+            </div>}
+          </div>
+        })}
+      </div>
+
+      {/* 辅导员电话（跟着选中的宿舍变） */}
+      <div className="dcu-dorm-exportphones">
+        <div className="dcu-dorm-exportrooms-head">
+          <span>{t('dorm.exportCounselorPhones')}</span>
+        </div>
+        {loadingClasses && <p className="dcu-dorm-movehint">{t('dorm.loading')}</p>}
+        {!loadingClasses && classes.length === 0 && <p className="dcu-dorm-movehint">
+          {t('dorm.exportNoClass')}
+        </p>}
+        {!loadingClasses && classes.map(item => {
+          const value = phones[item.className] ?? ''
+          const issue = phoneIssue(value)
+          return <label key={item.className} className="dcu-dorm-field">
+            <span>
+              {item.className}
+              {item.counselor !== '' && <em className="dcu-dorm-counselor">
+                {' '}{item.counselor}
+              </em>}
+            </span>
+            <input value={value} disabled={busy}
+              data-dcu-dorm-counselorphone={item.className}
+              placeholder={t('dorm.counselorPhonePlaceholder')}
+              onChange={event => {
+                setPhones(prev => ({ ...prev, [item.className]: event.target.value }))
+              }} />
+            {issue !== '' && <em className="dcu-dorm-fielderr">{issue}</em>}
+            {issue === '' && value.trim() === '' && <em className="dcu-dorm-fieldhint">
+              {t('dorm.counselorPhoneOptional')}
+            </em>}
+          </label>
+        })}
+      </div>
 
       {error !== '' && <p className="dcu-dorm-error" role="alert">{error}</p>}
 
       <div className="dcu-dorm-moveactions">
         <button type="button" className="dcu-ttv-reload" disabled={busy}
           data-dcu-dorm-exportcancel="" onClick={onClose}>{t('dorm.cancel')}</button>
-        <button type="button" className="dcu-ttv-apply" disabled={busy || loading}
+        <button type="button" className="dcu-ttv-apply" disabled={busy}
           data-dcu-dorm-exportok="" onClick={() => { void submit() }}>
           {busy ? t('dorm.exporting') : t('dorm.exportOk')}
         </button>
@@ -960,7 +1103,25 @@ function ExportDialog({
   </div>
 }
 
+
+
 const DORM_STYLE = `
+/* 导出弹窗：宿舍选择 */
+.dcu-dorm-exportdlg{width:min(560px,100%);max-height:88vh;overflow:auto}
+.dcu-dorm-exportrooms{border:1px solid rgba(0,0,0,.1);border-radius:8px;padding:8px 10px;margin-bottom:14px;max-height:220px;overflow:auto}
+body[data-ds-dark-theme] .dcu-dorm-exportrooms{border-color:rgba(255,255,255,.14)}
+.dcu-dorm-exportrooms-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;margin-bottom:6px;font-weight:600}
+.dcu-dorm-exportcount{margin-left:auto;font-size:11.5px;font-weight:400;color:var(--dcu-ttv-slot,#6d7a72)}
+body[data-ds-dark-theme] .dcu-dorm-exportcount{color:rgba(255,255,255,.5)}
+.dcu-dorm-exportbuilding{padding:2px 0}
+.dcu-dorm-exportrow{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.dcu-dorm-exportcaret{width:16px;padding:0;border:0;background:transparent;cursor:pointer;color:inherit;opacity:.6;font:inherit}
+.dcu-dorm-exportrooms-list{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 0 6px 22px}
+.dcu-dorm-exportrooms-list .dcu-cert-check{font-size:12.5px;padding:2px 4px;border-radius:6px;cursor:pointer}
+.dcu-dorm-exportrooms-list .dcu-cert-check[data-checked=true]{background:rgba(21,169,60,.1)}
+.dcu-dorm-exportpeople{font-style:normal;font-size:11px;color:var(--dcu-ttv-slot,#8a948e);margin-left:4px}
+.dcu-dorm-exportphones{border-top:1px dashed rgba(0,0,0,.1);padding-top:10px;margin-bottom:10px}
+body[data-ds-dark-theme] .dcu-dorm-exportphones{border-top-color:rgba(255,255,255,.12)}
 /* 导出弹窗：辅导员电话 */
 .dcu-dorm-counselor{font-style:normal;color:var(--dcu-ttv-slot,#6d7a72);font-weight:400}
 body[data-ds-dark-theme] .dcu-dorm-counselor{color:rgba(255,255,255,.5)}

@@ -2439,9 +2439,44 @@ export function apply(ctx: Context): void {
     const disposeDormOverview = registerAccountAdminGet(
       'dormitory-overview', `${CODEX_UI_API_ENDPOINTS.dormitory}/overview`)
 
-    /** 导出前拉一次的班级清单（含辅导员姓名），给「填辅导员电话」弹窗用。 */
-    const disposeDormCounselors = registerAccountAdminGet(
-      'dormitory-counselors', `${CODEX_UI_API_ENDPOINTS.dormitory}/counselors`)
+    /*
+     * 辅导员班级清单（含辅导员姓名），给「填辅导员电话」弹窗用。
+     *
+     * **不能用 registerAccountAdminGet** —— 那个直接拼固定的上游 path，
+     * 不会带上浏览器发来的 query。这里要按选中的宿舍过滤
+     * （`?building=&room=`），所以自己写一个会转发 query 的。
+     */
+    const disposeDormCounselors = registerRouteSafely(
+      ctx, host, 'dormitory-counselors', {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.dormitory}/counselors`,
+        handler: async (request, response) => {
+          if (!authenticateBusinessRequest(ctx, request, response)) return
+          const config = readCloudConfig()
+          const authToken = await resolveHostAuthToken(config)
+          const search = new URL(request.url ?? '/', 'http://localhost').search
+          try {
+            const upstream = await fetch(
+              `${config.baseUrl}/api/dormitory/counselors${search}`, {
+                headers: authToken === '' ? {} : { authorization: `Bearer ${authToken}` },
+                signal: AbortSignal.timeout(30_000),
+              })
+            const buffer = Buffer.from(await upstream.arrayBuffer())
+            ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+              .writeHead(upstream.status, {
+                'content-type': 'application/json; charset=utf-8',
+                'content-length': String(buffer.byteLength),
+                'cache-control': 'no-store',
+              })
+            ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+          } catch (error) {
+            ctx.logger.warn('dormitory counselors failed: %s',
+              error instanceof Error ? error.message : error)
+            response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({ ok: false, error: '连不上云端服务。' }))
+          }
+        },
+      })
 
     /** 宿舍的两个 POST 接口：都只是转发 JSON，返回体按需是 JSON 或二进制。 */
     const registerDormPost = (label: string, action: string): (() => void) =>

@@ -466,9 +466,18 @@ def set_capacity(
     }
 
 
+class ExportRoom(BaseModel):
+    """导出时选中的一间宿舍。"""
+
+    building: str = Field(..., min_length=1)
+    room: str = Field(..., min_length=1)
+
+
 class ExportIn(BaseModel):
-    # 可选：只导出某个楼（前端筛选时顺手传过来）
-    building: str | None = None
+    # 选中的宿舍（用户要求：导出前先选，不是一次性全导）
+    #
+    # 每项是 (宿舍楼, 房间号)。空列表 = 什么都不导（前端会拦住，后端也兜一道）。
+    rooms: list[ExportRoom] = Field(default_factory=list)
     # 辅导员电话：班级名 → 电话。
     #
     # **不落库**（用户明确要求"不保存"）—— 每次导出时前端弹窗让老师填，
@@ -478,6 +487,8 @@ class ExportIn(BaseModel):
 
 @router.get('/counselors')
 def list_counselors(
+    building: str | None = None,
+    room: str | None = None,
     db: Session = Depends(get_db),
     user=Depends(require_password_changed),
 ) -> dict:
@@ -486,7 +497,12 @@ def list_counselors(
 
     导出前前端调一次，弹窗里列出来让老师填电话。
 
-    返回每个出现过的班级 + 它的辅导员姓名（从学生表 `counselor` 取）。
+    ## 可以按宿舍过滤
+
+    用户要求「辅导员电话列表跟着选中的宿舍变」：
+    勾了 4号公寓 329室，就只列出那间宿舍里出现的班。
+    `building` / `room` 都不传时返回全部（弹窗刚打开、还没勾任何宿舍时用）。
+
     同一个班有多个人、辅导员写了不同名字时，取**第一个非空**的
     —— 一个班一个辅导员（用户确认）。
     """
@@ -494,6 +510,10 @@ def list_counselors(
     scope = class_scope_condition(Student.class_name, user)
     if scope is not None:
         query = query.where(scope)
+    if building is not None and building.strip() != '':
+        query = query.where(Student.dorm_building == building.strip())
+    if room is not None and room.strip() != '':
+        query = query.where(Student.dorm_room == room.strip())
     students = list(db.scalars(query).all())
 
     by_class: dict[str, str] = {}
@@ -527,6 +547,11 @@ def export(
     """
     导出「宿舍门牌」—— 用学校的 Word 模板，**每间宿舍一页**，合成一个文档。
 
+    ## 只导出选中的宿舍（用户要求）
+
+    不是一次性全导 —— 老师先在弹窗里勾宿舍，勾哪几间就导哪几间。
+    `rooms` 为空时直接报错，不静默导全部。
+
     ## 为什么是 Word 不是 Excel
 
     门牌是贴在宿舍门上的，学校给了固定版式（A4 横向、照片格 + 姓名职务电话）。
@@ -549,23 +574,42 @@ def export(
 
     from ..doorplate import build_doorplates, rooms_from_students
 
+    # 选中的宿舍：(楼, 房间) 集合
+    wanted = {
+        (item.building.strip(), item.room.strip())
+        for item in payload.rooms
+        if item.building.strip() != '' and item.room.strip() != ''
+    }
+    if not wanted:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='请至少选择一间宿舍再生成门牌。',
+        )
+
     query = select(Student)
     scope = class_scope_condition(Student.class_name, user)
     if scope is not None:
         query = query.where(scope)
-    if payload.building is not None and payload.building.strip() != '':
-        query = query.where(Student.dorm_building == payload.building.strip())
+    # 只取选中楼里的学生（楼可能有多间，用 in_ 收窄一次）
+    buildings = {building for building, _ in wanted}
+    query = query.where(Student.dorm_building.in_(buildings))
 
     students = list(db.scalars(
         query.order_by(Student.dorm_building, Student.dorm_room, Student.student_no)
     ).all())
+
+    # 再按 (楼, 房间) 精确过滤 —— 上面只收窄了楼
+    students = [
+        item for item in students
+        if (item.dorm_building.strip(), item.dorm_room.strip()) in wanted
+    ]
 
     # 未分配的跳过（没门牌可贴）
     printable = [item for item in students if not _is_unassigned(item)]
     if not printable:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail='没有已分配宿舍的学生，无法生成门牌。',
+            detail='选中的宿舍里没有学生，无法生成门牌。',
         )
 
     rooms = rooms_from_students(printable)
@@ -587,8 +631,9 @@ def export(
             detail=f'生成门牌失败：{exc}',
         ) from exc
 
-    suffix = payload.building.strip() if payload.building else '全部'
-    filename = f'宿舍门牌-{suffix}.docx'
+    # 文件名用**选中的间数** —— 老师一次可能只导几间，
+    # 用间数比用楼名更容易区分批次。
+    filename = f'宿舍门牌-{len(wanted)}间.docx'
     return Response(
         content=content,
         media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
