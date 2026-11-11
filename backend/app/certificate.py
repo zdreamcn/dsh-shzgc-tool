@@ -192,19 +192,29 @@ def _apply_range(runs: list[Any], spans: list[tuple[int, int]], start: int, end:
     规则：**替换值写进覆盖 start 的那个 run**（它的字体/字号最接近原占位符），
     其它被覆盖的 run 只删掉属于自己的那部分文字。
 
-    ## 为什么要把下划线关掉
+    ## 下划线**保留**
 
-    模板里的占位符周围是**带下划线的填空线** —— 实测 XML：
+    模板里的占位符是**带下划线的填空线** —— 实测 XML：
 
         run[1] ' '            下划线 = True
         run[2] '{@学生姓名@}'  下划线 = True
         run[3] ' '            下划线 = True
 
     也就是说 `{@学生姓名@}` 前后那两个空格本身也是下划线的一部分。
-    只把占位符换成值的话，会印成 `_王伟伟_`（两头拖线）。
+    填进去的值**也要带着下划线**（学校的证明就是这种格式：
+    填的内容带横线，像手填的公文）。
 
-    所以这里把整个区间（含前后相邻的下划线空格）都清成普通文字：
-    值写进第一个被覆盖的 run，并关掉下划线。
+    所以这里**一个字的格式都不改** —— 只换文字，下划线、字体、字号全部跟着
+    原来的 run 走。替换值写进的那个 run 保留下划线，文字就自动继承。
+
+    ## 唯一的例外：被拆开的占位符留下的空 run
+
+    老生版里 `{@学生身份证@}` 被拆成 5 个 run（`{` `@` `学生身份证` `@` `}`）。
+    替换后那 4 个 `{`/`@`/`}` 会变成空字符串，但**下划线还在**，
+    于是纸面上会多出一小截横线。
+
+    处理：把这些**已经变空**的 run 的下划线关掉 ——
+    它们本来就不该有可见宽度，留着下划线只是残渣。
     """
     written = False
     for run, (run_start, run_end) in zip(runs, spans):
@@ -217,13 +227,12 @@ def _apply_range(runs: list[Any], spans: list[tuple[int, int]], start: int, end:
             # 后续被覆盖的 run：只删掉这部分
             run.text = text[:local_start] + text[local_end:]
         else:
-            # 第一个被覆盖的 run：放入新值
+            # 第一个被覆盖的 run：放入新值（**保持它的下划线**）
             run.text = text[:local_start] + value + text[local_end:]
-            run.font.underline = False
             written = True
 
-    # 占位符前后紧邻的「下划线空格」也去掉下划线，
-    # 否则会留下 `_值_` 那种两头带线的样子。
+    # 只清理「被拆开的占位符留下的空 run」的下划线，
+    # 别的一律不动 —— 占位符本身和前后空格的下划线都是填空线，要留着。
     first_index = next(
         (index for index, (rs, re_) in enumerate(spans) if re_ > start and rs < end),
         None,
@@ -235,19 +244,11 @@ def _apply_range(runs: list[Any], spans: list[tuple[int, int]], start: int, end:
          if spans[index][1] > start and spans[index][0] < end),
         first_index,
     )
-    for neighbour in (first_index - 1, last_index + 1):
-        if 0 <= neighbour < len(runs):
-            neighbour_run = runs[neighbour]
-            if neighbour_run.text.strip() == '' and neighbour_run.font.underline:
-                neighbour_run.font.underline = False
-
-    # 占位符被拆成多个 run 时（老生版里 {@学生身份证@} 就是 5 个），
-    # 区间内那些**只含花括号或 @、且已清空**的 run 也要关掉下划线 ——
-    # 否则会残留一小截横线（实测出现在身份证号后面的 `}` 上）。
     for index in range(first_index, last_index + 1):
         if 0 <= index < len(runs):
             residue = runs[index]
-            if residue.text.strip() == '' and residue.font.underline:
+            # 只清「已经被替换算法弄成空字符串」的 run
+            if residue.text == '' and residue.font.underline:
                 residue.font.underline = False
 
 
