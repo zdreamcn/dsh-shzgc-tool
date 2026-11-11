@@ -428,6 +428,18 @@ export function StudentFormPanel({
               /* 换了上级（学院/宿舍楼）就把下级的已选值清掉，避免残留不匹配 */
               for (const child of DEPENDENTS_OF.get(field.key) ?? []) onChange(child, '')
               /*
+               * 宿舍楼选「未分配」→ 宿舍号**直接填成「未分配」**（用户要求）。
+               *
+               * 上面的通用逻辑会把它清空，但对「未分配」这组特殊值，
+               * 让老师再点一次下拉纯属多余 —— 未分配楼的房间只有一个，
+               * 就是「未分配」。
+               *
+               * 注意这里要放在清除之后，否则又被清掉了。
+               */
+              if (field.key === 'dormBuilding' && next.trim() === '未分配') {
+                onChange('dormRoom', '未分配')
+              }
+              /*
                * 选完「专业」自动带出「专业代码」（A+B 混合里的 B）。
                * 匹配不上（返回空串）就保持原值不动，让用户手动选。
                */

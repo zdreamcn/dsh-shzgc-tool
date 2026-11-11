@@ -1,4 +1,4 @@
-﻿"""
+"""
 宿舍管理接口。
 
 ## 功能
@@ -43,18 +43,32 @@ from ..permissions import class_scope_condition
 
 router = APIRouter(tags=['dormitory'])
 
-# 「未分配宿舍」分组用的假楼名（前端据此显示成灰色/提示色）
+# 「未分配」这个值既是分组标题，也是字典里的一个真实节点名
+# （老师新增学生时可以在下拉里选它）。
 UNASSIGNED = '未分配宿舍'
+UNASSIGNED_LABEL = '未分配'
 
 
 def _is_unassigned(student: Student) -> bool:
     """
-    宿舍楼或房间号**任一为空**就算未分配。
+    这个学生算不算「没安排宿舍」。
 
-    用户确认：「任一为空就算未分配」—— 数据不完整时老师得能看见，
-    而不是被悄悄塞进某个宿舍。
+    两种情况都算（用户确认过）：
+      ① 宿舍楼或房间号**为空**（任一为空）
+      ② 宿舍楼或房间号存的是字典里的特殊值「未分配」
+
+    为什么两条都要：老师可能在新增学生时直接选了「未分配」（存成字符串），
+    也可能压根没填（存成空串）。对使用者来说这两种是一回事 ——
+    都是「还没安排」，不该一个混进正常宿舍树、一个进空值分组。
+
+    放在服务端判断的好处：宿舍管理、导出**共用一处逻辑**，
+    不会出现"列表里算未分配、导出时又当成真宿舍"的矛盾。
     """
-    return student.dorm_building.strip() == '' or student.dorm_room.strip() == ''
+    building = student.dorm_building.strip()
+    room = student.dorm_room.strip()
+    if building == '' or room == '':
+        return True
+    return building == UNASSIGNED_LABEL or room == UNASSIGNED_LABEL
 
 
 def _brief(student: Student) -> dict[str, Any]:
@@ -310,10 +324,17 @@ def export(
         cell.alignment = Alignment(horizontal='center', vertical='center')
 
     for student in students:
-        unassigned = _is_unassigned(student)
+        # 未分配的学生的两列都写成「未分配」，避免导出的表里
+        # 出现「4号公寓 / 空白」这种看着像数据缺失的组合。
+        if _is_unassigned(student):
+            building_cell = UNASSIGNED_LABEL
+            room_cell = UNASSIGNED_LABEL
+        else:
+            building_cell = student.dorm_building
+            room_cell = student.dorm_room
         sheet.append([
-            student.dorm_building or ('未分配' if unassigned else ''),
-            student.dorm_room or ('未分配' if unassigned else ''),
+            building_cell,
+            room_cell,
             student.name,
             student.student_no,
             student.class_name,

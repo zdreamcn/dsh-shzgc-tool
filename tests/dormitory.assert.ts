@@ -52,10 +52,18 @@ t('权限：查看和修改都只限自己班')
  * 老师得能看见谁还没安排，而不是被悄悄塞进某个宿舍。
  */
 assert.match(api, /def _is_unassigned/, '要有未分配判断')
-assert.match(api, /student\.dorm_building\.strip\(\) == '' or student\.dorm_room\.strip\(\) == ''/,
+/*
+ * 两种情况都算未分配（用户确认过）：
+ *   ① 任一为空
+ *   ② 存的是字典里的特殊值「未分配」
+ * 对使用者来说这两种是一回事 —— 都是"还没安排"。
+ */
+assert.match(api, /if building == '' or room == '':\s*\n\s*return True/,
   '任一为空就算未分配')
+assert.match(api, /return building == UNASSIGNED_LABEL or room == UNASSIGNED_LABEL/,
+  '存成「未分配」字符串的也算')
 assert.match(api, /unassigned/, '返回里要带未分配分组')
-t('未分配：宿舍楼或房间号任一为空')
+t('未分配：任一为空，或存的是字典里的「未分配」')
 
 /* ---------------- 四、按班级分组 ---------------- */
 
@@ -148,5 +156,44 @@ assert.match(api, /'from': before,/, '日志里要带原值')
 assert.match(api, /'to': after,/, '日志里要带新值')
 assert.match(api, /if before == after:\s*\n\s*continue/, '没变化的不记日志')
 t('换宿舍留痕：审计日志带 before/after，改错能恢复')
+/* ---------------- 十一、「未分配」是字典里的真实值 ---------------- */
 
-console.log('\n✓ 宿舍管理：数据来源 + 权限 + 分组 + 换宿舍 + 导出 + 交互 + 审计 全部到位')
+/*
+ * 需求：宿舍楼、宿舍号都加一个「未分配」，在**下拉列表第一个**。
+ *
+ * 为什么需要：老师给新生建档案时常常还不知道住哪 ——
+ * 没有这个值就只能瞎填一个房间，或者干脆卡住不填。
+ *
+ * 三处都要有这个值（都是读同一份字典）：
+ *   · 新增/编辑学生的宿舍楼下拉
+ *   · 导入模板的宿舍楼下拉
+ *   · 导出（未分配的学生两列都写「未分配」）
+ */
+assert.match(api, /UNASSIGNED_LABEL = '未分配'/, '要有「未分配」这个常量')
+assert.match(api, /return building == UNASSIGNED_LABEL or room == UNASSIGNED_LABEL/,
+  '存成字符串「未分配」的也要算未分配')
+assert.match(api, /if _is_unassigned\(student\):\s*\n\s*building_cell = UNASSIGNED_LABEL/,
+  '导出时未分配的学生两列都写「未分配」')
+
+/*
+ * 「未分配」不能混进正常宿舍树 ——
+ * 前端按「宿舍楼 → 房间」渲染，出现一个叫「未分配」的楼会很怪。
+ */
+const overviewBlock = api.slice(api.indexOf('def overview('), api.indexOf('class MoveIn'))
+assert.match(overviewBlock, /if _is_unassigned\(student\):/,
+  '概览里要先把未分配的学生摘出去')
+
+/* 前端：宿舍楼选「未分配」时自动填宿舍号（用户要求省一步） */
+const form = readFileSync(
+  new URL('../src/client/StudentFormPanel.tsx', import.meta.url), 'utf8')
+assert.match(form, /if \(field\.key === 'dormBuilding' && next\.trim\(\) === '未分配'\)/,
+  '选「未分配」宿舍楼时要自动填宿舍号')
+assert.match(form, /onChange\('dormRoom', '未分配'\)/, '自动填成「未分配」')
+// 必须放在通用清除之后，否则会被清掉
+const buildingAssign = form.indexOf("onChange('dormRoom', '未分配')")
+const clearDependents = form.indexOf('for (const child of DEPENDENTS_OF.get(field.key)')
+assert.ok(buildingAssign > clearDependents,
+  '自动填要在「清空下级」之后执行，否则刚填就被清掉')
+t('「未分配」：字典值 + 宿舍管理归组 + 表单自动填 + 导出')
+
+console.log('\n✓ 宿舍管理：数据来源/权限/分组/换宿舍/导出/交互/审计/未分配 全部到位')
