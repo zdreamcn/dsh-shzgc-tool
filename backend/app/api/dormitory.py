@@ -90,6 +90,12 @@ def _check_gender_conflict(
     """
     moving_ids = {student.id for student in moving_in}
 
+    # 「未分配」不是一间真实的宿舍 —— 它是"还没安排"的占位值。
+    # 一堆男女学生都可以是"未分配"，这不算混住；把某人从「未分配」
+    # 调走、或把某人调回「未分配」，都不该被性别规则拦。
+    if building == UNASSIGNED_LABEL or room == UNASSIGNED_LABEL:
+        return
+
     # 目标宿舍现在的住户（排除本次要调进去的）
     residents = db.scalars(
         select(Student).where(
