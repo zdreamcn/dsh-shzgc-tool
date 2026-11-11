@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 在校证明 —— 按选定的学生在校证明模板批量生成 PDF。
  *
  * ## 流程
@@ -18,7 +18,7 @@
  * 和学生资料完全一致（后端 `class_scope_condition`）：
  * 老师只能给自己班的学生开，选到别人的会被 403。
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { NS } from './locales.ts'
@@ -211,6 +211,43 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
 
   const toggle = (id: string): void => {
     setPicked(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id])
+  }
+
+  /**
+   * 点整行勾选 —— 但要排除「拖选文字」。
+   *
+   * ## 为什么用 mousedown/mouseup 而不是 onClick
+   *
+   * 老师想**复制一个学号**时，会按住鼠标从左拖到右选中文字，一松手 ——
+   * 浏览器照样派发 `click`，结果人就莫名其妙被勾上了。
+   *
+   * 所以记录按下的位置，鼠标抬起时如果**移动超过阈值**就认定是在拖选，
+   * 不触发勾选。
+   */
+  const pressAtRef = useRef<{ x: number; y: number } | null>(null)
+  /** 拖动阈值（像素）：超过就当拖选，不当点击。 */
+  const DRAG_THRESHOLD = 5
+
+  const handleRowMouseDown = (event: React.MouseEvent): void => {
+    pressAtRef.current = { x: event.clientX, y: event.clientY }
+  }
+
+  const handleRowClick = (event: React.MouseEvent, id: string): void => {
+    // 点在复选框/链接/按钮上时交给它们自己处理，别重复触发
+    const target = event.target as HTMLElement
+    if (target.closest('input, a, button') !== null) return
+
+    const start = pressAtRef.current
+    pressAtRef.current = null
+    if (start !== null) {
+      const moved = Math.abs(event.clientX - start.x) > DRAG_THRESHOLD
+        || Math.abs(event.clientY - start.y) > DRAG_THRESHOLD
+      // 移动过 = 在选文字，不是在点行
+      if (moved) return
+    }
+
+    if (busy) return
+    toggle(id)
   }
 
   /* ---------------- 生成 ---------------- */
@@ -485,7 +522,16 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
         </thead>
         <tbody>
           {students.map(row => <tr key={row.id} data-dcu-cert-row={row.id}
-            data-picked={picked.includes(row.id)}>
+            data-picked={picked.includes(row.id)}
+            /*
+             * 点整行就能勾选/取消 —— 一行一千多像素，复选框只有 13px，
+             * 老师点偏了没反应会以为选不上。
+             *
+             * 复选框本身保留（老师可能习惯点它）；点它时由它自己处理，
+             * handleRowClick 里用 closest('input') 排除了重复触发。
+             */
+            onClick={event => { handleRowClick(event, row.id) }}
+            onMouseDown={handleRowMouseDown}>
             <td>
               <input type="checkbox" checked={picked.includes(row.id)} disabled={busy}
                 data-dcu-cert-pick={row.id}
@@ -572,6 +618,13 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
 }
 
 const CERT_STYLE = `
+/* 学生行：整行可点 */
+.dcu-cert-table tbody tr{cursor:pointer;transition:background .12s}
+.dcu-cert-table tbody tr:hover{background:rgba(0,0,0,.035)}
+body[data-ds-dark-theme] .dcu-cert-table tbody tr:hover{background:rgba(255,255,255,.06)}
+.dcu-cert-table tbody tr[data-picked=true]:hover{background:rgba(21,169,60,.11)}
+/* 复选框本身也能点（老师可能习惯点它），光标保持默认 */
+.dcu-cert-table tbody tr input[type=checkbox]{cursor:pointer}
 /* 不能开证明的学生清单 */
 .dcu-cert-blocked{width:min(520px,100%)}
 .dcu-cert-blocked-list{margin:0 0 16px;padding:0 0 0 2px;list-style:none;max-height:300px;overflow:auto}

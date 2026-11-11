@@ -255,5 +255,26 @@ assert.match(view, /idCard,\s*\n\s*\}\)/, '搜索时要把 idCard 传给后端')
 // 只填身份证、不勾班级也要能搜（在权限范围内的所有班里找）
 assert.match(view, /name !== '' \|\| idCard !== ''/, '只填身份证也算有条件')
 t('搜索：支持身份证号（模糊匹配，含末位片段）')
+/* ---------------- 十四、点整行勾选学生 ---------------- */
 
-console.log('\n✓ 在校证明：版式/数据/权限/多选/校验/搜索 全部到位')
+/*
+ * 一行一千多像素，复选框只有 13px —— 老师点偏了没反应会以为选不上。
+ * 所以整行可点。
+ *
+ * 但有两个坑必须避开：
+ *   ① 老师想**复制学号**时会拖选文字，松手浏览器照样派发 click
+ *      → 用 mousedown 记位置 + 移动阈值判断「是在拖选还是在点」
+ *   ② 复选框本身保留（老师可能习惯点它），点它不能触发两次
+ *      → handleRowClick 里 closest('input') 提前返回
+ */
+assert.match(view, /onClick=\{event => \{ handleRowClick\(event, row\.id\) \}\}/,
+  '学生行要能整行点击')
+assert.match(view, /onMouseDown=\{handleRowMouseDown\}/, '要记录按下的位置')
+assert.match(view, /const DRAG_THRESHOLD = 5/, '要有拖动阈值')
+assert.match(view, /if \(moved\) return/, '拖动（选文字）时不触发勾选')
+assert.match(view, /target\.closest\('input, a, button'\) !== null\) return/,
+  '点在复选框/按钮上时不要重复触发')
+assert.match(view, /dcu-cert-table tbody tr\{cursor:pointer/, '整行要显示手形光标')
+t('学生列表：点整行勾选，拖选文字不误触，复选框保留')
+
+console.log('\n✓ 在校证明：版式/数据/权限/多选/校验/搜索/整行勾选 全部到位')
