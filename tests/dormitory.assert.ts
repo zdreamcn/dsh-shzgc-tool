@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 宿舍管理的约定。
  *
  * 核心设计：**不另建「宿舍」表** —— 宿舍是学生的属性（`dorm_building` /
@@ -133,5 +133,20 @@ t('换宿舍：手输房间号 + 模糊匹配候选')
 assert.match(view, /const DRAG_THRESHOLD = 5/, '要有拖动阈值')
 assert.match(view, /if \(moved\) return/, '拖动（选文字）时不触发勾选')
 t('交互：点整行勾选，拖选文字不误触')
+/* ---------------- 十、换宿舍必须留痕 ---------------- */
 
-console.log('\n✓ 宿舍管理：数据来源 + 权限 + 分组 + 换宿舍 + 导出 + 交互 全部到位')
+/*
+ * 踩过的坑：写测试时直接改库，先记 id、恢复时**硬编码了房间号**，
+ * 把两个学生的原房间覆盖没了 —— 事后查遍数据库和 audit_log 都找不回来
+ * （因为当时 move 接口根本没写日志）。
+ *
+ * 所以换宿舍必须记 before/after，改错了能照着恢复。
+ */
+assert.match(api, /from \.\.audit import write_audit/, '要引入审计写入')
+assert.match(api, /action='dorm\.move'/, '动作名 dorm.move')
+assert.match(api, /'from': before,/, '日志里要带原值')
+assert.match(api, /'to': after,/, '日志里要带新值')
+assert.match(api, /if before == after:\s*\n\s*continue/, '没变化的不记日志')
+t('换宿舍留痕：审计日志带 before/after，改错能恢复')
+
+console.log('\n✓ 宿舍管理：数据来源 + 权限 + 分组 + 换宿舍 + 导出 + 交互 + 审计 全部到位')

@@ -35,6 +35,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from ..audit import write_audit
 from ..db import get_db
 from ..deps import require_password_changed
 from ..models_sql import Student
@@ -218,20 +219,44 @@ def move(
     allowed = {student.id for student in students}
     skipped = [str(item) for item in wanted if item not in allowed]
 
+    # 记下**原值**再改 —— 审计日志里带 before/after。
+    #
+    # 这次踩过的坑：写测试时直接改库、先记 id 再"恢复"时硬编码了房间号，
+    # 把两个学生的原房间覆盖没了，事后查遍数据库和日志都找不回来。
+    # 所以换宿舍必须留痕，改错了能照着恢复。
+    changes: list[dict[str, str]] = []
     for student in students:
+        before = f'{student.dorm_building} {student.dorm_room}'.strip()
+        after = f'{building} {room}'
+        if before == after:
+            continue   # 本来就在这，不算改动
+        changes.append({
+            'studentNo': student.student_no,
+            'name': student.name,
+            'from': before,
+            'to': after,
+        })
         student.dorm_building = building
         student.dorm_room = room
         # dorm_building_id / dorm_room_id 是字典外键，这里**不猜** ——
         # 手输的房间号在字典里未必存在，写一个错的 id 反而更糟。
-        # 需要的话以后单独做「把名称对齐到字典」的工具。
         student.dorm_building_id = None
         student.dorm_room_id = None
+
+    if changes:
+        write_audit(
+            db, user,
+            action='dorm.move',
+            target_label=f'{len(changes)} 名学生 → {building} {room}',
+            detail={'building': building, 'room': room, 'changes': changes},
+        )
 
     db.commit()
 
     return {
         'ok': True,
         'moved': len(students),
+        'changed': len(changes),
         'skipped': skipped,
         'message': f'{len(students)} 名学生已调到 {building} {room}',
     }
