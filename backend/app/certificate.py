@@ -276,9 +276,29 @@ def fill_template(
         placeholders[f'{{@{name}@}}'] = value
         placeholders[f'{{{name}}}'] = value
 
-    # 正文和落款都在普通段落里（模板没有表格、没有页眉页脚占位符）
+    # 正文在普通段落里
     for paragraph in document.paragraphs:
         _replace_in_paragraph(paragraph, placeholders)
+
+    # ⚠️ **落款那行实际是表格，不是段落**：
+    #
+    #     表0 行0 列0: '（{@二级学院名称@}）'
+    #     表0 行0 列1: '（学籍专用章）'
+    #
+    # Word 里常用「无边框表格」做对齐，看着像一行文字，其实是表格。
+    # 只遍历 document.paragraphs 会漏掉它 —— 实测残留了没被替换的
+    # `{@二级学院名称@}`，直接印在纸上。
+    for table in document.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                for paragraph in cell.paragraphs:
+                    _replace_in_paragraph(paragraph, placeholders)
+                # 单元格里还可能有嵌套表格（本模板没有，防御性处理）
+                for nested in cell.tables:
+                    for nested_row in nested.rows:
+                        for nested_cell in nested_row.cells:
+                            for paragraph in nested_cell.paragraphs:
+                                _replace_in_paragraph(paragraph, placeholders)
 
     return document
 

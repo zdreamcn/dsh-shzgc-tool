@@ -124,5 +124,22 @@ const dictsSrc = backend('api/dicts.py')
 assert.match(dictsSrc, /node\.kind != 'class' or node\.name in user\.classes/,
   '字典裁剪：老师只看到自己管的班（学院/专业不裁）')
 t('后端：字典只下发自己管的班')
+/* ---------------- 九、落款在表格里（不是段落） ---------------- */
 
-console.log('\n✓ 在校证明：原版式替换 + 数据清洗 + 权限 + 三级联动 全部到位')
+/*
+ * 踩过的真 bug：落款那一行
+ *
+ *     （{@二级学院名称@}）        （学籍专用章）
+ *
+ * 看着像一行文字，实际是**无边框表格**（Word 里常这么对齐）。
+ * 一开始只遍历 `document.paragraphs`，结果这个占位符没被替换，
+ * 直接印成 `{@二级学院名称@}` 交到学生手上。
+ *
+ * 所以必须连表格一起处理。
+ */
+assert.match(cert, /for table in document\.tables:/,
+  '要遍历表格 —— 落款那行是无边框表格')
+assert.match(cert, /for cell in row\.cells:/, '要进到单元格里替换')
+t('落款在表格里：连表格一起处理，不会残留占位符')
+
+console.log('\n✓ 在校证明：原版式替换 + 数据清洗 + 权限 + 三级联动 + 表格 全部到位')
