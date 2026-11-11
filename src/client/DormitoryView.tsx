@@ -317,10 +317,14 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
       const response = await fetch(`${CODEX_UI_API_ENDPOINTS.dormitory}/export`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          building: filterBuilding === '' ? null : filterBuilding,
-          counselorPhones,
-        }),
+        /*
+         * 传**选中的宿舍列表**（用户要求：先选再导）。
+         *
+         * 之前这里还发的是旧的 `building` 字段，没带上 `rooms` ——
+         * 后端收到空列表直接 400「请至少选择一间宿舍」，界面却明明勾了
+         * （注释替换时漏改，踩过）。
+         */
+        body: JSON.stringify({ rooms, counselorPhones }),
       })
       if (!response.ok) {
         const text = await response.text()
@@ -904,6 +908,16 @@ function ExportDialog({
     setExpandedInit(true)
   }, [buildings, expandedInit])
 
+  /** 展开 / 收起某个楼（`⊞` 按钮和楼名都调它）。 */
+  const toggleExpand = (building: string): void => {
+    setExpanded(prev => {
+      const next = new Set(prev)
+      if (next.has(building)) next.delete(building)
+      else next.add(building)
+      return next
+    })
+  }
+
   const toggleRoom = (building: string, room: string): void => {
     const key = keyOf(building, room)
     setPicked(prev => {
@@ -1035,37 +1049,33 @@ function ExportDialog({
           const rooms = building.rooms.map(room => room.room)
           const pickedInBuilding = rooms.filter(room => picked.has(keyOf(building.building, room)))
           return <div key={building.building} className="dcu-dorm-exportbuilding">
+            {/*
+              楼这一行的布局（用户指定）：
+
+                  [⊞] 4号公寓  ☐  已选 2 间
+
+              · 前面是 `⊞` / `⊟`（方框加/减，标准树形展开图标）
+              · 楼名后面跟复选框 —— 勾它 = 整楼全选
+              · 「已选 N 间」紧跟在复选框后面
+            */}
             <div className="dcu-dorm-exportrow">
               <button type="button" className="dcu-dorm-exportcaret"
-                onClick={() => {
-                  setExpanded(prev => {
-                    const next = new Set(prev)
-                    if (next.has(building.building)) next.delete(building.building)
-                    else next.add(building.building)
-                    return next
-                  })
-                }}>{open ? '▾' : '▸'}</button>
+                data-dcu-dorm-exportcaret={building.building}
+                aria-label={open ? t('dorm.collapse') : t('dorm.expand')}
+                onClick={() => { toggleExpand(building.building) }}>
+                {open ? '⊟' : '⊞'}
+              </button>
+              {/* 楼名也能点开/收起（用户要求保留） */}
+              <strong className="dcu-dorm-exportname"
+                data-dcu-dorm-exporttoggle={building.building}
+                onClick={() => { toggleExpand(building.building) }}>
+                {building.building}
+              </strong>
               <label className="dcu-cert-check">
                 <input type="checkbox" disabled={busy}
                   data-dcu-dorm-exportbuilding={building.building}
                   checked={rooms.length > 0 && pickedInBuilding.length === rooms.length}
                   onChange={() => { toggleBuilding(building.building, rooms) }} />
-                {/*
-                  楼名本身也可以点 —— 点它展开/收起。
-                  只靠前面那个小三角太不显眼（用户反馈"才知道能点开"）。
-                */}
-                <strong className="dcu-dorm-exportname"
-                  data-dcu-dorm-exporttoggle={building.building}
-                  onClick={event => {
-                    event.preventDefault()   // 别触发勾选
-                    event.stopPropagation()
-                    setExpanded(prev => {
-                      const next = new Set(prev)
-                      if (next.has(building.building)) next.delete(building.building)
-                      else next.add(building.building)
-                      return next
-                    })
-                  }}>{building.building}</strong>
               </label>
               <span className="dcu-dorm-exportcount">
                 {pickedInBuilding.length > 0
@@ -1140,6 +1150,12 @@ function ExportDialog({
 
 
 const DORM_STYLE = `
+/* 楼行：⊞/⊟ + 楼名 + 复选框 + 已选数 */
+.dcu-dorm-exportcaret{width:auto;font-size:14px;line-height:1;padding:2px 4px;border-radius:4px;opacity:.75}
+.dcu-dorm-exportcaret:hover{opacity:1;background:rgba(0,0,0,.06)}
+body[data-ds-dark-theme] .dcu-dorm-exportcaret:hover{background:rgba(255,255,255,.1)}
+.dcu-dorm-exportrow .dcu-cert-check{margin-left:2px}
+.dcu-dorm-exportrow .dcu-dorm-exportcount{margin-left:6px}
 /* 导出弹窗：楼名可点，视觉上要像能点的 */
 .dcu-dorm-exportname{cursor:pointer;user-select:none}
 .dcu-dorm-exportname:hover{color:#15a93c}

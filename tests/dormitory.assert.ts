@@ -425,5 +425,24 @@ assert.match(view, /setExpanded\(new Set\(buildings\.map\(item => item\.building
   '默认全部展开')
 assert.match(view, /data-dcu-dorm-exporttoggle=/, '楼名也能点开/收起')
 t('宿舍选择：默认全部展开，楼名可点')
+/* ---------------- 六·六、前端必须真的把 rooms 发出去 ---------------- */
+
+/*
+ * 踩过的 bug：界面明明勾了 2 间宿舍，点生成却报
+ * 「请至少选择一间宿舍再生成门牌」。
+ *
+ * 原因：`runExport` 的请求体还是旧写法 `{ building, counselorPhones }`，
+ * **根本没带 rooms** —— 后端收到空列表就拒了。
+ * 界面和请求体不一致，光看代码不容易发现，所以锁一条断言。
+ */
+assert.match(view, /body: JSON\.stringify\(\{ rooms, counselorPhones \}\)/,
+  '导出要发 rooms（选中的宿舍列表）')
+assert.doesNotMatch(view, /body: JSON\.stringify\(\{[\s\S]{0,80}building: filterBuilding/,
+  '不能还发旧的 building 字段')
+
+/* 楼行的样子：⊞/⊟ 图标 + 楼名 + 复选框 + 已选数（用户指定） */
+assert.match(view, /open \? '⊟' : '⊞'/, '展开图标用方框加减（⊞/⊟）')
+assert.match(view, /const toggleExpand = /, '要有个统一的 toggleExpand')
+t('导出：请求体真的带 rooms；楼行用 ⊞/⊟ + 复选框在楼名后')
 
 console.log('\n✓ 宿舍管理：数据/权限/换宿舍/门牌/导出选择/审计/混住超员 全部到位')
