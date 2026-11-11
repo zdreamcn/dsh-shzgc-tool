@@ -469,6 +469,53 @@ def set_capacity(
 class ExportIn(BaseModel):
     # 可选：只导出某个楼（前端筛选时顺手传过来）
     building: str | None = None
+    # 辅导员电话：班级名 → 电话。
+    #
+    # **不落库**（用户明确要求"不保存"）—— 每次导出时前端弹窗让老师填，
+    # 填完随请求传上来，只用于这一次生成。
+    counselorPhones: dict[str, str] = Field(default_factory=dict)
+
+
+@router.get('/counselors')
+def list_counselors(
+    db: Session = Depends(get_db),
+    user=Depends(require_password_changed),
+) -> dict:
+    """
+    列出「导出时可能需要填辅导员电话」的班级。
+
+    导出前前端调一次，弹窗里列出来让老师填电话。
+
+    返回每个出现过的班级 + 它的辅导员姓名（从学生表 `counselor` 取）。
+    同一个班有多个人、辅导员写了不同名字时，取**第一个非空**的
+    —— 一个班一个辅导员（用户确认）。
+    """
+    query = select(Student)
+    scope = class_scope_condition(Student.class_name, user)
+    if scope is not None:
+        query = query.where(scope)
+    students = list(db.scalars(query).all())
+
+    by_class: dict[str, str] = {}
+    for student in students:
+        # 未分配的学生不印门牌，他们的班也不用填电话
+        if _is_unassigned(student):
+            continue
+        class_name = (student.class_name or '').strip()
+        if class_name == '':
+            continue
+        if class_name not in by_class:
+            by_class[class_name] = ''
+        if by_class[class_name] == '':
+            by_class[class_name] = (student.counselor or '').strip()
+
+    return {
+        'ok': True,
+        'classes': [
+            {'className': name, 'counselor': by_class[name]}
+            for name in sorted(by_class)
+        ],
+    }
 
 
 @router.post('/export')
@@ -478,16 +525,29 @@ def export(
     user=Depends(require_password_changed),
 ):
     """
-    导出「宿舍门牌」—— 一行一个学生，按楼、房间排序。
+    导出「宿舍门牌」—— 用学校的 Word 模板，**每间宿舍一页**，合成一个文档。
 
-    字段：宿舍楼 / 房间号 / 姓名 / 学号 / 班级 / 民族 / 性别 / 电话
+    ## 为什么是 Word 不是 Excel
+
+    门牌是贴在宿舍门上的，学校给了固定版式（A4 横向、照片格 + 姓名职务电话）。
+    用户要求「所有宿舍合成一个 word」，打印一次、剪开贴。
+
+    ## 按人数自动选模板
+
+    ≤6 人用 `学生宿舍门牌（6人）.docx`，>6 人用 `（8人）.docx`（用户确认）。
+    超过 8 人就用 8 人版分多页。
+
+    ## 顺序
+
+    宿舍楼 → 房间号（用户确认）—— 打印出来按楼分好叠，方便去贴。
+
+    ## 未分配的学生不印
+
+    「未分配」不是一间真实的宿舍，没有门牌可贴。
     """
-    from io import BytesIO
     from urllib.parse import quote
 
-    from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill
-    from openpyxl.utils import get_column_letter
+    from ..doorplate import build_doorplates, rooms_from_students
 
     query = select(Student)
     scope = class_scope_condition(Student.class_name, user)
@@ -497,55 +557,41 @@ def export(
         query = query.where(Student.dorm_building == payload.building.strip())
 
     students = list(db.scalars(
-        query.order_by(Student.dorm_building, Student.dorm_room, Student.class_name, Student.student_no)
+        query.order_by(Student.dorm_building, Student.dorm_room, Student.student_no)
     ).all())
 
-    workbook = Workbook()
-    sheet = workbook.active
-    sheet.title = '宿舍门牌'
+    # 未分配的跳过（没门牌可贴）
+    printable = [item for item in students if not _is_unassigned(item)]
+    if not printable:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='没有已分配宿舍的学生，无法生成门牌。',
+        )
 
-    headers = ['宿舍楼', '房间号', '姓名', '学号', '班级', '民族', '性别', '电话']
-    sheet.append(headers)
-    fill = PatternFill('solid', fgColor='E8F5E9')
-    for column in range(1, len(headers) + 1):
-        cell = sheet.cell(row=1, column=column)
-        cell.font = Font(bold=True)
-        cell.fill = fill
-        cell.alignment = Alignment(horizontal='center', vertical='center')
+    rooms = rooms_from_students(printable)
 
-    for student in students:
-        # 未分配的学生的两列都写成「未分配」，避免导出的表里
-        # 出现「4号公寓 / 空白」这种看着像数据缺失的组合。
-        if _is_unassigned(student):
-            building_cell = UNASSIGNED_LABEL
-            room_cell = UNASSIGNED_LABEL
-        else:
-            building_cell = student.dorm_building
-            room_cell = student.dorm_room
-        sheet.append([
-            building_cell,
-            room_cell,
-            student.name,
-            student.student_no,
-            student.class_name,
-            student.nation,
-            student.gender,
-            student.phone,
-        ])
+    # 把前端弹窗里填的辅导员电话塞进去。
+    #
+    # 电话是**本次导出临时填的**，不落库。没填的班级保持空字符串。
+    for room in rooms:
+        for item in room.classes:
+            phone = (payload.counselorPhones.get(item.className) or '').strip()
+            if phone != '':
+                item.counselorPhone = phone
 
-    widths = {'宿舍楼': 14, '房间号': 12, '姓名': 16, '学号': 16,
-              '班级': 22, '民族': 12, '性别': 8, '电话': 16}
-    for index, header in enumerate(headers, 1):
-        sheet.column_dimensions[get_column_letter(index)].width = widths.get(header, 12)
-    sheet.freeze_panes = 'A2'
+    try:
+        content = build_doorplates(rooms)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f'生成门牌失败：{exc}',
+        ) from exc
 
-    buffer = BytesIO()
-    workbook.save(buffer)
     suffix = payload.building.strip() if payload.building else '全部'
-    filename = f'宿舍门牌-{suffix}.xlsx'
+    filename = f'宿舍门牌-{suffix}.docx'
     return Response(
-        content=buffer.getvalue(),
-        media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        content=content,
+        media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         headers={
             'content-disposition': f"attachment; filename*=UTF-8''{quote(filename)}",
             'cache-control': 'no-store',

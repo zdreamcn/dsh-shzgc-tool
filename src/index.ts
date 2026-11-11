@@ -1,4 +1,4 @@
-﻿/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
+/** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
@@ -2439,6 +2439,10 @@ export function apply(ctx: Context): void {
     const disposeDormOverview = registerAccountAdminGet(
       'dormitory-overview', `${CODEX_UI_API_ENDPOINTS.dormitory}/overview`)
 
+    /** 导出前拉一次的班级清单（含辅导员姓名），给「填辅导员电话」弹窗用。 */
+    const disposeDormCounselors = registerAccountAdminGet(
+      'dormitory-counselors', `${CODEX_UI_API_ENDPOINTS.dormitory}/counselors`)
+
     /** 宿舍的两个 POST 接口：都只是转发 JSON，返回体按需是 JSON 或二进制。 */
     const registerDormPost = (label: string, action: string): (() => void) =>
       registerRouteSafely(ctx, host, label, {
@@ -3057,6 +3061,7 @@ export function apply(ctx: Context): void {
       disposeCertTemplates()
       disposeCertGenerate()
       disposeDormOverview()
+      disposeDormCounselors()
       disposeDormMove()
       disposeDormCapacity()
       disposeDormExport()

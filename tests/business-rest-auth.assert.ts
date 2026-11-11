@@ -63,6 +63,7 @@ const expectedPaths = [
   '/api/dsh-codex-ui/certificates/generate',
   /* 宿舍管理：概览（GET）+ 换宿舍 / 导出（POST） */
   '/api/dsh-codex-ui/dormitory/overview',
+  '/api/dsh-codex-ui/dormitory/counselors',
   '/api/dsh-codex-ui/dormitory/move',
   '/api/dsh-codex-ui/dormitory/set-capacity',
   '/api/dsh-codex-ui/dormitory/export',

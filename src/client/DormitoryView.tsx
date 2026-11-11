@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 宿舍管理 —— 看自己分管的学生都住在哪些宿舍，支持批量换宿舍。
  *
  * ## 数据从哪来
@@ -297,26 +297,47 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
 
   /* ---------------- 导出 ---------------- */
 
-  const exportXlsx = async (): Promise<void> => {
+  /*
+   * 导出分两步：**先弹窗填辅导员电话，再生成**。
+   *
+   * 门牌要印「辅导员姓名（电话）」，但学生表里只有辅导员姓名、
+   * 没有电话（`phone` 是学生本人的）。用户确认：导出时弹窗让老师填，
+   * **不保存**，每次重填。
+   */
+  const [exporting, setExporting] = useState(false)
+
+  /** 真正生成并下载（弹窗里点「生成门牌」时调）。 */
+  const runExport = async (counselorPhones: Record<string, string>): Promise<boolean> => {
     setError('')
     setNotice('')
     try {
       const response = await fetch(`${CODEX_UI_API_ENDPOINTS.dormitory}/export`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ building: filterBuilding === '' ? null : filterBuilding }),
+        body: JSON.stringify({
+          building: filterBuilding === '' ? null : filterBuilding,
+          counselorPhones,
+        }),
       })
       if (!response.ok) {
-        setError(`${t('dorm.exportFailed')}（HTTP ${response.status}）`)
-        return
+        const text = await response.text()
+        let detail = ''
+        try {
+          const payload = JSON.parse(text) as { detail?: unknown }
+          detail = typeof payload.detail === 'string' ? payload.detail : ''
+        } catch {
+          detail = ''
+        }
+        setError(detail !== '' ? detail : `${t('dorm.exportFailed')}（HTTP ${response.status}）`)
+        return false
       }
       const blob = await response.blob()
       if (blob.size === 0) {
         setError(t('dorm.exportEmpty'))
-        return
+        return false
       }
       const suffix = filterBuilding === '' ? '全部' : filterBuilding
-      const filename = `宿舍门牌-${suffix}.xlsx`
+      const filename = `宿舍门牌-${suffix}.docx`
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
@@ -324,8 +345,10 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
       anchor.click()
       URL.revokeObjectURL(url)
       setNotice(t('dorm.exported').replace('{file}', filename))
+      return true
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('dorm.exportFailed'))
+      return false
     }
   }
 
@@ -386,7 +409,7 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
         {loading ? t('dorm.loading') : t('dorm.refresh')}
       </button>
       <button type="button" className="dcu-ttv-apply" data-dcu-dorm-export=""
-        onClick={() => { void exportXlsx() }}>
+        onClick={() => { setExporting(true) }}>
         {t('dorm.exportDoorplate')}
       </button>
     </div>
@@ -586,6 +609,16 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
         setPicked([])
         setNotice(message)
         await load()
+      }}
+    />}
+
+    {exporting && <ExportDialog
+      t={t}
+      onClose={() => { setExporting(false) }}
+      onExport={async phones => {
+        const ok = await runExport(phones)
+        if (ok) setExporting(false)
+        return ok
       }}
     />}
   </div>
@@ -794,7 +827,145 @@ function MoveDialog({
   </div>
 }
 
+/* ------------------------------------------------------------------ */
+/* 导出弹窗：填辅导员电话                                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 导出宿舍门牌前，让老师填辅导员电话。
+ *
+ * ## 为什么需要这个弹窗
+ *
+ * 门牌上要印「辅导员姓名（电话）」，但学生表里只有辅导员**姓名**、
+ * 没有电话（`phone` 是学生本人的）。学校也没在别处存这个。
+ *
+ * 用户确认：**导出时弹窗填，不保存**，每次重填。
+ *
+ * ## 校验
+ *
+ * 电话**可以留空**（用户确认：允许空、只是提示）；
+ * 填了就必须是 11 位手机号（用户确认）。
+ * 空的会在输入框下面显示一行提示，不阻止生成。
+ */
+function ExportDialog({
+  t, onClose, onExport,
+}: {
+  t: TranslateNS<typeof NS>
+  onClose: () => void
+  onExport: (phones: Record<string, string>) => Promise<boolean>
+}) {
+  const [classes, setClasses] = useState<{ className: string; counselor: string }[]>([])
+  const [phones, setPhones] = useState<Record<string, string>>({})
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  /* 打开时拉一次班级清单（含辅导员姓名） */
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      try {
+        const response = await fetch(
+          `${CODEX_UI_API_ENDPOINTS.dormitory}/counselors`, { cache: 'no-store' })
+        if (!response.ok) {
+          setError(`${t('dorm.exportFailed')}（HTTP ${response.status}）`)
+          return
+        }
+        const payload = await response.json() as {
+          classes?: { className: string; counselor: string }[]
+        }
+        if (!alive) return
+        setClasses(payload.classes ?? [])
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : t('dorm.exportFailed'))
+      } finally {
+        if (alive) setLoading(false)
+      }
+    })()
+    return () => { alive = false }
+  }, [t])
+
+  /** 手机号格式问题（空不算问题 —— 允许留空）。 */
+  const phoneIssue = (value: string): string => {
+    const text = value.trim()
+    if (text === '') return ''
+    return /^1\d{10}$/.test(text) ? '' : t('dorm.phoneInvalid')
+  }
+
+  const hasIssue = Object.values(phones).some(value => phoneIssue(value) !== '')
+
+  const submit = async (): Promise<void> => {
+    if (hasIssue) {
+      setError(t('dorm.phoneInvalid'))
+      return
+    }
+    setBusy(true)
+    setError('')
+    const cleaned: Record<string, string> = {}
+    for (const [key, value] of Object.entries(phones)) {
+      const text = value.trim()
+      if (text !== '') cleaned[key] = text
+    }
+    const ok = await onExport(cleaned)
+    if (!ok) setBusy(false)
+  }
+
+  return <div className="dcu-exp-mask" onClick={event => {
+    if (event.target === event.currentTarget && !busy) onClose()
+  }}>
+    <div className="dcu-dorm-move" role="dialog" aria-modal="true" data-dcu-dorm-exportdialog="">
+      <strong>{t('dorm.exportTitle')}</strong>
+      <p className="dcu-dorm-movehint">{t('dorm.exportHint')}</p>
+
+      {loading && <p className="dcu-dorm-movehint">{t('dorm.loading')}</p>}
+
+      {!loading && classes.length === 0 && <p className="dcu-dorm-movehint">
+        {t('dorm.exportNoClass')}
+      </p>}
+
+      {!loading && classes.map(item => {
+        const value = phones[item.className] ?? ''
+        const issue = phoneIssue(value)
+        return <label key={item.className} className="dcu-dorm-field">
+          <span>
+            {item.className}
+            {item.counselor !== '' && <em className="dcu-dorm-counselor">
+              {' '}{item.counselor}
+            </em>}
+          </span>
+          <input value={value} disabled={busy}
+            data-dcu-dorm-counselorphone={item.className}
+            placeholder={t('dorm.counselorPhonePlaceholder')}
+            onChange={event => {
+              setPhones(prev => ({ ...prev, [item.className]: event.target.value }))
+            }} />
+          {issue !== '' && <em className="dcu-dorm-fielderr">{issue}</em>}
+          {issue === '' && value.trim() === '' && <em className="dcu-dorm-fieldhint">
+            {t('dorm.counselorPhoneOptional')}
+          </em>}
+        </label>
+      })}
+
+      {error !== '' && <p className="dcu-dorm-error" role="alert">{error}</p>}
+
+      <div className="dcu-dorm-moveactions">
+        <button type="button" className="dcu-ttv-reload" disabled={busy}
+          data-dcu-dorm-exportcancel="" onClick={onClose}>{t('dorm.cancel')}</button>
+        <button type="button" className="dcu-ttv-apply" disabled={busy || loading}
+          data-dcu-dorm-exportok="" onClick={() => { void submit() }}>
+          {busy ? t('dorm.exporting') : t('dorm.exportOk')}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
 const DORM_STYLE = `
+/* 导出弹窗：辅导员电话 */
+.dcu-dorm-counselor{font-style:normal;color:var(--dcu-ttv-slot,#6d7a72);font-weight:400}
+body[data-ds-dark-theme] .dcu-dorm-counselor{color:rgba(255,255,255,.5)}
+.dcu-dorm-fieldhint{font-style:normal;font-size:11px;color:var(--dcu-ttv-slot,#8a948e)}
+.dcu-dorm-fielderr{font-style:normal;font-size:11px;color:#c0362c}
 /* 有问题的宿舍：混住 / 超员 —— 红色文字 + 图标（用户要求） */
 .dcu-dorm-roomhead[data-flag=mixed]{background:rgba(192,54,44,.09);border-left:3px solid #c0362c}
 .dcu-dorm-roomhead[data-flag=over]{background:rgba(230,150,0,.09);border-left:3px solid #d68910}

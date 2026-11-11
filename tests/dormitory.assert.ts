@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 宿舍管理的约定。
  *
  * 核心设计：**不另建「宿舍」表** —— 宿舍是学生的属性（`dorm_building` /
@@ -93,11 +93,45 @@ t('换宿舍：越权的跳过并报出来，不让整批失败')
 
 /* ---------------- 六、导出 ---------------- */
 
+/*
+ * 导出的是**学校的 Word 模板**，不是自制的 Excel。
+ *
+ * 门牌要贴在宿舍门上，版式是学校定好的（A4 横向、照片格 + 姓名职务电话），
+ * 用户要求「所有宿舍合成一个 word」，打印一次、剪开贴。
+ *
+ * 按人数自动选模板：≤6 人用（6人）.docx，>6 人用（8人）.docx（用户确认）。
+ */
+const doorplate = backend('doorplate.py')
 assert.match(api, /宿舍门牌/, '导出的文件名要叫「宿舍门牌」')
-for (const header of ['宿舍楼', '房间号', '姓名', '学号', '班级', '民族', '性别', '电话']) {
-  assert.ok(api.includes(`'${header}'`), `导出的表头要含「${header}」`)
-}
-t('导出：宿舍门牌（楼/房间/姓名/学号/班级/民族/性别/电话）')
+assert.match(api, /build_doorplates/, '要调门牌生成器')
+assert.match(doorplate, /学生宿舍门牌（6人）\.docx/, '要有 6 人模板')
+assert.match(doorplate, /学生宿舍门牌（8人）\.docx/, '要有 8 人模板')
+assert.match(doorplate, /return 6 if count <= 6 else 8/, '按人数选模板：≤6 用 6 人版，>6 用 8 人版')
+
+/*
+ * ⚠️ WPS 的 `mc:AlternateContent` 陷阱：
+ * 标题行是文本框，Choice 和 Fallback 各存一份**内容相同**的文字。
+ * 直接 iter(w:t) 会把两份拼一起 —— 渲染出来变两行标题（踩过多次）。
+ * 必须按分支分组处理。
+ */
+assert.match(doorplate, /def _branch_groups/, '要按 Choice/Fallback 分组处理文字')
+assert.match(doorplate, /mc:AlternateContent|AlternateContent/, '要说明 AlternateContent 的处理')
+
+/* 空班级要把整个括号去掉（用户要求），不能留 `（）` */
+assert.match(doorplate, /def _collapse_empty_brackets/, '要去掉残留的空括号')
+assert.match(doorplate, /re\.sub\(r'\[（\(\]\\s\*\[）\)\]', '', full\)/, '只删完全空的括号')
+t('导出：用学校 Word 模板（按人数选 6/8 人版），空括号去掉')
+
+/* ---------------- 六·二、辅导员电话（导出时弹窗填） ---------------- */
+
+/*
+ * 用户要求：导出时弹窗让老师填辅导员电话。
+ * **不保存** —— 每次导出重填（用户确认）。
+ */
+assert.match(api, /counselorPhones: dict\[str, str\]/, '导出接口要接收辅导员电话')
+assert.match(api, /@router\.get\('\/counselors'\)/, '要能列出需要填电话的班级')
+assert.match(api, /'className': name, 'counselor': by_class\[name\]/, '返回班级 + 辅导员姓名')
+t('辅导员电话：导出时前端弹窗填，不落库')
 
 /* ---------------- 七、前端 ---------------- */
 
@@ -192,8 +226,12 @@ t('换宿舍留痕：审计日志带 before/after，改错能恢复')
 assert.match(api, /UNASSIGNED_LABEL = '未分配'/, '要有「未分配」这个常量')
 assert.match(api, /return building == UNASSIGNED_LABEL or room == UNASSIGNED_LABEL/,
   '存成字符串「未分配」的也要算未分配')
-assert.match(api, /if _is_unassigned\(student\):\s*\n\s*building_cell = UNASSIGNED_LABEL/,
-  '导出时未分配的学生两列都写「未分配」')
+/*
+ * 导出（门牌）时未分配的学生**直接跳过** ——
+ * 「未分配」不是一间真实的宿舍，没有门牌可贴。
+ */
+assert.match(api, /printable = \[item for item in students if not _is_unassigned\(item\)\]/,
+  '导出时跳过未分配的学生')
 
 /*
  * 「未分配」不能混进正常宿舍树 ——
