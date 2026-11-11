@@ -2493,6 +2493,7 @@ export function apply(ctx: Context): void {
       })
 
     const disposeDormMove = registerDormPost('dormitory-move', 'move')
+    const disposeDormCapacity = registerDormPost('dormitory-set-capacity', 'set-capacity')
     const disposeDormExport = registerDormPost('dormitory-export', 'export')
 
     /*
@@ -3057,6 +3058,7 @@ export function apply(ctx: Context): void {
       disposeCertGenerate()
       disposeDormOverview()
       disposeDormMove()
+      disposeDormCapacity()
       disposeDormExport()
       disposeAccountImport()
       disposeAccountChangePassword()

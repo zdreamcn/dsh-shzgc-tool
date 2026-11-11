@@ -21,7 +21,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger, Boolean, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, Text,
-    func,
+    UniqueConstraint, func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PgUUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -305,6 +305,43 @@ class AuditLog(Base):
     ip: Mapped[str] = mapped_column(String(64), nullable=False, default='')
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now())
+
+class DormCapacity(Base):
+    """
+    宿舍容量覆盖值。
+
+    ## 为什么单独一张表，而不是给 911 个房间都写一行
+
+    「每个宿舍单独设」是用户选的方案，但绝大多数房间都是标准的，
+    真正特殊的没几间（教师发展中心可能是 2 人间）。
+    所以**只存被显式改过的那些**，其余按 `DEFAULT_CAPACITY` 算。
+
+    ## 为什么存名称而不是 dict_node 外键
+
+    `student.dorm_building` / `dorm_room` 本来就是名称快照，
+    而且是手输进来的（外键会被清成 NULL）。挂外键的话，
+    "给一个字典里没有的房间设容量"会直接失败。
+    保持和 student 表同一套写法，比对时不用做任何转换。
+    """
+
+    __tablename__ = 'dorm_capacity'
+    __table_args__ = (
+        UniqueConstraint('building', 'room', name='dorm_capacity_unique'),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    building: Mapped[str] = mapped_column(String(64), nullable=False)
+    room: Mapped[str] = mapped_column(String(64), nullable=False)
+    capacity: Mapped[int] = mapped_column(Integer, nullable=False)
+    # 最后修改人（审计用）
+    updated_by: Mapped[str] = mapped_column(String(64), nullable=False, default='')
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+# 没设过容量的房间按这个数算（用户确认默认 6 人）
+DEFAULT_CAPACITY = 6
+
 
 class DictValue(Base):
     """扁平字典：民族 / 入学年级 / 当前年级。

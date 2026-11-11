@@ -240,5 +240,67 @@ const moveBuildingBlock = view.slice(
 assert.match(moveBuildingBlock, /<select/, '宿舍楼要用原生下拉，不能用 datalist')
 assert.doesNotMatch(moveBuildingBlock, /list="dcu-dorm-buildings"/, '不要再有 datalist')
 t('换宿舍弹窗：宿舍楼是完整下拉（含空楼和「未分配」）')
+/* ---------------- 十三、男女不能混住 + 超员标红 ---------------- */
 
-console.log('\n✓ 宿舍管理：数据来源/权限/分组/换宿舍/导出/交互/审计/未分配/下拉 全部到位')
+/*
+ * 需求（用户）：
+ *   ① 男女不能在同一个宿舍，换宿舍时弹窗报错
+ *   ② 读取数据时如果在同一个宿舍（历史脏数据），那个宿舍标红
+ *   ③ 宿舍人数超过上限，宿舍名标红
+ *
+ * 三条都不能只做前端 —— 前端只是显示，真正的拦截必须在后端，
+ * 否则有人直接调接口就绕过去了。
+ */
+assert.match(api, /def _check_gender_conflict/, '要有男女混住校验')
+assert.match(api, /_check_gender_conflict\(db, building, room, students, user\)/,
+  '换宿舍时必须调这个校验')
+
+/*
+ * **减少人数不受限制**（用户确认）——
+ * 否则一个已经混住的宿舍永远清理不掉：想把人调走也被拦。
+ *
+ * 实现方式：算现有住户性别时**排除本次要调入的人**。
+ * 只往外调（这批人不进这间房）时，incoming_genders 为空，
+ * 函数直接 return，不拦。
+ */
+assert.match(api, /if not resident_genders or not incoming_genders:\s*\n\s*return/,
+  '没住户或没性别信息时不拦（保证"只往外调"能通过）')
+assert.match(api, /if item\.id not in moving_ids and item\.gender\.strip\(\) != ''/,
+  '算现有性别时要排除本次调入的人（自己不该算住户）')
+
+/* 超员：人数 > 容量，等于不算 */
+assert.match(api, /'overCapacity': room_total > capacity/, '超员判断：人数 > 容量')
+assert.match(api, /'isMixed': is_mixed/, '要返回混住标记')
+assert.match(api, /is_mixed = '男' in genders and '女' in genders/, '混住判断：同时出现男女')
+
+/* 容量：每个房间单独设，未设按默认 6 人 */
+assert.match(api, /capacities\.get\(\(building, room\), DEFAULT_CAPACITY\)/,
+  '没设过容量的房间按默认值')
+const models = backend('models_sql.py')
+assert.match(models, /DEFAULT_CAPACITY = 6/, '默认 6 人')
+assert.match(models, /class DormCapacity/, '要有容量表')
+assert.match(models, /UniqueConstraint\('building', 'room'/, '楼+房间唯一')
+
+/* 改容量只有管理员能改（用户确认） */
+const capacityBlock = api.slice(api.indexOf("def set_capacity("))
+assert.match(capacityBlock.slice(0, 500), /require_admin/, '改容量要管理员权限')
+
+/* 前端标红 */
+assert.match(view, /data-dcu-dorm-mixed=""/, '混住要有标记')
+assert.match(view, /data-dcu-dorm-over=""/, '超员要有标记')
+assert.match(view, /\.dcu-dorm-roomname\[data-flag=mixed\],\.dcu-dorm-roomname\[data-flag=over\]\{color:#c0362c/,
+  '宿舍名要标红')
+/* 红色文字 + 图标（用户要求） */
+assert.match(view, /⚠ \{t\('dorm\.mixedGender'\)/, '混住提示要带图标')
+assert.match(view, /⚠ \{t\('dorm\.overCapacityLabel'\)/, '超员提示要带图标')
+
+/*
+ * 筛选不改变混住/超员结论 —— 这几项用后端的值，前端不重算。
+ * 否则按班级筛选后只看得到一部分人，重算会得出错误结论。
+ */
+assert.match(view, /capacity: room\.capacity,/, '容量用后端值')
+assert.match(view, /overCapacity: room\.overCapacity,/, '超员用后端值')
+assert.match(view, /isMixed: room\.isMixed,/, '混住用后端值')
+t('宿舍：男女混住拦截 + 混住/超员标红（红色文字+图标）+ 容量可配')
+
+console.log('\n✓ 宿舍管理：数据/权限/分组/换宿舍/导出/审计/未分配/混住超员 全部到位')

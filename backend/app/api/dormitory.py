@@ -37,8 +37,8 @@ from sqlalchemy.orm import Session
 
 from ..audit import write_audit
 from ..db import get_db
-from ..deps import require_password_changed
-from ..models_sql import Student
+from ..deps import require_admin, require_password_changed
+from ..models_sql import DEFAULT_CAPACITY, DormCapacity, Student
 from ..permissions import class_scope_condition
 
 router = APIRouter(tags=['dormitory'])
@@ -47,6 +47,81 @@ router = APIRouter(tags=['dormitory'])
 # （老师新增学生时可以在下拉里选它）。
 UNASSIGNED = '未分配宿舍'
 UNASSIGNED_LABEL = '未分配'
+
+
+def load_capacities(db: Session) -> dict[tuple[str, str], int]:
+    """
+    读所有「设过容量」的房间 → {(宿舍楼, 房间): 容量}。
+
+    没出现在这里的房间按 `DEFAULT_CAPACITY`（6 人）算 ——
+    不给 911 个房间都写一行，只存被显式改过的那些。
+    """
+    rows = db.scalars(select(DormCapacity)).all()
+    return {(row.building.strip(), row.room.strip()): row.capacity for row in rows}
+
+
+def _check_gender_conflict(
+    db: Session,
+    building: str,
+    room: str,
+    moving_in: list[Student],
+    user,
+) -> None:
+    """
+    男女不能住同一间宿舍（用户要求）。冲突就抛 400。
+
+    ## 规则
+
+    - 目标宿舍**已有**学生的性别，和**要调进去**的学生的性别不能冲突
+    - **减少人数不受限制**：把学生从混住宿舍里调出去，不触发这个检查
+      （否则混住的宿舍永远清理不掉）
+
+    ## 为什么用「跳过自己」的方式算现有性别
+
+    老师可能把 301 的张三从 301 调到 301（重选一次）。
+    这时张三不该算进"现有住户"里，否则他自己就把宿舍算成有某个性别了。
+    所以计算现有的性别时**排除本次要调入的人**。
+
+    ## 数据没填性别怎么办
+
+    有些学生 `gender` 是空的（脏数据）。这种人**不参与判断** ——
+    否则整间宿舍都会因为一个空值变得谁都不能住。
+    真正要管的是「明确男 + 明确女」混住。
+    """
+    moving_ids = {student.id for student in moving_in}
+
+    # 目标宿舍现在的住户（排除本次要调进去的）
+    residents = db.scalars(
+        select(Student).where(
+            Student.dorm_building == building,
+            Student.dorm_room == room,
+        )
+    ).all()
+    resident_genders = {
+        item.gender.strip()
+        for item in residents
+        if item.id not in moving_ids and item.gender.strip() != ''
+    }
+
+    # 要调进去的人自己带什么性别
+    incoming_genders = {student.gender.strip() for student in moving_in if student.gender.strip() != ''}
+
+    if not resident_genders or not incoming_genders:
+        return   # 一边为空（没住户 / 没填性别）就不拦
+
+    # 调完之后这间宿舍会出现的全部性别
+    combined = resident_genders | incoming_genders
+    if '男' in combined and '女' in combined:
+        resident_text = '、'.join(sorted(resident_genders))
+        incoming_text = '、'.join(sorted(incoming_genders))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f'{building} {room} 现在是{resident_text}生宿舍，'
+                f'不能把{incoming_text}生调进去。'
+                '男女不能住同一间宿舍。'
+            ),
+        )
 
 
 def _is_unassigned(student: Student) -> bool:
@@ -143,6 +218,9 @@ def overview(
         class_name = student.class_name.strip() or '（未分班）'
         tree.setdefault(building, {}).setdefault(room, {}).setdefault(class_name, []).append(student)
 
+    # 各房间的容量覆盖值（只查有记录的，其余按 DEFAULT_CAPACITY）
+    capacities = load_capacities(db)
+
     buildings: list[dict[str, Any]] = []
     for building in sorted(tree.keys()):
         rooms_out: list[dict[str, Any]] = []
@@ -151,9 +229,27 @@ def overview(
             groups = tree[building][room]
             room_total = sum(len(items) for items in groups.values())
             building_total += room_total
+
+            # 房间内出现的所有性别（去掉空值）。
+            # 同时出现「男」和「女」→ 混住。
+            genders = {
+                item.gender.strip()
+                for items in groups.values()
+                for item in items
+                if item.gender.strip() != ''
+            }
+            is_mixed = '男' in genders and '女' in genders
+
+            capacity = capacities.get((building, room), DEFAULT_CAPACITY)
+
             rooms_out.append({
                 'room': room,
                 'total': room_total,
+                'capacity': capacity,
+                # 超员：人数 > 容量（等于不算）
+                'overCapacity': room_total > capacity,
+                'isMixed': is_mixed,
+                'genders': sorted(genders),
                 'classes': [
                     {
                         'className': class_name,
@@ -233,6 +329,17 @@ def move(
     allowed = {student.id for student in students}
     skipped = [str(item) for item in wanted if item not in allowed]
 
+    # ---- 男女不能混住（用户要求）----
+    #
+    # 分三步判断：
+    #   ① 目标宿舍**已经有人住**：看他们是什么性别
+    #   ② 要调进去的人自己有性别
+    #   ③ 两者冲突 → 拒绝
+    #
+    # **减少人数不受限制**（用户确认）：如果一个宿舍已经混住了，
+    # 允许把人调出去清理，只有"往里加人"才检查性别。
+    _check_gender_conflict(db, building, room, students, user)
+
     # 记下**原值**再改 —— 审计日志里带 before/after。
     #
     # 这次踩过的坑：写测试时直接改库、先记 id 再"恢复"时硬编码了房间号，
@@ -273,6 +380,83 @@ def move(
         'changed': len(changes),
         'skipped': skipped,
         'message': f'{len(students)} 名学生已调到 {building} {room}',
+    }
+
+
+class CapacityIn(BaseModel):
+    building: str = Field(..., min_length=1)
+    room: str = Field(..., min_length=1)
+    capacity: int = Field(..., ge=1, le=50)
+
+
+@router.post('/set-capacity')
+def set_capacity(
+    payload: CapacityIn,
+    db: Session = Depends(get_db),
+    # **只有管理员能改容量**（用户确认）——
+    # 容量是客观事实（401 就是 6 人间），不该随老师个人想法变。
+    user=Depends(require_admin),
+    _=Depends(require_password_changed),
+) -> dict:
+    """
+    设置某个房间的容量上限。
+
+    ## 为什么不给 911 个房间都存一行
+
+    绝大多数房间是标准的（默认 6 人），只有少数特殊
+    （比如教师发展中心可能是 2 人间）。所以只存**被改过的**那些，
+    其余走 `DEFAULT_CAPACITY`。
+
+    ## 传给默认值 = 删除覆盖
+
+    capacity 传 6（默认值）时清掉这条记录，让它回到默认 ——
+    免得表里堆一堆"设成 6 人"的无意义行。
+    """
+    building = payload.building.strip()
+    room = payload.room.strip()
+
+    existing = db.scalar(
+        select(DormCapacity).where(
+            DormCapacity.building == building,
+            DormCapacity.room == room,
+        )
+    )
+
+    if payload.capacity == DEFAULT_CAPACITY:
+        # 回到默认：删掉覆盖值
+        if existing is not None:
+            db.delete(existing)
+            write_audit(
+                db, user, action='dorm.capacity',
+                target_label=f'{building} {room} 恢复默认 {DEFAULT_CAPACITY} 人',
+                detail={'building': building, 'room': room, 'capacity': DEFAULT_CAPACITY},
+            )
+            db.commit()
+        return {
+            'ok': True,
+            'capacity': DEFAULT_CAPACITY,
+            'message': f'{building} {room} 恢复默认（{DEFAULT_CAPACITY} 人）',
+        }
+
+    if existing is None:
+        existing = DormCapacity(building=building, room=room, capacity=payload.capacity,
+                                updated_by=user.username)
+        db.add(existing)
+    else:
+        existing.capacity = payload.capacity
+        existing.updated_by = user.username
+
+    write_audit(
+        db, user, action='dorm.capacity',
+        target_label=f'{building} {room} 容量设为 {payload.capacity} 人',
+        detail={'building': building, 'room': room, 'capacity': payload.capacity},
+    )
+    db.commit()
+
+    return {
+        'ok': True,
+        'capacity': payload.capacity,
+        'message': f'{building} {room} 最多住 {payload.capacity} 人',
     }
 
 

@@ -39,6 +39,14 @@ type DormStudent = {
 type RoomGroup = {
   room: string
   total: number
+  /** 这个房间最多住几人（后端算好，没设过就是 6）。 */
+  capacity: number
+  /** 人数 > 容量。 */
+  overCapacity: boolean
+  /** 同一间宿舍里同时有男生和女生。 */
+  isMixed: boolean
+  /** 房间里出现的性别（空字符串已过滤）。 */
+  genders: string[]
   classes: { className: string; students: DormStudent[] }[]
 }
 
@@ -79,6 +87,17 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
   /** 多选（用于批量换宿舍） */
   const [picked, setPicked] = useState<string[]>([])
   const [moving, setMoving] = useState(false)
+
+  /**
+   * 是不是管理员 —— **只有管理员能改宿舍容量**（用户确认）。
+   *
+   * 容量是客观事实（401 就是 6 人间），不该随老师个人想法变；
+   * 而且老师人多手杂，谁都能改迟早吵起来。
+   */
+  const isAdmin = hub.extra.xiaoshigong.role === 'admin'
+
+  /** 改容量时正在保存的房间（`楼/房间`），用来禁用输入避免连点。 */
+  const [savingCapacity, setSavingCapacity] = useState('')
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true)
@@ -142,6 +161,17 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
         rooms.push({
           room: room.room,
           total: classes.reduce((sum, group) => sum + group.students.length, 0),
+          /*
+           * 这几项**原样用后端的值**，不在前端重算：
+           *
+           * `isMixed` / `overCapacity` / `capacity` 是拿**整间宿舍**算出来的。
+           * 前端筛选（按班级/姓名）只显示一部分人，但"这间宿舍是否混住、
+           * 是否超员"不因为筛选而改变 —— 重算会得出错误的结论。
+           */
+          capacity: room.capacity,
+          overCapacity: room.overCapacity,
+          isMixed: room.isMixed,
+          genders: room.genders,
           classes,
         })
       }
@@ -223,6 +253,46 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
       if (moved) return
     }
     toggleStudent(id)
+  }
+
+  /* ---------------- 改容量（管理员） ---------------- */
+
+  /**
+   * 设置某个房间的人数上限。
+   *
+   * 传默认值（6）时后端会把覆盖记录删掉，回到默认 ——
+   * 免得表里堆一堆"设成 6 人"的无意义行。
+   */
+  const saveCapacity = async (building: string, room: string, value: number): Promise<void> => {
+    if (!Number.isInteger(value) || value < 1 || value > 50) {
+      setError(t('dorm.capacityFailed'))
+      return
+    }
+    const key = `${building}/${room}`
+    setSavingCapacity(key)
+    setError('')
+    setNotice('')
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.dormitory}/set-capacity`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ building, room, capacity: value }),
+      })
+      const payload = await response.json() as { ok?: boolean; message?: string; detail?: unknown }
+      if (!response.ok || payload.ok !== true) {
+        setError(typeof payload.detail === 'string'
+          ? payload.detail
+          : t('dorm.capacityFailed'))
+        return
+      }
+      setNotice(payload.message ?? t('dorm.capacitySaved').replace('{n}', String(value)))
+      // 重新拉一遍，让超员标记按新容量重算
+      await load()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('dorm.capacityFailed'))
+    } finally {
+      setSavingCapacity('')
+    }
   }
 
   /* ---------------- 导出 ---------------- */
@@ -368,10 +438,31 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
               data-dcu-dorm-room-node={`${building.building}/${room.room}`}>
               <button type="button" className="dcu-dorm-node dcu-dorm-roomhead"
                 data-dcu-dorm-toggle={rKey}
+                /* 有问题的宿舍整行变红底（混住优先级最高，其次超员） */
+                data-flag={room.isMixed ? 'mixed' : room.overCapacity ? 'over' : undefined}
                 onClick={() => { toggleNode(rKey) }}>
                 <span className="dcu-dorm-caret">{roomOpen ? '▾' : '▸'}</span>
-                <strong>{room.room}</strong>
+                <strong className="dcu-dorm-roomname"
+                  data-flag={room.isMixed ? 'mixed' : room.overCapacity ? 'over' : undefined}>
+                  {room.room}
+                </strong>
                 <span className="dcu-dorm-count">{t('dorm.people').replace('{n}', String(room.total))}</span>
+
+                {/*
+                  问题提示：红色文字 + 图标（用户要求）。
+                  只标图标的话老师容易忽略，所以要把**具体什么毛病**写出来。
+                */}
+                {room.isMixed && <span className="dcu-dorm-flag dcu-dorm-flag-mixed"
+                  data-dcu-dorm-mixed="">
+                  ⚠ {t('dorm.mixedGender').replace('{genders}', room.genders.join('/'))}
+                </span>}
+                {room.overCapacity && <span className="dcu-dorm-flag dcu-dorm-flag-over"
+                  data-dcu-dorm-over="">
+                  ⚠ {t('dorm.overCapacityLabel')
+                    .replace('{n}', String(room.total))
+                    .replace('{max}', String(room.capacity))}
+                </span>}
+
                 <span className="dcu-dorm-classes">
                   {room.classes.map(group => (
                     <span key={group.className} className="dcu-dorm-tag">
@@ -379,6 +470,27 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
                     </span>
                   ))}
                 </span>
+
+                {/*
+                  容量只给管理员改（用户确认）。
+                  放在最右边，和班级标签分开 —— 免得老师误以为是筛选控件。
+                  点输入框不要触发折叠，所以外层按钮要挡住事件。
+                */}
+                {isAdmin && <span className="dcu-dorm-capacity"
+                  onClick={event => event.stopPropagation()}>
+                  {t('dorm.capacityLabel')}
+                  <input type="number" min={1} max={50}
+                    key={room.capacity}
+                    defaultValue={room.capacity}
+                    disabled={savingCapacity === `${building.building}/${room.room}`}
+                    data-dcu-dorm-capacity={`${building.building}/${room.room}`}
+                    onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }}
+                    onBlur={event => {
+                      const next = Number(event.target.value)
+                      if (next === room.capacity) return   // 没改就不发请求
+                      void saveCapacity(building.building, room.room, next)
+                    }} />
+                </span>}
               </button>
 
               {roomOpen && room.classes.map(group => <div key={group.className}
@@ -683,6 +795,23 @@ function MoveDialog({
 }
 
 const DORM_STYLE = `
+/* 有问题的宿舍：混住 / 超员 —— 红色文字 + 图标（用户要求） */
+.dcu-dorm-roomhead[data-flag=mixed]{background:rgba(192,54,44,.09);border-left:3px solid #c0362c}
+.dcu-dorm-roomhead[data-flag=over]{background:rgba(230,150,0,.09);border-left:3px solid #d68910}
+body[data-ds-dark-theme] .dcu-dorm-roomhead[data-flag=mixed]{background:rgba(192,54,44,.18)}
+body[data-ds-dark-theme] .dcu-dorm-roomhead[data-flag=over]{background:rgba(230,150,0,.16)}
+.dcu-dorm-roomname[data-flag=mixed],.dcu-dorm-roomname[data-flag=over]{color:#c0362c;font-weight:700}
+body[data-ds-dark-theme] .dcu-dorm-roomname[data-flag=mixed],
+body[data-ds-dark-theme] .dcu-dorm-roomname[data-flag=over]{color:#ff8a80}
+.dcu-dorm-flag{font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:9px;white-space:nowrap}
+.dcu-dorm-flag-mixed{color:#c0362c;background:rgba(192,54,44,.13)}
+.dcu-dorm-flag-over{color:#a8620a;background:rgba(230,150,0,.16)}
+body[data-ds-dark-theme] .dcu-dorm-flag-mixed{color:#ff8a80;background:rgba(192,54,44,.22)}
+body[data-ds-dark-theme] .dcu-dorm-flag-over{color:#ffc46b;background:rgba(230,150,0,.22)}
+/* 容量编辑（管理员） */
+.dcu-dorm-capacity{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dcu-ttv-slot,#6d7a72)}
+.dcu-dorm-capacity input{width:52px;font:inherit;font-size:11.5px;padding:2px 5px;border-radius:6px;border:1px solid rgba(0,0,0,.16);background:transparent;color:inherit;text-align:center}
+body[data-ds-dark-theme] .dcu-dorm-capacity input{border-color:rgba(255,255,255,.2)}
 .dcu-dorm-page{padding:20px 24px;font:13px/20px var(--dsw-font-family,system-ui);color:var(--dsw-alias-label-primary,#23292b);overflow:auto;height:100%;box-sizing:border-box}
 body[data-ds-dark-theme] .dcu-dorm-page{color:#e6ebe8}
 .dcu-dorm-head h2{margin:0 0 6px;font-size:16px;font-weight:600}
