@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 在校证明 —— 按选定的学生在校证明模板批量生成 PDF。
  *
  * ## 流程
@@ -64,6 +64,7 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
   const [filterClasses, setFilterClasses] = useState<string[]>([])
   const [filterStudentNo, setFilterStudentNo] = useState('')
   const [filterName, setFilterName] = useState('')
+  const [filterIdCard, setFilterIdCard] = useState('')
 
   const [students, setStudents] = useState<LocalStudent[]>([])
   const [searched, setSearched] = useState(false)
@@ -176,10 +177,12 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
     const className = filterClasses
     const studentNo = filterStudentNo.trim()
     const name = filterName.trim()
-    // 学院/专业/班级任选其一，或者学号/姓名都可以作为查询条件
+    const idCard = filterIdCard.trim()
+    // 班级 / 学号 / 姓名 / 身份证，任意一个都能作为查询条件
     // 不勾班级也允许搜 —— 老师可能只知道学生名字，不知道在哪个班。
     // 这种情况下会在**自己负责的所有班**里找（后端按权限过滤）。
-    const hasCondition = className.length > 0 || studentNo !== '' || name !== ''
+    const hasCondition = className.length > 0 || studentNo !== ''
+      || name !== '' || idCard !== ''
     if (!hasCondition) {
       setError(t('cert.needCondition'))
       return
@@ -193,6 +196,8 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
         className,
         studentNo,
         name,
+        // 模糊匹配：传一部分身份证号也能命中（后端用 ilike）
+        idCard,
       })
       setStudents(rows)
       setPicked([])
@@ -202,7 +207,7 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
     } finally {
       setSearching(false)
     }
-  }, [filterClasses, filterStudentNo, filterName, t])
+  }, [filterClasses, filterStudentNo, filterName, filterIdCard, t])
 
   const toggle = (id: string): void => {
     setPicked(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id])
@@ -372,11 +377,18 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
           onChange={event => { setFilterName(event.target.value) }}
           onKeyDown={event => { if (event.key === 'Enter') void search() }} />
       </label>
+      <label>
+        <span>{t('cert.idCard')}</span>
+        <input value={filterIdCard} disabled={searching}
+          data-dcu-cert-idcard="" placeholder={t('cert.fuzzy')}
+          onChange={event => { setFilterIdCard(event.target.value) }}
+          onKeyDown={event => { if (event.key === 'Enter') void search() }} />
+      </label>
       <button type="button" className="dcu-ttv-reload" disabled={searching}
         data-dcu-cert-clear=""
         onClick={() => {
           setFilterCollege(''); setFilterClasses([])
-          setFilterStudentNo(''); setFilterName('')
+          setFilterStudentNo(''); setFilterName(''); setFilterIdCard('')
           setStudents([]); setPicked([]); setSearched(false); setError('')
         }}>
         {t('cert.clear')}

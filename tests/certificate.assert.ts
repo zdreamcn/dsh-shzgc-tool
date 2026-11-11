@@ -243,5 +243,17 @@ assert.match(view, /data-dcu-cert-blocked=""/, '要有「不能开」弹窗')
 assert.match(view, /data-dcu-cert-blocked-item=/, '要逐条列出学生')
 assert.match(view, /certificate\/students-not-eligible|setBlocked\(/, '要把后端明细显示出来')
 t('前端：一次性列出所有不能开的学生及原因')
+/* ---------------- 十三、身份证号搜索 ---------------- */
 
-console.log('\n✓ 在校证明：版式/数据/权限/多选/校验 全部到位')
+/*
+ * 老师经常只拿到一张身份证号（或者只记得后几位）来找学生。
+ * 后端本来就支持 `idCard` 参数（ilike 模糊匹配），前端补上输入框即可。
+ */
+assert.match(view, /data-dcu-cert-idcard=""/, '在校证明要能按身份证号搜')
+assert.match(view, /const \[filterIdCard, setFilterIdCard\] = useState\(''\)/, '要有身份证筛选状态')
+assert.match(view, /idCard,\s*\n\s*\}\)/, '搜索时要把 idCard 传给后端')
+// 只填身份证、不勾班级也要能搜（在权限范围内的所有班里找）
+assert.match(view, /name !== '' \|\| idCard !== ''/, '只填身份证也算有条件')
+t('搜索：支持身份证号（模糊匹配，含末位片段）')
+
+console.log('\n✓ 在校证明：版式/数据/权限/多选/校验/搜索 全部到位')
