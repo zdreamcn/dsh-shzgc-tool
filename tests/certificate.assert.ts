@@ -190,5 +190,58 @@ assert.match(view, /if \(picked\.length > LARGE_BATCH && !confirmLarge\)/,
   '超阈值要先弹确认')
 assert.match(view, /data-dcu-cert-confirm-ok=""/, '确认弹窗有「还是生成」')
 t('学生逐个勾选（无全选）+ 超 100 人先确认')
+/* ---------------- 十二、生成前校验：学籍状态 + 必填字段 ---------------- */
 
-console.log('\n✓ 在校证明：原版式替换 + 数据清洗 + 专业名 + 班级多选 + 权限 + 量大确认 全部到位')
+/*
+ * 需求：开证明前要检查字段是不是空的，还要判断学籍状态是不是「在校」。
+ *
+ * 空值不只是 null / '' —— 实际数据里有一堆「看着填了、其实等于没填」的值：
+ *   · Excel 导入把字符串 "None"/"null" 写进库
+ *   · 老师拿「无」「暂无」「-」当占位
+ *   · 民族一栏点「未识别」（用户明确要求按空处理）
+ *   · 数字 0（用户要求算空）
+ */
+assert.match(cert, /def is_blank/, '要有空值判定函数')
+for (const token of ['未识别', '暂无', 'null', 'none']) {
+  assert.ok(cert.includes(`'${token}'`), `空值集合要含「${token}」`)
+}
+assert.match(cert, /'0',/, '「0」也算空（用户要求）')
+
+/*
+ * 只有「在校」能开在校证明。其余 10 种都不行：
+ * 保留学籍/休学（人不在校）、保留入学资格/未报到/暂缓注册（还没在校）、
+ * 退学/开除/肄业（已离校）、毕业/结业（该开别的证明）。
+ */
+assert.match(cert, /ALLOWED_ENROLL_STATUS = frozenset\(\{'在校'\}\)/,
+  '只有「在校」允许开证明')
+
+/*
+ * 只校验**当前模板用到的**字段：新生版没有「录取年月」，
+ * 老生版没有「入学年级」。混在一起查会误报。
+ */
+assert.match(cert, /TEMPLATE_REQUIRED_FIELDS = \{/, '要按模板区分必填字段')
+assert.match(cert, /def check_student/, '要能检查单个学生')
+
+/*
+ * build_pdf 也守一道 —— 校验和生成是两个入口，
+ * 以后谁直接调 build_pdf 也不该漏掉校验。
+ */
+assert.match(cert, /if not skip_check:/, 'build_pdf 里也要校验（测试可跳过）')
+
+/*
+ * 接口层返回**结构化错误**，前端才能逐条列出「谁 + 缺什么」。
+ * 只回一句"有 4 名学生不能开"，老师不知道该补什么。
+ */
+assert.match(api, /certificate\/students-not-eligible/, '要返回结构化错误码')
+assert.match(api, /'code': 'certificate\/students-not-eligible'/, '错误码写进 detail')
+assert.match(api, /'missing': p\.missing/, '要带缺失字段列表')
+assert.match(api, /'reasons': p\.messages\(\)/, '要带人话原因')
+t('校验：学籍状态只认「在校」+ 必填字段（含未识别/无/暂无/0 等空值）')
+
+/* 前端：弹窗逐条列出不能开的学生 */
+assert.match(view, /data-dcu-cert-blocked=""/, '要有「不能开」弹窗')
+assert.match(view, /data-dcu-cert-blocked-item=/, '要逐条列出学生')
+assert.match(view, /certificate\/students-not-eligible|setBlocked\(/, '要把后端明细显示出来')
+t('前端：一次性列出所有不能开的学生及原因')
+
+console.log('\n✓ 在校证明：版式/数据/权限/多选/校验 全部到位')

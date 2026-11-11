@@ -30,6 +30,23 @@ import { openLoginHub, useLoginHub } from './login-hub.ts'
 /** 每种证明类型（后端 `/certificates/templates` 返回）。 */
 type TemplateOption = { id: string; label: string }
 
+/**
+ * 不能开证明的学生（后端 `/generate` 或 `/preview` 返回）。
+ *
+ * 两种情况会进来：
+ *   · 学籍状态不是「在校」（`status` 有值）
+ *   · 必填字段为空（`missing` 有值）
+ *
+ * `reasons` 是后端已经拼好的人话，直接显示即可。
+ */
+type BlockedStudent = {
+  studentNo: string
+  name: string
+  status: string
+  missing: string[]
+  reasons: string[]
+}
+
 export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
   const hub = useLoginHub()
   const signedIn = hub.status.xiaoshigong.kind === 'in'
@@ -201,6 +218,13 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
    */
   const LARGE_BATCH = 100
   const [confirmLarge, setConfirmLarge] = useState(false)
+  /**
+   * 不能开证明的学生清单。
+   *
+   * 一非空就弹窗列出「谁 + 为什么」—— 只报一句"有 4 名学生不能开"
+   * 老师不知道该补什么。
+   */
+  const [blocked, setBlocked] = useState<BlockedStudent[]>([])
 
   const generate = async (): Promise<void> => {
     if (picked.length === 0) {
@@ -228,9 +252,31 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
       })
       if (!response.ok) {
         const text = await response.text()
-        let detail = ''
-        try { detail = String((JSON.parse(text) as { detail?: unknown }).detail ?? '') } catch { detail = '' }
-        setError(detail !== '' ? detail : `${t('cert.failed')}（HTTP ${response.status}）`)
+        /*
+         * 后端对「学生不合格」返回的是**结构化 detail**：
+         *
+         *   { code: 'certificate/students-not-eligible',
+         *     message: '有 N 名学生不能开这份证明',
+         *     students: [{ name, studentNo, status, missing, reasons }] }
+         *
+         * 这里要把它拿出来逐条列出 —— 只显示一句 "有 4 名学生不能开"
+         * 老师根本不知道该补什么。
+         */
+        let payload: unknown = undefined
+        try { payload = JSON.parse(text) } catch { payload = undefined }
+        const detail = (payload as { detail?: unknown } | undefined)?.detail
+        if (typeof detail === 'object' && detail !== null
+          && Array.isArray((detail as { students?: unknown }).students)) {
+          setBlocked((detail as { students: BlockedStudent[] }).students)
+          setError('')
+          return
+        }
+        const message = typeof detail === 'string'
+          ? detail
+          : typeof (detail as { message?: unknown } | undefined)?.message === 'string'
+            ? String((detail as { message: string }).message)
+            : ''
+        setError(message !== '' ? message : `${t('cert.failed')}（HTTP ${response.status}）`)
         return
       }
       const blob = await response.blob()
@@ -475,10 +521,54 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
         </div>
       </div>
     </div>}
+
+    {/*
+      不能开证明的学生清单。
+
+      **一次性列全** —— 不要让老师改一个、回来、再发现下一个。
+      每条写清楚「谁」「哪个班」「为什么」，老师照着去学生资料里补。
+    */}
+    {blocked.length > 0 && <div className="dcu-exp-mask" onClick={event => {
+      if (event.target === event.currentTarget) setBlocked([])
+    }}>
+      <div className="dcu-cert-confirm dcu-cert-blocked" role="dialog" aria-modal="true"
+        data-dcu-cert-blocked="">
+        <strong>{t('cert.blockedTitle').replace('{n}', String(blocked.length))}</strong>
+        <p>{t('cert.blockedHint')}</p>
+        <ul className="dcu-cert-blocked-list">
+          {blocked.map(item => <li key={item.studentNo + item.name}
+            data-dcu-cert-blocked-item={item.studentNo}>
+            <span className="dcu-cert-blocked-who">
+              {item.name}（{item.studentNo}）
+            </span>
+            <ul>
+              {item.reasons.map((reason, index) =>
+                <li key={index} className="dcu-cert-blocked-reason">{reason}</li>)}
+            </ul>
+          </li>)}
+        </ul>
+        <div className="dcu-cert-confirm-actions">
+          <button type="button" className="dcu-ttv-apply"
+            data-dcu-cert-blocked-ok=""
+            onClick={() => { setBlocked([]) }}>
+            {t('cert.blockedOk')}
+          </button>
+        </div>
+      </div>
+    </div>}
   </div>
 }
 
 const CERT_STYLE = `
+/* 不能开证明的学生清单 */
+.dcu-cert-blocked{width:min(520px,100%)}
+.dcu-cert-blocked-list{margin:0 0 16px;padding:0 0 0 2px;list-style:none;max-height:300px;overflow:auto}
+.dcu-cert-blocked-list>li{padding:8px 0;border-bottom:1px dashed rgba(0,0,0,.08)}
+body[data-ds-dark-theme] .dcu-cert-blocked-list>li{border-bottom-color:rgba(255,255,255,.1)}
+.dcu-cert-blocked-list>li:last-child{border-bottom:0}
+.dcu-cert-blocked-who{font-size:12.5px;font-weight:600;display:block;margin-bottom:4px}
+.dcu-cert-blocked-reason{font-size:12px;line-height:18px;color:#c0362c;list-style:none;padding-left:0}
+.dcu-cert-blocked-reason::before{content:'· ';opacity:.6}
 /* 班级多选：按专业分组 */
 .dcu-cert-classes{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:rgba(0,0,0,.03);max-height:260px;overflow:auto}
 body[data-ds-dark-theme] .dcu-cert-classes{background:rgba(255,255,255,.05)}

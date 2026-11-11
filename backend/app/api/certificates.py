@@ -27,7 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..certificate import (
-    TEMPLATE_LABELS, CertificateStudent, build_pdf, fill_template,
+    TEMPLATE_LABELS, CertificateStudent, build_pdf, check_student, fill_template,
 )
 from ..db import get_db
 from ..deps import require_password_changed
@@ -117,8 +117,41 @@ def generate(
 
     # 按学号排序，打印出来是班里的顺序，方便清点
     rows = [CertificateStudent.from_row(item) for item in students]
+
+    # ① 生成前校验：学籍状态 + 必填字段
+    #
+    # 一次性把所有不合格的人都列出来 —— 不要让老师改一个、回来、
+    # 再发现还有下一个。
+    today = date.today()
+    problems = [
+        p for p in (
+            check_student(row, row.enroll_status, payload.template, today)
+            for row in rows
+        )
+        if p is not None
+    ]
+    if problems:
+        # 用 422 + 结构化 detail，前端能逐条列出来
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                'code': 'certificate/students-not-eligible',
+                'message': f'有 {len(problems)} 名学生不能开这份证明，请先补全资料。',
+                'students': [
+                    {
+                        'studentNo': p.student_no,
+                        'name': p.name,
+                        'status': p.status,
+                        'missing': p.missing,
+                        'reasons': p.messages(),
+                    }
+                    for p in problems
+                ],
+            },
+        )
+
     try:
-        pdf = build_pdf(rows, payload.template, date.today())
+        pdf = build_pdf(rows, payload.template, today)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -162,12 +195,32 @@ def preview(
     scope = class_scope_condition(Student.class_name, user)
     if scope is not None:
         query = query.where(scope)
-    found = list(db.scalars(query).all())
+    found = list(db.scalars(query.order_by(Student.student_no)).all())
 
-    missing = len(wanted) - len(found)
+    denied = len(wanted) - len(found)
+    today = date.today()
+    problems = [
+        p for p in (
+            check_student(CertificateStudent.from_row(row), row.enroll_status,
+                          payload.template, today)
+            for row in found
+        )
+        if p is not None
+    ]
+
     return {
-        'ok': missing == 0,
+        'ok': denied == 0 and len(problems) == 0,
         'count': len(found),
-        'denied': missing,
-        'error': '' if missing == 0 else f'有 {missing} 名学生不在你负责的班级里',
+        'denied': denied,
+        'error': '' if denied == 0 else f'有 {denied} 名学生不在你负责的班级里',
+        'students': [
+            {
+                'studentNo': p.student_no,
+                'name': p.name,
+                'status': p.status,
+                'missing': p.missing,
+                'reasons': p.messages(),
+            }
+            for p in problems
+        ],
     }

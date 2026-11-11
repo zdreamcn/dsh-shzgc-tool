@@ -34,7 +34,7 @@ import re
 import shutil
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -73,6 +73,138 @@ PLACEHOLDER_FIELDS = {
 }
 
 
+# ---------------------------------------------------------------------------
+# 生成前的校验：学籍状态 + 必填字段
+# ---------------------------------------------------------------------------
+
+# **只有「在校」能开在校证明**（用户明确要求）。
+#
+# 其余 10 种都不行，理由各不相同：
+#   保留学籍/休学   —— 人不在校
+#   保留入学资格/未报到/暂缓注册 —— 还没正式在校
+#   退学/开除/肄业  —— 已离校
+#   毕业/结业       —— 已结束，该开的是毕业证明或结业证明
+ALLOWED_ENROLL_STATUS = frozenset({'在校'})
+
+# 视为「没填」的值。
+#
+# 为什么不是一个简单的 `== ''`：实际数据里有各种「看起来填了、其实等于没填」的值 ——
+#   · Excel 导入时把字符串 "None"/"null" 写进库（程序 bug 的产物）
+#   · 老师拿「无」「暂无」「-」当占位
+#   · 民族一栏点「未识别」（用户明确要求按空处理）
+#   · 数字 0 —— 用户要求算空（姓名/学号是 0 本来就是脏数据）
+#
+# 统一在**去掉首尾空白、转小写**之后比对。
+NULL_LIKE_VALUES = frozenset({
+    '', '未识别', '无', '暂无', '无数据', '待定',
+    'null', 'none', 'nil', 'undefined',
+    '-', '--', '—', '——', '/', '\\',
+    '0',
+})
+
+# 每个字段对外的中文名（报错时用）
+FIELD_LABELS = {
+    'name': '姓名',
+    'gender': '性别',
+    'nation': '民族',
+    'id_card': '身份证号',
+    'student_no': '学号',
+    'college': '二级学院',
+    'major': '专业',
+    'school_length': '学制',
+    'enroll_year': '入学年级',
+    'enroll_month_num': '录取年月',
+}
+
+# 每种模板**用到**哪些占位符 —— 只查用到的，不查多余的。
+#
+# 新生版没有「录取年月」，老生版没有「入学年级」。
+# 把两者混在一起查会误报「缺少录取年月」。
+TEMPLATE_REQUIRED_FIELDS = {
+    'freshman': (
+        'name', 'gender', 'nation', 'id_card', 'student_no',
+        'college', 'major', 'school_length', 'enroll_year',
+    ),
+    'senior': (
+        'name', 'gender', 'nation', 'id_card', 'student_no',
+        'college', 'major', 'school_length', 'enroll_month_num',
+    ),
+}
+
+
+def is_blank(value: Any) -> bool:
+    """
+    这个值算不算「没填」。
+
+    覆盖：None、空串、纯空格（含全角）、"未识别"/"无"/"暂无"/"-"/"0" 等占位值。
+    规则见 `NULL_LIKE_VALUES` 的注释。
+    """
+    if value is None:
+        return True
+    text = str(value).strip()
+    if text == '':
+        return True
+    # 全角空格、制表符、换行之类 strip() 处理不干净的也当作空
+    if text.replace('\u3000', '').strip() == '':
+        return True
+    return text.lower() in NULL_LIKE_VALUES
+
+
+@dataclass
+class StudentProblem:
+    """某个学生为什么不能开证明。"""
+
+    student_no: str
+    name: str
+    # 学籍状态不对时的原文（空 = 状态没问题）
+    status: str = ''
+    # 缺哪些字段（中文名）
+    missing: list[str] = field(default_factory=list)
+
+    def messages(self) -> list[str]:
+        """转成给老师看的几句人话。"""
+        lines: list[str] = []
+        if self.status != '':
+            if is_blank(self.status):
+                lines.append('学籍状态没有填（只有「在校」才能开在校证明）')
+            else:
+                lines.append(f'学籍状态是「{self.status}」，只有「在校」才能开在校证明')
+        if self.missing:
+            lines.append('缺少：' + '、'.join(self.missing))
+        return lines
+
+
+def check_student(
+    student: CertificateStudent,
+    status: str,
+    template: str,
+    cert_date: date,
+) -> StudentProblem | None:
+    """
+    单个学生能不能开这份证明。能开返回 None。
+
+    @param status 学籍状态原文（`enroll_status`，如「在校」「休学」）
+    """
+    problem = StudentProblem(
+        student_no=student.student_no,
+        name=student.name,
+    )
+    ok = True
+
+    # ① 学籍状态：只有「在校」
+    if is_blank(status) or status.strip() not in ALLOWED_ENROLL_STATUS:
+        problem.status = '' if is_blank(status) else status.strip()
+        ok = False
+
+    # ② 必填字段：只查这个模板用到的
+    for name in TEMPLATE_REQUIRED_FIELDS.get(template, ()):
+        if is_blank(student.value_for(name, cert_date)):
+            problem.missing.append(FIELD_LABELS.get(name, name))
+            ok = False
+
+    return None if ok else problem
+
+
 @dataclass
 class CertificateStudent:
     """生成证明用到的字段。"""
@@ -87,6 +219,8 @@ class CertificateStudent:
     school_length: str = ''
     enroll_year: str = ''
     enroll_month: str = ''
+    # 学籍状态原文（`enroll_status`）。**不印在证明上**，只用来判断能不能开。
+    enroll_status: str = ''
 
     @classmethod
     def from_row(cls, row: Any) -> 'CertificateStudent':
@@ -109,6 +243,7 @@ class CertificateStudent:
             school_length=get('school_length', 'schoolLength'),
             enroll_year=get('enroll_year', 'enrollYear'),
             enroll_month=get('enroll_month', 'enrollMonth'),
+            enroll_status=get('enroll_status', 'enrollStatus'),
         )
 
     def value_for(self, field: str, cert_date: date) -> str:
@@ -448,7 +583,13 @@ def docx_to_pdf(docx_bytes: bytes) -> bytes:
         return produced.read_bytes()
 
 
-def build_pdf(students: list[CertificateStudent], template: str, cert_date: date) -> bytes:
+def build_pdf(
+    students: list[CertificateStudent],
+    template: str,
+    cert_date: date,
+    *,
+    skip_check: bool = False,
+) -> bytes:
     """
     生成一份 PDF：**每名学生一页**。
 
@@ -460,12 +601,30 @@ def build_pdf(students: list[CertificateStudent], template: str, cert_date: date
 
       1. 以第一个学生填好的文档为底
       2. 其余学生：填好模板后，往底稿末尾插入**分页符**，再把正文元素搬过来
+
+    ## 生成前会再校验一次
+
+    接口层（`api/certificates.py`）已经查过一遍，这里再守一道 ——
+    因为**校验和生成是两个入口**，以后谁直接调 `build_pdf` 也不会漏掉。
+    `skip_check=True` 只给测试用。
+
+    @raises ValueError 有学生不合格（消息里列出具体人和原因）
     """
     from copy import deepcopy
     from docx.enum.text import WD_BREAK
 
     if not students:
         raise ValueError('没有可生成的学生')
+
+    if not skip_check:
+        problems: list[str] = []
+        for student in students:
+            problem = check_student(student, student.enroll_status, template, cert_date)
+            if problem is not None:
+                who = f'{problem.name}（{problem.student_no}）'
+                problems.append(who + '：' + '；'.join(problem.messages()))
+        if problems:
+            raise ValueError('；'.join(problems))
 
     base = fill_template(template, students[0], cert_date)
 
