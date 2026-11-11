@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 宿舍管理 —— 看自己分管的学生都住在哪些宿舍，支持批量换宿舍。
  *
  * ## 数据从哪来
@@ -864,7 +864,15 @@ function ExportDialog({
   ) => Promise<boolean>
 }) {
   const [picked, setPicked] = useState<Set<string>>(new Set())
+  /**
+   * 展开状态：**默认全部展开**（用户反馈）。
+   *
+   * 原来默认折叠 —— 打开弹窗只看到「4号公寓」「5号公寓」两行，
+   * 老师根本不知道能点开看房间号（用户：「你说完后，我才知道能点开」）。
+   * 展开状态由 `buildings` 初始化为全部楼，之后用户手动折叠才算数。
+   */
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [expandedInit, setExpandedInit] = useState(false)
   const [classes, setClasses] = useState<{ className: string; counselor: string }[]>([])
   const [phones, setPhones] = useState<Record<string, string>>({})
   const [loadingClasses, setLoadingClasses] = useState(false)
@@ -884,6 +892,17 @@ function ExportDialog({
     }
     return list
   }, [buildings])
+
+  /*
+   * 首次拿到宿舍树时**全部展开** —— 让老师一眼看到所有房间号。
+   * 只做一次（`expandedInit`），之后用户手动折叠就按用户的来，
+   * 否则每次勾选触发重渲染都会把它们重新展开。
+   */
+  useEffect(() => {
+    if (expandedInit || buildings.length === 0) return
+    setExpanded(new Set(buildings.map(item => item.building)))
+    setExpandedInit(true)
+  }, [buildings, expandedInit])
 
   const toggleRoom = (building: string, room: string): void => {
     const key = keyOf(building, room)
@@ -1031,7 +1050,22 @@ function ExportDialog({
                   data-dcu-dorm-exportbuilding={building.building}
                   checked={rooms.length > 0 && pickedInBuilding.length === rooms.length}
                   onChange={() => { toggleBuilding(building.building, rooms) }} />
-                <strong>{building.building}</strong>
+                {/*
+                  楼名本身也可以点 —— 点它展开/收起。
+                  只靠前面那个小三角太不显眼（用户反馈"才知道能点开"）。
+                */}
+                <strong className="dcu-dorm-exportname"
+                  data-dcu-dorm-exporttoggle={building.building}
+                  onClick={event => {
+                    event.preventDefault()   // 别触发勾选
+                    event.stopPropagation()
+                    setExpanded(prev => {
+                      const next = new Set(prev)
+                      if (next.has(building.building)) next.delete(building.building)
+                      else next.add(building.building)
+                      return next
+                    })
+                  }}>{building.building}</strong>
               </label>
               <span className="dcu-dorm-exportcount">
                 {pickedInBuilding.length > 0
@@ -1106,6 +1140,10 @@ function ExportDialog({
 
 
 const DORM_STYLE = `
+/* 导出弹窗：楼名可点，视觉上要像能点的 */
+.dcu-dorm-exportname{cursor:pointer;user-select:none}
+.dcu-dorm-exportname:hover{color:#15a93c}
+.dcu-dorm-exportcaret{font-size:13px}
 /* 导出弹窗：宿舍选择 */
 .dcu-dorm-exportdlg{width:min(560px,100%);max-height:88vh;overflow:auto}
 .dcu-dorm-exportrooms{border:1px solid rgba(0,0,0,.1);border-radius:8px;padding:8px 10px;margin-bottom:14px;max-height:220px;overflow:auto}

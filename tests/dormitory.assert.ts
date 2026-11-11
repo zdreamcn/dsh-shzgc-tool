@@ -410,5 +410,20 @@ assert.match(view, /data-dcu-dorm-exportroom=/, '每个宿舍能勾选')
 assert.match(view, /data-dcu-dorm-exportall=""/, '要有全选')
 assert.match(view, /dorm\.pickRoomFirst/, '没勾宿舍要提示')
 t('导出：先选宿舍（支持全选），辅导员电话跟着选中的宿舍变')
+/* ---------------- 六·五、宿舍选择默认全部展开 ---------------- */
+
+/*
+ * 用户反馈：弹窗默认折叠，只看到「4号公寓」「5号公寓」两行，
+ * 「你说完后，我才知道能点开」—— 根本不知道里面能勾房间号。
+ *
+ * 所以：**默认全部展开**，一眼看到所有房间号（用户确认 A）。
+ * 另外楼名本身也可以点（只靠小三角太不显眼）。
+ */
+assert.match(view, /if \(expandedInit \|\| buildings\.length === 0\) return/,
+  '首次拿到宿舍树时要初始化展开状态')
+assert.match(view, /setExpanded\(new Set\(buildings\.map\(item => item\.building\)\)\)/,
+  '默认全部展开')
+assert.match(view, /data-dcu-dorm-exporttoggle=/, '楼名也能点开/收起')
+t('宿舍选择：默认全部展开，楼名可点')
 
 console.log('\n✓ 宿舍管理：数据/权限/换宿舍/门牌/导出选择/审计/混住超员 全部到位')
