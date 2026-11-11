@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 宿舍管理 —— 看自己分管的学生都住在哪些宿舍，支持批量换宿舍。
  *
  * ## 数据从哪来
@@ -497,13 +497,21 @@ function MoveDialog({
   onClose: () => void
   onDone: (message: string) => void | Promise<void>
 }) {
+  /*
+   * 宿舍楼：优先用**字典里的全部楼**，而不只是 overview 里有人住的那些。
+   *
+   * overview 只返回"有学生入住"的楼 —— 老师想把学生调到空楼就选不到。
+   * 所以这里进弹窗时单独拉一次字典，拿完整的宿舍楼清单
+   *（含「未分配」）。拉不到时退回调用方传进来的那份。
+   */
+  const [buildingList, setBuildingList] = useState<string[]>(buildings)
   const [building, setBuilding] = useState(buildings[0] ?? '')
   const [room, setRoom] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [knownRooms, setKnownRooms] = useState<string[]>([])
 
-  /* 房间候选：从字典里取 dormRoom 节点（进弹窗时拉一次） */
+  /* 候选：从字典里取宿舍楼 / 宿舍号节点（进弹窗时拉一次） */
   useEffect(() => {
     let alive = true
     void (async () => {
@@ -515,11 +523,27 @@ function MoveDialog({
           nodes?: { kind: string; name: string }[]
         }
         if (!alive) return
-        const names = (payload.nodes ?? [])
+        const nodes = payload.nodes ?? []
+
+        /*
+         * 宿舍楼：保留字典里的顺序（「未分配」排第一），不要去重排序 ——
+         * 后端已经按 sort_order 排好了，前端再 sort 会打乱。
+         */
+        const buildingNames = nodes
+          .filter(node => node.kind === 'dormBuilding')
+          .map(node => node.name.trim())
+          .filter(name => name !== '')
+        if (buildingNames.length > 0) {
+          setBuildingList(buildingNames)
+          // 当前没选东西时，默认选第一个（就是「未分配」）
+          setBuilding(prev => prev === '' ? buildingNames[0]! : prev)
+        }
+
+        const roomNames = nodes
           .filter(node => node.kind === 'dormRoom')
           .map(node => node.name.trim())
           .filter(name => name !== '')
-        setKnownRooms([...new Set(names)].sort())
+        setKnownRooms([...new Set(roomNames)].sort())
       } catch {
         /* 拿不到字典不影响手输 */
       }
@@ -580,12 +604,17 @@ function MoveDialog({
 
       <label className="dcu-dorm-field">
         <span>{t('dorm.building')}</span>
-        <input value={building} disabled={busy} list="dcu-dorm-buildings"
+        {/*
+          用**原生下拉**而不是 datalist。
+          datalist 必须先打字才会冒出选项，老师根本不知道能点 ——
+          原生 select 点一下就是完整列表，不会有认知负担。
+        */}
+        <select value={building} disabled={busy}
           data-dcu-dorm-movebuilding=""
-          onChange={event => { setBuilding(event.target.value) }} />
-        <datalist id="dcu-dorm-buildings">
-          {buildings.map(name => <option key={name} value={name} />)}
-        </datalist>
+          onChange={event => { setBuilding(event.target.value) }}>
+          {buildingList.length === 0 && <option value="">（没有可选宿舍楼）</option>}
+          {buildingList.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
       </label>
 
       <label className="dcu-dorm-field">
@@ -680,7 +709,7 @@ body[data-ds-dark-theme] .dcu-dorm-movehint{color:rgba(255,255,255,.6)}
 .dcu-dorm-field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:12px}
 .dcu-dorm-field span{color:var(--dcu-ttv-slot,#5b6961)}
 body[data-ds-dark-theme] .dcu-dorm-field span{color:rgba(255,255,255,.55)}
-.dcu-dorm-field input{font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.16);background:transparent;color:inherit}
+.dcu-dorm-field select,.dcu-dorm-field input{font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.16);background:transparent;color:inherit}
 body[data-ds-dark-theme] .dcu-dorm-field input{border-color:rgba(255,255,255,.2)}
 .dcu-dorm-suggest{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 12px}
 .dcu-dorm-suggest button{font:inherit;font-size:12px;padding:3px 10px;border-radius:12px;border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;cursor:pointer}

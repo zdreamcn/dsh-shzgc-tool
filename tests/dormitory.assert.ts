@@ -195,5 +195,30 @@ const clearDependents = form.indexOf('for (const child of DEPENDENTS_OF.get(fiel
 assert.ok(buildingAssign > clearDependents,
   '自动填要在「清空下级」之后执行，否则刚填就被清掉')
 t('「未分配」：字典值 + 宿舍管理归组 + 表单自动填 + 导出')
+/* ---------------- 十二、换宿舍弹窗的宿舍楼必须是**完整**列表 ---------------- */
 
-console.log('\n✓ 宿舍管理：数据来源/权限/分组/换宿舍/导出/交互/审计/未分配 全部到位')
+/*
+ * 踩过的问题：弹窗里宿舍楼是个空输入框（datalist），
+ * 必须打字才冒出选项 —— 老师根本不知道能点。
+ *
+ * 更重要的是**数据来源不对**：原来用的是 overview 里的楼，
+ * 而 overview 只返回"有学生入住"的楼。老师想把学生调到空楼就选不到。
+ *
+ * 现在：弹窗自己拉一次字典（全部宿舍楼，含「未分配」），
+ * 并用原生 select —— 点一下就是完整列表。
+ */
+assert.match(view, /const \[buildingList, setBuildingList\] = useState<string\[\]>\(buildings\)/,
+  '要有独立的宿舍楼列表状态')
+assert.match(view, /filter\(node => node\.kind === 'dormBuilding'\)/,
+  '宿舍楼列表要从字典取（不是从 overview 的已入住楼）')
+assert.match(view, /data-dcu-dorm-movebuilding=""/, '要有宿舍楼选择控件')
+// 必须是 select，不是 input + datalist
+const moveBuildingBlock = view.slice(
+  view.indexOf('data-dcu-dorm-movebuilding=""') - 400,
+  view.indexOf('data-dcu-dorm-movebuilding=""') + 100,
+)
+assert.match(moveBuildingBlock, /<select/, '宿舍楼要用原生下拉，不能用 datalist')
+assert.doesNotMatch(moveBuildingBlock, /list="dcu-dorm-buildings"/, '不要再有 datalist')
+t('换宿舍弹窗：宿舍楼是完整下拉（含空楼和「未分配」）')
+
+console.log('\n✓ 宿舍管理：数据来源/权限/分组/换宿舍/导出/交互/审计/未分配/下拉 全部到位')
