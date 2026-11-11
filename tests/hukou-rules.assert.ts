@@ -32,7 +32,7 @@ const read = (p: string): string =>
 const schema = read('local-student-schema.ts')
 const form = read('client/StudentFormPanel.tsx')
 
-// ---- 0. 三个姓名字段（原有用例，保留）----
+// ---- 0. 姓名字段（原有用例，保留）----
 for (const [key, label] of [['fatherName', '父亲姓名'], ['motherName', '母亲姓名'], ['villageName', '村干部（社区）姓名']]) {
   assert.match(
     schema,
@@ -40,11 +40,28 @@ for (const [key, label] of [['fatherName', '父亲姓名'], ['motherName', '母�
     `${label} 要有姓名规则`,
   )
 }
+
+/*
+ * 姓名规则：**只允许汉字和「·」**，「·」只能当分隔符。
+ *
+ * 用户需求：「班主任、辅导员姓名、父亲、母亲、监护人、村干部姓名，
+ * 允许少数民族的名字的呀」——『必须中文和「·」』。
+ *
+ * 规则里同时要求**至少 2 个汉字**（前瞻 `(?=(?:.*[\u4e00-\u9fa5]){2})`）。
+ * 第一版改的时候把长度限制弄丢了，单字也能过，被这条用例逮到。
+ */
+const NAME_RULE = /\\u4e00-\\u9fa5\]\+\(\?:·\[\\u4e00-\\u9fa5\]\+\)\*/g
 assert.ok(
-  (schema.match(/\^\[\\u4e00-\\u9fa5·\]\{2,\}\$/g) ?? []).length >= 5,
-  '「至少2汉字+·」这条正则应被多处复用（姓名/曾用名/辅导员/班主任/父母/村干部）',
+  (schema.match(NAME_RULE) ?? []).length >= 6,
+  '「汉字+·分隔」这条规则要被多处复用（姓名/曾用名/辅导员/班主任/父母/监护人/村干部）',
 )
-t('三个姓名字段：至少 2 汉字、只允许汉字和「·」、可留空')
+assert.match(schema, /\(\?=\(\?:\.\*\[\\u4e00-\\u9fa5\]\)\{2\}\)/,
+  '姓名规则要保留「至少 2 个汉字」的限制（单字不该通过）')
+// 监护人之前完全没有规则，现在也得有
+assert.match(schema,
+  /key: 'guardianName', label: '监护人姓名', kind: 'name', pattern:/,
+  '监护人姓名也要有规则')
+t('姓名：只允许汉字和「·」（「·」只作分隔符），至少 2 个汉字，7 个字段统一')
 
 // ---- 1. 判定结果：逐个真实地址验证 ----
 type Case = { address: string; xj: '是' | '否'; south: '是' | '否'; bingtuan: '是' | '否'; why: string }

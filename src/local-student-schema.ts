@@ -165,9 +165,9 @@ export const STUDENT_FIELDS: readonly StudentFieldDef[] = [
   /* 学号：只允许字母数字，不可留空 */
   { key: 'studentNo', label: '学号', kind: 'text', required: true, unique: true, pattern: /^[A-Za-z0-9]+$/, patternHint: '只能输入字母、数字' },
   /* 姓名：至少两个汉字，只允许汉字和间隔符 ·，不可留空 */
-  { key: 'name', label: '姓名', kind: 'name', required: true, pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  { key: 'name', label: '姓名', kind: 'name', required: true, pattern: /^(?=(?:.*[\u4e00-\u9fa5]){2})[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$/, patternHint: '至少 2 个汉字，中间可用「·」分隔（如 阿卜杜外力·麦麦提敏）' },
   /* 曾用名：规则同姓名，但可留空 */
-  { key: 'formerName', label: '曾用名', kind: 'name', pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  { key: 'formerName', label: '曾用名', kind: 'name', pattern: /^(?=(?:.*[\u4e00-\u9fa5]){2})[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$/, patternHint: '至少 2 个汉字，中间可用「·」分隔（如 阿卜杜外力·麦麦提敏）' },
   /* 身份证：18 位，数字 + 末位可为 X，不可留空 */
   { key: 'idCard', label: '身份证号', kind: 'idCard', required: true, unique: true, pattern: /^\d{17}[\dXx]$/, patternHint: '应为 18 位，最后一位可为字母 X' },
   /* 需求：性别/出生日期由身份证算出，**不可人工修改**；性别必填 */
@@ -208,8 +208,8 @@ export const STUDENT_FIELDS: readonly StudentFieldDef[] = [
   { key: 'major', label: '专业', kind: 'dict', nodeKind: 'major', dependsOn: 'college', required: true },
   { key: 'majorCode', label: '专业代码', kind: 'dict', nodeKind: 'majorCode', required: true, hint: '选专业后自动带出，可手动更正' },
   { key: 'className', label: '班级', kind: 'dict', nodeKind: 'class', dependsOn: 'major', required: true },
-  { key: 'counselor', label: '辅导员姓名', kind: 'name', required: true, pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
-  { key: 'headTeacher', label: '班主任姓名', kind: 'name', required: true, pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  { key: 'counselor', label: '辅导员姓名', kind: 'name', required: true, pattern: /^(?=(?:.*[\u4e00-\u9fa5]){2})[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$/, patternHint: '至少 2 个汉字，中间可用「·」分隔（如 阿卜杜外力·麦麦提敏）' },
+  { key: 'headTeacher', label: '班主任姓名', kind: 'name', required: true, pattern: /^(?=(?:.*[\u4e00-\u9fa5]){2})[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$/, patternHint: '至少 2 个汉字，中间可用「·」分隔（如 阿卜杜外力·麦麦提敏）' },
   /* 班级职务：默认「无」，可留空 */
   { key: 'classDuty', label: '班级职务', kind: 'select', options: CLASS_DUTY, hint: '默认「无」' },
   /*
@@ -227,15 +227,15 @@ export const STUDENT_FIELDS: readonly StudentFieldDef[] = [
   { key: 'homeAddress', label: '现居住家庭地址', kind: 'region', hint: '走访地址' },
   { key: 'hukouKind', label: '户口性质', kind: 'select', options: HUKOU_KIND },
   { key: 'familyKind', label: '家庭类别', kind: 'select', options: FAMILY_KIND },
-  { key: 'fatherName', label: '父亲姓名', kind: 'name', pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  { key: 'fatherName', label: '父亲姓名', kind: 'name', pattern: /^(?=(?:.*[\u4e00-\u9fa5]){2})[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$/, patternHint: '至少 2 个汉字，中间可用「·」分隔（如 阿卜杜外力·麦麦提敏）' },
   { key: 'fatherPhone', label: '父亲电话', kind: 'phone', pattern: /^1\d{10}$/, patternHint: '应为 11 位手机号' },
   { key: 'fatherWork', label: '父亲工作单位', kind: 'text' },
-  { key: 'motherName', label: '母亲姓名', kind: 'name', pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  { key: 'motherName', label: '母亲姓名', kind: 'name', pattern: /^(?=(?:.*[\u4e00-\u9fa5]){2})[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$/, patternHint: '至少 2 个汉字，中间可用「·」分隔（如 阿卜杜外力·麦麦提敏）' },
   { key: 'motherPhone', label: '母亲电话', kind: 'phone', pattern: /^1\d{10}$/, patternHint: '应为 11 位手机号' },
   { key: 'motherWork', label: '母亲工作单位', kind: 'text' },
-  { key: 'guardianName', label: '监护人姓名', kind: 'name' },
+  { key: 'guardianName', label: '监护人姓名', kind: 'name', pattern: /^(?=(?:.*[\u4e00-\u9fa5]){2})[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$/, patternHint: '至少 2 个汉字，中间可用「·」分隔（如 阿卜杜外力·麦麦提敏）' },
   { key: 'guardianPhone', label: '监护人电话', kind: 'phone', pattern: /^1\d{10}$/, patternHint: '应为 11 位手机号' },
-  { key: 'villageName', label: '村干部（社区）姓名', kind: 'name', pattern: /^[\u4e00-\u9fa5·]{2,}$/, patternHint: '至少 2 个汉字，只能输入汉字和「·」' },
+  { key: 'villageName', label: '村干部（社区）姓名', kind: 'name', pattern: /^(?=(?:.*[\u4e00-\u9fa5]){2})[\u4e00-\u9fa5]+(?:·[\u4e00-\u9fa5]+)*$/, patternHint: '至少 2 个汉字，中间可用「·」分隔（如 阿卜杜外力·麦麦提敏）' },
   { key: 'villagePhone', label: '村干部（社区）联系电话', kind: 'phone', pattern: /^1\d{10}$/, patternHint: '应为 11 位手机号' },
   { key: 'xinjiangHukou', label: '是否新疆户籍', kind: 'computed', hint: '户口本地址在新疆则为「是」' },
   { key: 'southXinjiang', label: '是否南疆四地州户籍', kind: 'computed', hint: '喀什/和田/阿克苏/克孜勒苏 → 是' },
