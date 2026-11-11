@@ -484,7 +484,9 @@ class StudentQuerySchema(BaseModel):
     id_card: str = Field('', alias='idCard')
 
     page: int = Field(1, ge=1)
-    page_size: int = Field(15, ge=1, le=200, alias='pageSize')
+    # 一次最多 500 条：在校证明那边老师要一次给 8~9 个班开证明，
+    # 200 条不够用（一个年级几百人）。
+    page_size: int = Field(15, ge=1, le=500, alias='pageSize')
 
 
 # ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-﻿"""
+"""
 学生资料的增删改查。
 
 ## 认证
@@ -229,7 +229,17 @@ def list_students(
     if q.major.strip():
         conditions.append(Student.major == q.major.strip())
     if q.class_name.strip():
-        conditions.append(Student.class_name == q.class_name.strip())
+        # **支持多选**：逗号分隔。「大数据25班,大数据24-1班」
+        #
+        # 在校证明那边老师常常要一次给 8~9 个班开证明，
+        # 一个一个班查太慢。这里把多选拆开用 IN 一次查完。
+        #
+        # 单个班级的老用法（不带逗号）走同一条路，只是列表长度是 1。
+        wanted = [item.strip() for item in q.class_name.split(',') if item.strip() != '']
+        if len(wanted) == 1:
+            conditions.append(Student.class_name == wanted[0])
+        elif wanted:
+            conditions.append(Student.class_name.in_(wanted))
     # 模糊匹配：用 ilike（大小写不敏感），身份证里的 X 也能命中
     if q.student_no.strip():
         conditions.append(Student.student_no.ilike(f'%{q.student_no.strip()}%'))

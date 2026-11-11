@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 在校证明 —— 按选定的学生在校证明模板批量生成 PDF。
  *
  * ## 流程
@@ -43,8 +43,8 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
   const [nodes, setNodes] = useState<LocalNode[]>([])
 
   const [filterCollege, setFilterCollege] = useState('')
-  const [filterMajor, setFilterMajor] = useState('')
-  const [filterClass, setFilterClass] = useState('')
+  /** 勾选的班级（可多选）。*/
+  const [filterClasses, setFilterClasses] = useState<string[]>([])
   const [filterStudentNo, setFilterStudentNo] = useState('')
   const [filterName, setFilterName] = useState('')
 
@@ -108,27 +108,61 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
     )].sort()
   }, [nodes, filterCollege])
 
-  const classOptions = useMemo(() => {
-    if (filterMajor === '') return []
-    const college = nodes.find(node => node.kind === 'college' && node.name === filterCollege)
-    const major = nodes.find(node =>
-      node.kind === 'major' && node.name === filterMajor
-      && (college === undefined || node.parentId === college.id))
-    if (major === undefined) return []
-    return [...new Set(
-      nodes.filter(node => node.kind === 'class' && node.parentId === major.id)
-        .map(node => node.name),
-    )].sort()
-  }, [nodes, filterCollege, filterMajor])
+  /**
+   * 班级按**专业分组**，供勾选。
+   *
+   * ## 为什么分组
+   *
+   * 教务老师一次要给 8~9 个班开证明，这些班通常分散在同一个学院的
+   * 几个专业下。平铺一长串不好找，按专业分组后一眼就能定位：
+   *
+   *     汽车制造与试验技术(五)
+   *         ☑ 汽车制造25-1班    ☑ 汽车制造25-2班
+   *     电气自动化技术(五)
+   *         ☐ 电气自动化25-1班
+   *
+   * ## 权限
+   *
+   * 班级节点**只来自被权限裁剪过的字典** —— 后端对老师只下发自己管的班，
+   * 所以这里天然选不到别人的班，前端不用再判权限。
+   */
+  const classGroups = useMemo(() => {
+    const majorById = new Map<string, LocalNode>()
+    for (const node of nodes) {
+      if (node.kind === 'major') majorById.set(node.id, node)
+    }
+    const groups = new Map<string, string[]>()
+    for (const node of nodes) {
+      if (node.kind !== 'class') continue
+      // 选了学院就只列这个学院的班
+      const major = majorById.get(node.parentId)
+      if (filterCollege !== '' && major !== undefined) {
+        const collegeOfMajor = nodes.find(
+          parent => parent.kind === 'college' && parent.id === major.parentId)
+        if (collegeOfMajor !== undefined && collegeOfMajor.name !== filterCollege) continue
+      }
+      const key = major?.name ?? '其他'
+      const list = groups.get(key) ?? []
+      list.push(node.name)
+      groups.set(key, list)
+    }
+    return [...groups.entries()]
+      .map(([major, classes]) => ({
+        major,
+        classes: [...new Set(classes)].sort(),
+      }))
+      .sort((a, b) => a.major.localeCompare(b.major, 'zh-CN'))
+  }, [nodes, filterCollege])
 
   /* ---------------- 搜索 ---------------- */
   const search = useCallback(async (): Promise<void> => {
-    const className = filterClass
+    const className = filterClasses
     const studentNo = filterStudentNo.trim()
     const name = filterName.trim()
     // 学院/专业/班级任选其一，或者学号/姓名都可以作为查询条件
-    const hasCondition = filterCollege !== '' || filterMajor !== ''
-      || className !== '' || studentNo !== '' || name !== ''
+    // 不勾班级也允许搜 —— 老师可能只知道学生名字，不知道在哪个班。
+    // 这种情况下会在**自己负责的所有班**里找（后端按权限过滤）。
+    const hasCondition = className.length > 0 || studentNo !== '' || name !== ''
     if (!hasCondition) {
       setError(t('cert.needCondition'))
       return
@@ -139,7 +173,6 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
     try {
       const rows = await fetchLocalStudents({
         college: filterCollege,
-        major: filterMajor,
         className,
         studentNo,
         name,
@@ -152,14 +185,23 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
     } finally {
       setSearching(false)
     }
-  }, [filterCollege, filterMajor, filterClass, filterStudentNo, filterName, t])
+  }, [filterClasses, filterStudentNo, filterName, t])
 
-  const allPicked = students.length > 0 && picked.length === students.length
   const toggle = (id: string): void => {
     setPicked(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id])
   }
 
   /* ---------------- 生成 ---------------- */
+  /**
+   * 超过多少人时先提醒一下。
+   *
+   * 正常一次开 100 份左右，但 8~9 个班勾下来可能到两三百。
+   * 那时会生成两三百页 PDF —— 打印、盖章、装订都是重活。
+   * **不禁止**，只让老师确认一下「真的是这么多吗」。
+   */
+  const LARGE_BATCH = 100
+  const [confirmLarge, setConfirmLarge] = useState(false)
+
   const generate = async (): Promise<void> => {
     if (picked.length === 0) {
       setError(t('cert.needStudents'))
@@ -169,6 +211,12 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
       setError(t('cert.needTemplate'))
       return
     }
+    // 量大先确认，不确认就不发请求
+    if (picked.length > LARGE_BATCH && !confirmLarge) {
+      setConfirmLarge(true)
+      return
+    }
+    setConfirmLarge(false)
     setBusy(true)
     setError('')
     setNotice('')
@@ -249,41 +297,19 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
       </label>)}
     </div>
 
-    {/* 筛选：学院 → 专业 → 班级 三级联动 */}
+    {/* 学院（选了之后班级列表只列这个学院的） */}
     <div className="dcu-cert-filters" data-dcu-cert-filters="">
       <label>
         <span>{t('cert.college')}</span>
         <select value={filterCollege} disabled={searching}
           data-dcu-cert-college=""
           onChange={event => {
-            // 换学院要清掉专业和班级 —— 否则会留下「不存在的组合」
+            // 换学院要清掉已勾的班级 —— 否则会留下别的学院的班
             setFilterCollege(event.target.value)
-            setFilterMajor('')
-            setFilterClass('')
+            setFilterClasses([])
           }}>
           <option value="">{t('cert.allColleges')}</option>
           {collegeOptions.map(name => <option key={name} value={name}>{name}</option>)}
-        </select>
-      </label>
-      <label>
-        <span>{t('cert.colMajor')}</span>
-        <select value={filterMajor} disabled={searching || filterCollege === ''}
-          data-dcu-cert-major=""
-          onChange={event => {
-            setFilterMajor(event.target.value)
-            setFilterClass('')
-          }}>
-          <option value="">{filterCollege === '' ? t('cert.pickCollegeFirst') : t('cert.allMajors')}</option>
-          {majorOptions.map(name => <option key={name} value={name}>{name}</option>)}
-        </select>
-      </label>
-      <label>
-        <span>{t('cert.class')}</span>
-        <select value={filterClass} disabled={searching || filterMajor === ''}
-          data-dcu-cert-class=""
-          onChange={event => { setFilterClass(event.target.value) }}>
-          <option value="">{filterMajor === '' ? t('cert.pickMajorFirst') : t('cert.allClasses')}</option>
-          {classOptions.map(name => <option key={name} value={name}>{name}</option>)}
         </select>
       </label>
       <label>
@@ -303,7 +329,7 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
       <button type="button" className="dcu-ttv-reload" disabled={searching}
         data-dcu-cert-clear=""
         onClick={() => {
-          setFilterCollege(''); setFilterMajor(''); setFilterClass('')
+          setFilterCollege(''); setFilterClasses([])
           setFilterStudentNo(''); setFilterName('')
           setStudents([]); setPicked([]); setSearched(false); setError('')
         }}>
@@ -316,6 +342,56 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
       </button>
     </div>
 
+    {/*
+      班级多选：按专业分组。
+
+      教务老师一次要给 8~9 个班开证明，这些班通常分散在同一个学院的
+      几个专业下。按专业分组后一眼能定位，不用在长列表里翻。
+
+      只列**被权限裁剪过的字典里的班**（后端对老师只下发自己管的班），
+      所以这里天然选不到别人的。
+    */}
+    <div className="dcu-cert-classes" data-dcu-cert-classes="">
+      <div className="dcu-cert-classes-head">
+        <strong>{t('cert.pickClasses')}</strong>
+        {classGroups.length > 0 && <>
+          <button type="button" className="dcu-expdlg-link" disabled={searching}
+            data-dcu-cert-classes-all=""
+            onClick={() => {
+              setFilterClasses(classGroups.flatMap(group => group.classes))
+            }}>{t('cert.selectAllClasses')}</button>
+          <button type="button" className="dcu-expdlg-link" disabled={searching}
+            data-dcu-cert-classes-none=""
+            onClick={() => { setFilterClasses([]) }}>{t('cert.clearClasses')}</button>
+        </>}
+        <span className="dcu-cert-classes-count" data-dcu-cert-classcount="">
+          {t('cert.classPicked').replace('{n}', String(filterClasses.length))}
+        </span>
+      </div>
+
+      {searching
+        ? <p className="dcu-cert-hint">{t('cert.searching')}</p>
+        : classGroups.length === 0
+          ? <p className="dcu-cert-hint">{t('cert.noClass')}</p>
+          : classGroups.map(group => <div key={group.major} className="dcu-cert-classgroup"
+            data-dcu-cert-group={group.major}>
+            <span className="dcu-cert-groupname">{group.major}</span>
+            <div className="dcu-cert-classlist">
+              {group.classes.map(name => <label key={name} className="dcu-cert-check"
+                data-checked={filterClasses.includes(name)}>
+                <input type="checkbox" checked={filterClasses.includes(name)}
+                  disabled={searching} data-dcu-cert-pickclass={name}
+                  onChange={event => {
+                    setFilterClasses(prev => event.target.checked
+                      ? [...prev, name]
+                      : prev.filter(item => item !== name))
+                  }} />
+                <span>{name}</span>
+              </label>)}
+            </div>
+          </div>)}
+    </div>
+
     {error !== '' && <p className="dcu-cert-error" role="alert">{error}</p>}
     {notice !== '' && <p className="dcu-cert-notice">{notice}</p>}
 
@@ -324,16 +400,18 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
     {searched && students.length === 0 && <p className="dcu-cert-hint">{t('student.noResult')}</p>}
 
     {students.length > 0 && <>
+      {/*
+        **不提供「全选」**（用户明确要求）。
+
+        原因：老师会挑一部分人开证明。有个全选按钮很容易手一滑把
+        几百人全勾上 —— 那是几百页纸和几百次盖章，收不回来。
+        所以只能一个个勾。
+      */}
       <div className="dcu-cert-listhead">
-        <label className="dcu-cert-check">
-          <input type="checkbox" checked={allPicked}
-            data-dcu-cert-all=""
-            onChange={() => { setPicked(allPicked ? [] : students.map(item => item.id)) }} />
-          <span>{t('cert.selectAll')}</span>
-        </label>
         <span className="dcu-cert-count" data-dcu-cert-count="">
           {t('cert.pickedCount').replace('{n}', String(picked.length)).replace('{total}', String(students.length))}
         </span>
+        <span className="dcu-cert-hint dcu-cert-listhint">{t('cert.noSelectAll')}</span>
       </div>
 
       <table className="dcu-cert-table" data-dcu-cert-table="">
@@ -372,10 +450,58 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
         </button>
       </div>
     </>}
+
+    {/*
+      量大确认：超过 LARGE_BATCH 人时先问一句。
+      两三百页纸打出来、一张张盖章 —— 误操作代价不小，值得多一次点击。
+    */}
+    {confirmLarge && <div className="dcu-exp-mask" onClick={event => {
+      if (event.target === event.currentTarget) setConfirmLarge(false)
+    }}>
+      <div className="dcu-cert-confirm" role="dialog" aria-modal="true" data-dcu-cert-confirm="">
+        <strong>{t('cert.confirmTitle')}</strong>
+        <p>{t('cert.confirmBody').replace('{n}', String(picked.length))}</p>
+        <div className="dcu-cert-confirm-actions">
+          <button type="button" className="dcu-ttv-reload"
+            data-dcu-cert-confirm-cancel=""
+            onClick={() => { setConfirmLarge(false) }}>
+            {t('cert.cancel')}
+          </button>
+          <button type="button" className="dcu-ttv-apply"
+            data-dcu-cert-confirm-ok=""
+            onClick={() => { void generate() }}>
+            {t('cert.confirmOk')}
+          </button>
+        </div>
+      </div>
+    </div>}
   </div>
 }
 
 const CERT_STYLE = `
+/* 班级多选：按专业分组 */
+.dcu-cert-classes{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:rgba(0,0,0,.03);max-height:260px;overflow:auto}
+body[data-ds-dark-theme] .dcu-cert-classes{background:rgba(255,255,255,.05)}
+.dcu-cert-classes-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:12.5px}
+.dcu-cert-classes-head strong{font-weight:600}
+.dcu-cert-classes-count{margin-left:auto;font-size:12px;color:var(--dcu-ttv-slot,#6d7a72)}
+body[data-ds-dark-theme] .dcu-cert-classes-count{color:rgba(255,255,255,.55)}
+.dcu-cert-classgroup{display:flex;gap:12px;align-items:flex-start;padding:5px 0;border-top:1px dashed rgba(0,0,0,.07)}
+body[data-ds-dark-theme] .dcu-cert-classgroup{border-top-color:rgba(255,255,255,.08)}
+.dcu-cert-classgroup:first-of-type{border-top:0}
+.dcu-cert-groupname{flex:none;width:190px;font-size:12px;color:var(--dcu-ttv-slot,#5b6961);padding-top:3px}
+body[data-ds-dark-theme] .dcu-cert-groupname{color:rgba(255,255,255,.6)}
+.dcu-cert-classlist{display:flex;flex-wrap:wrap;gap:4px 14px;flex:1}
+.dcu-cert-classlist .dcu-cert-check{font-size:12.5px;padding:2px 4px;border-radius:6px;cursor:pointer}
+.dcu-cert-classlist .dcu-cert-check[data-checked=true]{background:rgba(21,169,60,.1)}
+.dcu-cert-listhint{margin:0;font-size:11.5px;color:var(--dcu-ttv-slot,#8a948e)}
+/* 量大确认 */
+.dcu-cert-confirm{width:min(420px,100%);padding:20px 22px;border-radius:14px;background:var(--dsw-alias-bg-base,#fff);box-shadow:0 24px 64px rgba(16,24,20,.28);box-sizing:border-box}
+body[data-ds-dark-theme] .dcu-cert-confirm{background:#22271f;color:#e6ebe8}
+.dcu-cert-confirm strong{font-size:14px;display:block;margin-bottom:8px}
+.dcu-cert-confirm p{margin:0 0 16px;font-size:12.5px;line-height:19px;color:var(--dcu-ttv-slot,#5b6961)}
+body[data-ds-dark-theme] .dcu-cert-confirm p{color:rgba(255,255,255,.65)}
+.dcu-cert-confirm-actions{display:flex;justify-content:flex-end;gap:10px}
 .dcu-cert-page{padding:20px 24px;font:13px/20px var(--dsw-font-family,system-ui);color:var(--dsw-alias-label-primary,#23292b);overflow:auto;height:100%;box-sizing:border-box}
 body[data-ds-dark-theme] .dcu-cert-page{color:#e6ebe8}
 .dcu-cert-head h2{margin:0 0 6px;font-size:16px;font-weight:600}

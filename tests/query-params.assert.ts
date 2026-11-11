@@ -46,8 +46,12 @@ t('六个筛选字段：都有空串默认值')
 
 /* 分页参数要有边界但没有必填 */
 assert.match(block, /page: int = Field\(1, ge=1\)/, 'page 默认 1')
-assert.match(block, /page_size: int = Field\(15, ge=1, le=200, alias='pageSize'\)/, 'pageSize 默认 15，上限 200')
-t('分页：page 默认 1，pageSize 默认 15（上限 200）')
+/*
+ * 上限从 200 放宽到 500：在校证明那边老师要一次给 8~9 个班开证明，
+ * 200 条不够用（一个年级几百人）。
+ */
+assert.match(block, /page_size: int = Field\(15, ge=1, le=500, alias='pageSize'\)/, 'pageSize 默认 15，上限 500')
+t('分页：page 默认 1，pageSize 默认 15（上限 500）')
 
 /* 修改学生时必填字段也要拦（PATCH 字段全可选） */
 const students = readFileSync(

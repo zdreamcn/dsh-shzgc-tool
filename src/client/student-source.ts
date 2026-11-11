@@ -522,7 +522,13 @@ export async function fetchLocalStudents(
   filter: {
     college?: string
     major?: string
-    className?: string
+    /**
+     * 班级名。**支持多选**：传数组时拼成逗号分隔传下去。
+     *
+     * 在校证明那边老师常要一次给 8~9 个班开证明，
+     * 一个班一个班查太慢。后端已支持逗号分隔的 `className`。
+     */
+    className?: string | string[]
     studentNo?: string
     name?: string
     idCard?: string
@@ -542,10 +548,16 @@ export async function fetchLocalStudents(
   const params: Record<string, string> = { mode: 'list' }
   // 只传非空值：后端对空串是「不筛」，少传更干净
   for (const [key, value] of Object.entries(filter)) {
-    if (typeof value === 'string' && value.trim() !== '') params[key] = value.trim()
+    if (typeof value === 'string' && value.trim() !== '') {
+      params[key] = value.trim()
+    } else if (Array.isArray(value) && value.length > 0) {
+      // 多选班级：后端按逗号分隔的列表拆成 IN 查询
+      const joined = value.map(item => item.trim()).filter(item => item !== '').join(',')
+      if (joined !== '') params[key] = joined
+    }
   }
-  // 一次最多 200 条：够一个班用，单个响应也不会太大
-  params.pageSize = '200'
+  // 一次最多 500 条：8~9 个班 × 每班几十人，200 条可能不够
+  params.pageSize = '500'
   params.page = '1'
 
   const response = await fetch(

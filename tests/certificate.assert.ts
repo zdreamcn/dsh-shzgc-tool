@@ -100,29 +100,27 @@ assert.match(view, /certificates\}\/generate/, '前端调生成接口')
 // 和学生资料一样：必须带条件才查，不拉全部
 assert.match(view, /cert\.needCondition/, '没条件时要提示，不是拉全部学生')
 t('前端：接入工作台，搜索必须带条件')
-/* ---------------- 八、学院 / 专业 / 班级 三级联动 ---------------- */
+/* ---------------- 八、学院 + 班级多选（按专业分组） ---------------- */
 
 /*
- * 全校 200+ 个班，铺成一个下拉翻起来太累。
- * 三级联动：选学院只剩这个学院的专业，选专业只剩这个专业的班。
+ * 班级改成**多选**（需求）：教务老师一次要给 8~9 个班开证明，
+ * 一个班一个班查太慢。班级按专业分组平铺，勾几个都行。
+ *
+ * 注意现在**没有「专业下拉」**了 —— 专业只作为分组的标题出现，
+ * 不再是需要选择的层级。
  *
  * 更关键的是**班级选项只来自被权限裁剪过的字典** ——
  * 后端对老师只下发自己管的班，所以前端天然选不到别人的班。
  */
 assert.match(view, /data-dcu-cert-college=""/, '要有学院下拉')
-assert.match(view, /data-dcu-cert-major=""/, '要有专业下拉')
-assert.match(view, /data-dcu-cert-class=""/, '要有班级下拉')
-// 换学院要清掉专业和班级，否则会留下不存在的组合
-assert.match(view, /setFilterCollege\(event\.target\.value\)[\s\S]{0,120}setFilterMajor\(''\)[\s\S]{0,80}setFilterClass\(''\)/,
-  '换学院时要清掉专业和班级')
-assert.match(view, /setFilterMajor\(event\.target\.value\)[\s\S]{0,80}setFilterClass\(''\)/,
-  '换专业时要清掉班级')
-// 条件不够时下拉禁用，避免选到空气
-assert.match(view, /disabled=\{searching \|\| filterCollege === ''\}/,
-  '没选学院时专业下拉要禁用')
-assert.match(view, /disabled=\{searching \|\| filterMajor === ''\}/,
-  '没选专业时班级下拉要禁用')
-t('前端：学院/专业/班级 三级联动，条件不够时禁用')
+assert.match(view, /data-dcu-cert-pickclass=/, '班级要能勾选（多选）')
+assert.match(view, /data-dcu-cert-group=/, '班级要按专业分组')
+assert.match(view, /const \[filterClasses, setFilterClasses\] = useState<string\[\]>\(\[\]\)/,
+  '已选班级是数组（多选）')
+// 换学院要清掉已勾的班级，否则会留下别的学院的班
+assert.match(view, /setFilterCollege\(event\.target\.value\)[\s\S]{0,120}setFilterClasses\(\[\]\)/,
+  '换学院时要清空已勾的班级')
+t('前端：学院下拉 + 班级多选（按专业分组）')
 
 /* 后端字典按权限裁剪 —— 老师只能拿到自己管的班 */
 const dictsSrc = backend('api/dicts.py')
@@ -169,5 +167,28 @@ assert.match(cert, /if field == 'major':\s*\n\s*return clean_major_name\(self\.m
 assert.match(cert, /if length == '' and FIVE_YEAR_PATTERN\.search\(self\.major\)/,
   '学制为空时才用「(五)」兜底，不覆盖已填的学制')
 t('专业名：去掉括号备注；「(五)」只在学制为空时兜底')
+/* ---------------- 十一、学生不允许全选 + 量大提醒 ---------------- */
 
-console.log('\n✓ 在校证明：原版式替换 + 数据清洗 + 专业名 + 权限 + 三级联动 + 表格 全部到位')
+/*
+ * 用户明确要求：**不允许全选，会挑一部分**。
+ *
+ * 有个全选按钮很容易手一滑把几百人全勾上 —— 那是几百页纸和
+ * 几百次盖章，收不回来。所以学生列表里只能一个个勾。
+ */
+assert.doesNotMatch(view, /data-dcu-cert-all=/,
+  '学生列表不能有「全选」勾选框')
+assert.match(view, /cert\.noSelectAll/, '要说明为什么没有全选')
+
+/*
+ * 超过 100 人时先确认。
+ *
+ * 正常一次开 100 份左右，但 8~9 个班勾下来可能到两三百 ——
+ * 打印和盖章都是重活。不禁止，但让老师确认一下。
+ */
+assert.match(view, /const LARGE_BATCH = 100/, '量大阈值 100')
+assert.match(view, /if \(picked\.length > LARGE_BATCH && !confirmLarge\)/,
+  '超阈值要先弹确认')
+assert.match(view, /data-dcu-cert-confirm-ok=""/, '确认弹窗有「还是生成」')
+t('学生逐个勾选（无全选）+ 超 100 人先确认')
+
+console.log('\n✓ 在校证明：原版式替换 + 数据清洗 + 专业名 + 班级多选 + 权限 + 量大确认 全部到位')
