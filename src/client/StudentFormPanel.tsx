@@ -26,7 +26,7 @@ import { computeHukouFlags } from './hukou-rules.ts'
 import { ComboSelect, COMBO_STYLE } from './ComboSelect.tsx'
 import { DatePicker } from './DatePicker.tsx'
 import {
-  STUDENT_FIELDS, type StudentFieldDef, type StudentFieldKey,
+  cleanFieldValue, STUDENT_FIELDS, type StudentFieldDef, type StudentFieldKey,
 } from '../local-student-schema.ts'
 
 /** 表单值：字段键 → 字符串。 */
@@ -400,7 +400,13 @@ export function StudentFormPanel({
           <select value={value} data-dcu-stf-input={field.key}
             onChange={event => onChange(field.key, event.target.value)}
             /* 下拉选完即算「失焦」，立刻校验 */
-            onBlur={event => onBlurField(field.key, event.target.value)}>
+            onBlur={event => {
+                const raw = event.target.value
+                const cleaned = cleanFieldValue(field.key, raw)
+                // 有变化才回写，避免每次失焦都触发一次渲染
+                if (cleaned !== raw) onChange(field.key, cleaned)
+                onBlurField(field.key, cleaned)
+              }}>
             <option value="">（未填）</option>
             {(field.options ?? []).map(option => <option key={option} value={option}>{option}</option>)}
           </select>
@@ -496,7 +502,13 @@ export function StudentFormPanel({
         {field.kind === 'textarea' && (
           <textarea rows={3} value={value} data-dcu-stf-input={field.key}
             onChange={event => onChange(field.key, event.target.value)}
-            onBlur={event => onBlurField(field.key, event.target.value)} />
+            onBlur={event => {
+                const raw = event.target.value
+                const cleaned = cleanFieldValue(field.key, raw)
+                // 有变化才回写，避免每次失焦都触发一次渲染
+                if (cleaned !== raw) onChange(field.key, cleaned)
+                onBlurField(field.key, cleaned)
+              }} />
         )}
         {field.kind === 'photo' && (
           /*
@@ -606,7 +618,13 @@ export function StudentFormPanel({
                 else onChange(field.key, event.target.value)
               }}
               /* 失焦即校验（需求）：不等点保存就告诉用户哪里不对 */
-              onBlur={event => onBlurField(field.key, event.target.value)} />
+              onBlur={event => {
+                const raw = event.target.value
+                const cleaned = cleanFieldValue(field.key, raw)
+                // 有变化才回写，避免每次失焦都触发一次渲染
+                if (cleaned !== raw) onChange(field.key, cleaned)
+                onBlurField(field.key, cleaned)
+              }} />
             {/* 少数民族姓名常带间隔符，需求要求提供按钮（省得找输入法） */}
             {isName && <button type="button" className="dcu-stf-insert"
               title="插入间隔符"

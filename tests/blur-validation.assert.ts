@@ -116,7 +116,15 @@ t(`失焦接线：${blurCount} 个控件都挂了 onBlur（input/select/date/tex
 
 // 上层收到后立刻写进 fieldErrors
 assert.match(view, /onBlurField=\{\(key, value\) => \{/, '页面要实现 onBlurField')
-assert.match(view, /const issue = checkField\(key, value\)/, '失焦时调 checkField')
+/*
+ * 校验用的是**清理过空格**的值。
+ *
+ * 空格清理本身在 StudentFormPanel 里做（那里能把清理后的值回写到输入框），
+ * 页面这边只负责拿清理后的值去校验 —— 否则「  张三  」会因首尾空格
+ * 被判不合格，而数据本身是好的。
+ */
+assert.match(view, /const issue = checkField\(key, cleanFieldValue\(key, value\)\)/,
+  '失焦校验要用清理后的值')
 assert.match(view, /next\[key\] = issue\.message/, '有错就把提示写进 fieldErrors')
 assert.match(view, /if \(issue === undefined\) delete next\[key\]/, '改对之后要把提示删掉')
 t('失焦校验：错误立刻显示在输入框下，改对后立刻消失')

@@ -19,7 +19,10 @@ import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { usePersistentState } from './persist-state.ts'
 import { GROUP_OF, StudentFormPanel, type DictMap } from './StudentFormPanel.tsx'
 
-import { STUDENT_FIELDS, STUDENT_FIELD_BY_KEY, type StudentFieldKey } from '../local-student-schema.ts'
+import {
+  cleanFieldValue, cleanStudentForm, STUDENT_FIELDS, STUDENT_FIELD_BY_KEY,
+  type StudentFieldKey,
+} from '../local-student-schema.ts'
 import { checkField } from './field-check.ts'
 import { DIALOG_SHARED_STYLE, Z } from './dialog-style.ts'
 import { ImageLightbox } from './ImageLightbox.tsx'
@@ -1583,9 +1586,30 @@ function CloudStudentPanel({ t, blocked }: {
      * 从没触发过 onBlur，它的错误就没被记录 —— 那样会漏过校验。
      * 这里把每个字段重新算一次，有错立刻拦下，一次请求都不发。
      */
+    /*
+     * **保存前统一清理一次空格**（用户要求"失焦时 + 提交时"都清）。
+     *
+     * 为什么不能只靠失焦：用户直接点保存时，最后一个输入框可能还有焦点、
+     * 从没触发过 onBlur —— 那里的空格就没被清理。
+     * 所以这里对整份表单再清一遍，并且**把清理结果写回 editing**，
+     * 让界面显示的和真正提交的一致。
+     */
+    const cleanedEditing = cleanStudentForm(editing as unknown as Record<string, string>)
+    let formChanged = false
+    for (const [key, value] of Object.entries(cleanedEditing)) {
+      if ((editing as unknown as Record<string, string>)[key] !== value) {
+        formChanged = true
+        break
+      }
+    }
+    if (formChanged) {
+      setEditing(cleanedEditing as unknown as typeof editing)
+    }
+
     const localErrors: Record<string, string> = {}
     for (const field of STUDENT_FIELDS) {
-      const issue = checkField(field.key, editing[field.key as StudentFieldKey] ?? '')
+      // 用**清理后**的值校验 —— 否则「  张三  」会因为空格被判不合格
+      const issue = checkField(field.key, cleanedEditing[field.key] ?? '')
       if (issue !== undefined) localErrors[field.key] = issue.message
     }
     if (Object.keys(localErrors).length > 0) {
@@ -2059,7 +2083,15 @@ function CloudStudentPanel({ t, blocked }: {
              * 规则在 schema 里，纯前端判断，不发请求。
              */
             onBlurField={(key, value) => {
-              const issue = checkField(key, value)
+              /*
+               * 空格清理已经由 StudentFormPanel 在失焦时做完
+               *（那里有 onChange，能直接把清理后的值回写到输入框）。
+               * 这里只负责**用清理后的值做校验**。
+               *
+               * 不清理就校验的话，「  张三  」会因首尾空格被判不合格，
+               * 而数据本身是好的。
+               */
+              const issue = checkField(key, cleanFieldValue(key, value))
               setFieldErrors(prev => {
                 const next = { ...prev }
                 if (issue === undefined) delete next[key]

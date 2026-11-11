@@ -355,3 +355,52 @@ export const SEED_DICTS: Record<string, readonly string[]> = {
   dormBuilding: [],
   dormRoom: [],
 }
+
+/* ------------------------------------------------------------------ */
+/* 空格清理                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 「看不见但会捣乱」的空白字符。
+ *
+ * `\s` 覆盖不了的部分单独列：
+ *   U+3000 全角空格（中文输入法、从 Excel 复制常带）
+ *   U+200B~U+200D 零宽空格/连接符
+ *   U+2060 词连接符
+ *   U+FEFF BOM（CSV/Excel 导出会带）
+ */
+const INVISIBLE = '\u3000\u200b\u200c\u200d\u2060\ufeff'
+const INVISIBLE_RE = new RegExp(`[\\s${INVISIBLE}]+`, 'g')
+
+/**
+ * 去掉字符串里**所有**空白和不可见字符。
+ *
+ * 需求（用户）：录入数据里常带空格，`"张 梦想"` / `"  张梦翔"` / `"张梦翔  "`
+ * 都要变成 `"张梦翔"`。这些空格肉眼难发现，但会让「张三」和「张 三」
+ * 变成两个人，搜索匹配不上、唯一性校验也失效。
+ *
+ * **备注字段例外** —— 它可能有多行格式，清理会把内容毁掉。
+ * 调用方负责跳过 `note`。
+ */
+export function cleanText(value: string): string {
+  return value.replace(INVISIBLE_RE, '')
+}
+
+/**
+ * 按字段清理：**备注原样保留**，其余全部去空白。
+ *
+ * 前后端必须用同一条规则，否则老师填完看着没问题、保存后被改掉。
+ */
+export function cleanFieldValue(key: string, value: string): string {
+  if (key === 'note') return value
+  return cleanText(value)
+}
+
+/** 清理一整份表单（提交前兜底）。`note` 不动。 */
+export function cleanStudentForm(form: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [key, value] of Object.entries(form)) {
+    out[key] = typeof value === 'string' ? cleanFieldValue(key, value) : value
+  }
+  return out
+}

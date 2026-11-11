@@ -35,6 +35,7 @@ from ..db import get_db
 from ..deps import get_current_user, require_password_changed
 from ..permissions import class_scope_condition, require_student_access
 from ..models_sql import DictNode, DictVersion, Student
+from ..text_clean import clean_payload
 from ..schemas import (
     StudentCreateSchema, StudentListOut, StudentOutSchema, StudentQuerySchema,
     StudentUpdateSchema,
@@ -277,7 +278,9 @@ def create_student(
     user=Depends(require_password_changed),
 ) -> StudentOutSchema:
     """新增学生。"""
-    payload = body.model_dump()
+    # **先清理再校验** —— 否则「张 梦想」和「张梦翔」会被当成两个不同的人，
+    # 唯一性校验、班级匹配、字典匹配全部对不上（用户反馈的实际问题）。
+    payload = clean_payload(body.model_dump())
     # 只能往自己被授权的班里加人，否则老师能往任何班里塞学生
     require_student_access(user, str(payload.get('class_name') or ''))
     _fill_dict_ids(db, payload)
@@ -345,6 +348,9 @@ def update_student(
     changes = body.model_dump(exclude_unset=True)
     if not changes:
         return StudentOutSchema.model_validate(student)
+    # **先清理再算 diff** —— 这样操作日志里记的就是清理后的值，
+    # 不会出现「改前 '张 梦翔'、改后 '张梦翔'」这种看着像真改了什么的噪音。
+    changes = clean_payload(changes)
     # ② 如果要把学生改到**别的班**，目标班也必须在授权范围内 ——
     #    否则老师能把学生"挪"进自己班再改，等于绕过隔离
     if 'class_name' in changes:

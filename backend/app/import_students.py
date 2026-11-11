@@ -37,6 +37,8 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from .text_clean import clean_text
+
 ROOT = Path(__file__).resolve().parent.parent
 FIELD_SCHEMA = ROOT / 'data' / 'field-schema.json'
 REGION_FILE = ROOT / 'data' / 'region-3.json'
@@ -216,6 +218,12 @@ def read_rows(data: bytes) -> list[tuple[int, dict[str, str]]]:
         headers.append(value)
 
     rows: list[tuple[int, dict[str, str]]] = []
+    # 「备注」表头对应的值**完全不动**（连首尾空格都不去）——
+    # 老师可能在备注里写了多行说明，清理会把格式毁掉。
+    note_label = next(
+        (field['label'] for field in load_field_map().values() if field['key'] == 'note'),
+        '备注',
+    )
     for row_index, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
         values: dict[str, str] = {}
         empty = True
@@ -225,8 +233,12 @@ def read_rows(data: bytes) -> list[tuple[int, dict[str, str]]]:
             header = headers[col_index]
             if header == '':
                 continue
-            text = '' if value is None else str(value).strip()
-            if text != '':
+            raw = '' if value is None else str(value)
+            # **导入时就清理空格** —— 批量导入没有「失焦」这一步，
+            # 读进来这一下就是唯一的机会。不清理的话「张 梦想」会
+            # 直接入库，之后查重、匹配全都对不上。
+            text = raw if header == note_label else clean_text(raw)
+            if text.strip() != '':
                 empty = False
             values[header] = text
         if not empty:
