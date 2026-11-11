@@ -310,9 +310,9 @@ def _replace_skip_fallback(paragraph: Any, values: dict[str, str], W: str, MC: s
 
 def _branch_groups(run: Any, W: str) -> list[list[Any]]:
     """
-    把一个 `<w:r>` 下的 `<w:t>` 按「分支」分组。
+    把一个 `<w:r>` 下的 `<w:t>` 分组，**同时按「分支」和「段落」切**。
 
-    ## 为什么要分组
+    ## 为什么要按分支切
 
     门牌标题是个文本框，WPS 存成了：
 
@@ -326,12 +326,39 @@ def _branch_groups(run: Any, W: str) -> list[list[Any]]:
     **两份文字内容相同**，只是两种表示。如果直接 `run.iter(w:t)`，
     会把两份拼成一串 —— 替换/清理后合并进第一个节点，渲染时就变成两行。
 
-    所以按分支分组：
-      · AlternateContent 的每个子节点（Choice / Fallback）各成一组
-      · 其它直接子节点里的 `<w:t>` 归到同一组
+    ## 为什么还要按段落切
+
+    文本框里其实有**两个段落**：
+
+        <w:p>4号公寓-329室  大数据高25-1班（6）</w:p>
+        <w:p>辅导员:古丽尼尕尔·阿迪力江 (138...)</w:p>
+
+    模板靠这个分段实现换行（没有 `<w:br>`）。
+    如果一个组跨了段落，替换时会把两段合并进第一段的第一个节点 ——
+    结果班级和辅导员挤在同一行（踩过）。
+
+    所以分组规则：**同一个 `<w:p>` 里的 `<w:t>` 才算一组**。
 
     @return 每组是一串 `<w:t>` 节点
     """
+    def _split_by_paragraph(nodes: list[Any]) -> list[list[Any]]:
+        """把一串 `<w:t>` 按所属 `<w:p>` 切开，保持顺序。"""
+        result: list[list[Any]] = []
+        current: list[Any] = []
+        current_para: Any = None
+        for node in nodes:
+            para = node.getparent()
+            while para is not None and para.tag != f'{W}p':
+                para = para.getparent()
+            if current and para is not current_para:
+                result.append(current)
+                current = []
+            current.append(node)
+            current_para = para
+        if current:
+            result.append(current)
+        return result
+
     groups: list[list[Any]] = []
     loose: list[Any] = []       # 不在 AlternateContent 里的节点
 
@@ -339,12 +366,13 @@ def _branch_groups(run: Any, W: str) -> list[list[Any]]:
         if child.tag.split('}')[-1] == 'AlternateContent':
             # 先把攒着的松散节点收一组
             if loose:
-                groups.append(loose)
+                groups.extend(_split_by_paragraph(loose))
                 loose = []
             for branch in child:
                 nodes = list(branch.iter(f'{W}t'))
                 if nodes:
-                    groups.append(nodes)
+                    # **关键**：分支里的节点还要按段落再切一次
+                    groups.extend(_split_by_paragraph(nodes))
         elif child.tag == f'{W}t':
             loose.append(child)
         else:

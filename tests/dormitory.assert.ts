@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 宿舍管理的约定。
  *
  * 核心设计：**不另建「宿舍」表** —— 宿舍是学生的属性（`dorm_building` /
@@ -354,5 +354,23 @@ t('宿舍：男女混住拦截 + 混住/超员标红（红色文字+图标）+ �
 assert.match(api, /if building == UNASSIGNED_LABEL or room == UNASSIGNED_LABEL:\s*\n\s*return/,
   '「未分配」要直接放行，不参与性别判断')
 t('「未分配」不算宿舍，不参与男女混住判断')
+/* ---------------- 六·三、标题必须分两行 ---------------- */
 
-console.log('\n✓ 宿舍管理：数据/权限/分组/换宿舍/导出/审计/未分配/混住超员 全部到位')
+/*
+ * 门牌标题在文本框里是**两个段落**：
+ *
+ *     <p>4号公寓-329室  大数据高25-1班（6）</p>
+ *     <p>辅导员:古丽尼尕尔·阿迪力江 (138...)</p>
+ *
+ * 模板靠这个分段实现换行（没有 <w:br>）。如果分组时跨了段落，
+ * 两段会被合并进第一段 —— 班级和辅导员挤在一行，还会折行（踩过）。
+ *
+ * 所以 `_branch_groups` 必须**同时按分支和段落切**。
+ */
+assert.match(doorplate, /def _split_by_paragraph/, '要按段落切分')
+assert.match(doorplate, /while para is not None and para\.tag != f'\{W\}p'/, '要找到所属的 <w:p>')
+assert.match(doorplate, /groups\.extend\(_split_by_paragraph\(nodes\)\)/,
+  '分支里的节点也要按段落再切一次')
+t('门牌标题：班级和辅导员分两行（按段落切分，不合并）')
+
+console.log('\n✓ 宿舍管理：数据/权限/换宿舍/门牌/审计/未分配/混住超员 全部到位')
