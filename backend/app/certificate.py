@@ -30,6 +30,7 @@ python-docx 改 `run.text` 时**只改文字**，字体、字号、段落属性�
 """
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import tempfile
@@ -117,8 +118,17 @@ class CertificateStudent:
         if field == 'school_length':
             # 库里的学制存成「2年」「3年」，模板写的是「{@学制@} 年」
             # 不去掉末尾的年字会印成「2年 年」。
-            return self.school_length.removesuffix('年').strip()
+            #
+            # 「(五)」是五年制的内部简写。真实数据里 schoolLength 已经准
+            # （用户确认过），所以**只在学制为空时**用括号里的「五」兜底。
+            length = self.school_length.removesuffix('年').strip()
+            if length == '' and FIVE_YEAR_PATTERN.search(self.major):
+                return '5'
+            return length
         if field in ('enroll_year',):
+            # 库里的入学年级存成「2022级」（带"级"字），模板写的是「{@入学年级@} 级」
+            # 不去掉会印成「2022级 级」（已踩过）。
+            return self.enroll_year.removesuffix('级').strip()
             # 库里的入学年级存成「2022级」（带"级"字），模板写的是「{@入学年级@} 级」
             # 不去掉会印成「2022级 级」（已踩过）。
             return self.enroll_year.removesuffix('级').strip()
@@ -129,7 +139,48 @@ class CertificateStudent:
                 month = self.enroll_month.split('-', 1)[1]
                 return month.lstrip('0') or month
             return self.enroll_month
+        if field == 'major':
+            return clean_major_name(self.major)
         return getattr(self, field, '')
+
+
+# 括号里只写「五」/「五年」/「5」的，是五年制的内部简写
+FIVE_YEAR_PATTERN = re.compile(r'[(（]\s*(?:五|五年|5)\s*[)）]')
+
+# 匹配中英文括号及其内容
+_BRACKET_PATTERN = re.compile(r'[(（][^)）]*[)）]')
+
+
+def clean_major_name(major: str) -> str:
+    """
+    去掉专业名里**内部备注**的括号内容，得到对外用的标准专业名。
+
+    ## 为什么要去
+
+    学校内部为了区分办学形式，专业名后面会带备注：
+
+        大数据技术(黄冈教育)        ← 校企合作
+        汽车制造与试验技术(五)       ← 五年制
+        计算机网络技术(五)
+
+    这些是**内部管理用的**，不该印在正式公文上。对外（办贷款、征兵、
+    签证）认的是教育部的标准专业名。
+
+    ## 「五」（五年制）的信息会不会丢
+
+    不会 —— 学制是**单独的字段**（`schoolLength`），模板里写的是
+    「{@学制@} 制专科」，会印成「5 制专科」。专业名里不用再重复。
+    （真实数据里 schoolLength 是准的，用户已确认。）
+
+    ## 只摘括号，不做别的清洗
+
+    不改标准名本身的写法，只把括号那段摘掉；摘完去掉多余空格。
+    """
+    if not major:
+        return ''
+    cleaned = _BRACKET_PATTERN.sub('', major)
+    # 括号被摘掉后可能留下多余空格（「大数据技术 （合作）」→「大数据技术  」）
+    return re.sub(r'\s+', ' ', cleaned).strip()
 
 
 def _replace_in_paragraph(paragraph: Any, replacements: dict[str, str]) -> int:

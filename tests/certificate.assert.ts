@@ -146,5 +146,28 @@ assert.match(cert, /for table in document\.tables:/,
   '要遍历表格 —— 落款那行是无边框表格')
 assert.match(cert, /for cell in row\.cells:/, '要进到单元格里替换')
 t('落款在表格里：连表格一起处理，不会残留占位符')
+/* ---------------- 十、专业名要去掉内部备注的括号 ---------------- */
 
-console.log('\n✓ 在校证明：原版式替换 + 数据清洗 + 权限 + 三级联动 + 表格 全部到位')
+/*
+ * 学校内部为了区分办学形式，专业名后面带备注：
+ *     大数据技术(黄冈教育)       ← 校企合作
+ *     汽车制造与试验技术(五)      ← 五年制
+ *
+ * 这些是内部管理用的，不该印在正式公文上 ——
+ * 对外（办贷款、征兵、签证）认的是教育部标准专业名。
+ */
+assert.match(cert, /def clean_major_name/, '要有专业名清洗函数')
+assert.match(cert, /_BRACKET_PATTERN = re\.compile\(r'\[\(（\]\[\^\)）\]\*\[\)）\]'\)/,
+  '要能匹配中英文括号及其内容')
+assert.match(cert, /if field == 'major':\s*\n\s*return clean_major_name\(self\.major\)/,
+  '专业名取值要过清洗')
+
+/*
+ * 「(五)」是五年制的内部简写，但**学制字段本来就是准的**（用户确认）。
+ * 所以括号里的「五」只能在学制为空时兜底，不能反过来覆盖准确数据。
+ */
+assert.match(cert, /if length == '' and FIVE_YEAR_PATTERN\.search\(self\.major\)/,
+  '学制为空时才用「(五)」兜底，不覆盖已填的学制')
+t('专业名：去掉括号备注；「(五)」只在学制为空时兜底')
+
+console.log('\n✓ 在校证明：原版式替换 + 数据清洗 + 专业名 + 权限 + 三级联动 + 表格 全部到位')
