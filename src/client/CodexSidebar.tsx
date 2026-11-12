@@ -673,8 +673,16 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     { key: 'school-certificate', label: 'sidebar.schoolCertificate', icon: <SchoolCertificateIcon size={16} />, run: () => { openStudentTab('school-certificate', 'sidebar.schoolCertificate') } },
     { key: 'dormitory', label: 'sidebar.dormitory', icon: <DormitoryIcon size={16} />, run: () => { openStudentTab('dormitory', 'sidebar.dormitory') } },
     { key: 'class-timetable', label: 'sidebar.classTimetable', icon: <ClassTimetableIcon size={16} />, run: () => { openStudentTab('class-timetable', 'sidebar.classTimetable') } },
-    { key: 'key-student', label: 'sidebar.keyStudent', icon: <KeyStudentIcon size={16} />, run: () => { openStudentTab('key-student', 'sidebar.keyStudent') } },
-    { key: 'internship', label: 'sidebar.internship', icon: <InternshipIcon size={16} />, run: () => { openStudentTab('internship', 'sidebar.internship') } },
+    /*
+     * 「重点学生」「实习就业」已按用户要求**删除**（2026-11-13）。
+     *
+     * 这两个入口原来只是占位（点开显示「功能建设中」），用户还没做这两个
+     * 功能的需求。删掉比留一个空壳更干净 —— 老师点进去看到"建设中"
+     * 会以为坏了。
+     *
+     * 对应的图标组件（KeyStudentIcon / InternshipIcon）暂时留着：
+     * 以后要恢复时直接把这行加回来即可，不用重画图标。
+     */
     /*
      * 账号管理：只有管理员能看到。
      *

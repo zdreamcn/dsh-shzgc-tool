@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * 学生工作八个入口的界面级验证。
+ * 学生工作六个入口的界面级验证。
  *
  * 断言级测试只能证明「源码里有这行」；这里真正渲染侧栏、展开学生工作、
  * 逐个点击，确认标签页确实被打开、内容确实显示「功能建设中」。
@@ -24,8 +24,6 @@ const ENTRIES = [
   ['在校证明', 'school-certificate'],
   ['宿舍管理', 'dormitory'],
   ['带班课表', 'class-timetable'],
-  ['重点学生', 'key-student'],
-  ['实习就业', 'internship'],
 ] as const
 
 type Harness = {
@@ -79,7 +77,7 @@ async function mountSidebar(): Promise<Harness> {
   }
 }
 
-test('学生工作分组下渲染出八个入口', async () => {
+test('学生工作分组下渲染出六个入口', async () => {
   const view = await mountSidebar()
   try {
     const group = view.sidebar.querySelector('.dcu-extensions-group[data-group="students"]')
@@ -150,7 +148,7 @@ test('学生成绩：点开渲染真实查询界面，不是「建设中」', as
   }
 })
 
-test('八个入口各自打开独立的标签页，互不串台', async () => {
+test('六个入口各自打开独立的标签页，互不串台', async () => {
   const view = await mountSidebar()
   try {
     const group = view.sidebar.querySelector('.dcu-extensions-group[data-group="students"]')!

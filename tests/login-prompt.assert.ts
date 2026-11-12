@@ -163,7 +163,7 @@ assert.match(
 )
 t('教学设计：刻意不加守卫（不读上游数据，加了只会挡住可用功能）')
 
-// 学生工作**不能**在菜单层一刀切加守卫：八个入口依赖的系统并不相同。
+// 学生工作**不能**在菜单层一刀切加守卫：六个入口依赖的系统并不相同。
 assert.match(
   sidebarSrc,
   /const openStudentTab = \(id: string, labelKey: string\): void => \{\s*\n\s*openWorkspaceTab/,

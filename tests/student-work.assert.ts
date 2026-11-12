@@ -1,11 +1,14 @@
 /**
  * 学生工作子菜单断言。
  *
- * 需求：侧栏「学生工作」下要有八个入口——学生资料、学生成绩、请假审批、
- * 在校证明、宿舍管理、班级课表、重点学生、实习就业。
+ * 需求：侧栏「学生工作」下要有六个入口——学生资料、学生成绩、请假审批、
+ * 在校证明、宿舍管理、带班课表。
+ *
+ * （「重点学生」「实习就业」2026-11-13 按用户要求删除 ——
+ *   原来只是占位，点开显示「功能建设中」，留着会让人以为坏了。）
  *
  * 本轮只建入口，内容未实现，因此同时锁死两件事：
- *   1. 八个入口齐全、顺序正确、各自有独立图标；
+ *   1. 六个入口齐全、顺序正确、各自有独立图标；
  *   2. 点开后有明确的「功能建设中」提示，不能是空白页。
  */
 import assert from 'node:assert/strict'
@@ -15,7 +18,7 @@ import { zh, en } from '../src/client/locales.ts'
 const sidebar = readFileSync(new URL('../src/client/CodexSidebar.tsx', import.meta.url), 'utf8')
 const panel = readFileSync(new URL('../src/client/WorkspacePanel.tsx', import.meta.url), 'utf8')
 
-/** 需求里列出的八个入口，顺序即展示顺序。 */
+/** 需求里列出的六个入口，顺序即展示顺序。 */
 const EXPECTED = [
   { key: 'student-profile', label: 'sidebar.studentProfile', zh: '学生资料' },
   { key: 'student-grade', label: 'sidebar.studentGrade', zh: '学生成绩' },
@@ -23,8 +26,6 @@ const EXPECTED = [
   { key: 'school-certificate', label: 'sidebar.schoolCertificate', zh: '在校证明' },
   { key: 'dormitory', label: 'sidebar.dormitory', zh: '宿舍管理' },
   { key: 'class-timetable', label: 'sidebar.classTimetable', zh: '带班课表' },
-  { key: 'key-student', label: 'sidebar.keyStudent', zh: '重点学生' },
-  { key: 'internship', label: 'sidebar.internship', zh: '实习就业' },
 ] as const
 
 // ---- 分组接线 ----
@@ -32,7 +33,7 @@ assert.match(sidebar, /id: 'students', label: 'sidebar\.studentWork', Icon: Stud
 assert.match(sidebar, /students: STUDENT_MENU_ENTRIES/, 'GROUP_ENTRIES 必须登记 students')
 assert.match(sidebar, /const STUDENT_MENU_ENTRIES: readonly MenuEntry\[\]/, '必须定义 STUDENT_MENU_ENTRIES')
 
-// ---- 八个入口齐全且顺序正确 ----
+// ---- 六个入口齐全且顺序正确 ----
 const positions = EXPECTED.map(item => {
   const index = sidebar.indexOf(`key: '${item.key}'`)
   assert.ok(index >= 0, `缺少入口：${item.key}`)
@@ -287,7 +288,7 @@ for (const item of EXPECTED) {
   assert.equal(inSidebar, inPanel, `${item.key} 在侧栏与工作台的登记必须一致`)
 }
 
-// ---- 不得误加登录守卫：八个入口依赖的系统各不相同 ----
+// ---- 不得误加登录守卫：六个入口依赖的系统各不相同 ----
 // 学生成绩/带班课表要教务，请假审批/学生资料要易班，其余不读上游 ——
 // 在菜单层一刀切会挡住本来能用的功能，依赖必须由**页面自己**声明。
 const studentBlock = sidebar.slice(
@@ -296,4 +297,4 @@ const studentBlock = sidebar.slice(
 )
 assert.doesNotMatch(studentBlock, /guardedRun|requireLogin/, '学生工作入口不得在菜单层统一加登录守卫')
 
-console.log('✓ 学生工作：八个入口齐全、顺序正确、图标各异、点开有「功能建设中」提示')
+console.log('✓ 学生工作：六个入口齐全、顺序正确、图标各异、点开有「功能建设中」提示')
