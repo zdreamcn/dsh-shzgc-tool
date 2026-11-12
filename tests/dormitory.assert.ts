@@ -444,5 +444,29 @@ assert.doesNotMatch(view, /body: JSON\.stringify\(\{[\s\S]{0,80}building: filter
 assert.match(view, /open \? '⊟' : '⊞'/, '展开图标用方框加减（⊞/⊟）')
 assert.match(view, /const toggleExpand = /, '要有个统一的 toggleExpand')
 t('导出：请求体真的带 rooms；楼行用 ⊞/⊟ + 复选框在楼名后')
+/* ---------------- 十四、未登录/需改密的提示不能点名"学生资料" ---------------- */
 
-console.log('\n✓ 宿舍管理：数据/权限/换宿舍/门牌/导出选择/审计/混住超员 全部到位')
+/*
+ * 用户截图反馈：没登录时打开「宿舍管理」，提示却是
+ * 「请先修改初始密码才能查看**学生资料**」—— 说的不是这个功能。
+ *
+ * 原因：这两句文案原来写死了"学生资料"，但被三个页面复用
+ *（学生资料 / 在校证明 / 宿舍管理）。改成通用说法。
+ */
+const locales = readFileSync(
+  new URL('../src/client/locales.ts', import.meta.url), 'utf8')
+assert.match(locales, /'student\.gateNeedLogin': '需要登录小石工账号才能使用这个功能。'/,
+  '未登录提示不能点名具体功能')
+assert.match(locales, /'student\.gateChangePassword': '请先修改初始密码才能继续/,
+  '需改密提示不能点名具体功能')
+assert.doesNotMatch(locales, /'student\.gateNeedLogin': '[^']*学生资料/,
+  '未登录提示里不能出现「学生资料」')
+assert.doesNotMatch(locales, /'student\.gateChangePassword': '[^']*学生资料/,
+  '需改密提示里不能出现「学生资料」')
+
+/* 宿舍管理的门禁逻辑本身要对：未登录 → 登录提示；需改密 → 改密提示 */
+assert.match(view, /mustChange \? t\('student\.gateChangePassword'\) : t\('student\.gateNeedLogin'\)/,
+  '宿舍管理要区分「未登录」和「需改密」')
+t('门禁提示：通用说法，不点名具体功能')
+
+console.log('\n✓ 宿舍管理：数据/权限/换宿舍/门牌/导出选择/审计/门禁 全部到位')

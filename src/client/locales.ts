@@ -597,12 +597,19 @@ export const zh = {
   'student.tabYiban': '易班采集数据',
   'student.tabCloud': '小石工云端数据',
   /* 整页拦截：没登录小石工账号时的提示 */
-  'student.gateNeedLogin': '需要登录小石工账号才能使用学生资料。',
+  /*
+   * 「未登录 / 需改密」的通用提示。
+   *
+   * **不要点名具体功能** —— 原来写的是「才能使用学生资料」，
+   * 但这句话被三个页面复用：学生资料、在校证明、宿舍管理。
+   * 宿舍管理页面上提示「才能查看学生资料」就错位了（用户截图反馈过）。
+   */
+  'student.gateNeedLogin': '需要登录小石工账号才能使用这个功能。',
   'student.gateOpen': '登录小石工账号',
   'student.needSearch': '请先选择班级，或填写学号 / 姓名 / 身份证号，然后点「搜索」。一次只查符合条件的记录，不加载全部学生。',
   'student.noResult': '没有符合条件的学生。换个条件试试，或点下面的按钮清空。',
   'student.clearFilter': '清空条件',
-  'student.gateChangePassword': '请先修改初始密码才能查看学生资料。你的初始密码就是工号，改掉之后才能继续。',
+  'student.gateChangePassword': '请先修改初始密码才能继续。你的初始密码就是工号，改掉之后才能使用。',
   'student.gateChangePasswordAction': '去修改密码',
   /* 云端连接状态条：文案全部走词典，英文界面不再冒出硬编码中文。 */
   'cloud.connected': '云端已连接',
@@ -1669,12 +1676,12 @@ export const en: Record<keyof typeof zh, string> = {
   /* ---- Student profile ---- */
   'student.tabYiban': 'From Yiban',
   'student.tabCloud': 'Xiaoshigong cloud data',
-  'student.gateNeedLogin': 'Sign in to your Xiaoshigong account to use student profiles.',
+  'student.gateNeedLogin': 'Sign in to your Xiaoshigong account to use this feature.',
   'student.gateOpen': 'Sign in to Xiaoshigong account',
   'student.needSearch': 'Pick a class, or enter a student ID / name / ID card, then press Search. Only matching records are loaded — not the whole school.',
   'student.noResult': 'No student matches these filters. Try different criteria, or clear them below.',
   'student.clearFilter': 'Clear filters',
-  'student.gateChangePassword': 'Change your initial password to view student profiles. Your initial password is your staff ID — change it to continue.',
+  'student.gateChangePassword': 'Change your initial password to continue. Your initial password is your staff ID — change it first.',
   'student.gateChangePasswordAction': 'Change password',
   'cloud.connected': 'Cloud connected',
   'cloud.view': 'View',
