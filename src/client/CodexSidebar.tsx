@@ -93,6 +93,20 @@ function LessonDesignIcon({ size = 16, className }: { size?: number; className?:
   return <NotebookPen size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
 }
 
+/** 校内问答图标：对话气泡 + 问号。 */
+function CampusQaIcon({ size = 16, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none"
+      className={className} aria-hidden="true">
+      <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" stroke="currentColor"
+        strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M7 5.6c0-.7.5-1.2 1.1-1.2s1.1.4 1.1 1.1c0 .8-.9.9-.9 1.7"
+        stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+      <circle cx="8.1" cy="8.4" r=".65" fill="currentColor" />
+    </svg>
+  )
+}
+
 /**
  * 学生工作子菜单图标。
  *
@@ -647,6 +661,13 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     // 「教学设计」只收集用户自己填的信息，不读教务数据，因此**不走登录守卫**；
     // 让它先弹登录框只会挡住本来能用的功能。
     { key: 'lesson-design', label: 'sidebar.lessonDesign', icon: <LessonDesignIcon size={16} />, run: () => { openWorkspaceTab({ id: 'lesson-design', labelKey: 'sidebar.lessonDesign', kind: 'builtin' }) } },
+    /*
+     * 校内问答：用老师**自己的** ima 知识库回答。
+     *
+     * 不读教务/易班数据，凭证由老师自己填在页面里（存浏览器本地），
+     * 所以**不走登录守卫** —— 否则还没登录的新老师连配 Key 都做不了。
+     */
+    { key: 'campus-qa', label: 'sidebar.campusQa', icon: <CampusQaIcon size={16} />, run: () => { openWorkspaceTab({ id: 'campus-qa', labelKey: 'sidebar.campusQa', kind: 'builtin' }) } },
   ]
   /**
    * 打开学生工作下的某个标签页。

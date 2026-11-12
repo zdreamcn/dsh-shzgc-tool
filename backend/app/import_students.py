@@ -53,6 +53,21 @@ SHEET_NAME = '学生数据'
 # 用 savepoint 保证「单行失败不影响别人」，再按批提交。
 BATCH_SIZE = 20
 
+# 导入时**永远不从 Excel 覆盖**的列。
+#
+# ## photo —— 照片
+#
+# 照片是走 `/students/{id}/photo` 上传的，文件存在磁盘、路径记在
+# `student.photo`。Excel 里的「个人照片」列只能放**路径文本**，
+# 放不了图片本身，而且老师重新导名单时那列基本是空的。
+#
+# 踩过的坑：整行覆盖的逻辑把空的 photo 写进去，已上传的照片全部"丢失"
+#（用户反馈：重导 Excel 后 21 个学生的照片都没了）。
+# 照片文件其实还在磁盘 + photo 表里，只是 student.photo 被清空了。
+#
+# 所以照片只认上传接口，Excel 说什么都不算。
+NEVER_FROM_EXCEL = frozenset({'photo'})
+
 # 由系统自动算的字段（模板里锁定，老师不填）
 COMPUTED_KEYS = [
     'gender', 'birthday',
@@ -1188,9 +1203,18 @@ def run_import(
                     #（学生退宿 → 宿舍号就该清空），不是"没填"。
                     # 自动算的字段（性别/生日/专业代码/三个户籍判断）
                     # 在 payload 里已经带了新算的值，所以不会被误清。
+                    #
+                    # ⚠️ **`photo` 例外，永远不从 Excel 覆盖**（`NEVER_FROM_EXCEL`）。
+                    # 照片是**上传**进来的（`/students/{id}/photo`），
+                    # Excel 的「个人照片」列放不了图片文件，只能放路径文本，
+                    # 而且老师重新导名单时那列基本是空的 ——
+                    # 结果把已上传的照片全清掉了（用户反馈过：重导 Excel 后
+                    # 21 个学生的照片"全部丢失"）。
                     columns = to_column_names(payload)
                     changes: dict[str, dict[str, str]] = {}
                     for column, value in columns.items():
+                        if column in NEVER_FROM_EXCEL:
+                            continue   # 照片只认上传，Excel 说什么都不算
                         before = getattr(target, column, '')
                         before_text = '' if before is None else str(before)
                         after_text = '' if value is None else str(value)
@@ -1216,7 +1240,12 @@ def run_import(
                         result.unchanged += 1
                     student = target
                 else:
-                    student = Student(**to_column_names(payload))
+                    # 新增：照片同样不从 Excel 取（见 NEVER_FROM_EXCEL 的说明）
+                    create_columns = {
+                        key: value for key, value in to_column_names(payload).items()
+                        if key not in NEVER_FROM_EXCEL
+                    }
+                    student = Student(**create_columns)
                     db.add(student)
                     result.success += 1
                     result.created_ids.append('')   # 真实 id 在 flush 后补

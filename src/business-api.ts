@@ -109,4 +109,20 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
    *   POST /export    导出宿舍门牌（xlsx）
    */
   dormitory: `${CODEX_UI_API_BASE}/dormitory`,
+  /**
+   * 腾讯 ima 知识库代理。
+   *
+   *   POST /wiki/{action}   转发到 ima.qq.com 的 openapi/wiki/v1/{action}
+   *
+   * ## 为什么要经过 Host
+   *
+   * `ima.qq.com` 的 OpenAPI 没有 CORS 头，浏览器直接调会被拦。
+   *
+   * ## 凭证怎么走
+   *
+   * 老师自己的 Client ID / API Key 存在**浏览器本地**，
+   * 每次请求用 `X-Ima-Client-Id` / `X-Ima-Api-Key` 头带给 Host，
+   * Host 透传给 ima，**不落库、不写日志**。
+   */
+  ima: `${CODEX_UI_API_BASE}/ima`,
 })

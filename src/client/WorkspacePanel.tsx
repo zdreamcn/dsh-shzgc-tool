@@ -8,6 +8,7 @@ import { LeaveApprovalView } from './LeaveApprovalView.tsx'
 import { GradesView } from './GradesView.tsx'
 import { AccountAdminView } from './AccountAdminView.tsx'
 import { CertificateView } from './CertificateView.tsx'
+import { CampusQaView } from './CampusQaView.tsx'
 import { DormitoryView } from './DormitoryView.tsx'
 import { StudentProfileView } from './StudentProfileView.tsx'
 import { LessonDesignView } from './LessonDesignView.tsx'
@@ -258,6 +259,13 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
   }
   if (tab.id === 'school-certificate') {
     return <CertificateView t={t} />
+  }
+  /*
+   * 校内问答：用老师自己的 ima 知识库，不读学校数据。
+   * 所以这里不拦登录 —— 页面自己处理"没配 Key"的状态。
+   */
+  if (tab.id === 'campus-qa') {
+    return <CampusQaView t={t} />
   }
   if (tab.id === 'account-admin') {
     return <AccountAdminView t={t} />

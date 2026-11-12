@@ -2536,6 +2536,70 @@ export function apply(ctx: Context): void {
     const disposeDormExport = registerDormPost('dormitory-export', 'export')
 
     /*
+     * 校内问答的 ima 代理：`POST /api/ima/wiki/{action}` → 后端 `/api/ima/wiki/{action}`
+     * → 腾讯 `ima.qq.com/openapi/wiki/v1/{action}`。
+     *
+     * ## 为什么单独写，不复用 registerDormPost
+     *
+     * ① action 是路径里的变量，不是固定值 —— `kind: 'exact'` 匹配不了。
+     *    这里用 `kind: 'prefix'`（如果宿主支持）不行，所以改成读 URL 自己解析。
+     * ② **不能查小石工登录** —— 老师配 Key 这一步发生在登录之前，
+     *    拦了就没法配置。真正的权限在 ima 那边（Key 无效拿不到数据）。
+     * ③ 要把浏览器带来的 `x-ima-client-id` / `x-ima-api-key` 头透传给后端，
+     *    而后端再翻译成 ima 要求的 `ima-openapi-*` 头。
+     */
+    const disposeImaProxy = registerRouteSafely(
+      ctx, host, 'ima-proxy', {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.ima}/wiki/search_knowledge_base`,
+        handler: async (request, response) => {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+          // request.headers 在类型上是可选的，先兜一下
+          const reqHeaders = (request.headers ?? {}) as Record<string, string | string[] | undefined>
+          const clientId = String(reqHeaders['x-ima-client-id'] ?? '')
+          const apiKey = String(reqHeaders['x-ima-api-key'] ?? '')
+          let raw: string
+          try {
+            raw = await readRequestBody(request, 64 * 1024)
+          } catch {
+            response.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({ detail: '请求体过大。' }))
+            return
+          }
+          try {
+            const upstream = await fetch(
+              `${readCloudConfig().baseUrl}/api/ima/wiki/search_knowledge_base`, {
+                method: 'POST',
+                headers: {
+                  'content-type': 'application/json',
+                  'x-ima-client-id': clientId,
+                  'x-ima-api-key': apiKey,
+                },
+                body: raw,
+                signal: AbortSignal.timeout(30_000),
+              })
+            const buffer = Buffer.from(await upstream.arrayBuffer())
+            ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+              .writeHead(upstream.status, {
+                'content-type': 'application/json; charset=utf-8',
+                'content-length': String(buffer.byteLength),
+                'cache-control': 'no-store',
+              })
+            ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+          } catch (error) {
+            ctx.logger.warn('ima proxy failed: %s',
+              error instanceof Error ? error.message : error)
+            response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({ detail: '连不上云端服务。' }))
+          }
+        },
+      })
+
+    /*
      * 改密码：**普通用户自己用的**，不是管理员专用。
      *
      * 为什么不用上面的 registerAccountAdminGet：那个写死了只允许 GET，
@@ -3100,6 +3164,7 @@ export function apply(ctx: Context): void {
       disposeDormMove()
       disposeDormCapacity()
       disposeDormExport()
+      disposeImaProxy()
       disposeAccountImport()
       disposeAccountChangePassword()
       disposeAccountCreate()

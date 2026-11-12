@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -67,6 +67,15 @@ const expectedPaths = [
   '/api/dsh-codex-ui/dormitory/move',
   '/api/dsh-codex-ui/dormitory/set-capacity',
   '/api/dsh-codex-ui/dormitory/export',
+  /*
+   * 校内问答的 ima 代理。
+   *
+   * **故意不查小石工登录**：老师配 ima 的 Client ID / API Key 发生在
+   * 与登录无关的场合，拦了就没法配置。真正的权限在 ima 那边
+   * （凭证无效就拿不到任何知识库）。
+   * 见文件末尾的 NO_LOGIN_REQUIRED 说明。
+   */
+  '/api/dsh-codex-ui/ima/wiki/search_knowledge_base',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 
@@ -177,11 +186,18 @@ try {
     [expectedPaths[4], 'POST'],
     ...expectedPaths.slice(5).map(path => [path, 'GET'] as const),
   ] as const) {
+    /*
+     * ima 代理**故意不查登录**（见白名单里的说明），所以跳过 401 校验。
+     * 它的鉴权在 ima 那边：没带 Client ID / API Key 时后端返回 400。
+     */
+    if (path.startsWith('/api/dsh-codex-ui/ima/')) continue
     const response = await invoke(path, method)
     assert.equal(response.status, 401, `${path} 必须拒绝未登录请求`)
     assert.equal(response.headers?.['cache-control'], 'no-store')
   }
-  assert.equal(authenticationCalls, expectedPaths.length)
+  // ima 代理不调认证，所以计数要减掉它
+  const noAuthCount = expectedPaths.filter(path => path.startsWith('/api/dsh-codex-ui/ima/')).length
+  assert.equal(authenticationCalls, expectedPaths.length - noAuthCount)
   assert.deepEqual((authenticatedRequests[0] as ReturnType<typeof createRequest>).headers, createRequest('GET').headers, 'Host、Origin 和其他请求头必须原样交给宿主认证')
   assert.equal((authenticatedRequests[0] as ReturnType<typeof createRequest>).url, expectedPaths[0])
 

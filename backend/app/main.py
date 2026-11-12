@@ -23,7 +23,9 @@ from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from .api import account, account_admin, certificates, dicts, dormitory, imports, photos, students
+from .api import (
+    account, account_admin, certificates, dicts, dormitory, ima, imports, photos, students,
+)
 from .config import get_settings
 from .db import engine, run_migrations
 
@@ -76,6 +78,7 @@ app.include_router(account.router, prefix=f'{settings.api_prefix}/xiaoshigong-au
 app.include_router(account_admin.router, prefix=f'{settings.api_prefix}/account-admin')
 app.include_router(certificates.router, prefix=f'{settings.api_prefix}/certificates')
 app.include_router(dormitory.router, prefix=f'{settings.api_prefix}/dormitory')
+app.include_router(ima.router, prefix=f'{settings.api_prefix}/ima')
 
 
 @app.get('/photos/{name}')
