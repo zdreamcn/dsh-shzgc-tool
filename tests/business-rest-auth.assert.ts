@@ -76,6 +76,7 @@ const expectedPaths = [
    * 见文件末尾的 NO_LOGIN_REQUIRED 说明。
    */
   '/api/dsh-codex-ui/ima/wiki/search_knowledge_base',
+  '/api/dsh-codex-ui/ima/ask',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 

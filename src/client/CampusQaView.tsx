@@ -45,6 +45,16 @@ type ImaKb = {
 
 type Credentials = { clientId: string; apiKey: string }
 
+/** 一条搜索结果。 */
+type AskDoc = {
+  mediaId: string
+  title: string
+  snippet: string
+  matched: boolean
+  downloadUrl: string
+  note: string
+}
+
 /** 从 localStorage 读凭证。读不到或格式坏掉都返回空。 */
 function loadCredentials(): Credentials {
   try {
@@ -105,6 +115,13 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  /* ---- 提问 ---- */
+  const [selectedKb, setSelectedKb] = useState('')
+  const [question, setQuestion] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [docs, setDocs] = useState<AskDoc[]>([])
+  const [askedQuestion, setAskedQuestion] = useState('')
+  const [expandedDoc, setExpandedDoc] = useState('')
 
   /* 打开页面时读一次本地凭证 */
   useEffect(() => {
@@ -163,6 +180,48 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
       void loadKnowledgeBases(credentials)
     }
   }, [credentials, loadKnowledgeBases])
+
+  /** 提问：调后端的 /ask（搜索 + 抽片段）。 */
+  const askQuestion = async (): Promise<void> => {
+    const text = question.trim()
+    if (selectedKb === '') {
+      setError(t('campusQa.pickKbFirst'))
+      return
+    }
+    if (text === '') {
+      setError(t('campusQa.typeQuestion'))
+      return
+    }
+    setAsking(true)
+    setError('')
+    setNotice('')
+    setDocs([])
+    setAskedQuestion(text)
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.ima}/ask`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-ima-client-id': credentials.clientId,
+          'x-ima-api-key': credentials.apiKey,
+        },
+        body: JSON.stringify({ knowledgeBaseId: selectedKb, question: text }),
+      })
+      const payload = await response.json() as {
+        detail?: unknown
+        documents?: AskDoc[]
+      }
+      if (!response.ok) {
+        const detail = payload.detail
+        throw new Error(typeof detail === 'string' ? detail : `HTTP ${response.status}`)
+      }
+      setDocs(payload.documents ?? [])
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('campusQa.failed'))
+    } finally {
+      setAsking(false)
+    }
+  }
 
   const submitCredentials = (): void => {
     const value = { clientId: draft.clientId.trim(), apiKey: draft.apiKey.trim() }
@@ -266,7 +325,16 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
         <h4>{t('campusQa.shared')}</h4>
         <div className="dcu-cqa-grid">
           {shared.map(kb => <article key={kb.kbId} className="dcu-cqa-card"
-            data-dcu-cqa-kb={kb.kbId}>
+            data-dcu-cqa-kb={kb.kbId}
+            data-selected={selectedKb === kb.kbId}
+            role="button" tabIndex={0}
+            onClick={() => { setSelectedKb(kb.kbId) }}
+            onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                setSelectedKb(kb.kbId)
+              }
+            }}>
             <strong>{kb.kbName}</strong>
             <p className="dcu-cqa-kbmeta">
               {kb.baseType} · {t('campusQa.items').replace('{n}', kb.contentCount)}
@@ -281,7 +349,16 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
         <h4>{t('campusQa.personal')}</h4>
         <div className="dcu-cqa-grid">
           {personal.map(kb => <article key={kb.kbId} className="dcu-cqa-card"
-            data-dcu-cqa-kb={kb.kbId}>
+            data-dcu-cqa-kb={kb.kbId}
+            data-selected={selectedKb === kb.kbId}
+            role="button" tabIndex={0}
+            onClick={() => { setSelectedKb(kb.kbId) }}
+            onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                setSelectedKb(kb.kbId)
+              }
+            }}>
             <strong>{kb.kbName}</strong>
             <p className="dcu-cqa-kbmeta">
               {kb.baseType} · {t('campusQa.items').replace('{n}', kb.contentCount)}
@@ -292,7 +369,65 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
         </div>
       </section>}
 
-      <p className="dcu-cqa-hint">{t('campusQa.askComingSoon')}</p>
+      {/* 提问区 */}
+      <section className="dcu-cqa-ask">
+        <label className="dcu-cqa-field">
+          <span>{t('campusQa.question')}</span>
+          <div className="dcu-cqa-askrow">
+            <input
+              value={question}
+              data-dcu-cqa-question=""
+              placeholder={selectedKb === ''
+                ? t('campusQa.pickKbFirst')
+                : t('campusQa.questionPlaceholder')}
+              disabled={asking}
+              onChange={event => { setQuestion(event.target.value) }}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && !asking) void askQuestion()
+              }} />
+            <button type="button" className="dcu-ttv-apply" data-dcu-cqa-ask=""
+              disabled={asking || selectedKb === ''}
+              onClick={() => { void askQuestion() }}>
+              {asking ? t('campusQa.searching') : t('campusQa.search')}
+            </button>
+          </div>
+        </label>
+        <p className="dcu-cqa-hint">{t('campusQa.searchHint')}</p>
+      </section>
+
+      {/* 结果 */}
+      {!asking && askedQuestion !== '' && <section className="dcu-cqa-results">
+        <h4>{t('campusQa.results').replace('{q}', askedQuestion)
+          .replace('{n}', String(docs.length))}</h4>
+
+        {docs.length === 0 && <p className="dcu-cqa-hint">{t('campusQa.noResult')}</p>}
+
+        {docs.map((doc, index) => {
+          const open = expandedDoc === doc.mediaId
+          return <article key={doc.mediaId} className="dcu-cqa-doc"
+            data-dcu-cqa-doc={doc.mediaId}>
+            <header className="dcu-cqa-dochead">
+              <strong>{index + 1}. {doc.title}</strong>
+              <div className="dcu-cqa-docactions">
+                {doc.snippet !== '' && <button type="button" className="dcu-ttv-reload"
+                  onClick={() => { setExpandedDoc(open ? '' : doc.mediaId) }}>
+                  {open ? t('campusQa.collapse') : t('campusQa.expand')}
+                </button>}
+                {doc.downloadUrl !== '' && <a className="dcu-cqa-link"
+                  href={doc.downloadUrl} target="_blank" rel="noreferrer">
+                  {t('campusQa.openFile')}
+                </a>}
+              </div>
+            </header>
+            {doc.note !== '' && <p className="dcu-cqa-hint">{doc.note}</p>}
+            {doc.snippet !== '' && (open
+              ? <pre className="dcu-cqa-snippet">{doc.snippet}</pre>
+              : <p className="dcu-cqa-snippet-short">
+                {doc.snippet.slice(0, 160).replace(/\s+/g, ' ')}…
+              </p>)}
+          </article>
+        })}
+      </section>}
     </>}
   </div>
 }
@@ -308,7 +443,8 @@ body[data-ds-dark-theme] .dcu-cqa-sub{color:rgba(255,255,255,.55)}
 body[data-ds-dark-theme] .dcu-cqa-config{border-color:rgba(255,255,255,.14)}
 .dcu-cqa-config h4{margin:0 0 10px;font-size:14px}
 .dcu-cqa-steps{margin:0 0 10px;padding-left:20px;line-height:1.9;font-size:12.5px}
-.dcu-cqa-link{display:inline-block;margin-bottom:12px;color:#15a93c;font-size:12.5px}
+.dcu-cqa-link{color:#15a93c;font-size:12.5px}
+.dcu-cqa-config .dcu-cqa-link{display:inline-block;margin-bottom:12px}
 .dcu-cqa-field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;max-width:520px}
 .dcu-cqa-field span{font-size:12.5px;font-weight:600}
 .dcu-cqa-field input{padding:7px 9px;border:1px solid rgba(0,0,0,.18);border-radius:7px;font-size:13px}
@@ -326,5 +462,24 @@ body[data-ds-dark-theme] .dcu-cqa-card{background:rgba(255,255,255,.05);border-c
 .dcu-cqa-kbmeta{margin:0;font-size:11.5px;color:var(--dcu-ttv-slot,#6d7a72)}
 body[data-ds-dark-theme] .dcu-cqa-kbmeta{color:rgba(255,255,255,.5)}
 .dcu-cqa-kbdesc{margin:6px 0 0;font-size:12px;line-height:1.6;color:var(--dcu-ttv-slot,#6d7a72)}
+.dcu-cqa-card{cursor:pointer;transition:border-color .15s,background .15s}
+.dcu-cqa-card:hover{border-color:#15a93c}
+.dcu-cqa-card[data-selected="true"]{border-color:#15a93c;background:rgba(21,169,60,.08)}
+.dcu-cqa-ask{margin:18px 0;padding-top:14px;border-top:1px dashed rgba(0,0,0,.1)}
+body[data-ds-dark-theme] .dcu-cqa-ask{border-top-color:rgba(255,255,255,.12)}
+.dcu-cqa-askrow{display:flex;gap:8px;align-items:center}
+.dcu-cqa-askrow input{flex:1;padding:8px 10px;border:1px solid rgba(0,0,0,.18);border-radius:7px;font-size:13px}
+body[data-ds-dark-theme] .dcu-cqa-askrow input{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:inherit}
+.dcu-cqa-results h4{margin:0 0 10px;font-size:13.5px}
+.dcu-cqa-doc{border:1px solid rgba(0,0,0,.1);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+body[data-ds-dark-theme] .dcu-cqa-doc{border-color:rgba(255,255,255,.14)}
+.dcu-cqa-dochead{display:flex;gap:12px;align-items:flex-start;margin-bottom:6px}
+.dcu-cqa-dochead strong{flex:1;font-size:13px;line-height:1.5}
+.dcu-cqa-docactions{display:flex;gap:8px;flex:none;align-items:center}
+.dcu-cqa-snippet{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:rgba(0,0,0,.03);
+  font-family:inherit;font-size:12.5px;line-height:1.75;white-space:pre-wrap;max-height:340px;overflow:auto}
+body[data-ds-dark-theme] .dcu-cqa-snippet{background:rgba(255,255,255,.05)}
+.dcu-cqa-snippet-short{margin:6px 0 0;font-size:12.5px;line-height:1.7;color:var(--dcu-ttv-slot,#6d7a72)}
+body[data-ds-dark-theme] .dcu-cqa-snippet-short{color:rgba(255,255,255,.55)}
 body[data-ds-dark-theme] .dcu-cqa-kbdesc{color:rgba(255,255,255,.55)}
 `

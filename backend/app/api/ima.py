@@ -36,6 +36,7 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, Body, Header, HTTPException, status
+from pydantic import BaseModel, Field
 
 # ⚠️ 不要再写 `prefix='/ima'` —— main.py 挂载时已经带了
 # `{api_prefix}/ima`，两边都写会变成 `/api/ima/ima/wiki/...`（踩过）。
@@ -51,6 +52,8 @@ ALLOWED_PATHS = frozenset({
     'openapi/wiki/v1/get_knowledge_list',
     'openapi/wiki/v1/search_knowledge',
     'openapi/wiki/v1/search_knowledge_by_kb',
+    # 取文件的下载地址（拿到后由 `_fetch_document_text` 下载并抽文字）
+    'openapi/wiki/v1/get_media_info',
 })
 
 
@@ -139,3 +142,303 @@ async def proxy(
             detail=f"腾讯 ima 报错（{data.get('code')}）：{data.get('msg', '')}",
         )
     return data
+
+
+# ---------------------------------------------------------------------------
+# 校内问答：搜索 + 抽片段
+# ---------------------------------------------------------------------------
+
+# 一次最多返回几份文档。多了下载会很慢，老师也看不过来。
+MAX_DOCS = 5
+
+# 每份文档最多抽多少字。原文可能几万字，只取最相关的部分。
+MAX_CHARS_PER_DOC = 1500
+
+
+class AskIn(BaseModel):
+    """一次搜索请求。"""
+
+    knowledgeBaseId: str = Field(..., min_length=1)
+    question: str = Field(..., min_length=1)
+
+
+def _ima_headers(client_id: str, api_key: str) -> dict[str, str]:
+    return {
+        'ima-openapi-clientid': client_id,
+        'ima-openapi-apikey': api_key,
+        'ima-openapi-ctx': 'dsh=shzgczyjsxy-tool',
+        'content-type': 'application/json',
+    }
+
+
+def _extract_text(data: bytes, title: str) -> str:
+    """
+    从下载到的文件里抽纯文字。
+
+    目前支持 docx（学校文件几乎都是 Word）。其它格式返回空串，
+    由调用方给出「这个格式抽不出文字」的说明。
+    """
+    from io import BytesIO
+
+    lowered = title.lower()
+    if lowered.endswith('.docx') or lowered.endswith('.doc'):
+        try:
+            from docx import Document
+            doc = Document(BytesIO(data))
+            parts = [p.text for p in doc.paragraphs if p.text.strip()]
+            # 表格里的内容也要（办法类文件常把条款放表格里）
+            for table in doc.tables:
+                for row in table.rows:
+                    for cell in row.cells:
+                        if cell.text.strip():
+                            parts.append(cell.text.strip())
+            return '\n'.join(parts)
+        except Exception:  # noqa: BLE001
+            return ''
+    if lowered.endswith('.pdf'):
+        try:
+            from io import BytesIO as _B
+            from pypdf import PdfReader
+            reader = PdfReader(_B(data))
+            return '\n'.join(page.extract_text() or '' for page in reader.pages)
+        except Exception:  # noqa: BLE001
+            return ''
+    if lowered.endswith('.txt') or lowered.endswith('.md'):
+        try:
+            return data.decode('utf-8', errors='replace')
+        except Exception:  # noqa: BLE001
+            return ''
+    return ''
+
+
+def _snippet(text: str, question: str, limit: int = MAX_CHARS_PER_DOC) -> tuple[str, bool]:
+    """
+    从正文里截出最相关的一段。
+
+    ## 怎么找"最相关"
+
+    用和搜索同一套**拆词**逻辑（`_split_terms`）—— 整句在正文里往往
+    一个字都匹配不上（「图书馆借阅期限」在正文里是「借阅…期限，
+    教职工可借 30 册」这种断续写法），拆成「图书馆」「借阅」「期限」
+    才能定位。
+
+    取命中密度最高的位置往前 200 字、往后 `limit` 字。
+    一个都没命中就取开头 —— 至少让老师看到这是个什么文件。
+
+    @return (片段, 是否命中关键词)
+    """
+    if text == '':
+        return '', False
+
+    terms = _split_terms(question)
+    if not terms:
+        return text[:limit], False
+
+    best_at = -1
+    best_hits = 0
+    for term in terms:
+        start = 0
+        while True:
+            idx = text.find(term, start)
+            if idx < 0:
+                break
+            window = text[max(0, idx - 200): idx + limit]
+            hits = sum(window.count(t) for t in terms)
+            if hits > best_hits:
+                best_hits = hits
+                best_at = idx
+            start = idx + len(term)
+
+    if best_at < 0:
+        return text[:limit], False
+    begin = max(0, best_at - 200)
+    return text[begin:begin + limit], True
+
+
+def _split_terms(question: str) -> list[str]:
+    """
+    把一句自然语言问题拆成几个搜索关键词。
+
+    ## 为什么要拆
+
+    ima 的 `search_knowledge` 对**长短语匹配很差**（见 `/ask` 里的说明）。
+    老师问「图书馆借阅期限是多长」，整句搜是 0 条，拆成
+    「图书馆借阅期限」「图书馆」「借阅」就有命中。
+
+    ## 拆法
+
+    1. 按非汉字/字母/数字切开
+    2. 丢掉单字（单字搜出来太杂）
+    3. 长词再按 2-4 字切成片段，给几个候选
+       （中文没有空格，只能靠长度切 —— 粗糙但有效）
+
+    @return 去重后的候选词，长的在前
+    """
+    import re
+
+    raw = [w for w in re.split(r'[^\u4e00-\u9fa5A-Za-z0-9]+', question) if len(w) >= 2]
+    out: list[str] = []
+    for word in raw:
+        out.append(word)
+        # 中文长词切成 4 字窗口，覆盖「图书馆借阅」「借阅期限」这类
+        if len(word) > 4 and re.fullmatch(r'[\u4e00-\u9fa5]+', word) is not None:
+            for i in range(0, len(word) - 3):
+                out.append(word[i:i + 4])
+    # 去重、按长度降序（长词更精准）
+    seen: set[str] = set()
+    unique = []
+    for term in out:
+        if term in seen:
+            continue
+        seen.add(term)
+        unique.append(term)
+    unique.sort(key=len, reverse=True)
+    return unique[:8]
+
+
+@router.post('/ask')
+async def ask(
+    payload: AskIn,
+    client_id: str = Header(default='', alias='X-Ima-Client-Id'),
+    api_key: str = Header(default='', alias='X-Ima-Api-Key'),
+) -> dict:
+    """
+    在校内知识库里搜老师的问题，返回命中的文档 + 原文片段。
+
+    ## 为什么是「搜索」不是「AI 回答」
+
+    用户确认：**先不做 AI 总结**。老师提问 → 列出最相关的几份文件
+    → 每份附一段正文片段（已定位到关键词附近），老师自己看。
+
+    好处：不用配任何大模型 Key，也不产生费用，马上能用。
+
+    ## 流程
+
+        ① search_knowledge 搜关键词 → 命中的文件列表
+        ② 取前 MAX_DOCS 份，逐份 get_media_info 拿下载地址
+        ③ 下载 → 抽文字 → 截出最相关的一段
+        ④ 返回 [文件名, 片段, 是否命中关键词, 下载链接]
+
+    第 ③ 步任一环节失败（格式不支持、下载超时）都不影响别的文档 ——
+    那一条只带文件名回去，前端会提示"预览不了，点开看原文"。
+    """
+    if client_id.strip() == '' or api_key.strip() == '':
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='缺少 ima 凭证：请先填写 Client ID 和 API Key。',
+        )
+
+    headers = _ima_headers(client_id.strip(), api_key.strip())
+    question = payload.question.strip()
+
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        # ---- ① 搜索（**多次**：整句 + 拆出来的关键词）----
+        #
+        # ⚠️ ima 的 `search_knowledge` 对**长短语匹配很差**。实测：
+        #     「图书馆借阅」      → 1 份 ✅
+        #     「图书馆借阅期限」   → 0 份 ❌
+        #     「新媒体」          → 1 份 ✅
+        #     「新媒体平台发布审核」→ 0 份 ❌
+        # 它更像按「整串词去匹配文件名」，所以老师用自然语言提问会一条都搜不到。
+        #
+        # 对策：把问题拆成若干关键词，**每个词单独搜一次**，结果按 media_id 去重合并。
+        # 整句先搜（命中的排前面），再补拆词的结果。
+        queries: list[str] = [question]
+        for term in _split_terms(question):
+            if term != question and term not in queries:
+                queries.append(term)
+
+        seen: set[str] = set()
+        items: list[dict[str, Any]] = []
+        for query in queries:
+            if len(items) >= MAX_DOCS:
+                break
+            try:
+                search = await client.post(
+                    f'{IMA_BASE}/openapi/wiki/v1/search_knowledge',
+                    headers=headers,
+                    json={
+                        'query': query,
+                        'knowledge_base_id': payload.knowledgeBaseId,
+                        'cursor': '',
+                    },
+                )
+                search.raise_for_status()
+                search_data = search.json()
+            except httpx.HTTPError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail=f'搜索失败：{exc}',
+                ) from exc
+
+            code = search_data.get('code')
+            if code not in (None, 0):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"腾讯 ima 报错（{code}）：{search_data.get('msg', '')}",
+                )
+
+            for item in (search_data.get('data') or {}).get('info_list') or []:
+                media_id = str(item.get('media_id') or '')
+                if media_id == '' or media_id in seen:
+                    continue
+                seen.add(media_id)
+                items.append(item)
+                if len(items) >= MAX_DOCS:
+                    break
+
+        items = items[:MAX_DOCS]
+
+        # ---- ②③ 逐份下载 + 抽片段 ----
+        results: list[dict[str, Any]] = []
+        for item in items:
+            media_id = str(item.get('media_id') or '')
+            title = str(item.get('title') or '')
+            entry: dict[str, Any] = {
+                'mediaId': media_id,
+                'title': title,
+                'snippet': '',
+                'matched': False,
+                'downloadUrl': '',
+                'note': '',
+            }
+            if media_id == '':
+                results.append(entry)
+                continue
+
+            try:
+                info_response = await client.post(
+                    f'{IMA_BASE}/openapi/wiki/v1/get_media_info',
+                    headers=headers,
+                    json={'media_id': media_id},
+                )
+                info_response.raise_for_status()
+                info = info_response.json().get('data') or {}
+                url = str((info.get('url_info') or {}).get('url') or '')
+                entry['downloadUrl'] = url
+                if url == '':
+                    entry['note'] = '没有下载地址'
+                    results.append(entry)
+                    continue
+
+                file_response = await client.get(url)
+                file_response.raise_for_status()
+                text = _extract_text(file_response.content, title)
+                if text == '':
+                    entry['note'] = '这个格式暂时抽不出文字，点开看原文'
+                else:
+                    snippet, matched = _snippet(text, question)
+                    entry['snippet'] = snippet
+                    entry['matched'] = matched
+                    if not matched:
+                        entry['note'] = '没匹配到关键词，下面是文件开头'
+            except httpx.HTTPError as exc:
+                entry['note'] = f'读取失败：{type(exc).__name__}'
+            results.append(entry)
+
+    return {
+        'ok': True,
+        'question': question,
+        'total': len(results),
+        'documents': results,
+    }

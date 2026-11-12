@@ -2548,10 +2548,19 @@ export function apply(ctx: Context): void {
      * ③ 要把浏览器带来的 `x-ima-client-id` / `x-ima-api-key` 头透传给后端，
      *    而后端再翻译成 ima 要求的 `ima-openapi-*` 头。
      */
-    const disposeImaProxy = registerRouteSafely(
-      ctx, host, 'ima-proxy', {
+    /*
+     * ima 代理只在**已知的固定路径**上注册（不做通配）。
+     *
+     * 目前两条：
+     *   /wiki/search_knowledge_base   列出知识库（配置页用）
+     *   /ask                          搜索 + 抽片段（提问用）
+     *
+     * 新增后端接口时，这里要**同步加一条** —— 否则前端会 404。
+     */
+    const registerImaProxy = (label: string, upstreamPath: string): (() => void) =>
+      registerRouteSafely(ctx, host, label, {
         kind: 'exact',
-        path: `${CODEX_UI_API_ENDPOINTS.ima}/wiki/search_knowledge_base`,
+        path: `${CODEX_UI_API_ENDPOINTS.ima}${upstreamPath}`,
         handler: async (request, response) => {
           if (request.method !== 'POST') {
             response.writeHead(405, { allow: 'POST' })
@@ -2572,7 +2581,7 @@ export function apply(ctx: Context): void {
           }
           try {
             const upstream = await fetch(
-              `${readCloudConfig().baseUrl}/api/ima/wiki/search_knowledge_base`, {
+              `${readCloudConfig().baseUrl}/api/ima${upstreamPath}`, {
                 method: 'POST',
                 headers: {
                   'content-type': 'application/json',
@@ -2580,7 +2589,8 @@ export function apply(ctx: Context): void {
                   'x-ima-api-key': apiKey,
                 },
                 body: raw,
-                signal: AbortSignal.timeout(30_000),
+                // `/ask` 要下载并解析多个文档，给宽一点
+                signal: AbortSignal.timeout(120_000),
               })
             const buffer = Buffer.from(await upstream.arrayBuffer())
             ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
@@ -2591,13 +2601,17 @@ export function apply(ctx: Context): void {
               })
             ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
           } catch (error) {
-            ctx.logger.warn('ima proxy failed: %s',
+            ctx.logger.warn('%s failed: %s', label,
               error instanceof Error ? error.message : error)
             response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
             response.end(JSON.stringify({ detail: '连不上云端服务。' }))
           }
         },
       })
+
+    const disposeImaKbList = registerImaProxy(
+      'ima-knowledge-base-list', '/wiki/search_knowledge_base')
+    const disposeImaAsk = registerImaProxy('ima-ask', '/ask')
 
     /*
      * 改密码：**普通用户自己用的**，不是管理员专用。
@@ -3164,7 +3178,8 @@ export function apply(ctx: Context): void {
       disposeDormMove()
       disposeDormCapacity()
       disposeDormExport()
-      disposeImaProxy()
+      disposeImaKbList()
+      disposeImaAsk()
       disposeAccountImport()
       disposeAccountChangePassword()
       disposeAccountCreate()
