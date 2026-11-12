@@ -73,6 +73,32 @@ def _pick_template(count: int) -> int:
     return 6 if count <= 6 else 8
 
 
+def _class_font_size(count: int) -> int:
+    """
+    班级部分的字号（磅），按班级个数缩小。
+
+    | 班数 | 字号 |
+    |---|---|
+    | 1 个 | 28（模板原样，不缩） |
+    | 2 个 | 23 |
+    | 3 个 | 18 |
+    | 4 个及以上 | 13 |
+
+    用户确认的是"方案 2"：**房号固定 28 磅，只缩班级那部分** ——
+    班越多字越小，才能挤在一行里。
+
+    这里是 WPS 字号下拉里看到的「磅」，写进 docx 时再 x2
+    （XML 的 `w:sz` 单位是半磅）。
+    """
+    if count <= 1:
+        return 28
+    if count == 2:
+        return 23
+    if count == 3:
+        return 18
+    return 13
+
+
 def _build_replacements(room: DoorplateRoom, students: list[DoorplateStudent]) -> dict[str, str]:
     """
     拼出这一页所有占位符的值。
@@ -97,48 +123,52 @@ def _build_replacements(room: DoorplateRoom, students: list[DoorplateStudent]) -
     # 班级按人数从多到少排 —— 人多的班靠前更醒目
     classes = sorted(room.classes, key=lambda item: (-item.count, item.className))
 
-    for index in range(1, 4):
+    # ---- 班级那一串（用户要求）----
+    #
+    # · 班级之间**一个空格**
+    # · 班级部分的字号按班数缩小（"方案 2"：房号不变，只缩班级）
+    #     1 个班      -> 28 磅（模板原样，不缩）
+    #     2 个班      -> 23 磅
+    #     3 个班      -> 18 磅
+    #     4 个及以上  -> 13 磅
+    # · 班级多于 3 个时全部拼进同一个串（模板只有 3 个班级位）
+    class_text = ' '.join(f'{item.className}（{item.count}）' for item in classes)
+    class_size_pt = _class_font_size(len(classes))
+
+    # 模板只有 3 个班级位：第 1 位放**整串**，其余两位清空（连带括号）。
+    #
+    # 为什么整串放第 1 位而不是逐位填：字号要对整段班级文字统一
+    #（用户要的是班级部分整体缩小），拆成三份就没法一次设一个字号。
+    values['{@班级名称1@}（@对应班级1的宿舍人数@）'] = class_text
+    values['{@班级名称1@}'] = class_text
+    values['@对应班级1的宿舍人数@'] = ''
+    for index in (2, 3):
+        # 清空后要把括号一起带走 —— 填成空会留下光秃秃的空括号
+        values[f'{{@班级名称{index}@}}（@对应班级{index}的宿舍人数@）'] = ''
+        values[f'{{@班级名称{index}@}}'] = ''
+        values[f'@对应班级{index}的宿舍人数@'] = ''
+        values[f'{{@辅导员姓名{index}@}}'] = ''
+        values[f'{{@辅导员{index}电话@}}'] = ''
+
+    # 辅导员：按班级顺序对应（一个班一个辅导员）
+    for index in (1, 2, 3):
         item = classes[index - 1] if index <= len(classes) else None
         if item is None:
-            # 这个班位是空的 —— 用户要求「整个括号去掉」。
-            #
-            # 模板里写死的是 `{@班级名称1@}（@对应班级1的宿舍人数@）`，
-            # 括号是模板里的普通字符。把占位符填成空只会留下一个光秃秃的
-            # `（）`。所以这里用**一个能"吃掉"括号的占位符**：
-            # 先在模板里把 `{@班级名称N@}（@对应班级N的宿舍人数@）`
-            # 认成一个整体（见 `_normalize_class_slots`），空的时候整段清掉。
-            values[f'{{@班级名称{index}@}}'] = ''
-            values[f'{{@班级名称{index}@}}（@对应班级{index}的宿舍人数@）'] = ''
-            values[f'@对应班级{index}的宿舍人数@'] = ''
-            values[f'{{@辅导员姓名{index}@}}'] = ''
-            values[f'{{@辅导员{index}电话@}}'] = ''
             continue
-
-        values[f'{{@班级名称{index}@}}'] = item.className
-        # ⚠️ 模板里「人数」写的是 `@对应班级N的宿舍人数@` —— **没有外层花括号**，
-        # 和其他占位符的 `{@...@}` 格式不一样。两种都填，免得改模板就失效。
-        count_text = str(item.count)
-        values[f'{{@对应班级{index}的宿舍人数@}}'] = count_text
-        values[f'@对应班级{index}的宿舍人数@'] = count_text
-        values[f'{{@班级名称{index}@}}（@对应班级{index}的宿舍人数@）'] = (
-            f'{item.className}（{item.count}）')
         values[f'{{@辅导员姓名{index}@}}'] = item.counselor
         values[f'{{@辅导员{index}电话@}}'] = item.counselorPhone
 
-    # 第 4 个班及以后：**空两格，追加在班级名称3 后面**（用户要求）
+    # 第 4 个班及以后的辅导员：跟在辅导员 3 后面（空两格）
     extra = classes[3:]
     if extra:
         tail = '    ' + '    '.join(
-            f'{item.className}（{item.count}）' for item in extra
-        )
-        values['{@班级名称3@}'] = values['{@班级名称3@}'] + tail
-
-        # 辅导员也往后追加
-        extra_counselor = '    ' + '    '.join(
             f'{item.counselor} ({item.counselorPhone})' for item in extra if item.counselor != ''
         )
-        if extra_counselor.strip() != '':
-            values['{@辅导员3电话@}'] = values['{@辅导员3电话@}'] + extra_counselor
+        if tail.strip() != '':
+            values['{@辅导员3电话@}'] = values['{@辅导员3电话@}'] + tail
+
+    # 班级部分的字号（磅）—— 由 _fill_page 用来给那段文字单独设字号
+    values['__class_size__'] = str(class_size_pt)
 
     return values
 
@@ -201,8 +231,15 @@ def _fill_page(document: Any, replacements: dict[str, str], students: list[Doorp
         return ''.join(parts)
 
     # 非重复的占位符（标题行、辅导员行）
-    plain = {key: value for key, value in replacements.items()
-             if key not in ('{@学生姓名@}', '{@班级职务@}', '{@学生电话@}')}
+    #
+    # `__class_size__` 不是占位符，是给下面拆 run 设字号用的，先摘出来。
+    class_size_pt = int(replacements.get('__class_size__', '0') or '0')
+    plain = {
+        key: value for key, value in replacements.items()
+        if key not in ('{@学生姓名@}', '{@班级职务@}', '{@学生电话@}', '__class_size__')
+    }
+    # 班级整串（用来判断哪一段要缩字号）
+    class_text = replacements.get('{@班级名称1@}', '')
 
     body = document.element.body
     student_index = 0
@@ -239,6 +276,134 @@ def _fill_page(document: Any, replacements: dict[str, str], students: list[Doorp
 
         if any(key in text for key in plain):
             _replace_skip_fallback(paragraph, plain, W, MC)
+            # 班级那一串要**单独缩字号**（房号保持模板原样）
+            if class_text != '' and class_size_pt > 0:
+                _shrink_class_part(paragraph, class_text, class_size_pt, W, MC)
+
+
+def _shrink_class_part(
+    paragraph: Any,
+    class_text: str,
+    size_pt: int,
+    W: str,
+    MC: str,
+) -> None:
+    """
+    把标题行里**班级那一段**单独设成 `size_pt` 磅，房号保持原字号。
+
+    用户要的是"方案 2"：
+
+        4号公寓-329室    <- 28 磅（模板原样）
+        大数据高25-1班（6） 电商高23班（1）   <- 按班数缩小
+
+    ## 怎么做到"一段字一个字号"
+
+    Word 里字号是**按 run（一段连续文字）**设的。整行现在是一个 run，
+    要拆成两个：房号那段保持原字号，班级那段再插一个新 run 并改它的 `w:sz`。
+
+    ## ⚠️ 新 run 必须插到**文本框内部**
+
+    标题是个文本框，真正的段落藏在这里：
+
+        <w:r>
+          <mc:AlternateContent>
+            <mc:Choice>
+              <w:drawing>...<wps:txbx><w:txbxContent>
+                <w:p>  <- 文字真正所在的段落
+                  <w:r><w:t>4号公寓-329室  大数据高25-1班（6）</w:t></w:r>
+                </w:p>
+              </w:txbxContent>...</wps:txbx>
+            </mc:Choice>
+            <mc:Fallback>
+              <w:pict>...<v:textbox><w:txbxContent>
+                <w:p>  <- 兼容副本里的段落
+                  ...
+
+    如果按 `paragraph._p`（顶层段落）去 `addnext`，新 run 会插到文本框
+    **外面** —— 渲染出来文字跑到了页面角落还重叠（踩过）。
+
+    所以：找到每个 `<w:t>` 所属的**最近的 `<w:p>`**，在那个段落里插新 run。
+
+    ## 找不到班级文字就啥也不做
+
+    说明这段不是标题行（可能是辅导员行），保持原样。
+    """
+    from copy import deepcopy
+
+    from lxml import etree
+
+    target_sz = size_pt * 2   # XML 的 w:sz 是半磅
+
+    # 先收集：每个分支里的节点组 + 它所属的内层 run + head/tail
+    #
+    # ⚠️ 只遍历**外层 run**（直接子节点），不能用 `iter(w:r)` ——
+    # 那会把文本框内部的内层 run 也遍历到，同一段文字被处理两次，
+    # 结果班级那部分印了两遍（踩过）。
+    #
+    # 这个函数在 `_replace_skip_fallback` **之后**调用，文字已被替换过，
+    # 所以 head/tail 要在这一刻算好（边改边算会导致 `index` 越界）。
+    targets: list[tuple[Any, list[Any], str, str]] = []
+    for run in paragraph._p.findall(f'{W}r'):
+        for nodes in _branch_groups(run, W):
+            full = ''.join(node.text or '' for node in nodes)
+            if class_text == '' or class_text not in full:
+                continue
+            index = full.index(class_text)
+            targets.append((run, nodes, full[:index], full[index:]))
+
+    for run, nodes, head, tail in targets:
+        # 原节点写 head（房号 + 后面的空格），其余清空
+        nodes[0].text = head
+        nodes[0].set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+        for node in nodes[1:]:
+            node.text = ''
+
+        # 内层 run（真正装着 `<w:t>` 的那个）。
+        #
+        # 外层 `run` 包着整个 `mc:AlternateContent`（甚至整个文本框），
+        # 复制它等于复制一个文本框 —— 会渲染出两份门牌。
+        inner_run = nodes[0].getparent()
+        while inner_run is not None and inner_run.tag != f'{W}r':
+            inner_run = inner_run.getparent()
+        if inner_run is None:
+            continue   # 找不到内层 run 就不拆，保持原样
+
+        # 造一个新 run 装班级部分：复制**内层** run 的格式，再只把字号改小
+        new_run = deepcopy(inner_run)
+        for child in list(new_run):
+            if not child.tag.endswith('}rPr'):
+                new_run.remove(child)
+
+        rpr = new_run.find(f'{W}rPr')
+        if rpr is None:
+            rpr = etree.SubElement(new_run, f'{W}rPr')
+            new_run.insert(0, rpr)
+
+        # 改字号。
+        #
+        # ⚠️ `w:rPr` 里的元素**有固定顺序**（OOXML schema）：
+        #     rFonts, b, i, color, ..., sz, szCs, ..., lang
+        # 之前"删掉旧的再 append"把 sz 排到了 lang 后面，
+        # Word/WPS 会忽略顺序不对的元素 —— 看着改成功了，实际没生效（踩过）。
+        # 所以：已有就直接改值，没有才按位置插到 lang 前面。
+        for tag in ('sz', 'szCs'):
+            old = rpr.find(f'{W}{tag}')
+            if old is not None:
+                old.set(f'{W}val', str(target_sz))
+                continue
+            el = etree.SubElement(rpr, f'{W}{tag}')
+            el.set(f'{W}val', str(target_sz))
+            lang = rpr.find(f'{W}lang')
+            if lang is not None:
+                lang.addprevious(el)
+
+        # 新的 <w:t>
+        t = etree.SubElement(new_run, f'{W}t')
+        t.text = tail
+        t.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+
+        # 插到**文本框内部**，紧跟原来的内层 run
+        inner_run.addnext(new_run)
 
 
 def _replace_skip_fallback(paragraph: Any, values: dict[str, str], W: str, MC: str) -> None:
