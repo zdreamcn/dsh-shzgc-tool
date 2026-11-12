@@ -1,5 +1,7 @@
 /** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
+import { answerQuestion } from './campus-qa-answer.ts'
+import type { DefaultModelLike, LlmLike } from './campus-qa-answer.ts'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
 import { authorizedExplorerWorkspacePath } from './explorer-path-policy.ts'
@@ -493,7 +495,15 @@ function authenticateBusinessRequest(
   }
 }
 
-export const inject = ['webServer', 'agents', 'tools', 'workspaceRegistry', 'sessions', 'sessionPersistence']
+/*
+ * `llm` / `agentDefaultModel` 是**校内问答**要用的：
+ * 后者拿到用户在 DSH 里选的默认模型，前者用它生成答案。
+ * 拿不到时降级成「只给原文片段」，不影响别的功能。
+ */
+export const inject = [
+  'webServer', 'agents', 'tools', 'workspaceRegistry', 'sessions', 'sessionPersistence',
+  'llm', 'agentDefaultModel',
+]
 
 function sessionMoveStatus(error: unknown): number {
   if (!(error instanceof SessionMoveError)) return 500
@@ -2614,6 +2624,103 @@ export function apply(ctx: Context): void {
     const disposeImaAsk = registerImaProxy('ima-ask', '/ask')
 
     /*
+     * 校内问答（带答案版）：`POST /api/ima/answer`
+     *
+     * ## 和后端 `/api/ima/ask` 的区别
+     *
+     * 后端只会「检索」——它拿不到 DSH 的模型。真正生成答案要用
+     * `ctx.llm.stream()`，那在 Host 侧，所以这一层做**两步**：
+     *
+     *     ① fetch 后端 /api/ima/ask        → 文档 + 原文片段
+     *     ② ctx.llm.stream()              → 生成答案
+     *
+     * 模型用 `ctx.agentDefaultModel.currentSelection()`（用户在 DSH
+     * 里选的），不写死。拿不到模型时降级：只返回原文片段。
+     *
+     * 消耗的是 **DSH 账号自己的额度**，老师端不用配任何 Key。
+     */
+    const disposeImaAnswer = registerRouteSafely(
+      ctx, host, 'ima-answer', {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.ima}/answer`,
+        handler: async (request, response) => {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+          const reqHeaders = (request.headers ?? {}) as Record<string, string | string[] | undefined>
+          const clientId = String(reqHeaders['x-ima-client-id'] ?? '')
+          const apiKey = String(reqHeaders['x-ima-api-key'] ?? '')
+          let raw: string
+          try {
+            raw = await readRequestBody(request, 64 * 1024)
+          } catch {
+            response.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({ detail: '请求体过大。' }))
+            return
+          }
+          const body = JSON.parse(raw === '' ? '{}' : raw) as {
+            knowledgeBaseId?: unknown
+            question?: unknown
+          }
+          const knowledgeBaseId = typeof body.knowledgeBaseId === 'string' ? body.knowledgeBaseId : ''
+          const question = typeof body.question === 'string' ? body.question : ''
+          if (knowledgeBaseId === '' || question.trim() === '') {
+            response.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({ detail: '缺少知识库或问题。' }))
+            return
+          }
+
+          try {
+            const result = await answerQuestion({
+              llm: ctx.get('llm') as LlmLike | undefined,
+              defaultModel: ctx.get('agentDefaultModel') as DefaultModelLike | undefined,
+              question: question.trim(),
+              backendAsk: async () => {
+                const upstream = await fetch(
+                  `${readCloudConfig().baseUrl}/api/ima/ask`, {
+                    method: 'POST',
+                    headers: {
+                      'content-type': 'application/json',
+                      'x-ima-client-id': clientId,
+                      'x-ima-api-key': apiKey,
+                    },
+                    body: JSON.stringify({ knowledgeBaseId, question }),
+                    signal: AbortSignal.timeout(120_000),
+                  })
+                if (!upstream.ok) {
+                  const text = await upstream.text()
+                  let detail = `检索失败（HTTP ${upstream.status}）`
+                  try {
+                    const parsed = JSON.parse(text) as { detail?: unknown }
+                    if (typeof parsed.detail === 'string') detail = parsed.detail
+                  } catch { /* 保留默认文案 */ }
+                  throw new Error(detail)
+                }
+                return await upstream.json() as { documents?: never[] }
+              },
+            })
+            const payload = Buffer.from(JSON.stringify(result), 'utf8')
+            ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+              .writeHead(200, {
+                'content-type': 'application/json; charset=utf-8',
+                'content-length': String(payload.byteLength),
+                'cache-control': 'no-store',
+              })
+            ;(response as unknown as { end(chunk: Buffer): void }).end(payload)
+          } catch (error) {
+            ctx.logger.warn('ima answer failed: %s',
+              error instanceof Error ? error.message : error)
+            response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({
+              detail: error instanceof Error ? error.message : '生成答案失败。',
+            }))
+          }
+        },
+      })
+
+    /*
      * 改密码：**普通用户自己用的**，不是管理员专用。
      *
      * 为什么不用上面的 registerAccountAdminGet：那个写死了只允许 GET，
@@ -3180,6 +3287,7 @@ export function apply(ctx: Context): void {
       disposeDormExport()
       disposeImaKbList()
       disposeImaAsk()
+      disposeImaAnswer()
       disposeAccountImport()
       disposeAccountChangePassword()
       disposeAccountCreate()

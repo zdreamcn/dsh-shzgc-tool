@@ -122,6 +122,8 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
   const [docs, setDocs] = useState<AskDoc[]>([])
   const [askedQuestion, setAskedQuestion] = useState('')
   const [expandedDoc, setExpandedDoc] = useState('')
+  const [answer, setAnswer] = useState('')
+  const [answerModel, setAnswerModel] = useState('')
 
   /* 打开页面时读一次本地凭证 */
   useEffect(() => {
@@ -196,9 +198,15 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
     setError('')
     setNotice('')
     setDocs([])
+    setAnswer('')
+    setAnswerModel('')
     setAskedQuestion(text)
     try {
-      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.ima}/ask`, {
+      /*
+       * 调 `/answer`（Host 侧）：它先让后端检索，再用 DSH 自己的模型
+       * 生成答案。后端只有检索能力 —— 模型在 Host（`ctx.llm`）。
+       */
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.ima}/answer`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -209,12 +217,16 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
       })
       const payload = await response.json() as {
         detail?: unknown
+        answer?: string
+        model?: string
         documents?: AskDoc[]
       }
       if (!response.ok) {
         const detail = payload.detail
         throw new Error(typeof detail === 'string' ? detail : `HTTP ${response.status}`)
       }
+      setAnswer(payload.answer ?? '')
+      setAnswerModel(payload.model ?? '')
       setDocs(payload.documents ?? [])
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('campusQa.failed'))
@@ -397,8 +409,19 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
 
       {/* 结果 */}
       {!asking && askedQuestion !== '' && <section className="dcu-cqa-results">
-        <h4>{t('campusQa.results').replace('{q}', askedQuestion)
-          .replace('{n}', String(docs.length))}</h4>
+        {/* 答案（模型生成） */}
+        {answer !== '' && <div className="dcu-cqa-answer" data-dcu-cqa-answer="">
+          <div className="dcu-cqa-answerhead">
+            <strong>{t('campusQa.answer')}</strong>
+            {answerModel !== '' && <em className="dcu-cqa-model">{answerModel}</em>}
+          </div>
+          <p className="dcu-cqa-answertext">{answer}</p>
+        </div>}
+
+        <h4 className="dcu-cqa-refhead">
+          {t('campusQa.results').replace('{q}', askedQuestion)
+            .replace('{n}', String(docs.length))}
+        </h4>
 
         {docs.length === 0 && <p className="dcu-cqa-hint">{t('campusQa.noResult')}</p>}
 
@@ -471,6 +494,15 @@ body[data-ds-dark-theme] .dcu-cqa-ask{border-top-color:rgba(255,255,255,.12)}
 .dcu-cqa-askrow input{flex:1;padding:8px 10px;border:1px solid rgba(0,0,0,.18);border-radius:7px;font-size:13px}
 body[data-ds-dark-theme] .dcu-cqa-askrow input{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:inherit}
 .dcu-cqa-results h4{margin:0 0 10px;font-size:13.5px}
+.dcu-cqa-refhead{margin-top:16px!important}
+.dcu-cqa-answer{border:1px solid rgba(21,169,60,.35);background:rgba(21,169,60,.06);
+  border-radius:10px;padding:14px 16px;margin-bottom:8px}
+.dcu-cqa-answerhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.dcu-cqa-answerhead strong{font-size:13.5px}
+.dcu-cqa-model{margin-left:auto;font-style:normal;font-size:11px;
+  color:var(--dcu-ttv-slot,#6d7a72);font-family:ui-monospace,monospace}
+body[data-ds-dark-theme] .dcu-cqa-model{color:rgba(255,255,255,.45)}
+.dcu-cqa-answertext{margin:0;font-size:13.5px;line-height:1.85;white-space:pre-wrap}
 .dcu-cqa-doc{border:1px solid rgba(0,0,0,.1);border-radius:10px;padding:12px 14px;margin-bottom:10px}
 body[data-ds-dark-theme] .dcu-cqa-doc{border-color:rgba(255,255,255,.14)}
 .dcu-cqa-dochead{display:flex;gap:12px;align-items:flex-start;margin-bottom:6px}

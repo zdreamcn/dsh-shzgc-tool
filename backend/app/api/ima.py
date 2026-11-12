@@ -263,30 +263,56 @@ def _split_terms(question: str) -> list[str]:
 
     ima 的 `search_knowledge` 对**长短语匹配很差**（见 `/ask` 里的说明）。
     老师问「图书馆借阅期限是多长」，整句搜是 0 条，拆成
-    「图书馆借阅期限」「图书馆」「借阅」就有命中。
+    「图书馆」「借阅」「期限」就有命中。
 
-    ## 拆法
+    ## 拆法（顺序很重要）
 
-    1. 按非汉字/字母/数字切开
-    2. 丢掉单字（单字搜出来太杂）
-    3. 长词再按 2-4 字切成片段，给几个候选
-       （中文没有空格，只能靠长度切 —— 粗糙但有效）
+    1. **先剥掉疑问词**：「什么时候」「怎么办」「是什么」这类没有检索
+       价值的词，留着只会让匹配更差
+    2. 按非汉字/字母/数字切开
+    3. **从词首**取 4/3/2 字前缀 —— 「图书馆借阅期限」→「图书馆借阅」
+       「图书馆」「图书」
+    4. 丢掉单字
+
+    ## 为什么不能用滑窗
+
+    之前从每个位置滑 4 字窗口，「图书馆什么时候开门」被切成
+    「图书馆什」「书馆什么」「馆什么时」—— **把「图书馆」这个核心词
+    切碎了**，7 个词一个都搜不到（踩过，用户截图反馈）。
 
     @return 去重后的候选词，长的在前
     """
     import re
 
-    raw = [w for w in re.split(r'[^\u4e00-\u9fa5A-Za-z0-9]+', question) if len(w) >= 2]
+    # ① 剥疑问 / 语气词（长的先剥，避免「什么时候」被「什么」抢先）
+    STOP = (
+        '请问', '我想知道', '想知道', '想了解', '了解一下', '查一下', '查询',
+        '是什么', '是多少', '有什么', '有哪些', '为什么', '怎么办', '怎么样',
+        '什么时候', '怎么', '怎样', '如何', '哪些', '哪个', '多少', '多久',
+        '多长', '什么', '是否', '可以', '能不能', '有没有', '需要',
+        '的规定', '规定',
+        # 「是/有/要 + 疑问词」的连写形式，不剥的话会把前面切碎
+        '是多长', '是多少', '是什么', '是多久', '要多久', '要几天',
+        '是多', '是有多少',
+    )
+    cleaned = question
+    for word in sorted(STOP, key=len, reverse=True):
+        cleaned = cleaned.replace(word, ' ')
+
+    raw = [w for w in re.split(r'[^\u4e00-\u9fa5A-Za-z0-9]+', cleaned) if len(w) >= 2]
+
     out: list[str] = []
     for word in raw:
         out.append(word)
-        # 中文长词切成 4 字窗口，覆盖「图书馆借阅」「借阅期限」这类
-        if len(word) > 4 and re.fullmatch(r'[\u4e00-\u9fa5]+', word) is not None:
-            for i in range(0, len(word) - 3):
-                out.append(word[i:i + 4])
+        # 中文词：**从词首**取 4/3/2 字前缀
+        if re.fullmatch(r'[\u4e00-\u9fa5]+', word) is not None:
+            for size in (4, 3, 2):
+                if len(word) > size:
+                    out.append(word[:size])
+
     # 去重、按长度降序（长词更精准）
     seen: set[str] = set()
-    unique = []
+    unique: list[str] = []
     for term in out:
         if term in seen:
             continue
