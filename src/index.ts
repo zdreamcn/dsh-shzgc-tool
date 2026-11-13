@@ -1,5 +1,6 @@
 /** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
+import { bindByBrowser } from './ima-bind-browser.ts'
 import { answerQuestion } from './campus-qa-answer.ts'
 import type { DefaultModelLike, LlmLike } from './campus-qa-answer.ts'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
@@ -2700,6 +2701,82 @@ export function apply(ctx: Context): void {
     const disposeImaWebAsk = registerImaWeb('ima-web-ask', 'ask')
 
     /*
+     * 扫码绑定：`POST /api/ima-web/bind`
+     *
+     * ## 做什么
+     *
+     * 起一个**独立的** Chrome/Edge 窗口打开 ima 登录页，老师微信扫码，
+     * 我们从 CDP 里把 cookie 读出来返回给浏览器端（前端存 localStorage）。
+     *
+     * ## 为什么不自己实现微信扫码
+     *
+     * 扫码换 `code` 需要把应用注册到微信开放平台，资质我们没有。
+     * 让老师在真实浏览器里正常登录、我们再读 cookie，是唯一可行的路
+     * （ikevss/dsh-ima 也是这么做的）。
+     *
+     * ## 为什么放在 Host 而不是后端
+     *
+     * 起浏览器进程、用 CDP 读 cookie 都是**本机操作**，后端（可能跑在服务器上）
+     * 做不到。Host 就跑在老师电脑上。
+     *
+     * ## 超时
+     *
+     * 最多等 3 分钟。老师扫完码立刻返回，不用等满。
+     */
+    const disposeImaWebBind = registerRouteSafely(
+      ctx, host, 'ima-web-bind', {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.imaWeb}/bind`,
+        handler: async (request, response) => {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+          const send = (status: number, body: unknown): void => {
+            const payload = Buffer.from(JSON.stringify(body), 'utf8')
+            ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+              .writeHead(status, {
+                'content-type': 'application/json; charset=utf-8',
+                'content-length': String(payload.byteLength),
+                'cache-control': 'no-store',
+              })
+            ;(response as unknown as { end(chunk: Buffer): void }).end(payload)
+          }
+
+          try {
+            const fields = await bindByBrowser({
+              warn: message => { ctx.logger.warn(message) },
+            })
+
+            /*
+             * 按 ima 要求的顺序拼成 `x-ima-cookie` 原文。
+             *
+             * ⚠️ `IMA-IUA` 的值里**含分号**（User-Agent），如果原样拼进去，
+             * 整串 cookie 会被切断 -> 后端解析失败 -> ima 返回「参数错误」。
+             * ima 网页端自己发的 cookie 里这个分号是转义成逗号的。
+             */
+            const ORDER = [
+              'PLATFORM', 'CLIENT-TYPE', 'WEB-VERSION', 'IMA-GUID', 'IMA-Q36',
+              'IMA-IUA', 'IMA-UID', 'IMA-TOKEN', 'IMA-REFRESH-TOKEN',
+              'UID-TYPE', 'TOKEN-TYPE',
+            ]
+            const parts: string[] = []
+            for (const key of ORDER) {
+              const value = fields[key]
+              if (value === undefined || value === '') continue
+              parts.push(`${key}=${key === 'IMA-IUA' ? value.replace(/;/g, ',') : value}`)
+            }
+            send(200, { ok: true, cookie: parts.join('; ') })
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            ctx.logger.warn('ima bind failed: %s', message)
+            send(500, { detail: { code: 'ima-bind-failed', message } })
+          }
+        },
+      })
+
+    /*
      * 校内问答（带答案版）：`POST /api/ima/answer`
      *
      * ## 和后端 `/api/ima/ask` 的区别
@@ -3366,6 +3443,7 @@ export function apply(ctx: Context): void {
       disposeImaAnswer()
       disposeImaWebKb()
       disposeImaWebAsk()
+      disposeImaWebBind()
       disposeAccountImport()
       disposeAccountChangePassword()
       disposeAccountCreate()

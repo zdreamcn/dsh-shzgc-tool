@@ -110,6 +110,7 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [expired, setExpired] = useState(false)
+  const [bindingNow, setBindingNow] = useState(false)
 
   const bound = cookie !== ''
 
@@ -168,7 +169,45 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cookie])
 
-  const submitBinding = (): void => {
+  /**
+   * 扫码绑定：让 Host 起一个浏览器窗口，老师登录后我们读 cookie。
+   *
+   * ## 为什么不是前端自己扫码
+   *
+   * 扫码换 code 需要微信开放平台资质，我们没有。所以由 Host 起一个
+   * **本机浏览器**，老师在里头正常登录 ima，Host 用 CDP 把 cookie 读出来。
+   *
+   * 老师全程只做一件事：扫码。
+   */
+  const bindByScan = async (): Promise<void> => {
+    setBindingNow(true)
+    setError('')
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.imaWeb}/bind`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      })
+      const payload = await response.json() as {
+        ok?: boolean
+        cookie?: string
+        detail?: ErrorDetail
+      }
+      if (!response.ok || payload.cookie === undefined || payload.cookie === '') {
+        throw new Error(payload.detail?.message ?? t('campusQa.bindFailed'))
+      }
+      saveCookie(payload.cookie)
+      setCookie(payload.cookie)
+      setBinding(false)
+      setExpired(false)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('campusQa.bindFailed'))
+    } finally {
+      setBindingNow(false)
+    }
+  }
+
+  const submitManual = (): void => {
     const value = draft.trim()
     if (value === '') {
       setError(t('campusQa.cookieRequired'))
@@ -279,28 +318,44 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
 
     {binding && <section className="dcu-cqa-config">
       <h4>{t('campusQa.bindTitle')}</h4>
-      <ol className="dcu-cqa-steps">
-        <li>{t('campusQa.bindStep1')}</li>
-        <li>{t('campusQa.bindStep2')}</li>
-        <li>{t('campusQa.bindStep3')}</li>
-      </ol>
-      <a className="dcu-cqa-link" href="https://ima.qq.com" target="_blank" rel="noreferrer">
-        {t('campusQa.openIma')}
-      </a>
-      <label className="dcu-cqa-field">
-        <span>{t('campusQa.cookieLabel')}</span>
-        <textarea value={draft} rows={3} spellCheck={false}
-          data-dcu-cqa-cookie=""
-          placeholder={t('campusQa.cookiePlaceholder')}
-          onChange={event => { setDraft(event.target.value) }} />
-      </label>
-      <p className="dcu-cqa-hint">{t('campusQa.storageHint')}</p>
-      <div className="dcu-cqa-actions">
-        {bound && <button type="button" className="dcu-ttv-reload"
+      <p className="dcu-cqa-hint">{t('campusQa.bindHint')}</p>
+
+      {/* 主路径：扫码 */}
+      <div className="dcu-cqa-bindrow">
+        <button type="button" className="dcu-ttv-apply" data-dcu-cqa-bind=""
+          disabled={bindingNow} onClick={() => { void bindByScan() }}>
+          {bindingNow ? t('campusQa.binding') : t('campusQa.bindScan')}
+        </button>
+        {bindingNow && <span className="dcu-cqa-wait">{t('campusQa.bindWaiting')}</span>}
+        {bound && !bindingNow && <button type="button" className="dcu-ttv-reload"
           onClick={() => { setBinding(false) }}>{t('campusQa.cancel')}</button>}
-        <button type="button" className="dcu-ttv-apply" data-dcu-cqa-save=""
-          onClick={submitBinding}>{t('campusQa.save')}</button>
       </div>
+
+      {/* 兜底：手动粘贴 */}
+      <details className="dcu-cqa-manual">
+        <summary>{t('campusQa.manualSummary')}</summary>
+        <ol className="dcu-cqa-steps">
+          <li>{t('campusQa.bindStep1')}</li>
+          <li>{t('campusQa.bindStep2')}</li>
+          <li>{t('campusQa.bindStep3')}</li>
+        </ol>
+        <a className="dcu-cqa-link" href="https://ima.qq.com" target="_blank" rel="noreferrer">
+          {t('campusQa.openIma')}
+        </a>
+        <label className="dcu-cqa-field">
+          <span>{t('campusQa.cookieLabel')}</span>
+          <textarea value={draft} rows={3} spellCheck={false}
+            data-dcu-cqa-cookie=""
+            placeholder={t('campusQa.cookiePlaceholder')}
+            onChange={event => { setDraft(event.target.value) }} />
+        </label>
+        <div className="dcu-cqa-actions">
+          <button type="button" className="dcu-ttv-reload" data-dcu-cqa-save=""
+            onClick={submitManual}>{t('campusQa.saveManual')}</button>
+        </div>
+      </details>
+
+      <p className="dcu-cqa-hint">{t('campusQa.storageHint')}</p>
     </section>}
 
     {error !== '' && !expired && <p className="dcu-cqa-error" role="alert">{error}</p>}
@@ -371,6 +426,12 @@ body[data-ds-dark-theme] .dcu-cqa-sub{color:rgba(255,255,255,.55)}
 body[data-ds-dark-theme] .dcu-cqa-config{border-color:rgba(255,255,255,.14)}
 .dcu-cqa-config h4{margin:0 0 10px;font-size:14px}
 .dcu-cqa-steps{margin:0 0 10px;padding-left:20px;line-height:1.9;font-size:12.5px}
+.dcu-cqa-bindrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.dcu-cqa-wait{font-size:12px;color:var(--dcu-ttv-slot,#6d7a72)}
+body[data-ds-dark-theme] .dcu-cqa-wait{color:rgba(255,255,255,.5)}
+.dcu-cqa-manual{margin-top:6px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.1)}
+body[data-ds-dark-theme] .dcu-cqa-manual{border-top-color:rgba(255,255,255,.12)}
+.dcu-cqa-manual summary{cursor:pointer;font-size:12.5px;color:#15a93c;margin-bottom:10px}
 .dcu-cqa-link{display:inline-block;margin-bottom:12px;color:#15a93c;font-size:12.5px}
 .dcu-cqa-field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;max-width:640px}
 .dcu-cqa-field span{font-size:12.5px;font-weight:600}
