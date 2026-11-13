@@ -207,6 +207,8 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
   /** 绑定会话 id，轮询用。 */
   const [qrSessionId, setQrSessionId] = useState('')
   const [qrStatus, setQrStatus] = useState<'idle' | 'loading' | 'waiting' | 'failed'>('idle')
+  /** 二维码生成的已等秒数，用来显示"正在启动浏览器 → 加载登录页"。 */
+  const [qrWaitSeconds, setQrWaitSeconds] = useState(0)
 
   const bound = cookie !== ''
 
@@ -291,6 +293,7 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
   const bindByScan = async (): Promise<void> => {
     setBindingNow(true)
     setQrStatus('loading')
+    setQrWaitSeconds(0)
     setQrImage('')
     setQrSessionId('')
     setError('')
@@ -319,6 +322,18 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
       setBindingNow(false)
     }
   }
+
+  /*
+   * 二维码生成期间计时。
+   *
+   * 生成要 3-8 秒（起 headless 浏览器 + 加载 ima 登录页 + 等二维码渲染），
+   * 光显示一行灰字老师会以为卡死。这里每秒更新一次，用来切换提示文案。
+   */
+  useEffect(() => {
+    if (qrStatus !== 'loading') return
+    const timer = setInterval(() => { setQrWaitSeconds(prev => prev + 1) }, 1000)
+    return () => { clearInterval(timer) }
+  }, [qrStatus])
 
   /*
    * 轮询扫码结果。
@@ -580,10 +595,31 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
           {t('campusQa.bindScan')}
         </button>}
 
-        {/* 正在起浏览器截二维码 */}
-        {qrStatus === 'loading' && <span className="dcu-cqa-wait">
-          {t('campusQa.qrLoading')}
-        </span>}
+        {/*
+          二维码生成中。
+          要 3-8 秒（起 headless 浏览器 → 加载 ima 登录页 → 等二维码渲染），
+          期间必须有明显的动效，否则老师会以为系统卡死。
+        */}
+        {qrStatus === 'loading' && <div className="dcu-cqa-qrloading"
+          data-dcu-cqa-qrloading="">
+          {/* 二维码位置的骨架框 + 转圈 */}
+          <div className="dcu-cqa-qrskeleton">
+            <span className="dcu-cqa-qrspinner" aria-hidden="true" />
+          </div>
+          <p className="dcu-cqa-qrstage">
+            {qrWaitSeconds < 2
+              ? t('campusQa.qrStage1')
+              : qrWaitSeconds < 5
+                ? t('campusQa.qrStage2')
+                : t('campusQa.qrStage3')}
+            <span className="dcu-cqa-qrdots" aria-hidden="true">
+              <i /><i /><i />
+            </span>
+          </p>
+          <p className="dcu-cqa-qrwaited">
+            {t('campusQa.qrWaited').replace('{n}', String(qrWaitSeconds))}
+          </p>
+        </div>}
 
         {/* 二维码就绪：直接显示在页面上，老师扫这里 */}
         {qrStatus === 'waiting' && qrImage !== '' && <div className="dcu-cqa-qr">
@@ -813,6 +849,31 @@ body[data-ds-dark-theme] .dcu-cqa-config{border-color:rgba(255,255,255,.14)}
 .dcu-cqa-steps{margin:0 0 10px;padding-left:20px;line-height:1.9;font-size:12.5px}
 .dcu-cqa-bindrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .dcu-cqa-wait{font-size:12px;color:var(--dcu-ttv-slot,#6d7a72)}
+/* 二维码生成中的动画 */
+.dcu-cqa-qrloading{display:flex;flex-direction:column;align-items:center;gap:10px;
+  width:100%;padding:8px 0 4px}
+.dcu-cqa-qrskeleton{position:relative;width:216px;height:216px;border-radius:10px;
+  background:linear-gradient(110deg,rgba(0,0,0,.04) 8%,rgba(0,0,0,.08) 18%,rgba(0,0,0,.04) 33%);
+  background-size:200% 100%;animation:dcu-cqa-shimmer 1.4s linear infinite;
+  display:flex;align-items:center;justify-content:center}
+body[data-ds-dark-theme] .dcu-cqa-qrskeleton{
+  background:linear-gradient(110deg,rgba(255,255,255,.06) 8%,rgba(255,255,255,.12) 18%,rgba(255,255,255,.06) 33%);
+  background-size:200% 100%}
+@keyframes dcu-cqa-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.dcu-cqa-qrspinner{width:28px;height:28px;border-radius:50%;
+  border:3px solid rgba(21,169,60,.2);border-top-color:#15a93c;
+  animation:dcu-cqa-spin .8s linear infinite}
+.dcu-cqa-qrstage{display:flex;align-items:center;gap:2px;margin:0;font-size:12.5px;
+  color:var(--dcu-ttv-slot,#6d7a72)}
+body[data-ds-dark-theme] .dcu-cqa-qrstage{color:rgba(255,255,255,.6)}
+.dcu-cqa-qrdots{display:inline-flex;gap:2px;margin-left:2px}
+.dcu-cqa-qrdots i{width:3px;height:3px;border-radius:50%;background:currentColor;
+  opacity:.3;animation:dcu-cqa-dot 1.2s ease-in-out infinite}
+.dcu-cqa-qrdots i:nth-child(2){animation-delay:.2s}
+.dcu-cqa-qrdots i:nth-child(3){animation-delay:.4s}
+@keyframes dcu-cqa-dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.dcu-cqa-qrwaited{margin:0;font-size:11.5px;color:var(--dcu-ttv-slot,#8a948e)}
+body[data-ds-dark-theme] .dcu-cqa-qrwaited{color:rgba(255,255,255,.38)}
 .dcu-cqa-qr{display:flex;flex-direction:column;align-items:center;gap:10px;
   width:100%;padding:8px 0 4px}
 .dcu-cqa-qr img{width:200px;height:auto;image-rendering:pixelated;
