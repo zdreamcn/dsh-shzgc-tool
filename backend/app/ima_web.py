@@ -1,0 +1,488 @@
+"""
+腾讯 ima **网页端**接口客户端。
+
+## 为什么不用官方 OpenAPI
+
+官方 OpenAPI（`openapi/wiki/v1/*`）只开放了「文件名搜索」，**没有问答能力**。
+实测结论（2026-11-13）：
+
+    search_knowledge 只匹配文件名
+    「图书馆」→ 命中，「还书」「逾期」→ 0 条
+    highlight_content 字段永远为空
+
+而 ima 网页端有一套完整的 RAG 问答链路（Query 改写 + 双路召回 + RRF + 大模型），
+它调的是 `/cgi-bin/*` 下的私有接口。本项目直连这套接口。
+
+## 五个接口
+
+    ① POST /cgi-bin/auth_login/login                          扫码登录换 token
+    ② POST /cgi-bin/auth_login/refresh                        续期
+    ③ POST /cgi-bin/knowledge_tab_reader/search_knowledge_base 列知识库
+    ④ POST /cgi-bin/session_logic/init_session                建会话
+    ⑤ POST /cgi-bin/assistant/qa                              提问（SSE 流）
+
+## 认证
+
+两条路：
+  · 已经登录过 → 用 `IMA-TOKEN` 等 cookie 字段自己拼 `x-ima-cookie`
+  · 首次绑定 → 老师微信扫码拿 `code`，换 token
+
+`x-ima-cookie` 需要的字段（从 HAR 实测）：
+
+    PLATFORM=H5; CLIENT-TYPE=256053; WEB-VERSION=999.999.999;
+    IMA-GUID=<guid>; IMA-Q36=<qimei36>; IMA-IUA=<ua>;
+    IMA-UID=<user_id>; IMA-TOKEN=<token>;
+    IMA-REFRESH-TOKEN=<refresh_token>;
+    UID-TYPE=2; TOKEN-TYPE=14
+
+`x-ima-bkn` 是个固定数字（`2025813061`），不是哈希。
+
+## token 生命周期（实测）
+
+    token            2 小时
+    refresh_token    30 天
+
+所以每 2 小时自动 refresh 一次，30 天才需要老师重新扫码。
+
+## ⚠️ 稳定性
+
+这是**私有接口**，腾讯改版就会失效。所有调用都做了异常兜底，
+失败时返回明确的中文提示，不抛裸异常给前端。
+"""
+
+from __future__ import annotations
+
+import json
+import time
+import uuid
+from dataclasses import dataclass, field
+from typing import Any
+
+import httpx
+
+IMA_BASE = 'https://ima.qq.com'
+
+# 网页端固定的业务常量（从 HAR 实测）
+ROBOT_TYPE = 10000
+INTERACT_TYPE = 2
+TOKEN_TYPE = 14
+UID_TYPE = '2'
+PLATFORM = 'H5'
+CLIENT_TYPE = '256053'
+WEB_VERSION = '999.999.999'
+
+# ⚠️ `x-ima-bkn` **不是固定值** —— 实测同一会话里不同接口用的是不同数字：
+#     knowledge_tab_reader / session_logic/init_session → 633021925
+#     assistant/qa / session_logic/get_session          → 2025813061
+# 它应该是某个 cookie 字段算出来的，但算法未知。
+# 这里按接口分组硬编码实测值；哪天真失效了，重新抓一次 HAR 更新即可。
+IMA_BKN_DEFAULT = '633021925'
+IMA_BKN_QA = '2025813061'
+
+# 微信开放平台 appid（ima 自己的）
+# 扫码换 code 时要用；我们从 ima 登录页跳转拿 code，不需要自己注册应用。
+IMA_AUTH_APPID = 'wx0d63f5de059f1d52'
+
+# token 提前多久续期（秒）。2 小时有效期，提前 10 分钟续。
+REFRESH_AHEAD = 600
+
+UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36')
+
+
+@dataclass
+class ImaWebSession:
+    """一个老师的 ima 网页端登录态。"""
+
+    user_id: str = ''
+    token: str = ''
+    refresh_token: str = ''
+    guid: str = ''
+    qimei36: str = ''
+    # token 到期时间（unix 秒）；0 表示未知
+    token_expire_at: float = 0.0
+    # refresh_token 到期时间
+    refresh_expire_at: float = 0.0
+
+    # 手动粘贴进来的原始 cookie 串。
+    # 有它就直接用 —— 因为 `IMA-IUA` 的值里**含分号**（User-Agent），
+    # 自己拼会把 cookie 切断，服务端解析出错（踩过：返回「参数错误」）。
+    raw_cookie: str = ''
+
+    def cookie(self) -> str:
+        """拼出 `x-ima-cookie`。"""
+        if self.raw_cookie != '':
+            return self.raw_cookie
+        # ⚠️ IMA-IUA 必须把分号换成逗号，否则 cookie 串会被切断
+        iua = UA.replace(';', ',')
+        return '; '.join([
+            f'PLATFORM={PLATFORM}',
+            f'CLIENT-TYPE={CLIENT_TYPE}',
+            f'WEB-VERSION={WEB_VERSION}',
+            f'IMA-GUID={self.guid}',
+            f'IMA-Q36={self.qimei36 or self.guid}',
+            f'IMA-IUA={iua}',
+            f'IMA-UID={self.user_id}',
+            f'IMA-TOKEN={self.token}',
+            f'IMA-REFRESH-TOKEN={self.refresh_token}',
+            f'UID-TYPE={UID_TYPE}',
+            f'TOKEN-TYPE={TOKEN_TYPE}',
+        ])
+
+    def needs_refresh(self) -> bool:
+        """token 是否快过期了。"""
+        if self.token_expire_at <= 0:
+            return False        # 不知道有效期就不主动续
+        return time.time() >= self.token_expire_at - REFRESH_AHEAD
+
+    def refresh_expired(self) -> bool:
+        """refresh_token 是否已过期（需要重新扫码）。"""
+        if self.refresh_expire_at <= 0:
+            return False
+        return time.time() >= self.refresh_expire_at
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            'userId': self.user_id,
+            'token': self.token,
+            'refreshToken': self.refresh_token,
+            'guid': self.guid,
+            'qimei36': self.qimei36,
+            'tokenExpireAt': self.token_expire_at,
+            'refreshExpireAt': self.refresh_expire_at,
+            'rawCookie': self.raw_cookie,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> ImaWebSession:
+        return cls(
+            user_id=str(data.get('userId') or ''),
+            token=str(data.get('token') or ''),
+            refresh_token=str(data.get('refreshToken') or ''),
+            guid=str(data.get('guid') or ''),
+            qimei36=str(data.get('qimei36') or ''),
+            token_expire_at=float(data.get('tokenExpireAt') or 0),
+            refresh_expire_at=float(data.get('refreshExpireAt') or 0),
+            raw_cookie=str(data.get('rawCookie') or ''),
+        )
+
+    def is_bound(self) -> bool:
+        return self.user_id != '' and self.token != ''
+
+
+class ImaWebError(Exception):
+    """ima 网页端调用失败。消息是给用户看的中文。"""
+
+
+def _headers(
+    session: ImaWebSession,
+    sse: bool = False,
+    bkn: str = IMA_BKN_DEFAULT,
+) -> dict[str, str]:
+    """拼请求头。
+
+    ## content-type 按接口区分（实测）
+
+    只有 `/cgi-bin/assistant/qa` 用 `text/plain;charset=UTF-8`，
+    其它接口（列知识库、建会话）必须用 `application/json` ——
+    否则返回「参数错误」。
+
+    `sse=True` 表示走问答流，同时切换 accept 和 content-type。
+    """
+    return {
+        'accept': 'text/event-stream' if sse else 'application/json',
+        'content-type': 'text/plain;charset=UTF-8' if sse else 'application/json',
+        'origin': IMA_BASE,
+        'referer': f'{IMA_BASE}/',
+        'user-agent': UA,
+        'x-ima-bkn': bkn,
+        'x-ima-cookie': session.cookie(),
+        # 缺了这个头会 401（实测）
+        'from_browser_ima': '1',
+    }
+
+
+# ---------------------------------------------------------------------------
+# 登录 / 续期
+# ---------------------------------------------------------------------------
+
+async def login_with_code(code: str, guid: str) -> ImaWebSession:
+    """
+    用微信扫码拿到的 `code` 换 token。
+
+    @param code  微信 OAuth 授权码（从 ima 登录页跳转回来时带在 URL 里）
+    @param guid  设备 GUID（`guid-xxxx`），首次绑定自己生成一个
+    """
+    body = {
+        'account_type': 2,
+        'code': code,
+        'auth_appid': IMA_AUTH_APPID,
+        'client_info': {'guid': guid, 'platform': 4, 'qimei36': guid},
+    }
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        response = await client.post(
+            f'{IMA_BASE}/cgi-bin/auth_login/login',
+            headers={
+                'accept': 'application/json',
+                'content-type': 'text/plain;charset=UTF-8',
+                'origin': IMA_BASE,
+                'referer': f'{IMA_BASE}/',
+                'user-agent': UA,
+            },
+            content=json.dumps(body, ensure_ascii=False).encode('utf-8'),
+        )
+    if response.status_code != 200:
+        raise ImaWebError(f'登录失败（HTTP {response.status_code}）')
+
+    data = response.json()
+    if data.get('code') not in (0, None):
+        raise ImaWebError(f"登录失败：{data.get('msg', '未知错误')}")
+
+    now = time.time()
+    return ImaWebSession(
+        user_id=str(data.get('user_id') or ''),
+        token=str(data.get('token') or ''),
+        refresh_token=str(data.get('refresh_token') or ''),
+        guid=guid,
+        qimei36=guid,
+        token_expire_at=now + float(data.get('token_valid_time') or 7200),
+        refresh_expire_at=now + float(data.get('refresh_token_valid_time') or 2592000),
+    )
+
+
+async def refresh_session(session: ImaWebSession) -> ImaWebSession:
+    """
+    用 refresh_token 换新的 token。
+
+    token 只有 2 小时，所以这个函数会被频繁调用（每次问答前检查）。
+    """
+    if session.refresh_expired():
+        raise ImaWebError('ima 登录已超过 30 天，需要重新扫码绑定。')
+
+    body = {
+        'user_id': session.user_id,
+        'refresh_token': session.refresh_token,
+        'token_type': TOKEN_TYPE,
+    }
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        response = await client.post(
+            f'{IMA_BASE}/cgi-bin/auth_login/refresh',
+            headers=_headers(session),
+            content=json.dumps(body, ensure_ascii=False).encode('utf-8'),
+        )
+    if response.status_code != 200:
+        raise ImaWebError(f'刷新登录态失败（HTTP {response.status_code}）')
+
+    data = response.json()
+    if data.get('code') not in (0, None):
+        raise ImaWebError(
+            f"刷新登录态失败：{data.get('msg', '需要重新扫码绑定 ima')}")
+
+    session.token = str(data.get('token') or session.token)
+    session.token_expire_at = time.time() + float(data.get('token_valid_time') or 7200)
+    return session
+
+
+async def ensure_fresh(session: ImaWebSession) -> ImaWebSession:
+    """确保 token 有效（快过期就续）。"""
+    if session.needs_refresh():
+        return await refresh_session(session)
+    return session
+
+
+# ---------------------------------------------------------------------------
+# 知识库
+# ---------------------------------------------------------------------------
+
+async def list_knowledge_bases(session: ImaWebSession) -> list[dict[str, Any]]:
+    """
+    列出老师的知识库（网页端那套数字 ID）。
+
+    ⚠️ 注意：这里的 `id` 和 OpenAPI 的 `ima_kb_xxx` **不是同一个 ID**。
+    问答接口 `assistant/qa` 必须用这里的数字 ID。
+    """
+    body = {
+        'query': '',
+        'limit': 50,
+        'cursor': '',
+        'support_types': [1001, 1002, 1004, 1005],
+    }
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        response = await client.post(
+            f'{IMA_BASE}/cgi-bin/knowledge_tab_reader/search_knowledge_base',
+            headers=_headers(session),
+            content=json.dumps(body, ensure_ascii=False).encode('utf-8'),
+        )
+    if response.status_code != 200:
+        raise ImaWebError(f'读取知识库失败（HTTP {response.status_code}）')
+
+    data = response.json()
+    if data.get('code') not in (0, None):
+        raise ImaWebError(f"读取知识库失败：{data.get('msg', '')}")
+
+    result = []
+    for item in data.get('searched_knowledge_bases') or []:
+        # new_type: 1001 个人 / 1002 共享 / 1004 订阅 / 1005 其他
+        result.append({
+            'id': str(item.get('id') or ''),
+            'name': str(item.get('name') or ''),
+            'description': str(item.get('description') or ''),
+            'newType': item.get('new_type'),
+            'coverUrl': str(item.get('cover_url') or ''),
+        })
+    return result
+
+
+# ---------------------------------------------------------------------------
+# 问答
+# ---------------------------------------------------------------------------
+
+async def init_session(session: ImaWebSession) -> str:
+    """建一个 ima 会话，返回 session_id。"""
+    body = {
+        'name': '',
+        'sessionType': 0,
+        'envInfo': {'robotType': ROBOT_TYPE, 'interactType': INTERACT_TYPE},
+        'msgsLimit': 10,
+    }
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        response = await client.post(
+            f'{IMA_BASE}/cgi-bin/session_logic/init_session',
+            headers=_headers(session, bkn=IMA_BKN_QA),
+            content=json.dumps(body, ensure_ascii=False).encode('utf-8'),
+        )
+    if response.status_code != 200:
+        raise ImaWebError(f'创建会话失败（HTTP {response.status_code}）')
+
+    data = response.json()
+    if data.get('code') not in (0, None):
+        raise ImaWebError(f"创建会话失败：{data.get('msg', '')}")
+    session_id = str(data.get('session_id') or '')
+    if session_id == '':
+        raise ImaWebError('创建会话失败：没有返回 session_id')
+    return session_id
+
+
+@dataclass
+class AskResult:
+    """一次问答的结果。"""
+
+    answer: str = ''
+    # 引用的资料
+    references: list[dict[str, str]] = field(default_factory=list)
+    # 检索用的 query（ima 自己改写的）
+    search_queries: list[str] = field(default_factory=list)
+
+
+async def ask(
+    session: ImaWebSession,
+    session_id: str,
+    question: str,
+    knowledge_ids: list[str],
+) -> AskResult:
+    """
+    向 ima 提问，自动读完 SSE 流并拼出答案。
+
+    ## SSE 事件（实测）
+
+        QA_START            开始
+        SESSION_START       会话建立
+        STRUCTURED_BLOCK    内容块，`blockMessage` 里的 `text_message.Text` 是答案片段
+                            `fileList` 里的 `description` 是检索用的 query
+        HEARTBEAT           心跳
+        SUGGEST_QUESTION    推荐追问
+        COMPLETED / CLOSE   结束
+
+    ## 注意
+
+    `data:` 行有时是对象、有时是数组，两种都要处理（踩过）。
+    """
+    body = {
+        'session_id': session_id,
+        'robot_type': ROBOT_TYPE,
+        'question': question,
+        'question_type': 2,
+        'client_id': str(uuid.uuid4()),
+        'command_info': {
+            'type': 14,
+            'knowledge_qa_info': {'knowledge_ids': knowledge_ids},
+        },
+        'model_info': {
+            'model_id': 'official_3',
+            'model_type': 3,
+            'enable_enhancement': True,
+        },
+        'history_info': {},
+        'device_info': {
+            'uskey': '',
+            'uskey_bus_infos_input': f'{session.qimei36 or session.guid}_0',
+        },
+        'client_tools': [],
+    }
+
+    result = AskResult()
+    texts: list[str] = []
+
+    async with httpx.AsyncClient(timeout=180.0) as client:
+        async with client.stream(
+            'POST',
+            f'{IMA_BASE}/cgi-bin/assistant/qa',
+            headers=_headers(session, sse=True, bkn=IMA_BKN_QA),
+            content=json.dumps(body, ensure_ascii=False).encode('utf-8'),
+        ) as response:
+            if response.status_code != 200:
+                raise ImaWebError(f'提问失败（HTTP {response.status_code}）')
+
+            async for raw in response.aiter_lines():
+                line = raw.strip()
+                if line == '' or not line.startswith('data: '):
+                    continue
+                try:
+                    payload = json.loads(line[6:])
+                except ValueError:
+                    continue
+
+                items = payload if isinstance(payload, list) else [payload]
+                for item in items:
+                    if not isinstance(item, dict):
+                        continue
+                    block_type = item.get('Type')
+                    data = item.get('Data') or {}
+                    if block_type == 'blockMessage':
+                        text = (data.get('text_message') or {}).get('Text') or ''
+                        if text:
+                            texts.append(text)
+                    elif block_type == 'fileList':
+                        desc = (data.get('file_list') or {}).get('description') or ''
+                        if desc:
+                            result.search_queries.append(desc)
+
+    result.answer = ''.join(texts).strip()
+    return result
+
+
+def parse_cookie_string(raw: str) -> ImaWebSession:
+    """
+    从浏览器复制的 `x-ima-cookie` 字符串里解析出登录态。
+
+    给"手动粘贴 cookie"这条兜底路径用（开发调试 / 扫码失败时）。
+    """
+    parts: dict[str, str] = {}
+    for segment in raw.split(';'):
+        segment = segment.strip()
+        if '=' not in segment:
+            continue
+        key, _, value = segment.partition('=')
+        parts[key.strip()] = value.strip()
+
+    now = time.time()
+    return ImaWebSession(
+        user_id=parts.get('IMA-UID', ''),
+        token=parts.get('IMA-TOKEN', ''),
+        refresh_token=parts.get('IMA-REFRESH-TOKEN', ''),
+        guid=parts.get('IMA-GUID', ''),
+        qimei36=parts.get('IMA-Q36', ''),
+        token_expire_at=now + 3600,          # 保守估计 1 小时（不知道真实剩余）
+        refresh_expire_at=now + 30 * 86400,
+        raw_cookie=raw.strip(),              # 原样保留，避免 IMA-IUA 被切断
+    )

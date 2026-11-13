@@ -78,6 +78,14 @@ const expectedPaths = [
   '/api/dsh-codex-ui/ima/wiki/search_knowledge_base',
   '/api/dsh-codex-ui/ima/ask',
   '/api/dsh-codex-ui/ima/answer',
+  /*
+   * 校内问答的 ima 网页端代理。
+   *
+   * 同样**不查小石工登录**：登录态是老师自己的 ima cookie，
+   * 通过 `X-Ima-Cookie` 头带上，后端透传给 ima。凭证无效时 ima 直接拒绝。
+   */
+  '/api/dsh-codex-ui/ima-web/knowledge-bases',
+  '/api/dsh-codex-ui/ima-web/ask',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 
@@ -193,12 +201,15 @@ try {
      * 它的鉴权在 ima 那边：没带 Client ID / API Key 时后端返回 400。
      */
     if (path.startsWith('/api/dsh-codex-ui/ima/')) continue
+    if (path.startsWith('/api/dsh-codex-ui/ima-web/')) continue
     const response = await invoke(path, method)
     assert.equal(response.status, 401, `${path} 必须拒绝未登录请求`)
     assert.equal(response.headers?.['cache-control'], 'no-store')
   }
   // ima 代理不调认证，所以计数要减掉它
-  const noAuthCount = expectedPaths.filter(path => path.startsWith('/api/dsh-codex-ui/ima/')).length
+  const noAuthCount = expectedPaths.filter(path =>
+    path.startsWith('/api/dsh-codex-ui/ima/') || path.startsWith('/api/dsh-codex-ui/ima-web/'),
+  ).length
   assert.equal(authenticationCalls, expectedPaths.length - noAuthCount)
   assert.deepEqual((authenticatedRequests[0] as ReturnType<typeof createRequest>).headers, createRequest('GET').headers, 'Host、Origin 和其他请求头必须原样交给宿主认证')
   assert.equal((authenticatedRequests[0] as ReturnType<typeof createRequest>).url, expectedPaths[0])

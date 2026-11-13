@@ -2624,6 +2624,82 @@ export function apply(ctx: Context): void {
     const disposeImaAsk = registerImaProxy('ima-ask', '/ask')
 
     /*
+     * 校内问答（网页端接口）：`/api/ima-web/{knowledge-bases,ask}`
+     *
+     * ## 和后端 `ima` 代理的区别
+     *
+     * `ima` 走官方 OpenAPI，只能搜文件名。`ima-web` 走 ima **网页端私有接口**，
+     * 能直接返回答案（ima 自己的 RAG 链路：改写 + 双路召回 + 大模型）。
+     *
+     * ## 登录态
+     *
+     * 老师自己的 ima 登录态（`x-ima-cookie`）存**浏览器本地**，
+     * 每次请求经这个路由透传给后端，**不落库、不写日志**。
+     *
+     * 后端续期成功时会在响应头带 `X-Ima-Token-Refresh`（新 cookie），
+     * 这里要**原样透传**给浏览器，否则前端存不到新 token。
+     */
+    const registerImaWeb = (label: string, action: string): (() => void) =>
+      registerRouteSafely(ctx, host, label, {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.imaWeb}/${action}`,
+        handler: async (request, response) => {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+          const reqHeaders = (request.headers ?? {}) as Record<string, string | string[] | undefined>
+          const cookie = String(reqHeaders['x-ima-cookie'] ?? '')
+          let raw: string
+          try {
+            raw = await readRequestBody(request, 256 * 1024)
+          } catch {
+            response.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({ detail: '请求体过大。' }))
+            return
+          }
+          try {
+            const upstream = await fetch(
+              `${readCloudConfig().baseUrl}/api/ima-web/${action}`, {
+                method: 'POST',
+                headers: {
+                  'content-type': 'application/json',
+                  'x-ima-cookie': cookie,
+                },
+                body: raw,
+                // ima 的问答是流式的，后端读完再返回，给足时间
+                signal: AbortSignal.timeout(180_000),
+              })
+            const buffer = Buffer.from(await upstream.arrayBuffer())
+            const outHeaders: Record<string, string> = {
+              'content-type': 'application/json; charset=utf-8',
+              'content-length': String(buffer.byteLength),
+              'cache-control': 'no-store',
+            }
+            // 续期后的新 cookie 必须带回去，前端据此更新本地存储
+            const refresh = upstream.headers.get('x-ima-token-refresh')
+            if (refresh !== null && refresh !== '') {
+              outHeaders['x-ima-token-refresh'] = refresh
+            }
+            ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+              .writeHead(upstream.status, outHeaders)
+            ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+          } catch (error) {
+            ctx.logger.warn('%s failed: %s', label,
+              error instanceof Error ? error.message : error)
+            response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
+            response.end(JSON.stringify({
+              detail: { code: 'ima-error', message: '连不上云端服务，请稍后重试。' },
+            }))
+          }
+        },
+      })
+
+    const disposeImaWebKb = registerImaWeb('ima-web-kb', 'knowledge-bases')
+    const disposeImaWebAsk = registerImaWeb('ima-web-ask', 'ask')
+
+    /*
      * 校内问答（带答案版）：`POST /api/ima/answer`
      *
      * ## 和后端 `/api/ima/ask` 的区别
@@ -3288,6 +3364,8 @@ export function apply(ctx: Context): void {
       disposeImaKbList()
       disposeImaAsk()
       disposeImaAnswer()
+      disposeImaWebKb()
+      disposeImaWebAsk()
       disposeAccountImport()
       disposeAccountChangePassword()
       disposeAccountCreate()

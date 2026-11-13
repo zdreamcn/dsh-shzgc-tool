@@ -24,7 +24,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from .api import (
-    account, account_admin, certificates, dicts, dormitory, ima, imports, photos, students,
+    account, account_admin, certificates, dicts, dormitory, ima, ima_web_api, imports,
+    photos, students,
 )
 from .config import get_settings
 from .db import engine, run_migrations
@@ -79,6 +80,7 @@ app.include_router(account_admin.router, prefix=f'{settings.api_prefix}/account-
 app.include_router(certificates.router, prefix=f'{settings.api_prefix}/certificates')
 app.include_router(dormitory.router, prefix=f'{settings.api_prefix}/dormitory')
 app.include_router(ima.router, prefix=f'{settings.api_prefix}/ima')
+app.include_router(ima_web_api.router, prefix=f'{settings.api_prefix}/ima-web')
 
 
 @app.get('/photos/{name}')

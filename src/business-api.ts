@@ -125,4 +125,14 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
    * Host 透传给 ima，**不落库、不写日志**。
    */
   ima: `${CODEX_UI_API_BASE}/ima`,
+  /**
+   * 腾讯 ima **网页端**接口代理（能直接出答案）。
+   *
+   *   POST /knowledge-bases   列出知识库
+   *   POST /ask               提问
+   *
+   * 和 `ima`（官方 OpenAPI）的区别：官方接口只能搜文件名，没有问答能力。
+   * 登录态存在浏览器本地，通过 `X-Ima-Cookie` 头传上来。
+   */
+  imaWeb: `${CODEX_UI_API_BASE}/ima-web`,
 })
