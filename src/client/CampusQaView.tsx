@@ -340,12 +340,15 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
     }
   }
 
+  /*
+   * **只展示共享知识库**（用户要求）。
+   *
+   * `newType === 1002` 是 ima 的共享库标记；个人库（1001）、订阅库（1004）
+   * 都不显示。理由是「校内问答」要回答的是学校的规章制度，
+   * 老师自己的私人资料不该混进来，界面也更干净。
+   */
   const shared = useMemo(
     () => knowledgeBases.filter(kb => kb.newType === 1002),
-    [knowledgeBases],
-  )
-  const personal = useMemo(
-    () => knowledgeBases.filter(kb => kb.newType !== 1002),
     [knowledgeBases],
   )
 
@@ -454,18 +457,14 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
     {bound && !binding && <>
       {loading && <p className="dcu-cqa-hint">{t('campusQa.loading')}</p>}
 
-      {!loading && knowledgeBases.length === 0 && error === '' && <p className="dcu-cqa-hint">
-        {t('campusQa.empty')}
+      {/* 一个共享库都没有时提示（个人库不展示，但可能只有个人库） */}
+      {!loading && shared.length === 0 && error === '' && <p className="dcu-cqa-hint">
+        {knowledgeBases.length === 0 ? t('campusQa.empty') : t('campusQa.emptyShared')}
       </p>}
 
       {!loading && shared.length > 0 && <section className="dcu-cqa-section">
         <h4>{t('campusQa.shared')}</h4>
         <div className="dcu-cqa-grid">{shared.map(renderCard)}</div>
-      </section>}
-
-      {!loading && personal.length > 0 && <section className="dcu-cqa-section">
-        <h4>{t('campusQa.personal')}</h4>
-        <div className="dcu-cqa-grid">{personal.map(renderCard)}</div>
       </section>}
 
       <section className="dcu-cqa-ask">
