@@ -273,29 +273,56 @@ export class QrSession {
     const cdp = this.cdp
     if (cdp === undefined) return
 
+    /*
+     * ⚠️ 不能一看到 iframe 就截图 —— 它先显示一个加载动画（转圈），
+     * 二维码要再等 1~3 秒才出来。直接截会截到那个圈（踩过：
+     * 用户看到的是"一直转圈"的图）。
+     *
+     * 判据：父页面里 `[class*="loginQrcodeLoading"]` 消失 = 二维码渲染完成。
+     * 这个 class 是 ima 登录页自己的加载态标记。
+     */
     const deadline = Date.now() + QR_READY_TIMEOUT_MS
     while (Date.now() < deadline) {
-      const rectRaw = await cdp.evaluate(`(() => {
+      const stateRaw = await cdp.evaluate(`(() => {
         const frame = document.querySelector('#login-qrcode-frame')
-        if (frame === null) return ''
+        if (frame === null) return JSON.stringify({ ready: false, why: 'no-frame' })
         const rect = frame.getBoundingClientRect()
-        if (rect.width < 100 || rect.height < 100) return ''
-        return JSON.stringify({ x: rect.x, y: rect.y, w: rect.width, h: rect.height })
+        if (rect.width < 100 || rect.height < 100) {
+          return JSON.stringify({ ready: false, why: 'too-small' })
+        }
+        // 还在转圈就别截
+        const loading = document.querySelector('[class*="loginQrcodeLoading"]')
+        if (loading !== null) return JSON.stringify({ ready: false, why: 'loading' })
+        return JSON.stringify({
+          ready: true,
+          x: rect.x, y: rect.y, w: rect.width, h: rect.height,
+        })
       })()`)
 
-      if (typeof rectRaw === 'string' && rectRaw !== '') {
-        const box = JSON.parse(rectRaw) as { x: number; y: number; w: number; h: number }
-        const shot = await cdp.send('Page.captureScreenshot', {
-          format: 'png',
-          clip: { x: box.x, y: box.y, width: box.w, height: box.h, scale: 2 },
-        }) as { result?: { data?: string } }
-        const data = shot.result?.data
-        if (data !== undefined && data !== '') {
-          this.qrBase64 = data
-          return
+      if (typeof stateRaw === 'string' && stateRaw !== '') {
+        const state = JSON.parse(stateRaw) as {
+          ready: boolean
+          x?: number
+          y?: number
+          w?: number
+          h?: number
+        }
+        if (state.ready && state.x !== undefined && state.y !== undefined
+          && state.w !== undefined && state.h !== undefined) {
+          // 再多等一拍，让二维码图片完全画出来
+          await sleep(400)
+          const shot = await cdp.send('Page.captureScreenshot', {
+            format: 'png',
+            clip: { x: state.x, y: state.y, width: state.w, height: state.h, scale: 2 },
+          }) as { result?: { data?: string } }
+          const data = shot.result?.data
+          if (data !== undefined && data !== '') {
+            this.qrBase64 = data
+            return
+          }
         }
       }
-      await sleep(800)
+      await sleep(500)
     }
     throw new Error('二维码加载超时，请重试。')
   }
