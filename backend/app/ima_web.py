@@ -456,9 +456,61 @@ async def ask(
                         desc = (data.get('file_list') or {}).get('description') or ''
                         if desc:
                             result.search_queries.append(desc)
+                    elif block_type == 'referenceIndexes':
+                        _collect_references(data, result.references)
 
     result.answer = ''.join(texts).strip()
     return result
+
+
+def _collect_references(data: dict[str, Any], target: list[dict[str, str]]) -> None:
+    """
+    收集引用信息。
+
+    ## ima 的引用结构（实测）
+
+        STRUCTURED_BLOCK → referenceIndexes
+        {"reference_indexes": {"indexes": {
+            "1": {"type": 2,
+                  "title": "石工程院发〔2026〕109号 …管理办法.docx",
+                  "content": "（四）借阅册数含已借出但未归还的全部图书…",
+                  "source": "WORD",
+                  "kb_name": "石工程教师知识库",
+                  "logo_url": "https://img.ima.qq.com/…png",
+                  "media_id": "word_cls1_…"},
+            "2": {…}
+        }}}
+
+    答案正文里的 `[1](@index-ref?id=1)` 里的 **`id` 就是这里的 key**。
+    所以前端可以把 `[N](@index-ref?id=N)` 渲染成一个上标，
+    hover 时用 `indexes[N]` 的内容显示卡片。
+
+    ## 同一个 key 可能来多次
+
+    ima 会随答案流式推进**重复发** referenceIndexes（内容逐渐完整）。
+    这里按 key 覆盖，后面的覆盖前面的。
+    """
+    indexes = (data.get('reference_indexes') or {}).get('indexes') or {}
+    if not isinstance(indexes, dict):
+        return
+
+    by_key = {item['index']: item for item in target}
+    for key, raw in indexes.items():
+        if not isinstance(raw, dict):
+            continue
+        entry = {
+            'index': str(key),
+            'title': str(raw.get('title') or ''),
+            'content': str(raw.get('content') or ''),
+            'source': str(raw.get('source') or ''),
+            'knowledgeBase': str(raw.get('kb_name') or ''),
+            'logoUrl': str(raw.get('logo_url') or ''),
+        }
+        by_key[str(key)] = entry
+
+    target.clear()
+    for key in sorted(by_key, key=lambda value: (len(value), value)):
+        target.append(by_key[key])
 
 
 def parse_cookie_string(raw: str) -> ImaWebSession:

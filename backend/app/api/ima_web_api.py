@@ -197,4 +197,7 @@ async def ask(
         'ok': True,
         'answer': answer,
         'searchQueries': result.search_queries,
+        # 引用：[{index, title, content, source, knowledgeBase, logoUrl}]
+        # 答案正文里的 `[N](@index-ref?id=N)` 用 index 去这里查
+        'references': result.references,
     }

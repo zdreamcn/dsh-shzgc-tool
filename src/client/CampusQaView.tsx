@@ -30,6 +30,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { NS } from './locales.ts'
+import { renderAnswer, type ImaReference } from './answer-render.ts'
 
 /** 浏览器本地存 ima 登录态的 key。 */
 const STORAGE_KEY = 'dsh.ima.web.session'
@@ -107,6 +108,10 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
   const [answer, setAnswer] = useState('')
   const [askedQuestion, setAskedQuestion] = useState('')
   const [searchQueries, setSearchQueries] = useState<string[]>([])
+  const [references, setReferences] = useState<ImaReference[]>([])
+  /** hover 中的引用 index（空 = 不显示卡片）。 */
+  const [hoverRef, setHoverRef] = useState('')
+  const [hoverPos, setHoverPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [expired, setExpired] = useState(false)
@@ -320,6 +325,8 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
     setError('')
     setAnswer('')
     setSearchQueries([])
+    setReferences([])
+    setHoverRef('')
     setAskedQuestion(text)
     try {
       const { data, newCookie } = await callImaWeb('/ask', {
@@ -330,9 +337,14 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
         saveCookie(newCookie)
         setCookie(newCookie)
       }
-      const payload = data as { answer?: string; searchQueries?: string[] }
+      const payload = data as {
+        answer?: string
+        searchQueries?: string[]
+        references?: ImaReference[]
+      }
       setAnswer(payload.answer ?? '')
       setSearchQueries(payload.searchQueries ?? [])
+      setReferences(payload.references ?? [])
     } catch (cause) {
       handleError(cause)
     } finally {
@@ -496,11 +508,67 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
               {searchQueries[0]}
             </em>}
           </div>
-          <p className="dcu-cqa-answertext">
-            {asking ? t('campusQa.thinking') : answer}
-          </p>
+          {asking
+            ? <p className="dcu-cqa-answertext">{t('campusQa.thinking')}</p>
+            : <>
+              {/* 答案本体：marked 渲染的 HTML，引用上标可 hover */}
+              <div className="dcu-cqa-answerbody"
+                data-dcu-cqa-answerbody=""
+                onMouseOver={event => {
+                  const target = event.target as HTMLElement
+                  if (!target.classList.contains('dcu-cqa-ref')) return
+                  const index = target.dataset['ref'] ?? ''
+                  if (index === '') return
+                  const rect = target.getBoundingClientRect()
+                  setHoverRef(index)
+                  setHoverPos({ x: rect.left, y: rect.bottom + 8 })
+                }}
+                onMouseOut={event => {
+                  const target = event.target as HTMLElement
+                  if (!target.classList.contains('dcu-cqa-ref')) return
+                  setHoverRef('')
+                }}
+                dangerouslySetInnerHTML={{
+                  __html: renderAnswer(answer, references),
+                }} />
+
+              {/* 「已浏览」那一行：ima 网页端也有，让老师知道查了哪些文件 */}
+              {references.length > 0 && <p className="dcu-cqa-browsed">
+                {t('campusQa.browsed')}
+                {references.map((ref, position) => <span key={ref.index}>
+                  <em className="dcu-cqa-browsedname">{ref.title}</em>
+                  {position < references.length - 1 ? '、' : ''}
+                </span>)}
+              </p>}
+            </>}
         </div>
       </section>}
+
+      {/*
+        引用卡片：hover 上标时显示。
+        用 fixed 定位跟着上标走，避免被答案区裁剪。
+      */}
+      {hoverRef !== '' && (() => {
+        const reference = references.find(item => item.index === hoverRef)
+        if (reference === undefined) return null
+        return <div className="dcu-cqa-refcard" data-dcu-cqa-refcard=""
+          style={{ left: `${hoverPos.x}px`, top: `${hoverPos.y}px` }}>
+          <strong className="dcu-cqa-refcardtitle">{reference.title}</strong>
+          {reference.content !== '' && <p className="dcu-cqa-refcardtext">
+            {reference.content}
+          </p>}
+          <div className="dcu-cqa-refcardfoot">
+            {reference.logoUrl !== '' && <img src={reference.logoUrl} alt=""
+              className="dcu-cqa-refcardlogo" />}
+            {reference.source !== '' && <span className="dcu-cqa-refcardsrc">
+              {reference.source}
+            </span>}
+            {reference.knowledgeBase !== '' && <span className="dcu-cqa-refcardkb">
+              {reference.knowledgeBase}
+            </span>}
+          </div>
+        </div>
+      })()}
     </>}
   </div>
 }
@@ -562,4 +630,53 @@ body[data-ds-dark-theme] .dcu-cqa-ask{border-top-color:rgba(255,255,255,.12)}
   color:var(--dcu-ttv-slot,#6d7a72);max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body[data-ds-dark-theme] .dcu-cqa-model{color:rgba(255,255,255,.45)}
 .dcu-cqa-answertext{margin:0;font-size:13.5px;line-height:1.85;white-space:pre-wrap}
+/* marked 渲染出来的内容 */
+.dcu-cqa-answerbody{font-size:13.5px;line-height:1.85}
+.dcu-cqa-answerbody p{margin:0 0 10px}
+.dcu-cqa-answerbody p:last-child{margin-bottom:0}
+.dcu-cqa-answerbody h1,.dcu-cqa-answerbody h2,.dcu-cqa-answerbody h3,
+.dcu-cqa-answerbody h4{margin:16px 0 8px;font-size:14px;font-weight:600;line-height:1.5}
+.dcu-cqa-answerbody h1:first-child,.dcu-cqa-answerbody h2:first-child,
+.dcu-cqa-answerbody h3:first-child{margin-top:0}
+.dcu-cqa-answerbody ul,.dcu-cqa-answerbody ol{margin:0 0 10px;padding-left:22px}
+.dcu-cqa-answerbody li{margin:4px 0}
+.dcu-cqa-answerbody strong{font-weight:600}
+.dcu-cqa-answerbody table{border-collapse:collapse;margin:10px 0;font-size:12.5px;width:auto}
+.dcu-cqa-answerbody th,.dcu-cqa-answerbody td{border:1px solid rgba(0,0,0,.15);
+  padding:6px 10px;text-align:left}
+body[data-ds-dark-theme] .dcu-cqa-answerbody th,
+body[data-ds-dark-theme] .dcu-cqa-answerbody td{border-color:rgba(255,255,255,.18)}
+.dcu-cqa-answerbody th{background:rgba(0,0,0,.04);font-weight:600}
+body[data-ds-dark-theme] .dcu-cqa-answerbody th{background:rgba(255,255,255,.06)}
+.dcu-cqa-answerbody code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px;
+  font-family:ui-monospace,monospace;font-size:12.5px}
+body[data-ds-dark-theme] .dcu-cqa-answerbody code{background:rgba(255,255,255,.1)}
+.dcu-cqa-answerbody a{color:#15a93c;text-decoration:none}
+.dcu-cqa-answerbody blockquote{margin:8px 0;padding-left:12px;
+  border-left:3px solid rgba(21,169,60,.4);color:var(--dcu-ttv-slot,#6d7a72)}
+/* 引用上标 */
+.dcu-cqa-ref{display:inline-block;margin:0 1px;padding:0 4px;border-radius:4px;
+  background:rgba(21,169,60,.14);color:#15a93c;font-size:10.5px;font-weight:600;
+  line-height:1.5;cursor:pointer;vertical-align:super;user-select:none}
+.dcu-cqa-ref:hover{background:rgba(21,169,60,.26)}
+/* 「已浏览」行 */
+.dcu-cqa-browsed{margin:12px 0 0;font-size:12px;color:var(--dcu-ttv-slot,#6d7a72);line-height:1.7}
+body[data-ds-dark-theme] .dcu-cqa-browsed{color:rgba(255,255,255,.5)}
+.dcu-cqa-browsedname{font-style:normal;color:#15a93c}
+/* 引用卡片 */
+.dcu-cqa-refcard{position:fixed;z-index:60;max-width:380px;padding:12px 14px;
+  border-radius:10px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.16);
+  border:1px solid rgba(0,0,0,.08);pointer-events:none}
+body[data-ds-dark-theme] .dcu-cqa-refcard{background:#2a2d2c;border-color:rgba(255,255,255,.14)}
+.dcu-cqa-refcardtitle{display:block;font-size:12.5px;line-height:1.6;margin-bottom:8px}
+.dcu-cqa-refcardtext{margin:0 0 10px;padding:8px 10px;border-radius:6px;
+  background:rgba(0,0,0,.03);font-size:12px;line-height:1.75;
+  max-height:180px;overflow:auto}
+body[data-ds-dark-theme] .dcu-cqa-refcardtext{background:rgba(255,255,255,.06)}
+.dcu-cqa-refcardfoot{display:flex;align-items:center;gap:8px;font-size:11px;
+  color:var(--dcu-ttv-slot,#6d7a72)}
+body[data-ds-dark-theme] .dcu-cqa-refcardfoot{color:rgba(255,255,255,.45)}
+.dcu-cqa-refcardlogo{width:14px;height:14px;border-radius:3px}
+.dcu-cqa-refcardsrc{font-weight:600}
+.dcu-cqa-refcardkb{margin-left:auto}
 `
