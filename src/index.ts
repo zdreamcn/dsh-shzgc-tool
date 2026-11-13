@@ -2670,13 +2670,27 @@ export function apply(ctx: Context): void {
                   'x-ima-cookie': cookie,
                 },
                 body: raw,
-                // ima 的问答是流式的，后端读完再返回，给足时间
+                // ima 的问答要 17 秒左右，给足时间
                 signal: AbortSignal.timeout(180_000),
               })
-            const buffer = Buffer.from(await upstream.arrayBuffer())
+
+            /*
+             * 逐块转发，不攒。
+             *
+             * `/ask` 是 SSE 流（ima 边想边吐，整个过程 ~17 秒）。
+             * 之前 `await upstream.arrayBuffer()` 会等完整条流才给前端，
+             * 老师看到的是「点一下、干等 17 秒」。现在边读边写，
+             * 前端能立刻显示「正在搜索…」并逐字追加答案。
+             *
+             * `content-length` 不能设 —— 流式响应的长度事先不知道，
+             * 设了会让浏览器等满才渲染。
+             */
+            const contentType = upstream.headers.get('content-type')
+              ?? 'application/json; charset=utf-8'
+            const isStream = contentType.includes('text/event-stream')
+
             const outHeaders: Record<string, string> = {
-              'content-type': 'application/json; charset=utf-8',
-              'content-length': String(buffer.byteLength),
+              'content-type': contentType,
               'cache-control': 'no-store',
             }
             // 续期后的新 cookie 必须带回去，前端据此更新本地存储
@@ -2684,9 +2698,32 @@ export function apply(ctx: Context): void {
             if (refresh !== null && refresh !== '') {
               outHeaders['x-ima-token-refresh'] = refresh
             }
-            ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
-              .writeHead(upstream.status, outHeaders)
-            ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+
+            type Writable = {
+              writeHead(s: number, h: Record<string, string>): void
+              write(chunk: Buffer): boolean
+              end(chunk?: Buffer): void
+            }
+            const out = response as unknown as Writable
+
+            if (!isStream || upstream.body === null) {
+              // 非流式（列知识库、二维码等）保持原来的整块写
+              const buffer = Buffer.from(await upstream.arrayBuffer())
+              outHeaders['content-length'] = String(buffer.byteLength)
+              out.writeHead(upstream.status, outHeaders)
+              out.end(buffer)
+              return
+            }
+
+            // 流式：不设 content-length，逐块写
+            out.writeHead(upstream.status, outHeaders)
+            const reader = upstream.body.getReader()
+            for (;;) {
+              const { done, value } = await reader.read()
+              if (done) break
+              if (value !== undefined) out.write(Buffer.from(value))
+            }
+            out.end()
           } catch (error) {
             ctx.logger.warn('%s failed: %s', label,
               error instanceof Error ? error.message : error)

@@ -120,6 +120,61 @@ async function callImaWeb(
   return { data: payload, newCookie }
 }
 
+/**
+ * 读一个 SSE 流，逐事件回调。
+ *
+ * ## 为什么不用 EventSource
+ *
+ * `EventSource` 只能发 GET，而我们的 `/ask` 是 POST（要传知识和问题）。
+ * 所以用 `fetch` + `ReadableStream` 自己解析 SSE。
+ *
+ * ## SSE 格式
+ *
+ *     event: delta
+ *     data: {"type":"delta","text":"根据"}
+ *                             ← 空行表示一个事件结束
+ *
+ * 一个事件的数据可能被拆到多个 chunk 里，所以要按行缓冲。
+ */
+async function readEventStream(
+  response: Response,
+  onEvent: (name: string, payload: Record<string, unknown>) => void,
+): Promise<void> {
+  const body = response.body
+  if (body === null) return
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+
+    // 按空行切事件
+    let boundary = buffer.indexOf('\n\n')
+    while (boundary >= 0) {
+      const chunk = buffer.slice(0, boundary)
+      buffer = buffer.slice(boundary + 2)
+
+      let name = 'message'
+      let data = ''
+      for (const line of chunk.split('\n')) {
+        if (line.startsWith('event: ')) name = line.slice(7).trim()
+        else if (line.startsWith('data: ')) data += line.slice(6)
+      }
+      if (data !== '') {
+        try {
+          onEvent(name, JSON.parse(data) as Record<string, unknown>)
+        } catch {
+          // 不是 JSON 就跳过
+        }
+      }
+      boundary = buffer.indexOf('\n\n')
+    }
+  }
+}
+
 export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
   const [cookie, setCookie] = useState('')
   const [draft, setDraft] = useState('')
@@ -132,6 +187,10 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
   const [askedQuestion, setAskedQuestion] = useState('')
   const [searchQueries, setSearchQueries] = useState<string[]>([])
   const [references, setReferences] = useState<ImaReference[]>([])
+  /** 过程提示：正在搜索 / 检索词 / 正在阅读。 */
+  const [stage, setStage] = useState('')
+  const [searchTerms, setSearchTerms] = useState('')
+  const [readingHint, setReadingHint] = useState('')
   /** hover 中的引用 index（空 = 不显示卡片）。 */
   const [hoverRef, setHoverRef] = useState('')
   const [hoverPos, setHoverPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
@@ -358,25 +417,94 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
     setSearchQueries([])
     setReferences([])
     setHoverRef('')
+    setStage('connecting')
+    setSearchTerms('')
+    setReadingHint('')
     setAskedQuestion(text)
+
+    /*
+     * 流式提问。
+     *
+     * ima 一次问答要 17 秒左右（实测），但它是边想边吐的。
+     * 后端和 Host 已经改成逐块转发，这里用 fetch + ReadableStream
+     * 边收边更新界面：
+     *   status   → 「正在搜索知识库…」
+     *   query    → 「检索：图书馆 借阅 规定」
+     *   reading  → 「正在浏览资料」
+     *   delta    → 答案逐字追加
+     *   references → 引用列表
+     *   done     → 收尾
+     */
     try {
-      const { data, newCookie } = await callImaWeb('/ask', {
-        knowledgeBaseIds: [selectedKb],
-        question: text,
-      }, cookie)
-      if (newCookie !== '') {
-        saveCookie(newCookie)
-        setCookie(newCookie)
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.imaWeb}/ask`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-ima-cookie': cookie,
+        },
+        body: JSON.stringify({ knowledgeBaseIds: [selectedKb], question: text }),
+      })
+
+      const renewed = response.headers.get('X-Ima-Token-Refresh') ?? ''
+      if (renewed !== '') {
+        saveCookie(renewed)
+        setCookie(renewed)
       }
-      const payload = data as {
-        answer?: string
-        searchQueries?: string[]
-        references?: ImaReference[]
+
+      if (!response.ok) {
+        const raw = await response.text()
+        let detail: unknown = null
+        try {
+          detail = (JSON.parse(raw) as { detail?: unknown }).detail
+        } catch {
+          detail = null
+        }
+        const message = typeof detail === 'string'
+          ? detail
+          : (detail as ErrorDetail | undefined)?.message ?? `HTTP ${response.status}`
+        const code = (detail as ErrorDetail | undefined)?.code ?? ''
+        const error = new Error(message) as Error & { code?: string }
+        error.code = code
+        throw error
       }
-      setAnswer(payload.answer ?? '')
-      setSearchQueries(payload.searchQueries ?? [])
-      setReferences(payload.references ?? [])
+
+      await readEventStream(response, (name, payload) => {
+        if (name === 'status') {
+          setStage(String(payload['stage'] ?? 'searching'))
+          return
+        }
+        if (name === 'query') {
+          const terms = String(payload['text'] ?? '')
+          if (terms !== '') setSearchTerms(prev => prev === '' ? terms : prev)
+          return
+        }
+        if (name === 'reading') {
+          const hint = String(payload['text'] ?? '')
+          if (hint !== '') setReadingHint(hint)
+          return
+        }
+        if (name === 'delta') {
+          const piece = String(payload['text'] ?? '')
+          if (piece !== '') setAnswer(prev => prev + piece)
+          return
+        }
+        if (name === 'references') {
+          setReferences((payload['items'] as ImaReference[] | undefined) ?? [])
+          return
+        }
+        if (name === 'done') {
+          const finalAnswer = String(payload['answer'] ?? '')
+          if (finalAnswer !== '') setAnswer(finalAnswer)
+          setStage('')
+          return
+        }
+        if (name === 'error') {
+          throw new Error(String(payload['message'] ?? t('campusQa.bindFailed')))
+        }
+      })
+      setStage('')
     } catch (cause) {
+      setStage('')
       handleError(cause)
     } finally {
       setAsking(false)
@@ -550,8 +678,32 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
               {searchQueries[0]}
             </em>}
           </div>
+          {/*
+            过程提示：ima 要 17 秒左右，中间必须让老师看到进展。
+            顺序是「正在搜索 → 检索词 → 正在阅读 → 答案逐字出现」。
+          */}
+          {asking && <div className="dcu-cqa-steps-live" data-dcu-cqa-progress="">
+            <p className="dcu-cqa-stagelive">
+              <span className="dcu-cqa-spinner" aria-hidden="true" />
+              {stage === 'connecting' ? t('campusQa.stageConnecting') : t('campusQa.stageSearching')}
+            </p>
+            {searchTerms !== '' && <p className="dcu-cqa-stageitem">
+              <span className="dcu-cqa-stagelabel">{t('campusQa.stageQuery')}</span>
+              {searchTerms}
+            </p>}
+            {readingHint !== '' && <p className="dcu-cqa-stageitem">
+              <span className="dcu-cqa-stagelabel">{t('campusQa.stageReading')}</span>
+              {readingHint}
+            </p>}
+          </div>}
+
           {asking
-            ? <p className="dcu-cqa-answertext">{t('campusQa.thinking')}</p>
+            ? (answer !== '' && <div className="dcu-cqa-answerbody dcu-cqa-streaming">
+                <div dangerouslySetInnerHTML={{
+                  __html: renderAnswer(answer, references),
+                }} />
+                <span className="dcu-cqa-caret" aria-hidden="true" />
+              </div>)
             : <>
               {/* 答案本体：marked 渲染的 HTML，引用上标可 hover */}
               <div className="dcu-cqa-answerbody"
@@ -726,6 +878,25 @@ body[data-ds-dark-theme] .dcu-cqa-ask{border-top-color:rgba(255,255,255,.12)}
   color:var(--dcu-ttv-slot,#6d7a72);max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body[data-ds-dark-theme] .dcu-cqa-model{color:rgba(255,255,255,.45)}
 .dcu-cqa-answertext{margin:0;font-size:13.5px;line-height:1.85;white-space:pre-wrap}
+/* 过程提示 */
+.dcu-cqa-steps-live{margin:0 0 12px;padding:10px 12px;border-radius:8px;
+  background:rgba(21,169,60,.06);border:1px dashed rgba(21,169,60,.3)}
+.dcu-cqa-stagelive{display:flex;align-items:center;gap:8px;margin:0;font-size:12.5px;
+  font-weight:600;color:#15a93c}
+.dcu-cqa-stageitem{margin:6px 0 0;font-size:12px;line-height:1.7;
+  color:var(--dcu-ttv-slot,#6d7a72);padding-left:20px}
+body[data-ds-dark-theme] .dcu-cqa-stageitem{color:rgba(255,255,255,.55)}
+.dcu-cqa-stagelabel{margin-right:6px;font-weight:600;color:var(--dcu-ttv-slot,#414a44)}
+body[data-ds-dark-theme] .dcu-cqa-stagelabel{color:rgba(255,255,255,.7)}
+.dcu-cqa-spinner{flex:none;width:12px;height:12px;border-radius:50%;
+  border:2px solid rgba(21,169,60,.25);border-top-color:#15a93c;
+  animation:dcu-cqa-spin .7s linear infinite}
+@keyframes dcu-cqa-spin{to{transform:rotate(360deg)}}
+/* 流式输出的光标 */
+.dcu-cqa-streaming{position:relative}
+.dcu-cqa-caret{display:inline-block;width:2px;height:1em;margin-left:2px;
+  background:#15a93c;vertical-align:text-bottom;animation:dcu-cqa-blink 1s steps(2) infinite}
+@keyframes dcu-cqa-blink{50%{opacity:0}}
 /* marked 渲染出来的内容 */
 .dcu-cqa-answerbody{font-size:13.5px;line-height:1.85}
 .dcu-cqa-answerbody p{margin:0 0 10px}

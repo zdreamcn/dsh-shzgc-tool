@@ -334,6 +334,148 @@ async def list_knowledge_bases(session: ImaWebSession) -> list[dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
+# 流式问答
+# ---------------------------------------------------------------------------
+
+async def ask_stream(
+    session: ImaWebSession,
+    session_id: str,
+    question: str,
+    knowledge_ids: list[str],
+) -> AsyncIterator[dict[str, Any]]:
+    """
+    向 ima 提问，**一边收一边吐**事件。
+
+    ## 为什么要流式
+
+    实测 ima 一次问答要 17 秒左右（HAR 里 `receive` 就占了 17s），
+    而且是**边想边吐**的。之前我们把整条流攒完才返回给前端，
+    老师就是"点一下、干等 17 秒、答案突然全出来"。
+
+    改成流式后，前端可以：
+      · 立刻显示「正在搜索…」
+      · 收到 `fileList` 就显示检索词
+      · 收到 `fileContent` 就显示正在读哪个文件
+      · 收到 `blockMessage` 就逐字追加答案
+
+    ## 吐出的事件（dict，由上层序列化成 SSE）
+
+        {'type': 'status',    'stage': 'connecting'|'searching'}
+        {'type': 'query',     'text': '图书馆 借阅 规定'}
+        {'type': 'reading',   'text': '正在浏览资料'}   # ima 只说"正在浏览"
+        {'type': 'delta',     'text': '根据'}           # 答案片段
+        {'type': 'references','items': [...]}          # 引用
+        {'type': 'done',      'answer': '...'}         # 结束（带完整答案）
+        {'type': 'error',     'message': '...'}
+
+    ## 注意
+
+    `data:` 行有时是对象、有时是数组（踩过，两种都要处理）。
+    """
+    body = {
+        'session_id': session_id,
+        'robot_type': ROBOT_TYPE,
+        'question': question,
+        'question_type': 2,
+        'client_id': str(uuid.uuid4()),
+        'command_info': {
+            'type': 14,
+            'knowledge_qa_info': {'knowledge_ids': knowledge_ids},
+        },
+        'model_info': {
+            'model_id': 'official_3',
+            'model_type': 3,
+            'enable_enhancement': True,
+        },
+        'history_info': {},
+        'device_info': {
+            'uskey': '',
+            'uskey_bus_infos_input': f'{session.qimei36 or session.guid}_0',
+        },
+        'client_tools': [],
+    }
+
+    texts: list[str] = []
+    references: list[dict[str, str]] = []
+    # 已经吐过的检索词/阅读提示，避免重复刷屏
+    seen_queries: set[str] = set()
+    seen_reading: set[str] = set()
+
+    yield {'type': 'status', 'stage': 'searching'}
+
+    try:
+        async with httpx.AsyncClient(timeout=180.0) as client:
+            async with client.stream(
+                'POST',
+                f'{IMA_BASE}/cgi-bin/assistant/qa',
+                headers=_headers(session, sse=True, bkn=IMA_BKN_QA),
+                content=json.dumps(body, ensure_ascii=False).encode('utf-8'),
+            ) as response:
+                if response.status_code != 200:
+                    yield {
+                        'type': 'error',
+                        'message': f'提问失败（HTTP {response.status_code}）',
+                    }
+                    return
+
+                async for raw in response.aiter_lines():
+                    line = raw.strip()
+                    if line == '' or not line.startswith('data: '):
+                        continue
+                    try:
+                        payload = json.loads(line[6:])
+                    except ValueError:
+                        continue
+
+                    items = payload if isinstance(payload, list) else [payload]
+                    for item in items:
+                        if not isinstance(item, dict):
+                            continue
+                        block_type = item.get('Type')
+                        data = item.get('Data') or {}
+
+                        if block_type == 'blockMessage':
+                            text = (data.get('text_message') or {}).get('Text') or ''
+                            if text:
+                                texts.append(text)
+                                yield {'type': 'delta', 'text': text}
+
+                        elif block_type == 'fileList':
+                            desc = (data.get('file_list') or {}).get('description') or ''
+                            if desc and desc not in seen_queries:
+                                seen_queries.add(desc)
+                                yield {'type': 'query', 'text': desc}
+
+                        elif block_type == 'fileContent':
+                            desc = (data.get('file_content') or {}).get('description') or ''
+                            if desc and desc not in seen_reading:
+                                seen_reading.add(desc)
+                                yield {'type': 'reading', 'text': desc}
+
+                        elif block_type == 'referenceIndexes':
+                            _collect_references(data, references)
+
+    except httpx.TimeoutException:
+        yield {'type': 'error', 'message': 'ima 响应超时，请重试。'}
+        return
+    except httpx.HTTPError as exc:
+        yield {'type': 'error', 'message': f'连接 ima 失败：{exc}'}
+        return
+
+    answer = _strip_english_preface(''.join(texts).strip())
+    if answer == '':
+        yield {
+            'type': 'error',
+            'message': 'ima 没有返回内容，请重试。如果一直这样，可能需要重新扫码绑定。',
+        }
+        return
+
+    if references:
+        yield {'type': 'references', 'items': references}
+    yield {'type': 'done', 'answer': answer}
+
+
+# ---------------------------------------------------------------------------
 # 问答
 # ---------------------------------------------------------------------------
 

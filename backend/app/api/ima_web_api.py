@@ -25,13 +25,18 @@ from __future__ import annotations
 
 from typing import Any
 
+import json
+from collections.abc import AsyncIterator
+
 from fastapi import APIRouter, Header, HTTPException, Response, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ..ima_web import (
     ImaWebError,
     ImaWebSession,
     ask as ima_ask,
+    ask_stream,
     ensure_fresh,
     init_session,
     list_knowledge_bases,
@@ -144,20 +149,33 @@ async def ask(
     payload: AskIn,
     response: Response,
     x_ima_cookie: str = Header(default='', alias='X-Ima-Cookie'),
-) -> dict[str, Any]:
+) -> StreamingResponse:
     """
-    提问：ima 网页端负责检索 + 生成，直接返回答案和引用。
+    提问：ima 网页端负责检索 + 生成，**流式**把过程推给前端。
 
-    ## 流程
+    ## 为什么改成流式
 
-        ① 确保 token 有效（快过期就先 refresh）
-        ② init_session 建会话（每次提问一个新会话，不保留上下文）
-        ③ /cgi-bin/assistant/qa 提问，读完 SSE 流拼出答案
+    实测一次问答要 17 秒（HAR 里 `receive` 就占了 17s），之前攒完整条流
+    才返回，老师看到的是「点一下、干等 17 秒、答案突然全出来」。
 
-    ## 为什么每次新建会话
+    现在边收边吐：
 
-    老师的问题是独立的，不需要跨问题记住上下文。每次新建避免
-    ima 那边累积历史影响检索质量。
+        event: status    → 正在搜索知识库…
+        event: query     → 检索：图书馆 借阅 规定
+        event: reading   → 正在浏览资料
+        event: delta     → 答案一个字一个字
+        event: references → 引用列表
+        event: done      → 结束（带完整答案）
+
+    ## 路由仍然是 POST
+
+    前端用 `fetch` + `ReadableStream` 读，不用 `EventSource`
+    （EventSource 只能 GET）。
+
+    ## 认证失败时
+
+    在开始流之前就返回 401（`ima-login-expired` / `ima-not-bound`），
+    这样前端能弹「重新绑定」的窗；进了流之后出错就只能发 `error` 事件。
     """
     session = _session_from_header(x_ima_cookie)
     question = payload.question.strip()
@@ -168,36 +186,34 @@ async def ask(
             detail='请先选择一个知识库。',
         )
 
+    # 先确保 token 有效 —— 这一步要在进流之前做完，失败才能返回 401
     try:
         refreshed = await ensure_fresh(session)
         session_id = await init_session(refreshed)
-        result = await ima_ask(refreshed, session_id, question, knowledge_ids)
     except ImaWebError as error:
         _raise_ima_error(error)
-        return {}
+        raise  # 上面已经抛了 HTTPException，这行不会执行
 
     if refreshed.token != session.token:
         response.headers['X-Ima-Token-Refresh'] = refreshed.cookie()
 
-    # ima 的模型有时会在答案开头漏出英文思考过程，例如
-    #   「I'll search the knowledge base for that.根据知识库中的《…》…」
-    # 这类句子对老师没用，去掉。
-    answer = _strip_english_preface(result.answer)
+    async def event_stream() -> AsyncIterator[str]:
+        """把 `ask_stream` 吐出的事件序列化成 SSE。"""
+        try:
+            async for event in ask_stream(refreshed, session_id, question, knowledge_ids):
+                name = str(event.get('type') or 'message')
+                payload_text = json.dumps(event, ensure_ascii=False)
+                yield f'event: {name}\ndata: {payload_text}\n\n'
+        except Exception as error:  # noqa: BLE001
+            message = f'生成答案时出错：{error}'
+            yield 'event: error\n'
+            yield f'data: {json.dumps({"type": "error", "message": message}, ensure_ascii=False)}\n\n'
 
-    if answer == '':
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail={
-                'code': 'ima-empty-answer',
-                'message': 'ima 没有返回内容，请重试。如果一直这样，可能需要重新扫码绑定。',
-            },
-        )
-
-    return {
-        'ok': True,
-        'answer': answer,
-        'searchQueries': result.search_queries,
-        # 引用：[{index, title, content, source, knowledgeBase, logoUrl}]
-        # 答案正文里的 `[N](@index-ref?id=N)` 用 index 去这里查
-        'references': result.references,
-    }
+    return StreamingResponse(
+        event_stream(),
+        media_type='text/event-stream; charset=utf-8',
+        headers={
+            'cache-control': 'no-store',
+            'x-accel-buffering': 'no',   # 让 nginx 之类的反代也别缓冲
+        },
+    )
