@@ -1,5 +1,13 @@
-packages:
-  - 'packages/*'
+# 本地开发只装根包（shzgczyjsxy-tool）。
+#
+# `packages/dsh-codex-suite` 和 `packages/dsh-codex-suite-installer` 是
+# **发布用**的聚合包/安装器：它们的 `dependencies` 里写着
+# `@michengai/dsh-codex-ui: workspace:*`，但那个包名在本地并不存在
+# （根包的 name 是 `shzgczyjsxy-tool`）。纳入 workspace 会让
+# `pnpm install` 直接报 ERR_PNPM_WORKSPACE_PKG_NOT_FOUND。
+#
+# 发布那两个包时用 `pnpm -C packages/xxx pack`，不需要它们进 workspace。
+packages: []
 
 autoInstallPeers: false
 

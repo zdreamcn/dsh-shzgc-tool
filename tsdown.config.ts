@@ -23,8 +23,13 @@ export default [
       neverBundle: ['react', 'react-dom', 'react/jsx-runtime', '@deepseek-ai/dsh-client-ui-primitives'],
       // flatpickr 用正则匹配整个包（含子路径 flatpickr/dist/l10n/zh.js）。
       // 只写 'flatpickr' 只匹配主包名，zh.js 会被当成外部依赖 → 浏览器加载时 import failed。
-      alwaysBundle: ['lucide-react', /^flatpickr/],
-      onlyBundle: ['lucide-react', /^flatpickr/],
+      //
+      // marked 同理：DSH Web 启动器的静态模块表里只有 react / react-dom /
+      // primitives，其它一律必须内联进 client bundle。否则产物里会出现
+      // `require("marked")`，浏览器里 import failed
+      //（断言 `client-module-contract.assert.ts` 会拦）。
+      alwaysBundle: ['lucide-react', /^flatpickr/, 'marked'],
+      onlyBundle: ['lucide-react', /^flatpickr/, 'marked'],
     },
     // CJS 根入口会带入全部图标；固定到 ESM 入口以保留摇树优化。
     alias: {
