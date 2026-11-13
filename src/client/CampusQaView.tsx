@@ -32,6 +32,20 @@ import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { NS } from './locales.ts'
 import { renderAnswer, type ImaReference } from './answer-render.ts'
 
+/**
+ * 学校共享知识库的固定 ID。
+ *
+ * 「校内问答」只认这一间库（用户要求）。用 ID 匹配而不是库名 ——
+ * 老师或管理员改了库名也不会失效。
+ */
+const SCHOOL_KB_ID = '7526750699412447'
+
+/** 学校共享知识库的显示名（用于提示文案）。 */
+const SCHOOL_KB_NAME = '石工程教师知识库'
+
+/** 申请加入用的二维码（`assets/ima-join-qr.png`）。 */
+const JOIN_QR = new URL('../../assets/ima-join-qr.png', import.meta.url).href
+
 /** 浏览器本地存 ima 登录态的 key。 */
 const STORAGE_KEY = 'dsh.ima.web.session'
 
@@ -116,6 +130,10 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
   const [error, setError] = useState('')
   const [expired, setExpired] = useState(false)
   const [bindingNow, setBindingNow] = useState(false)
+  /** 是否已经在学校共享知识库里。 */
+  const [joined, setJoined] = useState(false)
+  /** 申请加入弹窗是否打开。 */
+  const [joinOpen, setJoinOpen] = useState(false)
   /** 二维码（base64，不含 data: 前缀）。 */
   const [qrImage, setQrImage] = useState('')
   /** 绑定会话 id，轮询用。 */
@@ -158,12 +176,16 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
       }
       const items = (data as { items?: ImaKb[] }).items ?? []
       setKnowledgeBases(items)
+      // 按固定 ID 判断老师是否已加入学校的共享知识库
+      const inSchool = items.some(kb => kb.id === SCHOOL_KB_ID)
+      setJoined(inSchool)
       // 默认选第一个共享库，没有就选第一个
       setSelectedKb(prev => {
-        if (items.length === 0) return ''
+        // 学校库优先（正常情况下它一定存在）
+        if (items.some(kb => kb.id === SCHOOL_KB_ID)) return SCHOOL_KB_ID
         if (prev !== '' && items.some(kb => kb.id === prev)) return prev
         const shared = items.find(kb => kb.newType === 1002)
-        return (shared ?? items[0]).id
+        return items.length === 0 ? '' : (shared ?? items[0]).id
       })
     } catch (cause) {
       setKnowledgeBases([])
@@ -396,6 +418,10 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
         </button>}
         {bound && !binding && <button type="button" className="dcu-ttv-reload"
           onClick={() => { setBinding(true) }}>{t('campusQa.reconfigure')}</button>}
+        {bound && <button type="button" className="dcu-ttv-reload"
+          data-dcu-cqa-join="" onClick={() => { setJoinOpen(true) }}>
+          {t('campusQa.joinApply')}
+        </button>}
         {bound && <button type="button" className="dcu-ttv-reload" onClick={forget}>
           {t('campusQa.forget')}
         </button>}
@@ -469,10 +495,17 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
     {bound && !binding && <>
       {loading && <p className="dcu-cqa-hint">{t('campusQa.loading')}</p>}
 
-      {/* 一个共享库都没有时提示（个人库不展示，但可能只有个人库） */}
-      {!loading && shared.length === 0 && error === '' && <p className="dcu-cqa-hint">
-        {knowledgeBases.length === 0 ? t('campusQa.empty') : t('campusQa.emptyShared')}
-      </p>}
+      {/*
+        没加入学校共享知识库时的提示。
+        比原来的空文案更明确：告诉老师下一步该干什么。
+      */}
+      {!loading && !joined && error === '' && <section className="dcu-cqa-notjoined"
+        data-dcu-cqa-notjoined="">
+        <strong>{t('campusQa.notJoinedTitle').replace('{name}', SCHOOL_KB_NAME)}</strong>
+        <p className="dcu-cqa-hint">{t('campusQa.notJoinedHint')}</p>
+        <button type="button" className="dcu-ttv-apply" data-dcu-cqa-join-hint=""
+          onClick={() => { setJoinOpen(true) }}>{t('campusQa.joinNow')}</button>
+      </section>}
 
       {!loading && shared.length > 0 && <section className="dcu-cqa-section">
         <h4>{t('campusQa.shared')}</h4>
@@ -570,6 +603,39 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
         </div>
       })()}
     </>}
+
+    {/* 申请加入弹窗 */}
+    {joinOpen && <div className="dcu-cqa-mask" onClick={event => {
+      if (event.target === event.currentTarget) setJoinOpen(false)
+    }}>
+      <div className="dcu-cqa-join" role="dialog" aria-modal="true"
+        data-dcu-cqa-joindialog="">
+        <div className="dcu-cqa-joinhead">
+          <strong>{t('campusQa.joinTitle').replace('{name}', SCHOOL_KB_NAME)}</strong>
+          <button type="button" className="dcu-cqa-joinclose"
+            onClick={() => { setJoinOpen(false) }} aria-label={t('campusQa.cancel')}>×</button>
+        </div>
+        <ol className="dcu-cqa-steps">
+          <li>{t('campusQa.joinStep1')}</li>
+          <li>{t('campusQa.joinStep2')}</li>
+          <li>{t('campusQa.joinStep3')}</li>
+        </ol>
+        <div className="dcu-cqa-joinqr">
+          <img src={JOIN_QR} alt={t('campusQa.joinTitle').replace('{name}', SCHOOL_KB_NAME)} />
+        </div>
+        <p className="dcu-cqa-hint dcu-cqa-joinhint">{t('campusQa.joinApprove')}</p>
+        <div className="dcu-cqa-joinactions">
+          <button type="button" className="dcu-ttv-reload"
+            onClick={() => { setJoinOpen(false) }}>{t('campusQa.cancel')}</button>
+          <button type="button" className="dcu-ttv-apply"
+            data-dcu-cqa-refresh-after-join=""
+            onClick={() => {
+              setJoinOpen(false)
+              void loadKnowledgeBases(cookie)
+            }}>{t('campusQa.joinedRefresh')}</button>
+        </div>
+      </div>
+    </div>}
   </div>
 }
 
@@ -596,6 +662,27 @@ body[data-ds-dark-theme] .dcu-cqa-wait{color:rgba(255,255,255,.5)}
 .dcu-cqa-manual{margin-top:6px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.1)}
 body[data-ds-dark-theme] .dcu-cqa-manual{border-top-color:rgba(255,255,255,.12)}
 .dcu-cqa-manual summary{cursor:pointer;font-size:12.5px;color:#15a93c;margin-bottom:10px}
+/* 未加入提示 */
+.dcu-cqa-notjoined{padding:18px 20px;border:1px solid rgba(255,193,7,.5);
+  background:rgba(255,193,7,.08);border-radius:10px;margin-bottom:16px}
+.dcu-cqa-notjoined strong{display:block;font-size:13.5px;margin-bottom:8px}
+.dcu-cqa-notjoined .dcu-ttv-apply{margin-top:6px}
+/* 申请弹窗 */
+.dcu-cqa-mask{position:fixed;inset:0;z-index:70;display:flex;align-items:center;
+  justify-content:center;background:rgba(0,0,0,.42)}
+.dcu-cqa-join{width:min(420px,92vw);max-height:88vh;overflow:auto;padding:18px 20px 16px;
+  border-radius:12px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.24)}
+body[data-ds-dark-theme] .dcu-cqa-join{background:#2a2d2c}
+.dcu-cqa-joinhead{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dcu-cqa-joinhead strong{flex:1;font-size:14px;line-height:1.5}
+.dcu-cqa-joinclose{flex:none;width:24px;height:24px;padding:0;border:0;border-radius:6px;
+  background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer;opacity:.6}
+.dcu-cqa-joinclose:hover{opacity:1;background:rgba(0,0,0,.06)}
+.dcu-cqa-joinqr{display:flex;justify-content:center;margin:6px 0 12px}
+.dcu-cqa-joinqr img{width:220px;height:auto;border-radius:10px;background:#fff;
+  padding:6px;box-shadow:0 1px 8px rgba(0,0,0,.1)}
+.dcu-cqa-joinhint{margin:0 0 14px!important}
+.dcu-cqa-joinactions{display:flex;justify-content:flex-end;gap:8px}
 .dcu-cqa-link{display:inline-block;margin-bottom:12px;color:#15a93c;font-size:12.5px}
 .dcu-cqa-field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;max-width:640px}
 .dcu-cqa-field span{font-size:12.5px;font-weight:600}
