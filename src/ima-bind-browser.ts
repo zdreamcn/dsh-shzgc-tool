@@ -1,53 +1,47 @@
 /**
- * 扫码绑定 ima：起一个受控的 Chrome/Edge，老师在里面登录，我们从 CDP 读 cookie。
+ * 扫码绑定 ima：起一个受控的 Chrome/Edge，老师在里面登录，我们从网络响应里抓 token。
+ *
+ * ## 关键发现：ima 不用 cookie 存登录态
+ *
+ * 一开始按 ikevss 的思路去读 `Network.getAllCookies`，永远是空的 ——
+ * 因为 ima 网页端**根本不把 token 写在 cookie 里**。它登录成功后把 token
+ * 存进 `localStorage['ima-universal-local-storage-accountInfo']`，
+ * 发请求时才自己拼出 `x-ima-cookie` 请求头。
+ *
+ * 所以改盯**网络响应**：登录成功时前端一定会调
+ *
+ *     POST /cgi-bin/auth_login/login
+ *     → { token, refresh_token, user_id, token_valid_time, refresh_token_valid_time }
+ *
+ * 这三个值 + 设备标识（GUID / QIMEI）就够拼出完整的 `x-ima-cookie` 了。
  *
  * ## 为什么不自己实现微信扫码
  *
- * 微信扫码换 `code` 需要把应用注册到微信开放平台（`auth_appid` 是 ima 自己的）。
- * 我们拿不到那个资质。
- *
- * 所以换个思路：**让老师在一个真实的浏览器窗口里正常登录 ima**，
- * 登录成功后我们从浏览器里把 cookie 取出来。
- *
- * ## 为什么用 CDP 而不是读 Chrome 的 cookie 数据库
- *
- * Chrome 的 `Cookies` SQLite 文件被加密（Windows 上是 DPAPI），而且浏览器
- * 运行时会锁文件。CDP 是官方调试协议，拿到的就是当前会话的真实 cookie，
- * 也是 ikevss/dsh-ima 验证过可行的路径。
- *
- * ## 流程
- *
- *     ① 起一个**独立的**浏览器 profile（不碰老师日常浏览器的数据）
- *     ② 打开 https://ima.qq.com
- *     ③ 老师微信扫码登录
- *     ④ 我们轮询 `Network.getAllCookies`，一旦出现 `IMA-TOKEN` 就收工
- *     ⑤ 关掉这个浏览器
- *
- * 整个流程老师只做一件事：**扫码**。
+ * 扫码换 `code` 需要把应用注册到微信开放平台（`auth_appid` 是 ima 自己的），
+ * 我们拿不到那个资质。让老师在真实浏览器里正常登录、我们旁听响应，
+ * 是唯一可行的路。
  *
  * ## 安全
  *
- * · 用的是临时 profile 目录，登录完就删
+ * · 用临时 profile 目录，登录完就删
  * · 端口只监听 127.0.0.1
- * · 拿到的 cookie 立刻返回给浏览器端存 localStorage，**Host 不落盘**
+ * · 拿到的 token 立刻返回给浏览器端存 localStorage，**Host 不落盘**
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { randomUUID } from 'node:crypto'
 
-/** 调试端口。挑一个不常用的，避免和老师的调试工具冲突。 */
+/** 调试端口。 */
 const DEBUG_PORT = 9333
 
 /** 老师登录的入口。 */
 const IMA_URL = 'https://ima.qq.com'
 
 /** 等老师扫码的最长时间。 */
-const WAIT_TIMEOUT_MS = 3 * 60 * 1000
-
-/** 轮询间隔。 */
-const POLL_INTERVAL_MS = 1500
+const WAIT_TIMEOUT_MS = 5 * 60 * 1000
 
 /** 找本机的 Chrome / Edge。 */
 const BROWSER_CANDIDATES = [
@@ -69,7 +63,6 @@ export function findBrowser(): string | null {
   return null
 }
 
-/** 临时 profile 目录（登录完删除）。 */
 function tempProfileDir(): string {
   return path.join(os.tmpdir(), `dsh-ima-bind-${Date.now().toString(36)}`)
 }
@@ -77,7 +70,6 @@ function tempProfileDir(): string {
 const sleep = (ms: number): Promise<void> =>
   new Promise(resolve => { setTimeout(resolve, ms) })
 
-/** 读一个 127.0.0.1 上的 JSON 接口。 */
 function getJson(url: string, timeoutMs: number): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const request = http.get(url, response => {
@@ -96,18 +88,41 @@ function getJson(url: string, timeoutMs: number): Promise<unknown> {
   })
 }
 
-/** 极简 CDP 客户端。 */
+/** CDP 会话。 */
 class CdpSession {
   private socket: WebSocket
   private nextId = 0
   private pending = new Map<number, (value: unknown) => void>()
+  /** 网络事件回调。 */
+  private listeners: ((method: string, params: Record<string, unknown>) => void)[] = []
 
-  constructor(socket: WebSocket) {
+  /**
+   * 建会话。**必须等 `open` 事件** —— Node 的 WebSocket 是异步连接的，
+   * 直接 send 会抛 `Sent before connected.`（踩过）。
+   */
+  static connect(url: string): Promise<CdpSession> {
+    return new Promise((resolve, reject) => {
+      const socket = new WebSocket(url)
+      const timer = setTimeout(() => {
+        reject(new Error('连接浏览器调试端口超时。'))
+      }, 10_000)
+      socket.addEventListener('open', () => {
+        clearTimeout(timer)
+        resolve(new CdpSession(socket))
+      })
+      socket.addEventListener('error', () => {
+        clearTimeout(timer)
+        reject(new Error('连接浏览器调试端口失败。'))
+      })
+    })
+  }
+
+  private constructor(socket: WebSocket) {
     this.socket = socket
     this.socket.addEventListener('message', event => {
-      let message: { id?: number }
+      let message: { id?: number; method?: string; params?: Record<string, unknown> }
       try {
-        message = JSON.parse(String(event.data)) as { id?: number }
+        message = JSON.parse(String(event.data)) as typeof message
       } catch {
         return
       }
@@ -117,8 +132,19 @@ class CdpSession {
           this.pending.delete(message.id)
           callback(message)
         }
+        return
+      }
+      if (typeof message.method === 'string') {
+        for (const listener of this.listeners) {
+          listener(message.method, message.params ?? {})
+        }
       }
     })
+  }
+
+  /** 订阅网络事件。 */
+  onEvent(listener: (method: string, params: Record<string, unknown>) => void): void {
+    this.listeners.push(listener)
   }
 
   send(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
@@ -144,21 +170,21 @@ class CdpSession {
   }
 }
 
-type CdpCookie = {
-  name: string
-  value: string
-  domain: string
+/** 从 `auth_login/login` 响应里拿到的登录信息。 */
+type LoginTokens = {
+  userId: string
+  token: string
+  refreshToken: string
 }
 
 /**
- * 起浏览器、等老师登录、读 cookie。
+ * 起浏览器、等老师扫码、抓登录响应。
  *
- * @return ima 需要的 cookie 字段；老师没登录就返回空对象
+ * @return 拼好的 `x-ima-cookie` 字符串
  */
 export async function bindByBrowser(input: {
-  /** 日志输出（用 host 的 logger）。 */
   warn: (message: string) => void
-}): Promise<Record<string, string>> {
+}): Promise<string> {
   const browser = findBrowser()
   if (browser === null) {
     throw new Error('没有找到 Chrome 或 Edge。请先安装其中一个浏览器再试。')
@@ -175,13 +201,23 @@ export async function bindByBrowser(input: {
       '--no-first-run',
       '--no-default-browser-check',
       '--disable-features=Translate',
+      // ⚠️ URL 必须是**最后一个**参数
       IMA_URL,
-    ], { detached: false, stdio: 'ignore' })
+    ], { stdio: 'ignore' })
 
-    // 等调试端口起来
+    let exited = false
+    child.on('exit', code => {
+      exited = true
+      input.warn(`绑定用的浏览器退出（code=${String(code)}）`)
+    })
+
+    // 等调试端口
     let target: { webSocketDebuggerUrl?: string } | undefined
     for (let attempt = 0; attempt < 40; attempt += 1) {
       await sleep(500)
+      if (exited) {
+        throw new Error('浏览器启动后立刻退出了。请确认 Chrome/Edge 能正常打开。')
+      }
       try {
         const list = await getJson(`http://127.0.0.1:${DEBUG_PORT}/json/list`, 2000) as
           { type: string; webSocketDebuggerUrl?: string; url?: string }[]
@@ -189,31 +225,96 @@ export async function bindByBrowser(input: {
           ?? list.find(item => item.type === 'page')
         if (target?.webSocketDebuggerUrl !== undefined) break
       } catch {
-        // 浏览器还没起来，继续等
+        // 浏览器还没起来
       }
     }
     if (target?.webSocketDebuggerUrl === undefined) {
-      throw new Error('浏览器没有正常启动，请重试。')
+      throw new Error('浏览器没有正常启动（调试端口连不上）。请重试。')
     }
 
-    session = new CdpSession(new WebSocket(target.webSocketDebuggerUrl))
+    session = await CdpSession.connect(target.webSocketDebuggerUrl)
     await session.send('Network.enable')
 
-    // 轮询 cookie，直到出现 IMA-TOKEN
+    /*
+     * 监听登录响应。
+     *
+     * ima 登录成功会调 `POST /cgi-bin/auth_login/login`，响应体里带
+     * `token` / `refresh_token` / `user_id`。
+     */
+    let login: LoginTokens | undefined
+    let loginRequestId = ''
+
+    session.onEvent((method, params) => {
+      if (method === 'Network.responseReceived') {
+        const response = params['response'] as { url?: string } | undefined
+        const url = response?.url ?? ''
+        if (url.includes('/cgi-bin/auth_login/login')) {
+          loginRequestId = String(params['requestId'] ?? '')
+        }
+      }
+    })
+
+    // 轮询：一旦捕获到登录请求，就读它的响应体
     const deadline = Date.now() + WAIT_TIMEOUT_MS
     while (Date.now() < deadline) {
-      const result = await session.send('Network.getAllCookies') as {
-        cookies?: CdpCookie[]
+      if (loginRequestId !== '') {
+        const bodyResult = await session.send('Network.getResponseBody', {
+          requestId: loginRequestId,
+        }) as { result?: { body?: string } }
+        const body = bodyResult.result?.body ?? ''
+        if (body.includes('"token"')) {
+          try {
+            const parsed = JSON.parse(body) as {
+              user_id?: string
+              token?: string
+              refresh_token?: string
+            }
+            if (
+              typeof parsed.user_id === 'string' && parsed.user_id !== ''
+              && typeof parsed.token === 'string' && parsed.token !== ''
+              && typeof parsed.refresh_token === 'string' && parsed.refresh_token !== ''
+            ) {
+              login = {
+                userId: parsed.user_id,
+                token: parsed.token,
+                refreshToken: parsed.refresh_token,
+              }
+              break
+            }
+          } catch {
+            // 响应体不是 JSON，继续等下一次
+          }
+        }
+        loginRequestId = ''
       }
-      const cookies = result.cookies ?? []
-      const fields = collectImaFields(cookies)
-      if (fields['IMA-TOKEN'] !== undefined) {
-        return fields
-      }
-      await sleep(POLL_INTERVAL_MS)
+      await sleep(1000)
     }
 
-    throw new Error('等待扫码超时。请重新点击绑定按钮再试一次。')
+    if (login === undefined) {
+      throw new Error('等待扫码超时。请重新点击绑定按钮再试一次。')
+    }
+
+    /*
+     * 拿设备标识（GUID / QIMEI）。
+     *
+     * 这两个在**登录前**就已经写进 cookie 了（实测），所以这时读得到。
+     * 读不到就现生成 —— 服务端只把它们当客户端指纹，不校验。
+     */
+    const cookieResult = await session.send('Network.getAllCookies') as {
+      result?: { cookies?: { name: string; value: string; domain: string }[] }
+    }
+    const cookies = cookieResult.result?.cookies ?? []
+    const guid = cookies.find(c => c.name === 'IMA-GUID')?.value
+      ?? `guid-${randomUUID().replace(/-/g, '')}`
+    const qimei = cookies.find(c => c.name === 'IMA-Q36')?.value ?? guid
+
+    return buildCookie({
+      userId: login.userId,
+      token: login.token,
+      refreshToken: login.refreshToken,
+      guid,
+      qimei,
+    })
   } finally {
     session?.close()
     try {
@@ -221,7 +322,6 @@ export async function bindByBrowser(input: {
     } catch {
       // 忽略
     }
-    // 等进程退出再删目录，否则 Windows 上会占用失败
     await sleep(800)
     try {
       fs.rmSync(profile, { recursive: true, force: true })
@@ -232,15 +332,33 @@ export async function bindByBrowser(input: {
 }
 
 /**
- * 从 CDP 拿到的 cookie 列表里挑出 ima 需要的字段。
+ * 拼出 ima 要求的 `x-ima-cookie`。
  *
- * ima 的 `x-ima-cookie` 需要这 11 个键，我们按顺序拼成后端能解析的形式。
+ * ⚠️ `IMA-IUA` 的值里含**分号**（User-Agent），必须换成逗号 ——
+ * 否则整串 cookie 会被切断，服务端返回「参数错误」（踩过）。
  */
-function collectImaFields(cookies: CdpCookie[]): Record<string, string> {
-  const fields: Record<string, string> = {}
-  for (const cookie of cookies) {
-    if (!cookie.domain.includes('ima.qq.com')) continue
-    fields[cookie.name] = cookie.value
-  }
-  return fields
+export function buildCookie(input: {
+  userId: string
+  token: string
+  refreshToken: string
+  guid: string
+  qimei: string
+  userAgent?: string
+}): string {
+  const ua = (input.userAgent
+    ?? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+    + '(KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36').replace(/;/g, ',')
+  return [
+    'PLATFORM=H5',
+    'CLIENT-TYPE=256053',
+    'WEB-VERSION=999.999.999',
+    `IMA-GUID=${input.guid}`,
+    `IMA-Q36=${input.qimei}`,
+    `IMA-IUA=${ua}`,
+    `IMA-UID=${input.userId}`,
+    `IMA-TOKEN=${input.token}`,
+    `IMA-REFRESH-TOKEN=${input.refreshToken}`,
+    'UID-TYPE=2',
+    'TOKEN-TYPE=14',
+  ].join('; ')
 }

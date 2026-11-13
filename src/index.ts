@@ -2745,29 +2745,17 @@ export function apply(ctx: Context): void {
           }
 
           try {
-            const fields = await bindByBrowser({
+            /*
+             * `bindByBrowser` 直接返回拼好的 `x-ima-cookie`。
+             *
+             * 它监听 `POST /cgi-bin/auth_login/login` 的响应拿 token ——
+             * ima 网页端**不用 cookie 存登录态**（存在 localStorage，
+             * 发请求时才拼成请求头），所以读 cookie 永远是空的（踩过）。
+             */
+            const cookie = await bindByBrowser({
               warn: message => { ctx.logger.warn(message) },
             })
-
-            /*
-             * 按 ima 要求的顺序拼成 `x-ima-cookie` 原文。
-             *
-             * ⚠️ `IMA-IUA` 的值里**含分号**（User-Agent），如果原样拼进去，
-             * 整串 cookie 会被切断 -> 后端解析失败 -> ima 返回「参数错误」。
-             * ima 网页端自己发的 cookie 里这个分号是转义成逗号的。
-             */
-            const ORDER = [
-              'PLATFORM', 'CLIENT-TYPE', 'WEB-VERSION', 'IMA-GUID', 'IMA-Q36',
-              'IMA-IUA', 'IMA-UID', 'IMA-TOKEN', 'IMA-REFRESH-TOKEN',
-              'UID-TYPE', 'TOKEN-TYPE',
-            ]
-            const parts: string[] = []
-            for (const key of ORDER) {
-              const value = fields[key]
-              if (value === undefined || value === '') continue
-              parts.push(`${key}=${key === 'IMA-IUA' ? value.replace(/;/g, ',') : value}`)
-            }
-            send(200, { ok: true, cookie: parts.join('; ') })
+            send(200, { ok: true, cookie })
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error)
             ctx.logger.warn('ima bind failed: %s', message)
