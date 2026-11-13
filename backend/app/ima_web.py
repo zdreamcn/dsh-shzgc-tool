@@ -448,7 +448,11 @@ async def ask_stream(
 
                         elif block_type == 'fileContent':
                             desc = (data.get('file_content') or {}).get('description') or ''
-                            if desc and desc not in seen_reading:
+                            # 「已浏览」只是 ima 的收尾提示，不是"正在读某个文件"，
+                            # 透给前端会让进度区多一行没信息量的话（踩过）
+                            if desc in ('已浏览', '已浏览资料', ''):
+                                continue
+                            if desc not in seen_reading:
                                 seen_reading.add(desc)
                                 yield {'type': 'reading', 'text': desc}
 
@@ -462,7 +466,7 @@ async def ask_stream(
         yield {'type': 'error', 'message': f'连接 ima 失败：{exc}'}
         return
 
-    answer = _strip_english_preface(''.join(texts).strip())
+    answer = strip_english_preface(''.join(texts).strip())
     if answer == '':
         yield {
             'type': 'error',
@@ -503,6 +507,32 @@ async def init_session(session: ImaWebSession) -> str:
     if session_id == '':
         raise ImaWebError('创建会话失败：没有返回 session_id')
     return session_id
+
+
+def strip_english_preface(answer: str) -> str:
+    """
+    去掉答案开头的英文过程说明。
+
+    ima 的模型偶尔会把「我先查一下知识库」这类思考过程用英文吐出来，
+    拼在中文答案前面（实测：`I'll search the knowledge base for that.根据…`）。
+    规则：开头是纯英文句子、并且后面紧跟中文，就把英文部分切掉。
+
+    只处理**开头**，不碰中间的英文（答案里可能引用了英文文件名）。
+    """
+    import re
+
+    text = answer.lstrip()
+    if text == '':
+        return ''
+
+    match = re.search(r'[\u4e00-\u9fa5]', text)
+    if match is None or match.start() == 0:
+        return text
+
+    head = text[:match.start()]
+    if not re.search(r'[A-Za-z]', head):
+        return text
+    return text[match.start():].lstrip()
 
 
 @dataclass
