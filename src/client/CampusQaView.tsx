@@ -111,6 +111,11 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
   const [error, setError] = useState('')
   const [expired, setExpired] = useState(false)
   const [bindingNow, setBindingNow] = useState(false)
+  /** 二维码（base64，不含 data: 前缀）。 */
+  const [qrImage, setQrImage] = useState('')
+  /** 绑定会话 id，轮询用。 */
+  const [qrSessionId, setQrSessionId] = useState('')
+  const [qrStatus, setQrStatus] = useState<'idle' | 'loading' | 'waiting' | 'failed'>('idle')
 
   const bound = cookie !== ''
 
@@ -179,33 +184,101 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
    *
    * 老师全程只做一件事：扫码。
    */
+  /**
+   * 扫码绑定：后台起一个 **headless** 浏览器，把二维码截出来显示在页面上。
+   *
+   * ## 为什么要后台浏览器
+   *
+   * 微信的扫码 `code` 走 `redirect_uri`（ima 自己的域名），父页面跨域
+   * 拿不到。所以必须有个受控浏览器旁听 `auth_login` 拿 token。
+   * 用 headless 模式老师完全看不到它。
+   */
   const bindByScan = async (): Promise<void> => {
     setBindingNow(true)
+    setQrStatus('loading')
+    setQrImage('')
+    setQrSessionId('')
     setError('')
     try {
-      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.imaWeb}/bind`, {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.imaWeb}/qr/start`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: '{}',
       })
       const payload = await response.json() as {
         ok?: boolean
-        cookie?: string
+        sessionId?: string
+        qr?: string
         detail?: ErrorDetail
       }
-      if (!response.ok || payload.cookie === undefined || payload.cookie === '') {
+      if (!response.ok || payload.qr === undefined || payload.sessionId === undefined) {
         throw new Error(payload.detail?.message ?? t('campusQa.bindFailed'))
       }
-      saveCookie(payload.cookie)
-      setCookie(payload.cookie)
-      setBinding(false)
-      setExpired(false)
+      setQrImage(payload.qr)
+      setQrSessionId(payload.sessionId)
+      setQrStatus('waiting')
     } catch (cause) {
+      setQrStatus('failed')
       setError(cause instanceof Error ? cause.message : t('campusQa.bindFailed'))
     } finally {
       setBindingNow(false)
     }
   }
+
+  /*
+   * 轮询扫码结果。
+   *
+   * 1500ms 一次，失败或成功就停。成功后把 cookie 存本地并结束绑定流程。
+   */
+  useEffect(() => {
+    if (qrSessionId === '') return
+    let alive = true
+    const timer = setInterval(() => {
+      void (async () => {
+        try {
+          const response = await fetch(
+            `${CODEX_UI_API_ENDPOINTS.imaWeb}/qr/status?id=${encodeURIComponent(qrSessionId)}`,
+            { method: 'POST' })
+          if (!alive) return
+          const payload = await response.json() as {
+            status?: 'waiting' | 'success' | 'failed' | 'expired'
+            cookie?: string
+            message?: string
+            detail?: ErrorDetail
+          }
+          if (!response.ok) {
+            setQrStatus('failed')
+            setError(payload.detail?.message ?? t('campusQa.bindFailed'))
+            setQrSessionId('')
+            return
+          }
+          if (payload.status === 'success' && payload.cookie !== undefined) {
+            saveCookie(payload.cookie)
+            setCookie(payload.cookie)
+            setBinding(false)
+            setExpired(false)
+            setQrStatus('idle')
+            setQrImage('')
+            setQrSessionId('')
+            return
+          }
+          if (payload.status === 'failed' || payload.status === 'expired') {
+            setQrStatus('failed')
+            setError(payload.message ?? t('campusQa.bindFailed'))
+            setQrImage('')
+            setQrSessionId('')
+          }
+        } catch {
+          if (alive) {
+            setQrStatus('failed')
+            setError(t('campusQa.bindFailed'))
+            setQrSessionId('')
+          }
+        }
+      })()
+    }, 1500)
+    return () => { alive = false; clearInterval(timer) }
+  }, [qrSessionId, t])
 
   const submitManual = (): void => {
     const value = draft.trim()
@@ -322,12 +395,30 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
 
       {/* 主路径：扫码 */}
       <div className="dcu-cqa-bindrow">
-        <button type="button" className="dcu-ttv-apply" data-dcu-cqa-bind=""
+        {/* 没开始：显示按钮 */}
+        {qrStatus === 'idle' && <button type="button" className="dcu-ttv-apply"
+          data-dcu-cqa-bind=""
           disabled={bindingNow} onClick={() => { void bindByScan() }}>
-          {bindingNow ? t('campusQa.binding') : t('campusQa.bindScan')}
-        </button>
-        {bindingNow && <span className="dcu-cqa-wait">{t('campusQa.bindWaiting')}</span>}
-        {bound && !bindingNow && <button type="button" className="dcu-ttv-reload"
+          {t('campusQa.bindScan')}
+        </button>}
+
+        {/* 正在起浏览器截二维码 */}
+        {qrStatus === 'loading' && <span className="dcu-cqa-wait">
+          {t('campusQa.qrLoading')}
+        </span>}
+
+        {/* 二维码就绪：直接显示在页面上，老师扫这里 */}
+        {qrStatus === 'waiting' && qrImage !== '' && <div className="dcu-cqa-qr">
+          <img src={`data:image/png;base64,${qrImage}`} alt="ima 登录二维码"
+            data-dcu-cqa-qr="" />
+          <p className="dcu-cqa-qrhint">{t('campusQa.qrHint')}</p>
+        </div>}
+
+        {qrStatus === 'failed' && <button type="button" className="dcu-ttv-apply"
+          data-dcu-cqa-bind=""
+          onClick={() => { void bindByScan() }}>{t('campusQa.qrRetry')}</button>}
+
+        {bound && qrStatus === 'idle' && <button type="button" className="dcu-ttv-reload"
           onClick={() => { setBinding(false) }}>{t('campusQa.cancel')}</button>}
       </div>
 
@@ -428,6 +519,12 @@ body[data-ds-dark-theme] .dcu-cqa-config{border-color:rgba(255,255,255,.14)}
 .dcu-cqa-steps{margin:0 0 10px;padding-left:20px;line-height:1.9;font-size:12.5px}
 .dcu-cqa-bindrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .dcu-cqa-wait{font-size:12px;color:var(--dcu-ttv-slot,#6d7a72)}
+.dcu-cqa-qr{display:flex;flex-direction:column;align-items:center;gap:10px;
+  width:100%;padding:8px 0 4px}
+.dcu-cqa-qr img{width:200px;height:auto;image-rendering:pixelated;
+  border-radius:8px;background:#fff;padding:8px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.dcu-cqa-qrhint{margin:0;font-size:12px;color:var(--dcu-ttv-slot,#6d7a72)}
+body[data-ds-dark-theme] .dcu-cqa-qrhint{color:rgba(255,255,255,.55)}
 body[data-ds-dark-theme] .dcu-cqa-wait{color:rgba(255,255,255,.5)}
 .dcu-cqa-manual{margin-top:6px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.1)}
 body[data-ds-dark-theme] .dcu-cqa-manual{border-top-color:rgba(255,255,255,.12)}

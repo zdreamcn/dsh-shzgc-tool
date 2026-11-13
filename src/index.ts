@@ -1,5 +1,6 @@
 /** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
+import { QrSession } from './ima-qr-session.ts'
 import { bindByBrowser } from './ima-bind-browser.ts'
 import { answerQuestion } from './campus-qa-answer.ts'
 import type { DefaultModelLike, LlmLike } from './campus-qa-answer.ts'
@@ -2765,6 +2766,119 @@ export function apply(ctx: Context): void {
       })
 
     /*
+     * 二维码绑定：`POST /api/ima-web/qr/start` + `POST /api/ima-web/qr/status`
+     *
+     * ## 和上面 `/bind` 的区别
+     *
+     * `/bind` 会**弹出一个浏览器窗口**让老师在里面扫码。
+     * 用户要求「浏览器不显示」，所以改成：
+     *
+     *     ① 起 **headless** Chrome（老师看不到任何窗口）
+     *     ② 从 ima 登录页把二维码**截图**出来
+     *     ③ 返回给前端，直接显示在小石工页面上
+     *     ④ 老师扫码，后台监听 auth_login 拿 token
+     *
+     * 实测 headless（`--headless=new`）能正常渲染 ima 登录页并出二维码。
+     *
+     * ## 为什么不能纯前端 iframe
+     *
+     * 微信的 `qrconnect` 能在页面里 iframe 显示二维码，postMessage 也会发
+     * `wxQRcodeReady`，但扫码成功后的 `code` 走的是 `redirect_uri`
+     *（ima.qq.com 自己的域名），父页面跨域拿不到。所以还是得有个受控
+     * 浏览器旁听 `auth_login`。
+     *
+     * ## 会话
+     *
+     * 每个绑定流程一个 `QrSession`，各自独立的 headless 浏览器（端口不冲突）。
+     * 5 分钟没扫自动回收。
+     */
+    const qrSessions = new Map<string, QrSession>()
+    let qrPortSeed = 9350
+
+    /** 回收过期会话。 */
+    const sweepQrSessions = (): void => {
+      for (const [id, session] of qrSessions) {
+        if (session.isExpired()) {
+          void session.dispose()
+          qrSessions.delete(id)
+        }
+      }
+    }
+
+    const disposeImaQrStart = registerRouteSafely(
+      ctx, host, 'ima-web-qr-start', {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.imaWeb}/qr/start`,
+        handler: async (request, response) => {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+          const send = (status: number, body: unknown): void => {
+            const payload = Buffer.from(JSON.stringify(body), 'utf8')
+            ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+              .writeHead(status, {
+                'content-type': 'application/json; charset=utf-8',
+                'content-length': String(payload.byteLength),
+                'cache-control': 'no-store',
+              })
+            ;(response as unknown as { end(chunk: Buffer): void }).end(payload)
+          }
+
+          sweepQrSessions()
+          const session = new QrSession()
+          // 每个会话一个端口，避免多开时抢占
+          qrPortSeed = qrPortSeed >= 9400 ? 9350 : qrPortSeed + 1
+          try {
+            await session.start(qrPortSeed, message => { ctx.logger.warn(message) })
+            qrSessions.set(session.id, session)
+            send(200, { ok: true, sessionId: session.id, qr: session.qrBase64 })
+          } catch (error) {
+            await session.dispose()
+            const message = error instanceof Error ? error.message : String(error)
+            ctx.logger.warn('ima qr start failed: %s', message)
+            send(500, { detail: { code: 'ima-qr-failed', message } })
+          }
+        },
+      })
+
+    const disposeImaQrStatus = registerRouteSafely(
+      ctx, host, 'ima-web-qr-status', {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.imaWeb}/qr/status`,
+        handler: async (request, response) => {
+          const send = (status: number, body: unknown): void => {
+            const payload = Buffer.from(JSON.stringify(body), 'utf8')
+            ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+              .writeHead(status, {
+                'content-type': 'application/json; charset=utf-8',
+                'content-length': String(payload.byteLength),
+                'cache-control': 'no-store',
+              })
+            ;(response as unknown as { end(chunk: Buffer): void }).end(payload)
+          }
+
+          const id = new URL(request.url ?? '/', 'http://localhost').searchParams.get('id') ?? ''
+          const session = qrSessions.get(id)
+          if (session === undefined) {
+            send(404, { detail: { code: 'ima-qr-not-found', message: '绑定会话已失效，请重新点击绑定。' } })
+            return
+          }
+          const body: Record<string, unknown> = { ok: true, status: session.status }
+          if (session.status === 'success') {
+            body['cookie'] = session.cookie
+            qrSessions.delete(id)
+          }
+          if (session.status === 'failed' || session.status === 'expired') {
+            body['message'] = session.error
+            qrSessions.delete(id)
+          }
+          send(200, body)
+        },
+      })
+
+    /*
      * 校内问答（带答案版）：`POST /api/ima/answer`
      *
      * ## 和后端 `/api/ima/ask` 的区别
@@ -3432,6 +3546,10 @@ export function apply(ctx: Context): void {
       disposeImaWebKb()
       disposeImaWebAsk()
       disposeImaWebBind()
+      disposeImaQrStart()
+      disposeImaQrStatus()
+      for (const session of qrSessions.values()) void session.dispose()
+      qrSessions.clear()
       disposeAccountImport()
       disposeAccountChangePassword()
       disposeAccountCreate()

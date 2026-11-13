@@ -87,6 +87,8 @@ const expectedPaths = [
   '/api/dsh-codex-ui/ima-web/knowledge-bases',
   '/api/dsh-codex-ui/ima-web/ask',
   '/api/dsh-codex-ui/ima-web/bind',
+  '/api/dsh-codex-ui/ima-web/qr/start',
+  '/api/dsh-codex-ui/ima-web/qr/status',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 
