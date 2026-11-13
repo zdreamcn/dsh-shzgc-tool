@@ -31,6 +31,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { NS } from './locales.ts'
 import { renderAnswer, type ImaReference } from './answer-render.ts'
+import { JOIN_QR_DATA_URL } from './join-qr-data.ts'
 
 /**
  * 学校共享知识库的固定 ID。
@@ -43,8 +44,16 @@ const SCHOOL_KB_ID = '7526750699412447'
 /** 学校共享知识库的显示名（用于提示文案）。 */
 const SCHOOL_KB_NAME = '石工程教师知识库'
 
-/** 申请加入用的二维码（`assets/ima-join-qr.png`）。 */
-const JOIN_QR = new URL('../../assets/ima-join-qr.png', import.meta.url).href
+/**
+ * 申请加入用的二维码。
+ *
+ * 数据在 `join-qr-data.ts` 里是硬编码的 base64 字符串 ——
+ * DSH 客户端的模块表只允许 react / react-dom / primitives，
+ * 引入任何别的东西都会让插件加载失败。
+ *
+ * 换二维码用 `python scripts/encode-join-qr.py`。
+ */
+const JOIN_QR = JOIN_QR_DATA_URL
 
 /** 浏览器本地存 ima 登录态的 key。 */
 const STORAGE_KEY = 'dsh.ima.web.session'
