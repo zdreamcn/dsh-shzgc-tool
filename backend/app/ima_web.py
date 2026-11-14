@@ -71,13 +71,34 @@ PLATFORM = 'H5'
 CLIENT_TYPE = '256053'
 WEB_VERSION = '999.999.999'
 
-# ⚠️ `x-ima-bkn` **不是固定值** —— 实测同一会话里不同接口用的是不同数字：
-#     knowledge_tab_reader / session_logic/init_session → 633021925
-#     assistant/qa / session_logic/get_session          → 2025813061
-# 它应该是某个 cookie 字段算出来的，但算法未知。
-# 这里按接口分组硬编码实测值；哪天真失效了，重新抓一次 HAR 更新即可。
-IMA_BKN_DEFAULT = '633021925'
-IMA_BKN_QA = '2025813061'
+def compute_bkn(token: str) -> str:
+    """
+    由 `IMA-TOKEN` 算出 `x-ima-bkn`。
+
+    ## 这是怎么找出来的
+
+    一开始以为是固定值，从 HAR 里硬编码了 `633021925` / `2025813061`。
+    隔一天就全失效了 —— ima 回「服务繁忙」。
+
+    抓了新的 HAR 对比才看明白：**每次登录 bkn 都变**，而且变化和
+    `IMA-TOKEN` 同步。试了腾讯的标准 bkn 算法（对 skey 做 `hash * 33 + c`）：
+
+        hash = 5381
+        for ch in skey:
+            hash = hash * 33 + ord(ch)
+        return hash & 0x7fffffff
+
+    用 cookie 里的 `IMA-TOKEN` 代入，**精确命中** 690984409。
+
+    ## 所以
+
+    bkn 完全由当前 token 决定，不需要硬编码、也不需要分接口 ——
+    每次请求前用当前 token 算一遍就行。token 续期后 bkn 自然跟着变。
+    """
+    hash_value = 5381
+    for ch in token:
+        hash_value += (hash_value << 5) + ord(ch)
+    return str(hash_value & 0x7fffffff)
 
 # 微信开放平台 appid（ima 自己的）
 # 扫码换 code 时要用；我们从 ima 登录页跳转拿 code，不需要自己注册应用。
@@ -177,7 +198,6 @@ class ImaWebError(Exception):
 def _headers(
     session: ImaWebSession,
     sse: bool = False,
-    bkn: str = IMA_BKN_DEFAULT,
 ) -> dict[str, str]:
     """拼请求头。
 
@@ -195,7 +215,8 @@ def _headers(
         'origin': IMA_BASE,
         'referer': f'{IMA_BASE}/',
         'user-agent': UA,
-        'x-ima-bkn': bkn,
+        # bkn 由当前 token 算出来，续期后自动跟着变
+        'x-ima-bkn': compute_bkn(session.token),
         'x-ima-cookie': session.cookie(),
         # 缺了这个头会 401（实测）
         'from_browser_ima': '1',
@@ -408,7 +429,7 @@ async def ask_stream(
             async with client.stream(
                 'POST',
                 f'{IMA_BASE}/cgi-bin/assistant/qa',
-                headers=_headers(session, sse=True, bkn=IMA_BKN_QA),
+                headers=_headers(session, sse=True),
                 content=json.dumps(body, ensure_ascii=False).encode('utf-8'),
             ) as response:
                 if response.status_code != 200:
@@ -494,7 +515,7 @@ async def init_session(session: ImaWebSession) -> str:
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.post(
             f'{IMA_BASE}/cgi-bin/session_logic/init_session',
-            headers=_headers(session, bkn=IMA_BKN_QA),
+            headers=_headers(session),
             content=json.dumps(body, ensure_ascii=False).encode('utf-8'),
         )
     if response.status_code != 200:
@@ -599,7 +620,7 @@ async def ask(
         async with client.stream(
             'POST',
             f'{IMA_BASE}/cgi-bin/assistant/qa',
-            headers=_headers(session, sse=True, bkn=IMA_BKN_QA),
+            headers=_headers(session, sse=True),
             content=json.dumps(body, ensure_ascii=False).encode('utf-8'),
         ) as response:
             if response.status_code != 200:
