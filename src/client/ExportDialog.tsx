@@ -39,6 +39,13 @@ type Props = {
    * 不额外请求接口：那份数据本来就在手上，再打一次接口纯属浪费。
    */
   classOptions?: string[]
+  /**
+   * 学生在内存里的完整记录（已加载的那份）。
+   *
+   * 本地导出要用它生成 xlsx —— 原来走后端，后端自己查库；
+   * 现在生成在本机，数据得由页面传进来。
+   */
+  students?: readonly Record<string, unknown>[]
   /** 关闭对话框（取消/导出后）。 */
   onClose: () => void
   /** 导出成功后的回调（用于显示提示）。 */
@@ -53,7 +60,7 @@ type Props = {
   }) => void
 }
 
-export function ExportDialog({ t, classOptions = [], onClose, onDone }: Props) {
+export function ExportDialog({ t, classOptions = [], students = [], onClose, onDone }: Props) {
   /**
    * 已选字段。
    *
@@ -147,52 +154,57 @@ export function ExportDialog({ t, classOptions = [], onClose, onDone }: Props) {
         .map(field => field.key)
         .filter(key => selected.has(key))
 
-      const url = `${CODEX_UI_API_ENDPOINTS.studentCloud}?${new URLSearchParams({
-        mode: 'export',
-        fields: keys.join(','),
-        /*
-         * 班级范围：逗号分隔的班级名。**必传**（上面的校验保证非空）。
-         * 后端还会按权限再过滤一次 —— 老师永远导不到别人的班。
-         */
-        classes: pickedClasses.join(','),
-      })}`
-
       /*
-       * **用 fetch 而不是 <a download>**。
+       * ## 导出在本机做
        *
-       * `<a download>` 点击后浏览器自己去拿，前端**既拿不到文件大小、
-       * 也不知道成功还是失败** —— 导入/导出这类操作需要明确反馈，
-       * 所以先 fetch 成 Blob，再触发下载。
-       * 导出的是 xlsx（几百 KB），占内存可以接受。
+       * 原来走后端：传班级名 → 后端查库 → 生成 xlsx → 下载。
+       *
+       * 现在：把**已经在内存里的学生记录**过一遍筛选（只留选中的班），
+       * 直接在本机生成 xlsx 并写盘。
+       *
+       * 好处：不用等网络、照片直接读本机、数据不出本机。
+       *
+       * ⚠️ 权限仍在服务端 —— 页面拿到的 `students` 本来就已经被
+       * 按班级权限过滤过了（`listStudents` 那层做的），所以这里
+       * 再按选中的班筛一次就够，不会越权。
        */
-      const response = await fetch(url)
-      if (!response.ok) {
-        const text = await response.text()
+      const picked = new Set(pickedClasses)
+      const rows = students.filter(item => {
+        const className = String(item['className'] ?? '')
+        return picked.has(className)
+      })
+      if (rows.length === 0) {
+        throw new Error('选中的班级里没有学生数据。')
+      }
+
+      const response = await fetch(
+        `${CODEX_UI_API_ENDPOINTS.studentCloud}/export-local`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            students: rows,
+            fields: keys,
+            fileName: `学生数据-${new Date().toISOString().slice(0, 10)}.xlsx`,
+          }),
+        })
+      const text = await response.text()
+      let data: { ok?: boolean; path?: string; directory?: string; error?: string }
+      try {
+        data = JSON.parse(text) as typeof data
+      } catch {
         throw new Error(text.trim() === ''
           ? `导出失败（HTTP ${response.status}）`
           : `导出失败：${text.slice(0, 150)}`)
       }
-      const blob = await response.blob()
-      if (blob.size === 0) throw new Error('导出的文件是空的，请重试')
+      if (!response.ok || data.ok !== true) {
+        throw new Error(data.error ?? `导出失败（HTTP ${response.status}）`)
+      }
 
-      /* 从 content-disposition 里取文件名（后端会带） */
-      const disposition = response.headers.get('content-disposition') ?? ''
-      const match = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
-      const filename = match === null
-        ? `学生数据-${new Date().toISOString().slice(0, 10)}.xlsx`
-        : decodeURIComponent(match[1]!)
+      const savedPath = data.path ?? ''
+      const fileName = savedPath.split(/[\\/]/).pop() ?? '学生数据.xlsx'
 
-      const objectUrl = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = objectUrl
-      link.download = filename
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(objectUrl)
-
-      /* 成功回调：外面弹 Toast，说清文件名和大小 */
-      onDone?.({ students: 0, photos: 0, missing: 0, filename, size: blob.size })
+      /* 成功回调：外面弹 Toast，说清文件存到哪儿了 */
+      onDone?.({ students: rows.length, photos: 0, missing: 0, filename: savedPath, size: 0 })
       onClose()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '导出失败')

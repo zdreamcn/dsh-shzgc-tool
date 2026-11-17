@@ -76,11 +76,22 @@ assert.match(view, /toast\.show\(`正在上传 \$\{files\.length\} 张照片…`
 t('照片上传：先弹进度，完成换成结果')
 
 // ── ⑥ 导出改成 fetch（能知道成功/失败/大小）─────────────
-assert.match(exportDialog, /const response = await fetch\(url\)/,
-  '导出用 fetch（<a download> 拿不到结果）')
-assert.match(exportDialog, /blob\.size === 0/, '空文件要报错')
-assert.match(exportDialog, /content-disposition/, '从 content-disposition 取文件名')
-t('导出：fetch 后拿 Blob，能判断成功/失败/大小')
+/*
+ * 导出改成**本地生成**了。
+ *
+ * 原来：`fetch(url)` 拿 Blob → 检查 `blob.size === 0` →
+ *       从 `content-disposition` 取文件名 → `<a download>` 触发下载。
+ *
+ * 现在：`fetch('/export-local')` → 后端（Host）在本机生成 xlsx 并写盘 →
+ *       返回文件路径 → 界面提示「已存到 xxx」。
+ *
+ * 共同点：**都用 fetch 而不是 `<a download>`** —— 那样拿不到成功/失败。
+ */
+assert.match(exportDialog, /await fetch\(/, '导出用 fetch（<a download> 拿不到结果）')
+assert.match(exportDialog, /export-local/, '导出走本地接口')
+assert.match(exportDialog, /data\.error/, '失败要把后端的错误显示出来')
+assert.match(exportDialog, /savedPath|data\.path/, '成功后要能拿到保存路径')
+t('导出：走本地生成，成功/失败都有明确反馈')
 
 // ── ⑦ 失败提示保留细节 ──────────────────────────────────
 assert.match(view, /toast\.show\(message, 'error'\)/,

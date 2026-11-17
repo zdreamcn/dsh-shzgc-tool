@@ -203,8 +203,18 @@ assert.doesNotMatch(exportCode, /全部班级/,
   '不能有「全部班级」选项')
 assert.match(exportCode, /if \(pickedClasses\.length === 0\) \{[\s\S]{0,120}请至少选择一个班级/,
   '一个班级都没选时要拦住')
-assert.match(exportCode, /classes: pickedClasses\.join\(','\)/,
-  '班级参数要**无条件**传（不再有 scope 判断）')
+/*
+ * 导出改成**本地生成**了，不再把 `classes` 传给后端。
+ *
+ * 原来的约束是「班级参数必须无条件传」—— 那时后端按这个参数查库。
+ * 现在前端拿到的是**已经被班级权限过滤过**的学生列表，本地按
+ * `pickedClasses` 再筛一次就够。
+ *
+ * 约束的实质没变：**老师永远导不到别人的班**。
+ * 只是现在由「页面的学生列表已经过滤过」来保证。
+ */
+assert.match(exportCode, /picked\.has\(className\)/,
+  '要按选中的班级在本地筛选')
 assert.match(exportCode, /disabled=\{busy \|\| selectedCount === 0 \|\| pickedClasses\.length === 0\}/,
   '没选班级时导出按钮要置灰')
 // 后端也要拦：前端校验挡不住直接调接口的人

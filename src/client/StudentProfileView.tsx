@@ -2274,6 +2274,8 @@ function CloudStudentPanel({ t, blocked }: {
        * 排序后去重：下拉里按班级名排，找起来快。
        */
       classOptions={[...new Set(students.map(item => item.className).filter(name => name !== ''))].sort()}
+      /* 本地导出要用的完整记录（已经在内存里，不用再请求） */
+      students={students as unknown as readonly Record<string, unknown>[]}
       onClose={() => setExportOpen(false)}
       onDone={info => {
         toast.show(`已导出「${info.filename}」（${Math.round(info.size / 1024)} KB）`,
