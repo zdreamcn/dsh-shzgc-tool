@@ -149,6 +149,7 @@
     "workflow-yaml": "npm:yaml@2.9.0"
   },
   "dependencies": {
+    "exceljs": "^4.4.0",
     "fast-xml-parser": "^5.12.1",
     "flatpickr": "4.6.13",
     "jszip": "^3.10.2",
