@@ -67,6 +67,7 @@ const expectedPaths = [
   '/api/dsh-codex-ui/dormitory/move',
   '/api/dsh-codex-ui/dormitory/set-capacity',
   '/api/dsh-codex-ui/dormitory/export',
+  '/api/dsh-codex-ui/dormitory/export-docx',
   /*
    * 校内问答的 ima 代理。
    *

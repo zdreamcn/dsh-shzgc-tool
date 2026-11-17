@@ -1,5 +1,12 @@
 /** 浏览器客户端插件的 Host 入口；客户端逻辑由 dsh.client 加载。 */
 import type { Context } from '@deepseek-ai/cordis'
+import {
+  buildCertificates, checkStudents, studentFromRow,
+} from './certificate.ts'
+import {
+  defaultOutputDir, makeTemplateReader, pluginRoot, writeGeneratedFile,
+} from './local-files.ts'
+import { buildDoorplates } from './doorplate.ts'
 import { QrSession } from './ima-qr-session.ts'
 import { bindByBrowser } from './ima-bind-browser.ts'
 import { answerQuestion } from './campus-qa-answer.ts'
@@ -608,6 +615,27 @@ async function respondWithCachedTimetable(
  * 因此给新增路由加一层保险：注册失败时插件其余部分照常工作，
  * 只是这条接口返回 503，界面上能看到「服务不可用」而不是整个应用起不来。
  */
+/**
+ * 往响应里写 JSON。
+ *
+ * 很多路由都要干这件事（算 content-length、设 header、写 body），
+ * 重复十几遍容易漏 `content-length`（会让浏览器等满才渲染）。
+ */
+function sendJsonBody(
+  response: unknown,
+  status: number,
+  body: unknown,
+): void {
+  const payload = Buffer.from(JSON.stringify(body), 'utf8')
+  ;(response as { writeHead(s: number, h: Record<string, string>): void })
+    .writeHead(status, {
+      'content-type': 'application/json; charset=utf-8',
+      'content-length': String(payload.byteLength),
+      'cache-control': 'no-store',
+    })
+  ;(response as { end(chunk: Buffer): void }).end(payload)
+}
+
 function registerRouteSafely(
   ctx: Context,
   host: ReturnType<typeof hostServices>,
@@ -2383,13 +2411,38 @@ export function apply(ctx: Context): void {
       'account-admin-classes', `${CODEX_UI_API_ENDPOINTS.accountAdmin}/classes`)
 
     /*
-     * 在校证明：模板列表（GET）+ 生成 PDF（POST）。
+     * 在校证明：**本地生成 .docx**。
      *
-     * 生成返回的是 **PDF 二进制**，和导出那套一样：原样转发字节，
-     * 不能走 JSON 解析（会把 zip/pdf 毁掉）。
+     * ## 为什么不再走后端
+     *
+     * 原来是 POST 到云端 → 后端用 python-docx 填模板 → LibreOffice 转 PDF
+     * → 传回来。三个问题：
+     *   ① 老师电脑上没装 LibreOffice，转 PDF 必然失败
+     *   ② 每生成一份都要传一次
+     *   ③ 学生信息要从老师电脑传到服务器再传回来
+     *
+     * 现在：模板在插件里（`assets/templates/certificate/`），
+     * 填模板的逻辑在 `certificate.ts`，直接在本机生成 .docx。
+     *
+     * ## 路由
+     *
+     *   GET  /certificates/templates   → 可用模板列表
+     *   POST /certificates/generate    → 生成并写盘，返回文件路径
      */
-    const disposeCertTemplates = registerAccountAdminGet(
-      'certificate-templates', `${CODEX_UI_API_ENDPOINTS.certificates}/templates`)
+    const disposeCertTemplates = registerRouteSafely(ctx, host, 'certificate-templates', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.certificates}/templates`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        sendJsonBody(response, 200, {
+          ok: true,
+          templates: [
+            { key: 'freshman', name: '新生在学证明' },
+            { key: 'senior', name: '在校证明（老生）' },
+          ],
+        })
+      },
+    })
 
     const disposeCertGenerate = registerRouteSafely(ctx, host, 'certificate-generate', {
       kind: 'exact',
@@ -2401,43 +2454,68 @@ export function apply(ctx: Context): void {
           response.end()
           return
         }
-        const config = readCloudConfig()
-        let raw: string
+
+        let body: Record<string, unknown>
         try {
-          raw = await readRequestBody(request, 256 * 1024)
+          body = JSON.parse(await readRequestBody(request, 256 * 1024)) as Record<string, unknown>
         } catch {
-          response.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
-          response.end(JSON.stringify({ ok: false, error: '请求体过大。' }))
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
           return
         }
-        const authToken = await resolveHostAuthToken(config)
-        const headers: Record<string, string> = { 'content-type': 'application/json' }
-        if (authToken !== '') headers.authorization = `Bearer ${authToken}`
+
+        const students = Array.isArray(body.students) ? body.students : []
+        const template: 'freshman' | 'senior' = body.template === 'freshman' ? 'freshman' : 'senior'
+        const outputDir = typeof body.outputDir === 'string' && body.outputDir !== ''
+          ? body.outputDir
+          : defaultOutputDir()
+        const certDate = typeof body.certDate === 'string' && body.certDate !== ''
+          ? new Date(body.certDate)
+          : new Date()
+
+        if (students.length === 0) {
+          sendJsonBody(response, 400, { ok: false, error: '请先选择学生。' })
+          return
+        }
+
         try {
-          const upstream = await fetch(`${config.baseUrl}/api/certificates/generate`, {
-            method: 'POST',
-            headers,
-            body: raw,
-            // 生成 PDF 要开 Word/LibreOffice，比普通接口慢得多
-            signal: AbortSignal.timeout(180_000),
-          })
-          const buffer = Buffer.from(await upstream.arrayBuffer())
-          const outHeaders: Record<string, string> = {
-            'content-type': upstream.headers.get('content-type') ?? 'application/pdf',
-            'content-length': String(buffer.byteLength),
-            'cache-control': 'no-store',
+          const reader = makeTemplateReader(pluginRoot())
+          const jobs = students.map(item => ({
+            student: studentFromRow(item as Record<string, unknown>),
+            template,
+          }))
+
+          // 先校验，有问题直接报（不生成一堆残缺的证明）
+          const problems = checkStudents(jobs, certDate)
+          if (problems.length > 0) {
+            sendJsonBody(response, 200, {
+              ok: false,
+              error: '有学生不能开证明',
+              problems: problems.map(item => ({
+                studentNo: item.student.studentNo,
+                name: item.student.name,
+                messages: item.messages,
+              })),
+            })
+            return
           }
-          // 文件名由云端给出（含中文，已经 URL 编码过）
-          const disposition = upstream.headers.get('content-disposition')
-          if (disposition !== null) outHeaders['content-disposition'] = disposition
-          ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
-            .writeHead(upstream.status, outHeaders)
-          ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
+
+          const results = await buildCertificates(
+            jobs,
+            fileName => reader('certificate', fileName),
+            certDate,
+          )
+
+          const written: { name: string; path: string }[] = []
+          for (const item of results) {
+            const full = await writeGeneratedFile(outputDir, item.name, item.data)
+            written.push({ name: item.name, path: full })
+          }
+
+          sendJsonBody(response, 200, { ok: true, directory: outputDir, files: written })
         } catch (error) {
-          ctx.logger.warn('certificate generate failed: %s',
-            error instanceof Error ? error.message : error)
-          response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
-          response.end(JSON.stringify({ ok: false, error: '连不上云端服务。' }))
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('certificate generate failed: %s', message)
+          sendJsonBody(response, 500, { ok: false, error: `生成失败：${message}` })
         }
       },
     })
@@ -2489,6 +2567,76 @@ export function apply(ctx: Context): void {
           }
         },
       })
+
+    /*
+     * 宿舍门牌：**本地生成 .docx**。
+     *
+     * 同一个道理 —— 填模板是纯文件操作，放本机做：模板在插件里、
+     * 生成在本地、直接写盘。和在校证明共用 `local-files.ts` 那套。
+     *
+     * 请求体：
+     *   { rooms: [{ building, room, students: [...], classes: [...] }],
+     *     outputDir?, fileName? }
+     *
+     * 返回：{ ok, directory, path }
+     */
+    const disposeDormExportLocal = registerRouteSafely(ctx, host, 'dormitory-export-local', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.dormitory}/export-docx`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+        const sendJson = (status: number, body: unknown): void => {
+          const payload = Buffer.from(JSON.stringify(body), 'utf8')
+          ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+            .writeHead(status, {
+              'content-type': 'application/json; charset=utf-8',
+              'content-length': String(payload.byteLength),
+              'cache-control': 'no-store',
+            })
+          ;(response as unknown as { end(chunk: Buffer): void }).end(payload)
+        }
+
+        let body: Record<string, unknown>
+        try {
+          const raw = await readRequestBody(request, 2 * 1024 * 1024)
+          body = JSON.parse(raw) as Record<string, unknown>
+        } catch {
+          sendJson(400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const rooms = Array.isArray(body.rooms) ? body.rooms : []
+        if (rooms.length === 0) {
+          sendJson(400, { ok: false, error: '请先选择宿舍。' })
+          return
+        }
+        const outputDir = typeof body.outputDir === 'string' && body.outputDir !== ''
+          ? body.outputDir
+          : defaultOutputDir()
+        const fileName = typeof body.fileName === 'string' && body.fileName !== ''
+          ? body.fileName
+          : '宿舍门牌.docx'
+
+        try {
+          const reader = makeTemplateReader(pluginRoot())
+          const data = await buildDoorplates(
+            rooms as Parameters<typeof buildDoorplates>[0],
+            fileName2 => reader('doorplate', fileName2),
+          )
+          const full = await writeGeneratedFile(outputDir, fileName, data)
+          sendJson(200, { ok: true, directory: outputDir, path: full })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('dormitory export local failed: %s', message)
+          sendJson(500, { ok: false, error: `生成失败：${message}` })
+        }
+      },
+    })
 
     /** 宿舍的两个 POST 接口：都只是转发 JSON，返回体按需是 JSON 或二进制。 */
     const registerDormPost = (label: string, action: string): (() => void) =>
