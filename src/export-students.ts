@@ -60,6 +60,37 @@ const REGION_PARTS = ['province', 'city', 'district', 'detail'] as const
 /* ---------------- 单元格取值 ---------------- */
 
 /**
+ * 按字段 key 取值 —— **三种命名都试**。
+ *
+ * ## 为什么要试三种
+ *
+ * 同一份学生数据在链路里会换名字：
+ *
+ *   · 后端 API 返回 **camelCase**（`studentNo`、`className`）
+ *   · 后端数据库列是 **snake_case**（`student_no`、`class_name`）
+ *   · 模板字段 key 也是 **camelCase**（`studentNo`）
+ *
+ * 原来只试 `toSnake(key)`，结果从**前端传上来的 camelCase 数据**
+ * 里一个字段都取不到 —— 导出的 Excel 里学号、身份证、班级全是空
+ *（踩过：用户截图发现「导出的信息不全」）。
+ *
+ * 三种都试，谁先命中用谁。`undefined` / `null` / 空串都算「没值」，
+ * 继续试下一个命名。
+ */
+function pickField(student: StudentRecord, key: string): unknown {
+  const candidates = [key, toSnake(key)]
+  for (const name of candidates) {
+    const value = student[name]
+    if (value !== null && value !== undefined && value !== '') return value
+  }
+  // 全都没值：返回第一次找到的非 undefined 值（可能是空串），否则空串
+  for (const name of candidates) {
+    if (student[name] !== undefined) return student[name]
+  }
+  return ''
+}
+
+/**
  * 取一个格子要写的值。
  *
  * 地址字段：数据里存 `新疆维吾尔自治区/石河子市/东城街道`，
@@ -73,13 +104,13 @@ export function cellValue(student: StudentRecord, column: {
   const part = column.regionPart
   if (part !== undefined) {
     const root = column.regionRoot ?? rootKey(column.key)
-    const raw = String(student[toSnake(root)] ?? '')
+    const raw = String(pickField(student, root) ?? '')
     const pieces = raw.split('/').map(piece => piece.trim())
     const index = REGION_PARTS.indexOf(part)
     return pieces[index] ?? ''
   }
 
-  const value = student[toSnake(column.key)]
+  const value = pickField(student, column.key)
   if (value === null || value === undefined) return ''
   if (typeof value === 'boolean') return value ? '是' : '否'
   if (value instanceof Date) {
