@@ -525,13 +525,46 @@ export async function initSession(session: ImaWebSession): Promise<string> {
 
 /* ---------------- 问答（流式） ---------------- */
 
+/**
+ * 一条引用（来自 ima 的 `referenceIndexes`）。
+ *
+ * ## 对应 ima 的结构
+ *
+ *     {"reference_indexes": {"indexes": {
+ *        "1": { "type": 2,
+ *               "title": "石工程院发〔2026〕109号 …管理办法.docx",
+ *               "content": "（四）借阅册数含已借出但未归还的全部图书…",
+ *               "source": "WORD",
+ *               "kb_name": "石工程教师知识库",
+ *               "logo_url": "https://img.ima.qq.com/…png",
+ *               "media_id": "word_cls1_…" },
+ *        "2": {…}
+ *     }}}
+ *
+ * 答案正文里的 `[1](@index-ref?id=1)` 里的 **`id` 就是这里的 `index`**。
+ * 前端可以把 `[N](@index-ref?id=N)` 渲染成上标，悬停时显示卡片。
+ */
+export type ImaReference = {
+  /** 对应 `[N](@index-ref?id=N)` 里的 N。 */
+  index: string
+  /** 文件名（老师要看的就是这个）。 */
+  title: string
+  /** 命中的片段内容。 */
+  content: string
+  /** 文件类型：WORD / PDF / … */
+  source: string
+  /** 来自哪个知识库。 */
+  knowledgeBase: string
+  logoUrl: string
+}
+
 /** 问答过程中推给前端的事件。 */
 export type AskEvent =
   | { type: 'status'; stage: 'connecting' | 'searching' }
   | { type: 'query'; text: string }
   | { type: 'reading'; text: string }
   | { type: 'delta'; text: string }
-  | { type: 'references'; items: { title: string; url: string }[] }
+  | { type: 'references'; items: ImaReference[] }
   | { type: 'done'; answer: string }
   | { type: 'error'; message: string }
 
@@ -662,7 +695,7 @@ export async function* askStream(
   }
 
   const texts: string[] = []
-  const references: { title: string; url: string }[] = []
+  const references: ImaReference[] = []
   // 已经吐过的检索词/阅读提示，避免重复刷屏
   const seenQueries = new Set<string>()
   const seenReading = new Set<string>()
@@ -752,37 +785,62 @@ export async function* askStream(
 }
 
 /**
- * 从 `referenceIndexes` 里抠出引用列表。
+ * 从 `referenceIndexes` 里收集引用。
  *
- * ima 的引用数据嵌套很深，字段名也换过几版 —— 这里**深度遍历**，
- * 凡是长得像 `{title, url}` 的就收下，去重。
+ * ## ⚠️ 结构是固定的，不要深度遍历
+ *
+ * 我第一版用「深度遍历，凡是长得像 `{title, url}` 的就收下」——
+ * 结果**一个引用都收不到**：ima 的字段名是 `title` 但**没有 `url`**
+ *（用的是 `media_id` / `logo_url`），条件永远不成立。
+ *
+ * 真实结构：
+ *
+ *     data.reference_indexes.indexes = {
+ *       "1": { title, content, source, kb_name, logo_url, media_id, type },
+ *       ...
+ *     }
+ *
+ * ## 同一个 key 会来多次
+ *
+ * ima 随答案流式推进**重复发** `referenceIndexes`（内容逐渐完整）。
+ * 按 `index` 覆盖，后面的盖前面的。
+ *
+ * ## 排序
+ *
+ * 按 index 的**长度再字典序**排 —— 因为 `"1" < "10" < "2"` 在字典序里
+ * 是错的，但 `"1" < "2" < "10"` 才是老师看到的顺序。
  */
 function collectReferences(
   data: Record<string, unknown>,
-  target: { title: string; url: string }[],
+  target: ImaReference[],
 ): void {
-  const seen = new Set(target.map(item => `${item.title}|${item.url}`))
+  const container = (data['reference_indexes'] ?? {}) as Record<string, unknown>
+  const indexes = (container['indexes'] ?? {}) as Record<string, unknown>
+  if (indexes === null || typeof indexes !== 'object') return
 
-  const walk = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      for (const item of node) walk(item)
-      return
-    }
-    if (node === null || typeof node !== 'object') return
+  // 已有的按 index 建索引，后面来的覆盖
+  const byKey = new Map<string, ImaReference>()
+  for (const item of target) byKey.set(item.index, item)
 
-    const record = node as Record<string, unknown>
-    const title = record['title'] ?? record['Title'] ?? record['doc_title']
-    const url = record['url'] ?? record['Url'] ?? record['doc_url']
-    if (typeof title === 'string' && typeof url === 'string'
-      && title !== '' && url !== '') {
-      const key = `${title}|${url}`
-      if (!seen.has(key)) {
-        seen.add(key)
-        target.push({ title, url })
-      }
-    }
-    for (const value of Object.values(record)) walk(value)
+  for (const [key, raw] of Object.entries(indexes)) {
+    if (raw === null || typeof raw !== 'object') continue
+    const record = raw as Record<string, unknown>
+    byKey.set(key, {
+      index: key,
+      title: String(record['title'] ?? ''),
+      content: String(record['content'] ?? ''),
+      source: String(record['source'] ?? ''),
+      knowledgeBase: String(record['kb_name'] ?? ''),
+      logoUrl: String(record['logo_url'] ?? ''),
+    })
   }
 
-  walk(data)
+  // 按「长度 + 字典序」排，让 1, 2, ..., 10 顺序正确
+  const sorted = [...byKey.values()].sort((a, b) => {
+    if (a.index.length !== b.index.length) return a.index.length - b.index.length
+    return a.index.localeCompare(b.index)
+  })
+
+  target.length = 0
+  target.push(...sorted)
 }
