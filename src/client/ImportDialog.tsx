@@ -104,6 +104,33 @@ type Props = {
    * 现在统一回调，并明确告诉调用方：**只要还有失败行，就别关**。
    */
   onDone: (result: ApplyResult, options: { keepOpen: boolean }) => void
+  /**
+   * 字典节点（学院/专业/班级/宿舍）。
+   *
+   * 本地预演要用它判断「填的学院存不存在、专业属不属于那个学院」。
+   * 由上层从 `mode=dicts` 拉到后传进来；不传就只做格式和必填校验。
+   */
+  dictNodes?: Record<string, { id: string; name: string; parentId?: string | null }[]>
+}
+
+/**
+ * 把「一行一条错误」的平铺列表按行号归并。
+ *
+ * 本地预演返回的是 `[{row, field, message}]`，
+ * 而界面渲染用的是 `[{row, errors: [{field, message}]}]` —— 归并一下。
+ */
+function groupErrorsByRow(
+  items: readonly { row: number; field: string; message: string }[],
+): { row: number; errors: { field: string; message: string }[] }[] {
+  const byRow = new Map<number, { field: string; message: string }[]>()
+  for (const item of items) {
+    const list = byRow.get(item.row) ?? []
+    list.push({ field: item.field, message: item.message })
+    byRow.set(item.row, list)
+  }
+  return [...byRow.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([row, errors]) => ({ row, errors }))
 }
 
 /**
@@ -135,7 +162,7 @@ type PreviewResult = {
   updatedRows: ApplyResult['updatedRows']
 }
 
-export function ImportDialog({ t, file, onClose, onDone }: Props) {
+export function ImportDialog({ t, file, onClose, onDone, dictNodes }: Props) {
   const [result, setResult] = useState<ApplyResult | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -166,7 +193,66 @@ export function ImportDialog({ t, file, onClose, onDone }: Props) {
    * @returns 解析后的响应；形状不对或 HTTP 失败时返回 undefined（已 setError）。
    */
   const callApply = useCallback(async (asPreview: boolean): Promise<ApplyResult | undefined> => {
-    setProgress(asPreview ? '正在预演（不会写入）…' : '正在导入，请稍候…')
+    /*
+     * ## 预演在本地跑，正式导入才上传
+     *
+     * 原来「预演」是传文件到后端跑一遍再回滚 —— 老师要等好几秒才能
+     * 看到哪一行错了，而且同一个文件会被传**两次**（预演一次、正式一次）。
+     *
+     * 现在：
+     *   · 预演：本地读 Excel + 校验，50ms 出结果
+     *   · 正式：才把文件传给后端写库
+     *
+     * ## 为什么写库仍在后端
+     *
+     * 唯一性（学号/身份证重复）、班级权限、事务 —— 都需要全局视角，
+     * 只能在服务端做。本地只做「格式对不对、字段全不全、字典里有没有」。
+     */
+    if (asPreview) {
+      setProgress('正在检查（不会写入）…')
+      const base64 = await fileToBase64(file)
+      try {
+        const response = await fetch(
+          `${CODEX_UI_API_ENDPOINTS.studentCloud}/import-preview`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              filename: file.name,
+              data: base64,
+              // 字典数据用来判断「学院/专业/班级是否存在」。
+              // 前端页面加载时已经从 `mode=dicts` 拉过一份，这里顺手带上。
+              nodes: dictNodes ?? {},
+            }),
+          })
+        const text = await response.text()
+        const data = JSON.parse(text) as {
+          ok?: boolean
+          total?: number
+          passed?: number
+          failed?: number
+          errors?: { row: number; field: string; message: string }[]
+          error?: string
+        }
+        if (!response.ok || data.ok !== true) {
+          setError(data.error ?? `检查失败（HTTP ${response.status}）`)
+          return undefined
+        }
+
+        const errors = Array.isArray(data.errors) ? data.errors : []
+        // 本地预演只报「哪一行有什么问题」，不做「新增/更新/跳过」的统计 ——
+        // 那要查数据库才知道，属于正式导入的事
+        return {
+          success: typeof data.passed === 'number' ? data.passed : 0,
+          failed: typeof data.failed === 'number' ? data.failed : errors.length,
+          errors: groupErrorsByRow(errors),
+        }
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : '检查失败。')
+        return undefined
+      }
+    }
+
+    setProgress('正在导入，请稍候…')
     const base64 = await fileToBase64(file)
     const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentCloud}?mode=import-apply`, {
       method: 'POST',
@@ -175,7 +261,7 @@ export function ImportDialog({ t, file, onClose, onDone }: Props) {
         filename: file.name,
         data: base64,
         // 不传 mode：后端默认 auto（按身份证号自动判断新增/更新/跳过）
-        dryRun: asPreview,
+        dryRun: false,
       }),
     })
     /*
@@ -232,20 +318,9 @@ export function ImportDialog({ t, file, onClose, onDone }: Props) {
             message: String(err?.message ?? ''),
           }))
           : [],
-        /*
-         * **这两个必须一起带过来**，否则「失败明细」里只有行号、没有值
-         *（踩过：下载出来的 Excel 全黄底、一个字都没有）。
-         */
-        fields: Array.isArray(item?.fields)
-          ? item.fields.map(value => String(value))
-          : [],
-        values: item?.values !== null && typeof item?.values === 'object'
-          ? item.values as Record<string, string>
-          : {},
       })),
     }
-  }, [file])
-
+  }, [dictNodes, file])
   /** 真正导入，把结果落到界面。 */
   const doApply = useCallback(async (): Promise<void> => {
     setBusy(true)

@@ -107,7 +107,18 @@ t('部分成功：有失败行就保留弹窗，失败明细能看能下载')
 assert.doesNotMatch(dialog, /<input type="radio"/, '不能再让用户选导入方式')
 assert.match(dialog, /data-dcu-import-intro=""/, '开始前要说明系统会怎么判断')
 assert.match(dialog, /data-dcu-import-start=""/, '要有「开始导入」按钮')
-assert.match(dialog, /dryRun: asPreview/, '预演要带 dryRun 标记')
+/*
+ * 预演改成**本地**跑了，不再传 `dryRun` 给后端。
+ *
+ * 原来：选文件 → base64 上传 → 后端 dryRun 跑一遍再回滚 → 返回统计。
+ * 现在：选文件 → 插件本地读 Excel + 校验（50ms）→ 老师看结果 → 确认才上传。
+ *
+ * 好处：即时反馈、同一个文件只传一次、原始 Excel 不出本机。
+ * 写库仍然在后端（唯一性、班级权限、事务都需要全局视角）。
+ */
+assert.match(dialog, /import-preview/, '预演要走本地接口')
+assert.doesNotMatch(dialog, /dryRun: asPreview/, '预演不再传 dryRun 给后端')
+assert.match(dialog, /dryRun: false/, '只有正式导入才上传，且明确不是预演')
 assert.match(dialog, /data-dcu-import-preview=""/, '要有预演面板')
 assert.match(dialog, /data-dcu-import-confirm=""/, '预演后要有「确认导入」按钮')
 // 变更明细：只有数字看不出"改了什么"

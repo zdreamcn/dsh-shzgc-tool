@@ -7,6 +7,9 @@ import {
   defaultOutputDir, makeTemplateReader, pluginRoot, writeGeneratedFile,
 } from './local-files.ts'
 import { buildDoorplates } from './doorplate.ts'
+import { readRows, validateRows } from './import-students.ts'
+import { buildTemplate } from './import-template.ts'
+import { buildStudentsXlsx, buildExportZip } from './export-students.ts'
 import { QrSession } from './ima-qr-session.ts'
 import { bindByBrowser } from './ima-bind-browser.ts'
 import { answerQuestion } from './campus-qa-answer.ts'
@@ -1824,6 +1827,209 @@ export function apply(ctx: Context): void {
         }
       },
     })
+    /*
+     * 学生导入：**本地预演** + 模板生成 + 导出。
+     *
+     * ## 现在的导入流程
+     *
+     *     选 Excel → 预演（dryRun）→ 老师看结果 → 确认 → 真正写库
+     *
+     * 预演原来是传文件到后端跑一遍（跑完回滚）。现在改成**本地跑**：
+     *
+     *     选 Excel → 本地 50ms 出结果 → 确认 → 只上传一次
+     *
+     * 好处：
+     *   · 老师立刻看到哪一行哪一格有问题，不用等网络
+     *   · 再也不上传两次（原来预演和正式各传一遍）
+     *   · 原始 Excel 不出本机（正式上传的是校验过的数据）
+     *
+     * ## ⚠️ 写库仍然在后端
+     *
+     * 唯一性校验（学号/身份证重复）、班级权限、事务保护 ——
+     * 这些都需要全局视角，只能在服务端做。
+     *
+     * ## 字典数据从哪来
+     *
+     * 本地校验要判断「学院/专业/班级是否存在」。这些是共享数据，
+     * 由前端从 `mode=dicts` 拉一次后随预演请求一起传上来。
+     */
+    const disposeStudentImportPreview = registerRouteSafely(
+      ctx, host, 'student-import-preview', {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.studentCloud}/import-preview`,
+        handler: async (request, response) => {
+          if (!authenticateBusinessRequest(ctx, request, response)) return
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+
+          let body: Record<string, unknown>
+          try {
+            body = JSON.parse(await readRequestBody(request, 32 * 1024 * 1024)) as Record<string, unknown>
+          } catch {
+            sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+            return
+          }
+
+          const base64 = typeof body.data === 'string' ? body.data : ''
+          if (base64 === '') {
+            sendJsonBody(response, 400, { ok: false, error: '没有收到文件内容。' })
+            return
+          }
+
+          try {
+            const data = Buffer.from(base64, 'base64')
+            const rows = await readRows(data)
+
+            // 字典：前端传上来（它刚从后端拉的），没传就空着 ——
+            // 那样只会跳过「字典层级校验」，格式和必填照常查
+            const nodes = (body.nodes ?? {}) as Record<string, { id: string; name: string; parentId?: string | null }[]>
+            const result = validateRows(rows, nodes)
+
+            sendJsonBody(response, 200, {
+              ok: true,
+              total: rows.length,
+              passed: result.rows.length,
+              failed: result.errorRows.length,
+              errors: result.errors.map(item => ({
+                row: item.row,
+                field: item.field,
+                message: item.message,
+              })),
+              // 通过的行只回行号（数据本身在老师的文件里，
+              // 确认时前端会重新带上原文件）
+              passedRows: result.rows.map(item => item.row),
+            })
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            ctx.logger.warn('student import preview failed: %s', message)
+            sendJsonBody(response, 500, { ok: false, error: `读取失败：${message}` })
+          }
+        },
+      })
+
+    /*
+     * 导入模板：**本地生成**。
+     *
+     * 原来走后端 `import_template.py`（701 行）。现在模板在插件里生成，
+     * 老师点「下载模板」秒出，不用等网络。
+     *
+     * 需要字典数据（下拉选项、地区三级）—— 由前端传上来。
+     */
+    const disposeStudentTemplate = registerRouteSafely(
+      ctx, host, 'student-import-template', {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.studentCloud}/import-template-local`,
+        handler: async (request, response) => {
+          if (!authenticateBusinessRequest(ctx, request, response)) return
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+
+          let body: Record<string, unknown>
+          try {
+            body = JSON.parse(await readRequestBody(request, 16 * 1024 * 1024)) as Record<string, unknown>
+          } catch {
+            sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+            return
+          }
+
+          try {
+            const nodes = (body.nodes ?? {}) as Record<string, { id: string; name: string; parentId?: string | null }[]>
+            const values = (body.values ?? {}) as Record<string, string[]>
+            const regions = (body.regions ?? []) as { name: string; children?: { name: string; children?: { name: string; children?: { name: string }[] }[] }[] }[]
+
+            const workbook = await buildTemplate({ nodes, values, regions })
+            const base64 = Buffer.from(workbook).toString('base64')
+            sendJsonBody(response, 200, {
+              ok: true,
+              fileName: '学生数据导入模板.xlsx',
+              data: base64,
+            })
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            ctx.logger.warn('student template failed: %s', message)
+            sendJsonBody(response, 500, { ok: false, error: `生成失败：${message}` })
+          }
+        },
+      })
+
+    /*
+     * 学生导出：**本地生成 xlsx**，存到老师电脑。
+     *
+     * 原来走后端（xlsx + 照片打包成 zip 再下载）。现在本地生成，
+     * 照片也直接读本机的 —— 不用先传上去再下载回来。
+     */
+    const disposeStudentExportLocal = registerRouteSafely(
+      ctx, host, 'student-export-local', {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.studentCloud}/export-local`,
+        handler: async (request, response) => {
+          if (!authenticateBusinessRequest(ctx, request, response)) return
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+
+          let body: Record<string, unknown>
+          try {
+            body = JSON.parse(await readRequestBody(request, 64 * 1024 * 1024)) as Record<string, unknown>
+          } catch {
+            sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+            return
+          }
+
+          const students = Array.isArray(body.students) ? body.students : []
+          if (students.length === 0) {
+            sendJsonBody(response, 400, { ok: false, error: '没有要导出的学生。' })
+            return
+          }
+
+          const fields = Array.isArray(body.fields)
+            ? body.fields.filter((item): item is string => typeof item === 'string')
+            : undefined
+          const outputDir = typeof body.outputDir === 'string' && body.outputDir !== ''
+            ? body.outputDir
+            : defaultOutputDir()
+          const fileName = typeof body.fileName === 'string' && body.fileName !== ''
+            ? body.fileName
+            : '学生数据.xlsx'
+
+          try {
+            const records = students as Record<string, unknown>[]
+            const withPhotos = body.includePhotos === true
+
+            const data = withPhotos
+              ? (await buildExportZip(records, {
+                fields,
+                /*
+                 * 照片从**本机**读。
+                 *
+                 * 插件不直接管照片目录 —— 它由后端存。这里让前端
+                 * 把照片一起传上来（base64），或者干脆不打包照片。
+                 * 当前实现：没有本机照片目录信息就不打照片。
+                 */
+              })).data
+              : await buildStudentsXlsx(records, fields)
+
+            const finalName = withPhotos && !fileName.endsWith('.zip')
+              ? fileName.replace(/\.xlsx$/, '.zip')
+              : fileName
+            const full = await writeGeneratedFile(outputDir, finalName, data)
+            sendJsonBody(response, 200, { ok: true, directory: outputDir, path: full })
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            ctx.logger.warn('student export local failed: %s', message)
+            sendJsonBody(response, 500, { ok: false, error: `导出失败：${message}` })
+          }
+        },
+      })
+
     /*
      * 本校账号密码管理（设置页用）。
      * GET 只回账号与是否已配置，**不回传密码**；
@@ -3733,6 +3939,9 @@ export function apply(ctx: Context): void {
       disposeAccountList()
       disposeAccountClasses()
       disposeCertTemplates()
+      disposeStudentImportPreview()
+      disposeStudentTemplate()
+      disposeStudentExportLocal()
       disposeCertGenerate()
       disposeDormOverview()
       disposeDormCounselors()

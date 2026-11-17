@@ -30,6 +30,9 @@ const expectedPaths = [
   // 学生资料：易班采集（只读）与本机自建（可写）
   '/api/dsh-codex-ui/student-yiban',
   '/api/dsh-codex-ui/student-local',
+  '/api/dsh-codex-ui/student-local/export-local',
+  '/api/dsh-codex-ui/student-local/import-template-local',
+  '/api/dsh-codex-ui/student-local/import-preview',
   /*
    * 小石工账号：三条精确路由。
    *

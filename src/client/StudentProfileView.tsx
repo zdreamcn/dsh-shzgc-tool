@@ -2299,6 +2299,22 @@ function CloudStudentPanel({ t, blocked }: {
     {excelFile !== undefined && <ImportDialog
       t={t}
       file={excelFile}
+      /*
+       * 字典节点按 kind 分组传给弹窗 —— 本地预演要用它判断
+       * 「填的学院/专业/班级在不在字典里、层级对不对」。
+       *
+       * `nodes` 是扁平数组（每个带 kind），这里转成
+       * `{ college: [...], major: [...], ... }` 的形状。
+       */
+      dictNodes={(() => {
+        const grouped: Record<string, { id: string; name: string; parentId?: string | null }[]> = {}
+        for (const node of nodes) {
+          const list = grouped[node.kind] ?? []
+          list.push({ id: node.id, name: node.name, parentId: node.parentId })
+          grouped[node.kind] = list
+        }
+        return grouped
+      })()}
       onClose={() => setExcelFile(undefined)}
       onDone={(result, options) => {
         /*
