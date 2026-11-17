@@ -1283,41 +1283,69 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
     {/*
       批量审批确认弹窗。
 
-      用户要求：
-        · 勾了一堆记录后必须二次确认（防误操作）
-        · 退回填一次理由，应用到所有选中记录；同意不需要理由
+      结构**刻意和单条审核弹窗完全一致**（dcu-exp-mask / panel / head /
+      body / foot），用户反馈原来那版「不好看」—— 原因是它自己造了一套
+      布局，标题是 h4、按钮没走 foot，和旁边的单条弹窗明显不是一家。
+
+      行为：
+        · 退回必须填理由（红星标记，和单条一致），同意不需要
+        · 标题按动作变：批量同意 / 批量退回
+        · 副标题交代「N 条记录」，避免老师不知道影响多少条
     */}
     {batchDialog !== '' && <div
       className="dcu-exp-mask"
       role="dialog"
       aria-modal="true"
+      aria-label={batchDialog === 'Y' ? t('yiban.batchApprove') : t('yiban.batchReject')}
       data-dcu-leave-batchdlg=""
       onClick={event => { if (event.target === event.currentTarget && !batchBusy) setBatchDialog('') }}
     >
-      <div className="dcu-exp-panel dcu-leave-batchpanel">
-        <h4 className="dcu-leave-batchtitle">{t('yiban.batchConfirmTitle')}</h4>
-        <p className="dcu-leave-batchbody">
-          {t('yiban.batchConfirmBody')
-            .replace('{n}', String(pickedRows.length))
-            .replace('{action}', batchDialog === 'Y'
-              ? t('yiban.batchApprove')
-              : t('yiban.batchReject'))}
-        </p>
-        {/* 退回必须填理由；同意不需要 */}
-        {batchDialog === 'N' && <label className="dcu-leave-batchmemo">
-          <span>{t('yiban.batchMemoLabel')}</span>
-          <textarea
-            rows={4}
-            value={batchMemo}
-            data-dcu-leave-batchmemo=""
-            placeholder={t('yiban.batchMemoPlaceholder')}
-            onChange={event => { setBatchMemo(event.target.value) }}
-          />
-        </label>}
-        {batchError !== '' && <p className="dcu-leave-batcherr" role="alert">{batchError}</p>}
-        <div className="dcu-leave-batchactions">
+      <div className="dcu-exp-panel dcu-leave-review-panel">
+        <div className="dcu-exp-head">
+          <strong data-dcu-leave-batch-title="">
+            {batchDialog === 'Y' ? t('yiban.batchApprove') : t('yiban.batchReject')}
+          </strong>
+          <button type="button" className="dcu-exp-close" disabled={batchBusy}
+            onClick={() => { setBatchDialog('') }}
+            aria-label={t('yiban.reviewCancel')}>×</button>
+        </div>
+
+        <div className="dcu-leave-review-body">
+          {/* 交代影响范围，和单条弹窗的 subject 行同一个位置 */}
+          <p className="dcu-leave-review-subject" data-dcu-leave-batch-subject="">
+            {t('yiban.batchConfirmBody')
+              .replace('{n}', String(pickedRows.length))
+              .replace('{action}', batchDialog === 'Y'
+                ? t('yiban.batchApprove')
+                : t('yiban.batchReject'))}
+          </p>
+
+          {/* 同意不需要理由；退回必须填（和单条规则一致） */}
+          {batchDialog === 'N' && <>
+            <label className="dcu-leave-review-label" htmlFor="dcu-leave-batch-memo">
+              <span>{t('yiban.batchMemoLabel')}</span>
+              <em className="dcu-leave-review-required" aria-hidden="true">*</em>
+            </label>
+            <textarea
+              id="dcu-leave-batch-memo"
+              className="dcu-leave-review-memo"
+              data-dcu-leave-batchmemo=""
+              rows={4}
+              value={batchMemo}
+              disabled={batchBusy}
+              placeholder={t('yiban.batchMemoPlaceholder')}
+              onChange={event => { setBatchMemo(event.target.value); setBatchError('') }}
+            />
+          </>}
+
+          {batchError !== '' && <p className="dcu-yiban-msg" role="alert"
+            data-dcu-leave-batch-error="">{batchError}</p>}
+        </div>
+
+        <div className="dcu-exp-foot">
+          <span className="dcu-exp-gap" />
           <button type="button" className="dcu-exp-cancel" disabled={batchBusy}
-            onClick={() => { setBatchDialog('') }}>{t('yiban.reviewClose')}</button>
+            onClick={() => { setBatchDialog('') }}>{t('yiban.reviewCancel')}</button>
           <button
             type="button"
             className={batchDialog === 'Y'
@@ -1326,7 +1354,7 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
             data-dcu-leave-batchok=""
             disabled={batchBusy}
             onClick={() => { void submitBatch() }}
-          >{batchBusy ? t('yiban.reviewSubmitting') : t('yiban.batchConfirmYes')}</button>
+          >{batchBusy ? t('yiban.reviewSubmitting') : t('yiban.reviewConfirm')}</button>
         </div>
       </div>
     </div>}
@@ -1735,20 +1763,14 @@ body[data-ds-dark-theme] .dcu-leave-batchbar{background:rgba(21,169,60,.12);
 .dcu-leave-batchcount{font-size:12.5px;font-weight:600;color:#127a2e;margin-right:auto}
 body[data-ds-dark-theme] .dcu-leave-batchcount{color:#7fd79a}
 .dcu-leave-batchbar button:disabled{opacity:.45;cursor:not-allowed}
-.dcu-leave-batchpanel{max-width:460px}
-.dcu-leave-batchtitle{margin:0 0 10px;font-size:14px}
-.dcu-leave-batchbody{margin:0 0 14px;font-size:13px;line-height:1.75;
-  color:var(--dcu-ttw-slot,#5b6961)}
-body[data-ds-dark-theme] .dcu-leave-batchbody{color:rgba(255,255,255,.65)}
-.dcu-leave-batchmemo{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
-.dcu-leave-batchmemo span{font-size:12.5px;font-weight:600}
-.dcu-leave-batchmemo textarea{padding:8px 10px;border:1px solid rgba(0,0,0,.18);
-  border-radius:7px;font:inherit;font-size:12.5px;line-height:1.7;resize:vertical}
-body[data-ds-dark-theme] .dcu-leave-batchmemo textarea{
-  background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:inherit}
-.dcu-leave-batcherr{margin:0 0 12px;padding:8px 12px;border-radius:7px;
-  background:rgba(192,54,44,.1);color:#c0362c;font-size:12.5px;line-height:1.7}
-.dcu-leave-batchactions{display:flex;justify-content:flex-end;gap:8px}
+.dcu-leave-batchbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:0 0 12px;padding:10px 14px;border-radius:9px;
+  background:rgba(21,169,60,.07);border:1px solid rgba(21,169,60,.24)}
+body[data-ds-dark-theme] .dcu-leave-batchbar{background:rgba(21,169,60,.12);
+  border-color:rgba(21,169,60,.32)}
+.dcu-leave-batchcount{font-size:12.5px;font-weight:600;color:#127a2e;margin-right:auto}
+body[data-ds-dark-theme] .dcu-leave-batchcount{color:#7fd79a}
+.dcu-leave-batchbar button:disabled{opacity:.45;cursor:not-allowed}
 
 /* ---- 登录弹窗样式已移到 dialog-style.ts ---- */
 /* 由 YibanLoginDialog 自己引入，任何页面打开都一致；这里不再重复定义，

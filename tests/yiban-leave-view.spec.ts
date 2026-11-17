@@ -2507,3 +2507,166 @@ test('登录态：未登录时不发列表请求，只显示登录入口', async
     restore()
   }
 })
+
+// ---------------------------------------------------------------------------
+// 批量审批
+// ---------------------------------------------------------------------------
+
+/**
+ * 造一批状态各异的记录，验证「只有待审的能勾」。
+ *
+ * 5 个待审状态 + 5 个终态/撤销态，正好覆盖白名单的两侧。
+ */
+const BATCH_ROWS = [
+  { ...ROWS[0]!, id: 'b1', status: '首次提交' },
+  { ...ROWS[0]!, id: 'b2', status: '重新提交' },
+  { ...ROWS[0]!, id: 'b3', status: '班主任/辅导员通过，系部分管领导待审核' },
+  { ...ROWS[0]!, id: 'b4', status: '系部分管领导已审核，学生处待审核' },
+  { ...ROWS[0]!, id: 'b5', status: '学生处已审核，校领导待审核' },
+  { ...ROWS[0]!, id: 'b6', status: '终审通过' },
+  { ...ROWS[0]!, id: 'b7', status: '已销假' },
+  { ...ROWS[0]!, id: 'b8', status: '已拒绝' },
+  { ...ROWS[0]!, id: 'b9', status: '学生撤销' },
+  { ...ROWS[0]!, id: 'b10', status: '老师通过后撤销' },
+]
+
+test('批量：只有 5 个待审状态的行才有复选框', async () => {
+  const restore = installFetch({ rows: BATCH_ROWS })
+  const view = render()
+  try {
+    await settle()
+    /*
+     * 用户的判断逻辑：严格白名单。
+     * 不可审的行**不渲染**复选框（不是禁用）—— 一眼看清，且不会误点。
+     */
+    for (const id of ['b1', 'b2', 'b3', 'b4', 'b5']) {
+      expect(view.container.querySelector(`[data-dcu-leave-pick="${id}"]`)).not.toBeNull()
+    }
+    for (const id of ['b6', 'b7', 'b8', 'b9', 'b10']) {
+      expect(view.container.querySelector(`[data-dcu-leave-pick="${id}"]`)).toBeNull()
+    }
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('批量：全选只选当前页可审的记录', async () => {
+  const restore = installFetch({ rows: BATCH_ROWS })
+  const view = render()
+  try {
+    await settle()
+    const all = view.container.querySelector('[data-dcu-leave-pickall]') as HTMLInputElement
+    expect(all).not.toBeNull()
+    act(() => { all.click() })
+    await settle()
+
+    // 5 条可审的全勾上，终态的保持不勾
+    for (const id of ['b1', 'b2', 'b3', 'b4', 'b5']) {
+      const box = view.container.querySelector(`[data-dcu-leave-pick="${id}"]`) as HTMLInputElement
+      expect(box.checked).toBe(true)
+    }
+    // 计数文本跟着变
+    expect(view.container.querySelector('[data-dcu-leave-batchbar]')!.textContent).toContain('5')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('批量：一条没勾时两个按钮都是禁用的', async () => {
+  const restore = installFetch({ rows: BATCH_ROWS })
+  const view = render()
+  try {
+    await settle()
+    const yes = view.container.querySelector('[data-dcu-leave-batch-y]') as HTMLButtonElement
+    const no = view.container.querySelector('[data-dcu-leave-batch-n]') as HTMLButtonElement
+    expect(yes.disabled).toBe(true)
+    expect(no.disabled).toBe(true)
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('批量同意：一次提交多个 id，且不需要理由', async () => {
+  const restore = installFetch({ rows: BATCH_ROWS })
+  const view = render()
+  try {
+    await settle()
+    // 勾 b1 和 b2
+    act(() => { (view.container.querySelector('[data-dcu-leave-pick="b1"]') as HTMLInputElement).click() })
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-pick="b2"]') as HTMLInputElement).click() })
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-batch-y]') as HTMLButtonElement).click() })
+    await settle()
+
+    // 弹窗出现，且是统一结构（dcu-exp-head / dcu-exp-foot）
+    const dialog = view.container.querySelector('[data-dcu-leave-batchdlg]')
+    expect(dialog).not.toBeNull()
+    expect(dialog!.querySelector('.dcu-exp-head')).not.toBeNull()
+    expect(dialog!.querySelector('.dcu-exp-foot')).not.toBeNull()
+    // 同意不显示理由输入框
+    expect(dialog!.querySelector('[data-dcu-leave-batchmemo]')).toBeNull()
+
+    act(() => { (view.container.querySelector('[data-dcu-leave-batchok]') as HTMLButtonElement).click() })
+    await settle()
+
+    const submit = calls.find(call => call.url.includes('mode=approve'))
+    expect(submit).toBeDefined()
+    const body = JSON.parse(submit!.body) as { ids: string[]; verdict: string; memo: string }
+    expect(body.ids).toEqual(['b1', 'b2'])
+    expect(body.verdict).toBe('Y')
+    expect(body.memo).toBe('')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
+
+test('批量退回：必须填理由，填了才提交', async () => {
+  const restore = installFetch({ rows: BATCH_ROWS })
+  const view = render()
+  try {
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-pick="b1"]') as HTMLInputElement).click() })
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-pick="b3"]') as HTMLInputElement).click() })
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-batch-n]') as HTMLButtonElement).click() })
+    await settle()
+
+    // 退回必须显示理由框
+    const memo = view.container.querySelector('[data-dcu-leave-batchmemo]') as HTMLTextAreaElement
+    expect(memo).not.toBeNull()
+
+    // 不填直接提交 → 报错，不发请求
+    act(() => { (view.container.querySelector('[data-dcu-leave-batchok]') as HTMLButtonElement).click() })
+    await settle()
+    expect(calls.some(call => call.url.includes('mode=approve'))).toBe(false)
+    expect(view.container.querySelector('[data-dcu-leave-batch-error]')).not.toBeNull()
+
+    // 填了理由 → 提交（重新查一次元素，报错后可能已重新渲染）
+    const memo2 = view.container.querySelector('[data-dcu-leave-batchmemo]') as HTMLTextAreaElement
+    act(() => {
+      // React 用受控组件，直接赋值不触发 onChange，必须走原型 setter
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+      setter.call(memo2, '材料不全')
+      memo2.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await settle()
+    act(() => { (view.container.querySelector('[data-dcu-leave-batchok]') as HTMLButtonElement).click() })
+    await settle()
+
+    const submit = calls.find(call => call.url.includes('mode=approve'))
+    expect(submit).toBeDefined()
+    const body = JSON.parse(submit!.body) as { ids: string[]; verdict: string; memo: string }
+    expect(body.ids).toEqual(['b1', 'b3'])
+    expect(body.verdict).toBe('N')
+    expect(body.memo).toBe('材料不全')
+  } finally {
+    view.unmount()
+    restore()
+  }
+})
