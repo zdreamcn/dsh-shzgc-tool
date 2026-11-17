@@ -57,6 +57,13 @@ const WEB_VERSION = '999.999.999'
 /** token 提前多久续期（秒）。2 小时有效期，提前 10 分钟续。 */
 const REFRESH_AHEAD = 600
 
+/**
+ * 微信开放平台 appid（ima 自己的）。
+ *
+ * 扫码换 code 时要用；我们从 ima 登录页跳转拿 code，不需要自己注册应用。
+ */
+const IMA_AUTH_APPID = 'wx0d63f5de059f1d52'
+
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
   + '(KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36'
 
@@ -310,47 +317,101 @@ async function postJson(
  * @param guid 设备 GUID（ima 用它绑定登录态）
  */
 export async function loginWithCode(code: string, guid: string): Promise<ImaWebSession> {
+  /*
+   * ## 请求体（实测，snake_case）
+   *
+   *     {
+   *       account_type: 2,
+   *       code,                          ← 微信 OAuth 授权码
+   *       auth_appid: 'wx0d63f5de059f1d52',   ← ima 自己的 appid
+   *       client_info: { guid, platform: 4, qimei36: guid },
+   *     }
+   *
+   * ## 登录接口的请求头不一样
+   *
+   * 它是**唯一**不需要 cookie 的接口（还没有 token 呢），
+   * 而且 content-type 要用 `text/plain;charset=UTF-8`。
+   */
   const session = emptySession()
   session.guid = guid
   session.qimei36 = guid
 
-  const data = await postJson(session, '/cgi-bin/auth_login/login', {
-    code,
-    guid,
-    tokenType: TOKEN_TYPE,
+  const response = await fetch(`${IMA_BASE}/cgi-bin/auth_login/login`, {
+    method: 'POST',
+    headers: {
+      'accept': 'application/json',
+      'content-type': 'text/plain;charset=UTF-8',
+      'origin': IMA_BASE,
+      'referer': `${IMA_BASE}/`,
+      'user-agent': UA,
+    },
+    body: JSON.stringify({
+      account_type: 2,
+      code,
+      auth_appid: IMA_AUTH_APPID,
+      client_info: { guid, platform: 4, qimei36: guid },
+    }),
+    signal: AbortSignal.timeout(60_000),
   })
 
-  const payload = (data['data'] ?? {}) as Record<string, unknown>
-  session.userId = String(payload['userId'] ?? payload['uid'] ?? '')
-  session.token = String(payload['token'] ?? '')
-  session.refreshToken = String(payload['refreshToken'] ?? '')
-  session.qimei36 = String(payload['qimei36'] ?? guid)
-  const expireIn = Number(payload['tokenExpireIn'] ?? 7200)
-  session.tokenExpireAt = Math.floor(Date.now() / 1000) + expireIn
-  session.refreshExpireAt = Math.floor(Date.now() / 1000)
-    + Number(payload['refreshTokenExpireIn'] ?? 30 * 86400)
+  if (!response.ok) throw new ImaWebError('other', `登录失败（HTTP ${response.status}）`)
 
+  const data = JSON.parse(await response.text()) as Record<string, unknown>
+  const code_ = Number(data['code'] ?? 0)
+  if (code_ !== 0 && code_ !== 200) {
+    throw new ImaWebError('other', `登录失败：${String(data['msg'] ?? '未知错误')}`)
+  }
+
+  /*
+   * 响应字段在**顶层**（不是 `data` 里）：
+   *
+   *     user_id / token / refresh_token / token_valid_time / refresh_token_valid_time
+   */
+  const now = Math.floor(Date.now() / 1000)
+  session.userId = String(data['user_id'] ?? '')
+  session.token = String(data['token'] ?? '')
+  session.refreshToken = String(data['refresh_token'] ?? '')
+  session.tokenExpireAt = now + Number(data['token_valid_time'] ?? 7200)
+  session.refreshExpireAt = now + Number(data['refresh_token_valid_time'] ?? 30 * 86400)
+
+  if (session.token === '') throw new ImaWebError('other', '登录失败：没有返回 token')
   return session
 }
 
 /** 用 refresh_token 续期。 */
 export async function refreshSession(session: ImaWebSession): Promise<ImaWebSession> {
+  /*
+   * ## 请求体（实测，snake_case）
+   *
+   *     { user_id, refresh_token, token_type: 14 }
+   *
+   * ## 响应
+   *
+   *     { token, token_valid_time }   ← 在顶层
+   *
+   * 注意：**不会返回新的 refresh_token** —— 原来的继续用。
+   */
+  const now = Math.floor(Date.now() / 1000)
+  if (session.refreshExpireAt > 0 && now >= session.refreshExpireAt) {
+    throw new ImaWebError('login-expired', 'ima 登录已超过 30 天，需要重新扫码绑定。')
+  }
+
   const data = await postJson(session, '/cgi-bin/auth_login/refresh', {
-    refreshToken: session.refreshToken,
-    guid: session.guid,
-    tokenType: TOKEN_TYPE,
+    user_id: session.userId,
+    refresh_token: session.refreshToken,
+    token_type: TOKEN_TYPE,
   })
 
-  const payload = (data['data'] ?? {}) as Record<string, unknown>
   const next: ImaWebSession = { ...session }
-  next.token = String(payload['token'] ?? session.token)
-  next.refreshToken = String(payload['refreshToken'] ?? session.refreshToken)
-  const expireIn = Number(payload['tokenExpireIn'] ?? 7200)
-  next.tokenExpireAt = Math.floor(Date.now() / 1000) + expireIn
-  next.refreshExpireAt = Math.floor(Date.now() / 1000)
-    + Number(payload['refreshTokenExpireIn'] ?? 30 * 86400)
-  // 续期后 token 变了，`rawCookie` 里的旧值也要跟着换 —— 否则还是用旧的
-  next.rawCookie = ''
+  next.token = String(data['token'] ?? session.token)
+  next.tokenExpireAt = now + Number(data['token_valid_time'] ?? 7200)
+  /*
+   * token 变了但 cookie 里的旧值还在 —— 清掉 `rawCookie` 让它重新拼。
+   *
+   * ⚠️ 但如果老师是**手动粘贴**的 cookie，清掉就没法用了。
+   * 这里保留 rawCookie，只在拼的时候替换 token 部分不现实，
+   * 所以只能要求：手动粘贴的 cookie 过期了就得重粘。
+   */
   return next
 }
 
@@ -431,13 +492,34 @@ export async function listKnowledgeBases(
  * @returns session_id
  */
 export async function initSession(session: ImaWebSession): Promise<string> {
+  /*
+   * ## ⚠️ `robotType` / `interactType` 必须放在 `envInfo` 里
+   *
+   * 我第一次写成顶层 `{ robotType, interactType }` —— ima 回
+   * `invalid InitSessionReq.EnvInfo: value is required`（用户实测）。
+   *
+   * 正确形状（驼峰命名）：
+   *
+   *     {
+   *       name: '',
+   *       sessionType: 0,
+   *       envInfo: { robotType: 10000, interactType: 2 },
+   *       msgsLimit: 10,
+   *     }
+   *
+   * ## 响应
+   *
+   * `session_id` 在**顶层**，不是 `data.sessionId`。
+   */
   const data = await postJson(session, '/cgi-bin/session_logic/init_session', {
-    robotType: ROBOT_TYPE,
-    interactType: INTERACT_TYPE,
+    name: '',
+    sessionType: 0,
+    envInfo: { robotType: ROBOT_TYPE, interactType: INTERACT_TYPE },
+    msgsLimit: 10,
   })
-  const payload = (data['data'] ?? {}) as Record<string, unknown>
-  const id = String(payload['sessionId'] ?? payload['id'] ?? '')
-  if (id === '') throw new ImaWebError('other', 'ima 没有返回会话 ID')
+
+  const id = String(data['session_id'] ?? (data['data'] as Record<string, unknown> | undefined)?.['sessionId'] ?? '')
+  if (id === '') throw new ImaWebError('other', '创建会话失败：没有返回 session_id')
   return id
 }
 
