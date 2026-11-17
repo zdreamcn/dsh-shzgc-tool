@@ -11,6 +11,7 @@ import { readRows, validateRows } from './import-students.ts'
 import { buildTemplate } from './import-template.ts'
 import { buildStudentsXlsx, buildExportZip } from './export-students.ts'
 import { exportStudents, type PhotoFetcher } from './export-with-photos.ts'
+import { pickDirectory } from './pick-directory.ts'
 import { QrSession } from './ima-qr-session.ts'
 import { bindByBrowser } from './ima-bind-browser.ts'
 import { answerQuestion } from './campus-qa-answer.ts'
@@ -1964,6 +1965,42 @@ export function apply(ctx: Context): void {
       })
 
     /*
+     * 弹出系统「选择文件夹」对话框。
+     *
+     * 导出前先让老师选存到哪儿 —— 默认「下载」目录不一定是老师想要的。
+     * 对话框由 Host 侧用 PowerShell 调 `FolderBrowserDialog` 弹出，
+     * 老师看到的是熟悉的 Windows 窗口。
+     *
+     * 取消返回 `{ ok: true, path: '' }` —— 不是错误，前端据此静默处理。
+     */
+    const disposePickDirectory = registerRouteSafely(ctx, host, 'pick-directory', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.preferences}/pick-directory`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let title = '选择导出位置'
+        try {
+          const raw = await readRequestBody(request, 4 * 1024)
+          if (raw !== '') {
+            const body = JSON.parse(raw) as { title?: unknown }
+            if (typeof body.title === 'string' && body.title !== '') title = body.title
+          }
+        } catch {
+          // 请求体不重要，用默认标题
+        }
+
+        const picked = await pickDirectory(title)
+        sendJsonBody(response, 200, { ok: true, path: picked })
+      },
+    })
+
+    /*
      * 学生导出：**本地生成 xlsx**，存到老师电脑。
      *
      * 原来走后端（xlsx + 照片打包成 zip 再下载）。现在本地生成，
@@ -2008,6 +2045,10 @@ export function apply(ctx: Context): void {
           try {
             const records = students as Record<string, unknown>[]
             const withPhotos = body.includePhotos === true
+            ctx.logger.info(
+              'student export: %d records, includePhotos=%s',
+              records.length, String(withPhotos),
+            )
 
             /*
              * ## 照片怎么来
@@ -3984,6 +4025,7 @@ export function apply(ctx: Context): void {
       disposeStudentImportPreview()
       disposeStudentTemplate()
       disposeStudentExportLocal()
+      disposePickDirectory()
       disposeCertGenerate()
       disposeDormOverview()
       disposeDormCounselors()

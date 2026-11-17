@@ -177,6 +177,32 @@ export function ExportDialog({ t, classOptions = [], students = [], onClose, onD
         throw new Error('选中的班级里没有学生数据。')
       }
 
+      /*
+       * ## 先让老师选存到哪儿
+       *
+       * 默认存「下载」目录不一定是老师想要的 —— 可能想直接放桌面、
+       * 或者 U 盘。所以导出前弹一次系统「选择文件夹」对话框。
+       *
+       * 取消（返回空路径）就**中止导出** —— 老师已经表达了「不要导」，
+       * 这时候静默存到默认目录反而更糟。
+       */
+      const pickResponse = await fetch(
+        `${CODEX_UI_API_ENDPOINTS.preferences}/pick-directory`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ title: '选择学生数据导出的位置' }),
+        })
+      let outputDir = ''
+      if (pickResponse.ok) {
+        const pickData = await pickResponse.json() as { path?: string }
+        outputDir = pickData.path ?? ''
+      }
+      if (outputDir === '') {
+        setBusy(false)
+        setError('已取消导出。')
+        return
+      }
+
       const response = await fetch(
         `${CODEX_UI_API_ENDPOINTS.studentCloud}/export-local`, {
           method: 'POST',
@@ -192,6 +218,7 @@ export function ExportDialog({ t, classOptions = [], students = [], onClose, onD
              * 这一步会慢一些（200 个学生约 40 MB），但只走这一次网络。
              */
             includePhotos: true,
+            outputDir,
           }),
         })
       const text = await response.text()

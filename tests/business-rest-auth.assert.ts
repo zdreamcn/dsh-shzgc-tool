@@ -31,6 +31,7 @@ const expectedPaths = [
   '/api/dsh-codex-ui/student-yiban',
   '/api/dsh-codex-ui/student-local',
   '/api/dsh-codex-ui/student-local/export-local',
+  '/api/dsh-codex-ui/preferences/pick-directory',
   '/api/dsh-codex-ui/student-local/import-template-local',
   '/api/dsh-codex-ui/student-local/import-preview',
   /*
