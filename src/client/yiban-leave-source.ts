@@ -276,21 +276,33 @@ export async function fetchDeptOptions(parent?: string, signal?: AbortSignal): P
 export type LeaveVerdict = 'Y' | 'N'
 
 /**
- * 提交一条审核结论。
+ * 提交审核结论（**单条或批量**）。
  *
  * 这是整个请假审批里**唯一的写操作**。Host 侧再兜一次备注规则：
  * 退回必须写理由，通过可以不写。
+ *
+ * ## 批量
+ *
+ * 传 `ids` 数组即可。Host 会用英文逗号把 id 拼成上游认的 `dataids`
+ *（实测：`dataids=id1,id2` → `{"code":0,"msg":"成功操作:2条。"}`）。
+ *
+ * `id` 仍然接受，供旧调用方使用。
  */
 export async function submitLeaveVerdict(input: {
-  id: string
+  ids?: readonly string[]
+  id?: string
   verdict: LeaveVerdict
   memo: string
 }): Promise<{ ok: true; message: string }> {
+  const ids = (input.ids ?? (input.id === undefined ? [] : [input.id]))
+    .map(item => item.trim())
+    .filter(item => item !== '')
+  if (ids.length === 0) throw new Error('缺少请假记录标识。')
   const response = await fetch(`${CODEX_UI_API_ENDPOINTS.yibanLeave}${queryString({ mode: 'approve' })}`, {
     method: 'POST',
     cache: 'no-store',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ id: input.id, verdict: input.verdict, memo: input.memo }),
+    body: JSON.stringify({ ids, verdict: input.verdict, memo: input.memo }),
   })
   if (!response.ok) throw new Error(`审核提交接口返回 ${response.status}。`)
   const data = await response.json() as { ok?: boolean; code?: string; error?: string; message?: string }

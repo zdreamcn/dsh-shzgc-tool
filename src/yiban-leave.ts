@@ -846,11 +846,68 @@ export type LeaveApprovalResult = {
 }
 
 /**
- * 提交一条审核结论。
+ * 可以**批量审核**的状态（严格白名单，用户确认）。
  *
- * **这是本插件唯一的写操作**，刻意做成单条、单接口：
- *   - 不做批量（`batchApprove` 一次影响多条，风险不可控）
- *   - 不碰删除 / 修改 / 附件上传
+ * ## 为什么只有这 5 个
+ *
+ * 请假审批有 10 个状态，其中只有这 5 个是「还没审完、等我们处理」的：
+ *
+ *     首次提交                              ← 学生刚提交
+ *     重新提交                              ← 被打回后重交
+ *     班主任/辅导员通过，系部分管领导待审核    ← 等系部
+ *     系部分管领导已审核，学生处待审核        ← 等学生处
+ *     学生处已审核，校领导待审核              ← 等校领导
+ *
+ * 其余 5 个是终态或撤销类，不该再出手：
+ *     终审通过 / 已销假 / 已拒绝 / 学生撤销 / 老师通过后撤销
+ *
+ * ## 为什么按**文字**匹配而不是编码
+ *
+ * 易班列表接口的 `status` 字段只返回中文文案，没有数字编码
+ *（数字在筛选字典里，但列表数据不带）。所以只能按文字。
+ *
+ * ## 用户选择了"严格模式"
+ *
+ * 匹配不上就是不能勾，**不做「含待审核就放行」的兜底**。
+ * 学校改了文案时会全部勾不了 —— 会立刻发现，改一行字即可，
+ * 但绝不会误审。
+ */
+export const BATCH_APPROVABLE_STATUSES: readonly string[] = Object.freeze([
+  '首次提交',
+  '重新提交',
+  '班主任/辅导员通过，系部分管领导待审核',
+  '系部分管领导已审核，学生处待审核',
+  '学生处已审核，校领导待审核',
+])
+
+/**
+ * 判断一条请假记录能不能批量审核。
+ *
+ * 严格按白名单，匹配不上返回 false。状态列显示的是原文，
+ * 所以这里只做 `trim()` 处理（防止上游带了首尾空格）。
+ */
+export function canBatchApprove(status: string): boolean {
+  const text = status.trim()
+  if (text === '') return false
+  return BATCH_APPROVABLE_STATUSES.includes(text)
+}
+
+/**
+ * 提交审核结论（**单条或批量**）。
+ *
+ * 这是本插件唯一的写操作。不碰删除 / 修改 / 附件上传。
+ *
+ * ## 批量是怎么实现的
+ *
+ * 易班的 `saveapproveGxqtQingJia.do` **本身就支持多条** —— `dataids`
+ * 用英文逗号连接即可。实测（用户抓的 HAR）：
+ *
+ *     POST /rcsw/saveapproveGxqtQingJia.do?approvestatus=Y
+ *     body: dataids=<id1>%2C<id2>&approvememo=
+ *     → {"code":0,"msg":"成功操作:2条。","data":null}
+ *
+ * 所以不需要另调 `batchApproveGxqtQingJia.do`（那个是打开弹窗页的 GET），
+ * 单条和批量走同一个接口。
  *
  * 参数与服务端页面完全一致：
  *   - `dataids`    记录 id（服务端表单里是隐藏域，单条就是一个 id）
@@ -866,19 +923,21 @@ export type LeaveApprovalResult = {
  * 状态列写的是「通过」而不是「退回」。这是实测推断，未做写操作验证。
  */
 export async function submitLeaveApproval(input: {
-  id: string
+  /** 一条或多条记录的 id。批量时用逗号连接传给上游。 */
+  ids: readonly string[]
   verdict: LeaveApprovalVerdict
   memo: string
 }): Promise<LeaveApprovalResult> {
-  const id = input.id.trim()
-  if (id === '') throw new Error('缺少请假记录标识。')
+  const ids = input.ids.map(item => item.trim()).filter(item => item !== '')
+  if (ids.length === 0) throw new Error('缺少请假记录标识。')
   const memo = input.memo.trim()
   if (input.verdict === 'N' && memo === '') {
     throw new Error('退回必须填写审核备注。')
   }
   const cookie = await sessionCookie()
   const params = new URLSearchParams()
-  params.set('dataids', id)
+  // 多条用英文逗号连接 —— 这是上游认的格式（实测）
+  params.set('dataids', ids.join(','))
   params.set('approvememo', memo)
   const response = await fetch(`${BASE}/rcsw/saveapproveGxqtQingJia.do?approvestatus=${input.verdict}`, {
     method: 'POST',

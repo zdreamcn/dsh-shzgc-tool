@@ -3389,10 +3389,24 @@ export function apply(ctx: Context): void {
               sendJson(400, { ok: false, error: '审核请求体格式错误。' })
               return
             }
-            const id = typeof body.id === 'string' ? body.id : ''
+            /*
+             * 支持单条和批量：
+             *   `ids: ["id1", "id2"]`  批量
+             *   `id: "id1"`            单条（旧调用方兼容）
+             *
+             * 上游 `dataids` 支持逗号分隔的多条，所以前端勾多少条都行。
+             */
+            const rawIds = body.ids
+            const idsFromArray = Array.isArray(rawIds)
+              ? rawIds.filter((item): item is string => typeof item === 'string')
+              : []
+            const singleId = typeof body.id === 'string' ? body.id : ''
+            const ids = (idsFromArray.length > 0 ? idsFromArray : [singleId])
+              .map(item => item.trim())
+              .filter(item => item !== '')
             const verdict = body.verdict === 'N' ? 'N' : (body.verdict === 'Y' ? 'Y' : '')
             const memo = typeof body.memo === 'string' ? body.memo : ''
-            if (id === '') {
+            if (ids.length === 0) {
               sendJson(400, { ok: false, error: '缺少请假记录标识。' })
               return
             }
@@ -3405,7 +3419,7 @@ export function apply(ctx: Context): void {
               sendJson(400, { ok: false, error: '退回必须填写审核备注。' })
               return
             }
-            const result = await submitLeaveApproval({ id, verdict: verdict as LeaveApprovalVerdict, memo })
+            const result = await submitLeaveApproval({ ids, verdict: verdict as LeaveApprovalVerdict, memo })
             sendJson(200, { ok: true, message: result.message })
           } catch (error) {
             if (error instanceof YibanSessionExpiredError) {

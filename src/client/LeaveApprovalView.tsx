@@ -25,6 +25,7 @@ import {
   useDeptCascade, useLeaveList, useStatusDict,
   type LeaveAttachment, type LeaveDetail, type LeaveFilter, type LeaveRow, type LeaveVerdict,
 } from './yiban-leave-source.ts'
+import { canBatchApprove } from '../yiban-leave.ts'
 import { buildPageList, clampPageInput } from './leave-pager.ts'
 import { shouldLoadThumbnail } from './leave-attachment-policy.ts'
 import {
@@ -206,6 +207,18 @@ function safeNumber(value: unknown, fallback: number): number {
 }
 
 export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
+  /*
+   * 批量审批的选中状态。
+   *
+   * 只记 id，实际记录每次从 `list.rows` 查 —— 不做双向同步。
+   * 翻页 / 重新查询时清空，免得老师勾了第 1 页去第 2 页点审批，
+   * 结果审了一批自己看不见的记录。
+   */
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [batchDialog, setBatchDialog] = useState<'Y' | 'N' | ''>('')
+  const [batchMemo, setBatchMemo] = useState('')
+  const [batchBusy, setBatchBusy] = useState(false)
+  const [batchError, setBatchError] = useState('')
   const [status, setStatus] = useState<YibanLoginStatus | undefined>(undefined)
   const [error, setError] = useState('')
   /**
@@ -273,6 +286,74 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
   const [reviewError, setReviewError] = useState('')
   /** 提交成功的提示；非空时模态框显示成功态。 */
   const [reviewDone, setReviewDone] = useState('')
+
+  /** 当前页里可以批量审核的行（严格白名单，见 canBatchApprove）。 */
+  const approvableRows = list.status === 'ready'
+    ? list.rows.filter(row => canBatchApprove(row.status))
+    : []
+
+  /** 已选中的行（只认当前页里还能审的）。 */
+  const pickedRows = list.status === 'ready'
+    ? list.rows.filter(row => picked.has(row.id) && canBatchApprove(row.status))
+    : []
+
+  /** 勾选 / 取消一行。 */
+  const togglePick = (id: string): void => {
+    setPicked(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  /** 全选 / 取消全选当前页。 */
+  const togglePickAll = (): void => {
+    setPicked(prev => {
+      const allChosen = approvableRows.length > 0
+        && approvableRows.every(row => prev.has(row.id))
+      return allChosen
+        ? new Set<string>()
+        : new Set(approvableRows.map(row => row.id))
+    })
+  }
+
+  /** 打开批量确认弹窗。 */
+  const openBatch = (verdict: 'Y' | 'N'): void => {
+    setBatchError('')
+    setBatchMemo('')
+    setBatchDialog(verdict)
+  }
+
+  /** 提交批量审核。 */
+  const submitBatch = async (): Promise<void> => {
+    const ids = pickedRows.map(row => row.id)
+    if (ids.length === 0) {
+      setBatchError(t('yiban.batchNonePicked'))
+      return
+    }
+    const verdict = batchDialog
+    if (verdict === '') return
+    if (verdict === 'N' && batchMemo.trim() === '') {
+      setBatchError(t('yiban.memoRequired'))
+      return
+    }
+    setBatchBusy(true)
+    setBatchError('')
+    try {
+      const result = await submitLeaveVerdict({ ids, verdict, memo: batchMemo })
+      setBatchDialog('')
+      setBatchMemo('')
+      setPicked(new Set())
+      setReviewDone(result.message)
+      list.reload()
+    } catch (cause) {
+      if (cause instanceof LeaveSessionExpiredError) openLoginHub('yiban')
+      setBatchError(cause instanceof Error ? cause.message : t('yiban.batchFailed'))
+    } finally {
+      setBatchBusy(false)
+    }
+  }
 
   /** 附件里图片与其它文件各几个，用于「📷 图片 ×2」标记。 */
   const attachments = detail?.attachments ?? []
@@ -664,10 +745,39 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
         请假时间范围 | 附件内容 | 审核状态 | 提交时间 | 操作
         共 11 列，表头与数据行严格一一对应（单行表头）。
       */}
+      {/* 批量操作栏：当前页有可审记录时才出现 */}
+      {list.status === 'ready' && approvableRows.length > 0 && <div className="dcu-leave-batchbar"
+        data-dcu-leave-batchbar="">
+        <span className="dcu-leave-batchcount">
+          {t('yiban.batchPicked').replace('{n}', String(pickedRows.length))}
+        </span>
+        <button type="button" className="dcu-ttv-apply"
+          data-dcu-leave-batch-y=""
+          disabled={pickedRows.length === 0}
+          onClick={() => { openBatch('Y') }}>
+          {t('yiban.batchApprove')}
+        </button>
+        <button type="button" className="dcu-ttv-reload"
+          data-dcu-leave-batch-n=""
+          disabled={pickedRows.length === 0}
+          onClick={() => { openBatch('N') }}>
+          {t('yiban.batchReject')}
+        </button>
+      </div>}
+
       {list.status === 'ready' && list.rows.length > 0 && <div className="dcu-leave-table-wrap" data-dcu-leave-table="">
         <table className="dcu-leave-table">
           <thead>
             <tr>
+              {/* 勾选列：表头是全选开关 */}
+              <th className="dcu-leave-pickhead">
+                {approvableRows.length > 0 && <input
+                  type="checkbox"
+                  data-dcu-leave-pickall=""
+                  title={t('yiban.batchSelectAll')}
+                  checked={approvableRows.every(row => picked.has(row.id))}
+                  onChange={() => { togglePickAll() }} />}
+              </th>
               <th>{t('yiban.colName')}</th>
               <th>{t('yiban.colClass')}</th>
               <th>{t('yiban.colLeaveType')}</th>
@@ -688,7 +798,16 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
             </tr>
           </thead>
           <tbody>
-            {list.rows.map(row => <tr key={row.id} data-dcu-leave-row={row.id}>
+            {list.rows.map(row => <tr key={row.id} data-dcu-leave-row={row.id}
+              className={picked.has(row.id) ? 'dcu-leave-row-picked' : undefined}>
+              {/* 勾选列：只有能审的行才有复选框 */}
+              <td className="dcu-leave-pickcell">
+                {canBatchApprove(row.status) && <input
+                  type="checkbox"
+                  data-dcu-leave-pick={row.id}
+                  checked={picked.has(row.id)}
+                  onChange={() => { togglePick(row.id) }} />}
+              </td>
               {/*
                 姓名列：学号放在名字**下面**（需求）。
                 表头仍叫「学生姓名」—— 学号是辅助信息，不占表头。
@@ -1162,6 +1281,57 @@ export function LeaveApprovalView({ t }: { t: TranslateNS<typeof NS> }) {
     />}
 
     {/*
+      批量审批确认弹窗。
+
+      用户要求：
+        · 勾了一堆记录后必须二次确认（防误操作）
+        · 退回填一次理由，应用到所有选中记录；同意不需要理由
+    */}
+    {batchDialog !== '' && <div
+      className="dcu-exp-mask"
+      role="dialog"
+      aria-modal="true"
+      data-dcu-leave-batchdlg=""
+      onClick={event => { if (event.target === event.currentTarget && !batchBusy) setBatchDialog('') }}
+    >
+      <div className="dcu-exp-panel dcu-leave-batchpanel">
+        <h4 className="dcu-leave-batchtitle">{t('yiban.batchConfirmTitle')}</h4>
+        <p className="dcu-leave-batchbody">
+          {t('yiban.batchConfirmBody')
+            .replace('{n}', String(pickedRows.length))
+            .replace('{action}', batchDialog === 'Y'
+              ? t('yiban.batchApprove')
+              : t('yiban.batchReject'))}
+        </p>
+        {/* 退回必须填理由；同意不需要 */}
+        {batchDialog === 'N' && <label className="dcu-leave-batchmemo">
+          <span>{t('yiban.batchMemoLabel')}</span>
+          <textarea
+            rows={4}
+            value={batchMemo}
+            data-dcu-leave-batchmemo=""
+            placeholder={t('yiban.batchMemoPlaceholder')}
+            onChange={event => { setBatchMemo(event.target.value) }}
+          />
+        </label>}
+        {batchError !== '' && <p className="dcu-leave-batcherr" role="alert">{batchError}</p>}
+        <div className="dcu-leave-batchactions">
+          <button type="button" className="dcu-exp-cancel" disabled={batchBusy}
+            onClick={() => { setBatchDialog('') }}>{t('yiban.reviewClose')}</button>
+          <button
+            type="button"
+            className={batchDialog === 'Y'
+              ? 'dcu-leave-review-pass'
+              : 'dcu-leave-review-reject'}
+            data-dcu-leave-batchok=""
+            disabled={batchBusy}
+            onClick={() => { void submitBatch() }}
+          >{batchBusy ? t('yiban.reviewSubmitting') : t('yiban.batchConfirmYes')}</button>
+        </div>
+      </div>
+    </div>}
+
+    {/*
       登录不在这页里画：统一登录弹窗是全局那一份（侧栏挂载）。
       这里只监听「易班从没登录变成已登录」，好在用户登完之后自动把列表拉起来。
     */}
@@ -1550,6 +1720,35 @@ body[data-ds-dark-theme] .dcu-leave-history-title{border-color:rgba(255,255,255,
 .dcu-leave-history th,.dcu-leave-history td{padding:6px 8px;text-align:left;border-bottom:1px solid rgba(0,0,0,.06)}
 body[data-ds-dark-theme] .dcu-leave-history th,body[data-ds-dark-theme] .dcu-leave-history td{border-color:rgba(255,255,255,.08)}
 .dcu-leave-history th{font-weight:600;font-size:11.5px;color:var(--dcu-ttw-slot,#5b6961)}
+
+/* ---- 批量审批 ---- */
+.dcu-leave-pickhead,.dcu-leave-pickcell{width:38px;text-align:center;padding-left:4px;padding-right:4px}
+.dcu-leave-pickhead input,.dcu-leave-pickcell input{width:15px;height:15px;cursor:pointer;
+  accent-color:#15a93c;margin:0;vertical-align:middle}
+.dcu-leave-row-picked{background:rgba(21,169,60,.06)}
+body[data-ds-dark-theme] .dcu-leave-row-picked{background:rgba(21,169,60,.12)}
+.dcu-leave-batchbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:0 0 12px;padding:10px 14px;border-radius:9px;
+  background:rgba(21,169,60,.07);border:1px solid rgba(21,169,60,.24)}
+body[data-ds-dark-theme] .dcu-leave-batchbar{background:rgba(21,169,60,.12);
+  border-color:rgba(21,169,60,.32)}
+.dcu-leave-batchcount{font-size:12.5px;font-weight:600;color:#127a2e;margin-right:auto}
+body[data-ds-dark-theme] .dcu-leave-batchcount{color:#7fd79a}
+.dcu-leave-batchbar button:disabled{opacity:.45;cursor:not-allowed}
+.dcu-leave-batchpanel{max-width:460px}
+.dcu-leave-batchtitle{margin:0 0 10px;font-size:14px}
+.dcu-leave-batchbody{margin:0 0 14px;font-size:13px;line-height:1.75;
+  color:var(--dcu-ttw-slot,#5b6961)}
+body[data-ds-dark-theme] .dcu-leave-batchbody{color:rgba(255,255,255,.65)}
+.dcu-leave-batchmemo{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.dcu-leave-batchmemo span{font-size:12.5px;font-weight:600}
+.dcu-leave-batchmemo textarea{padding:8px 10px;border:1px solid rgba(0,0,0,.18);
+  border-radius:7px;font:inherit;font-size:12.5px;line-height:1.7;resize:vertical}
+body[data-ds-dark-theme] .dcu-leave-batchmemo textarea{
+  background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:inherit}
+.dcu-leave-batcherr{margin:0 0 12px;padding:8px 12px;border-radius:7px;
+  background:rgba(192,54,44,.1);color:#c0362c;font-size:12.5px;line-height:1.7}
+.dcu-leave-batchactions{display:flex;justify-content:flex-end;gap:8px}
 
 /* ---- 登录弹窗样式已移到 dialog-style.ts ---- */
 /* 由 YibanLoginDialog 自己引入，任何页面打开都一致；这里不再重复定义，

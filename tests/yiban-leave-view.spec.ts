@@ -321,7 +321,14 @@ test('表格：列顺序与表头完全按需求排列', async () => {
     // 必须只有一行表头
     expect(headRows).toHaveLength(1)
 
-    const headers = [...headRows[0]!.querySelectorAll('th')].map(node => node.textContent)
+    const headerCells = [...headRows[0]!.querySelectorAll('th')]
+    /*
+     * 第一列是**批量审批的勾选框**（没有文字标签，表头里只放一个全选 input）。
+     * 其余 11 列才是数据列，顺序不能变。
+     */
+    expect(headerCells).toHaveLength(12)
+    expect(headerCells[0]!.textContent).toBe('')
+    const headers = headerCells.slice(1).map(node => node.textContent)
     expect(headers).toEqual([
       '姓名', '班级', '请假类型', '出行类型', '请假原因', '请假去向',
       '请假时间范围', '附件内容', '审核状态', '提交时间', '操作',
@@ -331,7 +338,7 @@ test('表格：列顺序与表头完全按需求排列', async () => {
 
     // 表头列数必须等于数据行的单元格数，否则会错位
     const firstRowCells = view.container.querySelectorAll('[data-dcu-leave-row="a1"] td')
-    expect(firstRowCells.length).toBe(headers.length)
+    expect(firstRowCells.length).toBe(headerCells.length)
   } finally {
     view.unmount()
     restore()
@@ -368,28 +375,28 @@ test('表格：单元格内容与列顺序一致', async () => {
   try {
     await settle()
     const cells = [...view.container.querySelectorAll('[data-dcu-leave-row="a1"] td')]
-    expect(cells).toHaveLength(11)
+    expect(cells).toHaveLength(12)
     /*
      * 第一列是姓名 + 学号（学号在名字下方），所以 textContent 是
      * 「张航宇202510856」。分开断言，确认层次正确。
      */
-    expect(cells[0]!.querySelector('.dcu-leave-student-name')?.textContent).toBe('张航宇')
-    expect(cells[0]!.querySelector('.dcu-leave-student-no')?.textContent).toBe('202510856')
-    expect(cells[1]!.textContent).toBe('大数据高25(黄冈教育)班')
+    expect(cells[1]!.querySelector('.dcu-leave-student-name')?.textContent).toBe('张航宇')
+    expect(cells[1]!.querySelector('.dcu-leave-student-no')?.textContent).toBe('202510856')
+    expect(cells[2]!.textContent).toBe('大数据高25(黄冈教育)班')
     // 请假类型走徽章，文字仍是「病假」
-    expect(cells[2]!.textContent).toContain('病假')
-    expect(cells[3]!.textContent).toContain('市内')
-    expect(cells[4]!.textContent).toBe('腰伤到了')
-    expect(cells[5]!.textContent).toBe('在校内')
+    expect(cells[3]!.textContent).toContain('病假')
+    expect(cells[4]!.textContent).toContain('市内')
+    expect(cells[5]!.textContent).toBe('腰伤到了')
+    expect(cells[6]!.textContent).toBe('在校内')
     // 时间范围：起止 + 天数
-    expect(cells[6]!.textContent).toContain('2026-10-26 15:30')
-    expect(cells[6]!.textContent).toContain('2026-10-26 23:59')
-    expect(cells[6]!.textContent).toContain('（1天）')
+    expect(cells[7]!.textContent).toContain('2026-10-26 15:30')
+    expect(cells[7]!.textContent).toContain('2026-10-26 23:59')
+    expect(cells[7]!.textContent).toContain('（1天）')
     // 「附件内容」列直接展示附件本身（这条没有附件 → 给占位符）
-    expect(cells[7]!.querySelector('[data-dcu-leave-attach-none]')).not.toBeNull()
-    expect(cells[8]!.textContent).toBe('首次提交')
-    expect(cells[9]!.textContent).toBe('2026-10-26 15:27:09')
-    expect(cells[10]!.textContent).toBe('查看')
+    expect(cells[8]!.querySelector('[data-dcu-leave-attach-none]')).not.toBeNull()
+    expect(cells[9]!.textContent).toBe('首次提交')
+    expect(cells[10]!.textContent).toBe('2026-10-26 15:27:09')
+    expect(cells[11]!.textContent).toBe('查看')
   } finally {
     view.unmount()
     restore()
@@ -596,7 +603,7 @@ test('附件列：列表里一律不加载图片，只给数量标记', async ()
   const view = render()
   try {
     await settle()
-    const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(8)')
+    const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(9)')
     expect(cell).not.toBeNull()
     // 整列不该出现任何 <img>
     expect(cell!.querySelectorAll('img')).toHaveLength(0)
@@ -647,7 +654,7 @@ test('附件列：已办结记录只显示数量标记，不加载图', async ()
   const view = render()
   try {
     await settle()
-    const cell = view.container.querySelector('[data-dcu-leave-row="a2"] td:nth-child(8)')
+    const cell = view.container.querySelector('[data-dcu-leave-row="a2"] td:nth-child(9)')
     expect(cell).not.toBeNull()
     expect(cell!.querySelectorAll('img')).toHaveLength(0)
     expect(cell!.querySelector('[data-dcu-leave-row-badge]')).not.toBeNull()
@@ -1123,7 +1130,7 @@ test('附件列：多张图片只给一个总数标记，不在列表出图', as
   const view = render()
   try {
     await settle()
-    const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(8)')
+    const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(9)')
     // 零 img、零缩略图
     expect(cell!.querySelectorAll('img')).toHaveLength(0)
     expect(cell!.querySelectorAll('[data-dcu-leave-row-thumb]')).toHaveLength(0)
@@ -1149,7 +1156,7 @@ test('附件列：没有附件时给占位符，不留空白', async () => {
     await settle()
     const cells = [...view.container.querySelectorAll('[data-dcu-leave-attach-none]')]
     expect(cells).toHaveLength(2)
-    expect(cells[0]!.textContent).toBe('—')
+    expect(cells[1]!.textContent).toBe('—')
   } finally {
     view.unmount()
     restore()
@@ -1166,7 +1173,7 @@ test('附件列：图片与文件混合时两种标记都在，仍不出图', as
   const view = render()
   try {
     await settle()
-    const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(8)')
+    const cell = view.container.querySelector('[data-dcu-leave-row="a1"] td:nth-child(9)')
     // 图片标记 + 文件标记都在，但依然零 img
     expect(cell!.querySelectorAll('img')).toHaveLength(0)
     expect(cell!.querySelector('[data-dcu-leave-row-badge]')).not.toBeNull()
@@ -2277,8 +2284,12 @@ test('写操作：同意请假时备注可以留空，直接提交 verdict=Y', a
     const submit = calls.find(call => call.url.includes('mode=approve'))
     expect(submit).toBeDefined()
     expect(submit!.method).toBe('POST')
-    const body = JSON.parse(submit!.body) as { id: string; verdict: string; memo: string }
-    expect(body.id).toBe('a1')
+    /*
+     * 请求体从 `{ id }` 改成了 `{ ids: [...] }` —— 单条和批量走同一条路，
+     * 单条就是长度 1 的数组（Host 会拼成上游认的 `dataids=a1`）。
+     */
+    const body = JSON.parse(submit!.body) as { ids: string[]; verdict: string; memo: string }
+    expect(body.ids).toEqual(['a1'])
     expect(body.verdict).toBe('Y')
     expect(body.memo).toBe('')
   } finally {
@@ -2297,8 +2308,8 @@ test('写操作：教师撤销提交的也是 verdict=Y', async () => {
     act(() => { (view.container.querySelector('[data-dcu-leave-review-confirm]') as HTMLButtonElement).click() })
     await settle()
 
-    const body = JSON.parse(calls.find(call => call.url.includes('mode=approve'))!.body) as { id: string; verdict: string }
-    expect(body.id).toBe('a9')
+    const body = JSON.parse(calls.find(call => call.url.includes('mode=approve'))!.body) as { ids: string[]; verdict: string }
+    expect(body.ids).toEqual(['a9'])
     expect(body.verdict).toBe('Y')
   } finally {
     view.unmount()

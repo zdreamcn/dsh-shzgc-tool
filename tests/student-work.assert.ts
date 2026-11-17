@@ -238,12 +238,28 @@ console.log('✓ 请假审批：通过改黄橙，教师撤销保持绿色，否
 const leaveCode = leaveView
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/^\s*\/\/.*$/gm, '')
+/*
+ * 仍然禁止的危险操作。
+ *
+ * 批量审批**已经做了**（用户要求），但走的是 `saveapproveGxqtQingJia.do`
+ * 的多 id 形式（`dataids=id1,id2`），不是 `batchApproveGxqtQingJia.do`
+ * （那个是打开弹窗页的 GET，不直接改数据）。
+ *
+ * 所以 `batchApprove` 从黑名单里去掉，其它照旧禁止。
+ */
 for (const forbidden of [
-  'batchApprove', 'delGxqtQingJia', 'chexiaoGxqtQingJia', 'editGxqtQingJia',
-  'approveFlag', '批量审核', '上传文件',
+  'delGxqtQingJia', 'chexiaoGxqtQingJia', 'editGxqtQingJia',
+  'approveFlag', '上传文件',
 ]) {
-  assert.doesNotMatch(leaveCode, new RegExp(forbidden), `不得出现 ${forbidden}（批量/删除/修改/撤销/上传都不做）`)
+  assert.doesNotMatch(leaveCode, new RegExp(forbidden), `不得出现 ${forbidden}（删除/修改/撤销/上传都不做）`)
 }
+
+/*
+ * 批量必须走 saveapprove 多 id，不能去调 batchApprove 那个弹窗页。
+ * 这是安全约束：batchApprove.do 是给服务端弹窗用的，直接 POST 语义不明。
+ */
+assert.doesNotMatch(leaveCode, /batchApproveGxqtQingJia/,
+  '批量审批要走 saveapprove 的多 id 形式，不调 batchApprove 弹窗页')
 // 单条审核必须真的接上，否则界面上那些按钮就是假的
 assert.match(leaveCode, /submitLeaveVerdict/, '单条审核必须走 submitLeaveVerdict')
 /*
