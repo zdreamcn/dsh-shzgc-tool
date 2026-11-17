@@ -56,9 +56,9 @@ assert.doesNotMatch(locales, /'student\.tabLocal'/, '键名不得再叫 tabLocal
 t('改名：本地自建数据 → 小石工云端数据（键名 tabLocal → tabCloud）')
 
 // ⑤ 后端有扁平字典表和接口
-const schema = readFileSync(new URL('../backend/schema.sql', import.meta.url), 'utf8')
+const schema = readFileSync(new URL('../../shzgc-server/schema.sql', import.meta.url), 'utf8')
 assert.match(schema, /CREATE TABLE dict_value/, 'dict_value 表已建')
-const dicts = readFileSync(new URL('../backend/app/api/dicts.py', import.meta.url), 'utf8')
+const dicts = readFileSync(new URL('../../shzgc-server/app/api/dicts.py', import.meta.url), 'utf8')
 assert.match(dicts, /@router\.get\('\/values'\)/, 'GET /api/dict/values 已加')
 assert.match(dicts, /@router\.post\('\/values'\)/, 'POST /api/dict/values 已加')
 t('后端：dict_value 表 + 值列表读写接口')

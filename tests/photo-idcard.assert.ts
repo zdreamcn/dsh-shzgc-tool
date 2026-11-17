@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs'
 
 const t = (m: string): void => { console.log(`✓ ${m}`) }
 const read = (p: string): string =>
-  readFileSync(new URL(`../backend/app/api/${p}`, import.meta.url), 'utf8')
+  readFileSync(new URL(`../../shzgc-server/app/api/${p}`, import.meta.url), 'utf8')
 
 const photos = read('photos.py')
 const students = read('students.py')
@@ -51,7 +51,7 @@ t('删学生：数据库提交后再删照片文件')
 
 // 迁移脚本存在且默认只预览
 const migrate = readFileSync(
-  new URL('../backend/scripts/migrate_photos.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/scripts/migrate_photos.py', import.meta.url), 'utf8')
 assert.match(migrate, /--dry-run|只看不改/, '默认只预览')
 assert.match(migrate, /--apply/, '要显式 --apply 才执行')
 assert.match(migrate, /if new_path\.exists\(\):/, '目标已存在时不覆盖')

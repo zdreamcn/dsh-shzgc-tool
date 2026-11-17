@@ -84,7 +84,7 @@ t('字典联动：选项来自 dict 的层级树')
 assert.match(view, /studentNo: filterStudentNo[\s\S]{0,120}name: filterName/,
   '把筛选条件传给后端（而不是拿回全量再在前端筛）')
 const studentsApi = readFileSync(
-  new URL('../backend/app/api/students.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/api/students.py', import.meta.url), 'utf8')
 assert.match(studentsApi, /Student\.student_no\.ilike\(/,
   '后端的学号搜索要用 ilike（包含匹配，大小写不敏感）')
 assert.match(studentsApi, /Student\.name\.ilike\(/, '姓名同样用 ilike')

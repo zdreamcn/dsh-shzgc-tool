@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs'
 const t = (m: string): void => { console.log(`✓ ${m}`) }
 
 const src = readFileSync(
-  new URL('../backend/app/import_template.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/import_template.py', import.meta.url), 'utf8')
 
 /** 从 python 源码里抠出某个 list 常量里的字符串。 */
 function listConst(name: string): string[] {

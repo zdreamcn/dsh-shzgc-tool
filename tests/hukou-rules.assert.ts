@@ -115,7 +115,7 @@ for (const city of ['阿拉尔市', '图木舒克市', '昆玉市', '草湖市']
 }
 assert.ok(rules.directCounty.includes('自治区直辖县级'), '直辖县级识别片段要够稳定')
 
-const backendRulesPath = new URL('../backend/data/hukou-rules.json', import.meta.url)
+const backendRulesPath = new URL('../../shzgc-server/data/hukou-rules.json', import.meta.url)
 assert.ok(existsSync(backendRulesPath), '后端必须也有一份 hukou-rules.json')
 const backendRules = JSON.parse(readFileSync(backendRulesPath, 'utf8')) as Rules
 assert.deepEqual(backendRules.bingtuanCities, rules.bingtuanCities, '前后端兵团市名单必须完全一致')
@@ -125,7 +125,7 @@ assert.equal(backendRules.directCounty, rules.directCounty, '前后端直辖县�
 t('名单唯一：前端与后端读同一份 hukou-rules.json，逐项一致')
 
 // ---- 4. 后端不得退回旧规则 ----
-const backendSrc = readFileSync(new URL('../backend/app/import_students.py', import.meta.url), 'utf8')
+const backendSrc = readFileSync(new URL('../../shzgc-server/app/import_students.py', import.meta.url), 'utf8')
 assert.doesNotMatch(backendSrc, /['"]兵团['"] in whole/, '不得再用「地址里含兵团二字」判断（事故②）')
 assert.doesNotMatch(backendSrc, /'生产建设' in whole/, '不得再靠「生产建设」字样判断')
 assert.match(backendSrc, /XJ_DIRECT_FRAGMENT in city/, '后端也要片段匹配直辖县级')

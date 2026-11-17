@@ -14,9 +14,9 @@ import { readFileSync } from 'node:fs'
 const t = (m: string): void => { console.log(`✓ ${m}`) }
 
 const backend = readFileSync(
-  new URL('../backend/app/import_students.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/import_students.py', import.meta.url), 'utf8')
 const api = readFileSync(
-  new URL('../backend/app/api/imports.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/api/imports.py', import.meta.url), 'utf8')
 const dialog = readFileSync(
   new URL('../src/client/ImportDialog.tsx', import.meta.url), 'utf8')
 

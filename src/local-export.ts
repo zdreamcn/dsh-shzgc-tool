@@ -36,7 +36,7 @@ import type { LocalStudentRecord } from './local-store.ts'
 /**
  * 模板里「会拆成多列」的地址字段。
  *
- * 和 `backend/app/import_template.py` 的 `REGION_FIELDS` 一一对应：
+ * 和 `shzgc-server/app/import_template.py` 的 `REGION_FIELDS` 一一对应：
  * 数据库里存一列（用 / 分隔），导出时要拆成省/市/区（带详细地址的多一列）。
  */
 const REGION_SPLIT: Record<string, { title: string; detail: boolean }> = {
@@ -183,7 +183,7 @@ export function buildXlsx(
 
   /*
    * 把字段展开成**列**：地址字段拆成 3~4 列，
-   * 和 `backend/app/import_template.py` 的 `plan_columns()` 一致。
+   * 和 `shzgc-server/app/import_template.py` 的 `plan_columns()` 一致。
    */
   const columns: { header: string; key: string; regionPart?: RegionPart }[] = []
   for (const key of wanted) {

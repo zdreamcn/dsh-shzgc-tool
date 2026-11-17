@@ -11,7 +11,7 @@ import { readFileSync, existsSync } from 'node:fs'
 const t = (message: string): void => { console.log(`✓ ${message}`) }
 
 const backend = (path: string): string =>
-  readFileSync(new URL(`../backend/app/${path}`, import.meta.url), 'utf8')
+  readFileSync(new URL(`../../shzgc-server/app/${path}`, import.meta.url), 'utf8')
 
 const cert = backend('certificate.py')
 const api = backend('api/certificates.py')
@@ -85,7 +85,7 @@ t('接口：按班级过滤 + 必须已改密码 + 两个模板名')
 
 /* ---------------- 六、模板文件在插件里 ---------------- */
 
-const templates = new URL('../backend/templates/certificate/', import.meta.url)
+const templates = new URL('../../shzgc-server/templates/certificate/', import.meta.url)
 assert.ok(existsSync(templates), 'backend/templates/certificate 目录要存在')
 for (const name of ['附件1-新生在学证明.docx', '附件1· 在学证明 - 老生新版.docx']) {
   assert.ok(existsSync(new URL(name, templates)), `模板文件要在插件里：${name}`)

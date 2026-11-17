@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs'
 const t = (m: string): void => { console.log(`✓ ${m}`) }
 
 const src = readFileSync(
-  new URL('../backend/app/import_students.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/import_students.py', import.meta.url), 'utf8')
 
 // ── ① 必须有列名 → 字段名的转换 ──────────────────────────
 assert.match(src, /def column_to_field\(column: str\) -> str:/,
@@ -84,7 +84,7 @@ t('自动更新：身份证匹配 + 放过自身值 + 空值保留 + 无变化�
 
 // ── ④ 预览接口已删除（需求：选完文件直接导）──────────────
 const importsSrc = readFileSync(
-  new URL('../backend/app/api/imports.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/api/imports.py', import.meta.url), 'utf8')
 assert.doesNotMatch(importsSrc, /'\/preview'/,
   '预览接口已删除（需求：直接导入，不做预览）')
 assert.match(src, /check_unique\(/, 'run_import 里要调 check_unique')

@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 const t = (message: string): void => { console.log(`✓ ${message}`) }
 
 const backend = (path: string): string =>
-  readFileSync(new URL(`../backend/app/${path}`, import.meta.url), 'utf8')
+  readFileSync(new URL(`../../shzgc-server/app/${path}`, import.meta.url), 'utf8')
 
 const api = backend('api/dormitory.py')
 const view = readFileSync(

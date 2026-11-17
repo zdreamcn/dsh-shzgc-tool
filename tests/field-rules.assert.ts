@@ -75,7 +75,7 @@ t('唯一：10 个，和需求清单一致')
 
 // ── 后端也要有这 10 个 ────────────────────────────────────
 const backend = readFileSync(
-  new URL('../backend/app/api/students.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/api/students.py', import.meta.url), 'utf8')
 for (const col of [
   'student_no', 'id_card', 'phone', 'wechat', 'qq',
   'douyin', 'xiaohongshu', 'exam_no', 'notice_no', 'bank_card',
@@ -89,7 +89,7 @@ t('后端：UNIQUE_FIELDS 也是这 10 个')
 // 踩过的坑：只在**前端**加了 required，后端 Field 默认值仍是 ''，
 // 直接调 API 能存进空性别、空班级。这里逐字段核对。
 const schemas = readFileSync(
-  new URL('../backend/app/schemas.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/schemas.py', import.meta.url), 'utf8')
 const baseBlock = schemas.slice(
   schemas.indexOf('class StudentBaseSchema'),
   schemas.indexOf('class StudentCreateSchema'),
@@ -133,7 +133,7 @@ t('后端：51 个选填字段保持选填')
 
 // ── 数据库索引也要有这 10 个 ──────────────────────────────
 const sql = readFileSync(
-  new URL('../backend/schema.sql', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/schema.sql', import.meta.url), 'utf8')
 for (const name of [
   'uniq_student_no', 'uniq_student_idcard', 'uniq_student_phone',
   'uniq_student_wechat', 'uniq_student_qq', 'uniq_student_douyin',

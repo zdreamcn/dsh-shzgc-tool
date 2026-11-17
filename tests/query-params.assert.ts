@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs'
 const t = (m: string): void => { console.log(`✓ ${m}`) }
 
 const schemas = readFileSync(
-  new URL('../backend/app/schemas.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/schemas.py', import.meta.url), 'utf8')
 
 const block = schemas.slice(
   schemas.indexOf('class StudentQuerySchema'),
@@ -55,7 +55,7 @@ t('分页：page 默认 1，pageSize 默认 15（上限 500）')
 
 /* 修改学生时必填字段也要拦（PATCH 字段全可选） */
 const students = readFileSync(
-  new URL('../backend/app/api/students.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/api/students.py', import.meta.url), 'utf8')
 assert.match(students, /def _check_required\(merged: dict\)/, '要有必填检查函数')
 assert.match(students, /_check_required\(merged\)/, '修改时调用必填检查')
 assert.match(students, /以下必填字段不能为空/, '错误提示要说清哪些字段为空')

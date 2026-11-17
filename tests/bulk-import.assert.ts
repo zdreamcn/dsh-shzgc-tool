@@ -15,7 +15,7 @@ const t = (m: string): void => { console.log(`✓ ${m}`) }
 const read = (p: string): string =>
   readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8')
 const readBackend = (p: string): string =>
-  readFileSync(new URL(`../backend/app/${p}`, import.meta.url), 'utf8')
+  readFileSync(new URL(`../../shzgc-server/app/${p}`, import.meta.url), 'utf8')
 
 const view = read('client/StudentProfileView.tsx')
 const host = read('index.ts')
@@ -129,7 +129,7 @@ t('导入方式：全自动（按身份证号判断），先预演再确认，�
 
 /* 后端：默认 auto，且「内容完全相同就跳过」 */
 const importSrc = readFileSync(
-  new URL('../backend/app/import_students.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/import_students.py', import.meta.url), 'utf8')
 assert.match(importSrc, /mode: str = 'auto'/, '后端默认 auto 模式')
 assert.match(importSrc, /if changes:/, '有变化才写库')
 assert.match(importSrc, /result\.unchanged \+= 1/, '没变化计入 unchanged，不算失败')

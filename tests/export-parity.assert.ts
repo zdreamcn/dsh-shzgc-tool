@@ -29,7 +29,7 @@ assert.match(hostSrc, /forwardCloudJson\('\/import\/export'/,
   'Host 要把导出转发给云端（照片在服务器磁盘上，Host 读不到）')
 
 const backendExport = readFileSync(
-  new URL('../backend/app/export_students.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/export_students.py', import.meta.url), 'utf8')
 assert.match(backendExport, /plan_columns\(load_fields\(\)\)/,
   '后端导出要用 plan_columns（和导入模板同一套列逻辑）')
 assert.match(backendExport, /zipfile\.ZipFile/,

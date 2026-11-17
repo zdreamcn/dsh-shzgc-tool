@@ -11,9 +11,9 @@ import { readFileSync } from 'node:fs'
 const t = (m: string): void => { console.log(`✓ ${m}`) }
 
 const src = readFileSync(
-  new URL('../backend/app/import_students.py', import.meta.url), 'utf8')
+  new URL('../../shzgc-server/app/import_students.py', import.meta.url), 'utf8')
 const fields = JSON.parse(readFileSync(
-  new URL('../backend/data/field-schema.json', import.meta.url), 'utf8')) as {
+  new URL('../../shzgc-server/data/field-schema.json', import.meta.url), 'utf8')) as {
     key: string; label: string; kind: string; options?: string[]; dictCategory?: string
   }[]
 
