@@ -498,37 +498,63 @@ export async function buildCertificates(
   readTemplate: (fileName: string) => Promise<Uint8Array> | Uint8Array,
   certDate: Date = new Date(),
 ): Promise<{ name: string; data: Buffer }[]> {
-  // 按模板类型分组，同一模板只读一次
-  const templates = new Map<string, Uint8Array>()
+  /*
+   * ## 所有学生合成**一个** Word
+   *
+   * 用户要求：「批量生成，应该是一个 word」。
+   *
+   * 每名学生占一页 —— 靠 `<w:br w:type="page"/>` 分页，
+   * 不是「每人一份文件」。老师打印时一次就能出全部，
+   * 不用一个个打开。
+   */
+  if (jobs.length === 0) throw new Error('没有要生成的学生。')
+
+  // 按模板类型分组（新生版 / 老生版不能混在一份文档里）
+  const groups = new Map<'freshman' | 'senior', CertificateStudent[]>()
+  for (const job of jobs) {
+    const list = groups.get(job.template) ?? []
+    list.push(job.student)
+    groups.set(job.template, list)
+  }
+
   const results: { name: string; data: Buffer }[] = []
 
-  for (const job of jobs) {
-    const fileName = TEMPLATE_FILES[job.template]
-    let template = templates.get(fileName)
-    if (template === undefined) {
-      template = await readTemplate(fileName)
-      templates.set(fileName, template)
-    }
+  for (const [template, students] of groups) {
+    const fileName = TEMPLATE_FILES[template]
+    const templateData = await readTemplate(fileName)
+    const data = await fillMany(templateData, students, certDate)
 
-    const data = await fillOne(template, job.student, certDate)
-    const suffix = job.student.studentNo === '' ? '' : `-${job.student.studentNo}`
-    results.push({
-      name: `在校证明-${job.student.name}${suffix}.docx`,
-      data,
-    })
+    const label = template === 'freshman' ? '新生在学证明' : '在校证明'
+    const suffix = students.length === 1
+      ? `-${students[0]!.name}`
+      : `-${students.length}人`
+    results.push({ name: `${label}${suffix}.docx`, data })
   }
 
   return results
 }
 
 /**
- * 填一份模板，返回 docx 字节。
+ * 把多个学生填进**一份**模板，每人一页。
  *
- * 流程：解压 → 解析 → 找 `w:body` → 填 → 序列化 → 打包。
+ * ## 做法
+ *
+ * ① 解压模板、解析成对象树
+ * ② 把 `w:body` 的内容深拷贝 N 份（`w:sectPr` 只留最后一份）
+ * ③ 每份填一个学生
+ * ④ 在相邻两份之间插一个分页符
+ * ⑤ 拼回一个 body，序列化、打包
+ *
+ * ## 分页符长什么样
+ *
+ *     <w:p><w:r><w:br w:type="page"/></w:r></w:p>
+ *
+ * 一个**空段落**里放一个 `<w:br w:type="page"/>`。
+ * 不能用 `<w:lastRenderedPageBreak/>`（那是渲染产物，Word 会忽略）。
  */
-async function fillOne(
+async function fillMany(
   template: Uint8Array,
-  student: CertificateStudent,
+  students: readonly CertificateStudent[],
   certDate: Date,
 ): Promise<Buffer> {
   const zip = await JSZip.loadAsync(template)
@@ -559,11 +585,63 @@ async function fillOne(
   const body = bodyFound[0]?.node
   if (body === undefined) throw new Error('模板里没有 w:body')
 
-  fillDocument(body, student, certDate)
+  const bodyChildren = childrenOf(body)
+  // `w:sectPr` 是页面设置，只应该有一份（放最后）
+  const sections = bodyChildren.filter(child => nodeName(child) === 'w:sectPr')
+  const content = bodyChildren.filter(child => nodeName(child) !== 'w:sectPr')
+
+  if (content.length === 0) throw new Error('模板内容为空。')
+
+  const merged: Record<string, unknown>[] = []
+  students.forEach((student, index) => {
+    /*
+     * ⚠️ **每一页都要独立深拷贝**，包括第一页。
+     *
+     * 之前第一页直接用 `content`（原引用），第二页才深拷贝 ——
+     * 结果第二页拷的是「已经填过第一个学生」的内容，
+     * 占位符早被替换掉了，第二个学生的信息填不进去
+     *（踩过：3 个学生只生成了 1 个人的内容）。
+     */
+    const copy = content.map(child => cloneRaw(child))
+
+    /*
+     * 每页包一个临时 body 再填 —— `fillDocument` 需要从 body 往下遍历。
+     * 填完把里面的内容取出来。
+     */
+    const pageBody: Record<string, unknown> = { 'w:body': copy }
+    fillDocument(pageBody, student, certDate)
+
+    merged.push(...copy)
+
+    // 页与页之间插分页符（最后一页不用）
+    if (index < students.length - 1) {
+      merged.push({ 'w:p': [{ 'w:r': [{ 'w:br': [], ':@': { '@_w:type': 'page' } }] }] })
+    }
+  })
+
+  // 页面设置放最后
+  body['w:body'] = [...merged, ...sections.map(section => cloneRaw(section))]
 
   zip.file('word/document.xml', builder.build(tree))
   const buffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
   return Buffer.from(buffer)
+}
+
+/** 深拷贝一个原始节点。 */
+function cloneRaw(node: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(node)) {
+    if (Array.isArray(value)) {
+      out[key] = value.map(child => (child !== null && typeof child === 'object'
+        ? cloneRaw(child as Record<string, unknown>)
+        : child))
+    } else if (value !== null && typeof value === 'object') {
+      out[key] = { ...(value as Record<string, unknown>) }
+    } else {
+      out[key] = value
+    }
+  }
+  return out
 }
 
 /**
