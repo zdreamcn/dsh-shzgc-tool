@@ -185,10 +185,24 @@ export function ExportDialog({ t, classOptions = [], students = [], onClose, onD
             students: rows,
             fields: keys,
             fileName: `学生数据-${new Date().toISOString().slice(0, 10)}.xlsx`,
+            /*
+             * 照片和 xlsx 一起打包成 zip（用户确认）。
+             *
+             * 照片存在云端服务器，Host 会先批量拉下来再打包 ——
+             * 这一步会慢一些（200 个学生约 40 MB），但只走这一次网络。
+             */
+            includePhotos: true,
           }),
         })
       const text = await response.text()
-      let data: { ok?: boolean; path?: string; directory?: string; error?: string }
+      let data: {
+        ok?: boolean
+        path?: string
+        directory?: string
+        photos?: number
+        missing?: number
+        error?: string
+      }
       try {
         data = JSON.parse(text) as typeof data
       } catch {
@@ -204,7 +218,13 @@ export function ExportDialog({ t, classOptions = [], students = [], onClose, onD
       const fileName = savedPath.split(/[\\/]/).pop() ?? '学生数据.xlsx'
 
       /* 成功回调：外面弹 Toast，说清文件存到哪儿了 */
-      onDone?.({ students: rows.length, photos: 0, missing: 0, filename: savedPath, size: 0 })
+      onDone?.({
+        students: rows.length,
+        photos: typeof data.photos === 'number' ? data.photos : 0,
+        missing: typeof data.missing === 'number' ? data.missing : 0,
+        filename: savedPath,
+        size: 0,
+      })
       onClose()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '导出失败')

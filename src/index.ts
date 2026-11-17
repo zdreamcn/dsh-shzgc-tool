@@ -10,6 +10,7 @@ import { buildDoorplates } from './doorplate.ts'
 import { readRows, validateRows } from './import-students.ts'
 import { buildTemplate } from './import-template.ts'
 import { buildStudentsXlsx, buildExportZip } from './export-students.ts'
+import { exportStudents, type PhotoFetcher } from './export-with-photos.ts'
 import { QrSession } from './ima-qr-session.ts'
 import { bindByBrowser } from './ima-bind-browser.ts'
 import { answerQuestion } from './campus-qa-answer.ts'
@@ -2008,24 +2009,59 @@ export function apply(ctx: Context): void {
             const records = students as Record<string, unknown>[]
             const withPhotos = body.includePhotos === true
 
-            const data = withPhotos
-              ? (await buildExportZip(records, {
-                fields,
-                /*
-                 * 照片从**本机**读。
-                 *
-                 * 插件不直接管照片目录 —— 它由后端存。这里让前端
-                 * 把照片一起传上来（base64），或者干脆不打包照片。
-                 * 当前实现：没有本机照片目录信息就不打照片。
-                 */
-              })).data
-              : await buildStudentsXlsx(records, fields)
+            /*
+             * ## 照片怎么来
+             *
+             * 照片在**云端服务器磁盘**上，插件本机没有。要走后端拉。
+             *
+             * 先一次性把需要的照片都拉下来（批量接口，不是一张一张请求），
+             * 再喂给 `exportStudents` 打包。
+             */
+            const fetchPhotos: PhotoFetcher | undefined = withPhotos
+              ? async (ids) => {
+                const config = readCloudConfig()
+                const authToken = await resolveHostAuthToken(config)
+                const headers: Record<string, string> = { 'content-type': 'application/json' }
+                if (authToken !== '') headers.authorization = `Bearer ${authToken}`
 
-            const finalName = withPhotos && !fileName.endsWith('.zip')
-              ? fileName.replace(/\.xlsx$/, '.zip')
-              : fileName
-            const full = await writeGeneratedFile(outputDir, finalName, data)
-            sendJsonBody(response, 200, { ok: true, directory: outputDir, path: full })
+                const upstream = await fetch(`${config.baseUrl}/api/students/photos-batch`, {
+                  method: 'POST',
+                  headers,
+                  body: JSON.stringify({ ids }),
+                  // 500 张 × 200 KB 的 base64，给足时间
+                  signal: AbortSignal.timeout(180_000),
+                })
+                if (!upstream.ok) {
+                  throw new Error(`取照片失败（HTTP ${upstream.status}）`)
+                }
+                const data = await upstream.json() as {
+                  photos?: Record<string, { key: string; data: string }>
+                }
+                const out = new Map<string, { name: string; data: Uint8Array }>()
+                for (const [id, item] of Object.entries(data.photos ?? {})) {
+                  const binary = Buffer.from(item.data, 'base64')
+                  out.set(id, { name: item.key, data: new Uint8Array(binary) })
+                }
+                return out
+              }
+              : undefined
+
+            const baseName = fileName.replace(/\.(xlsx|zip)$/i, '')
+            const result = await exportStudents(records, {
+              fields,
+              outputDir,
+              fileName: baseName,
+              includePhotos: withPhotos,
+              fetchPhotos,
+            })
+
+            sendJsonBody(response, 200, {
+              ok: true,
+              directory: outputDir,
+              path: result.path,
+              photos: result.photos,
+              missing: result.missing,
+            })
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error)
             ctx.logger.warn('student export local failed: %s', message)
@@ -2033,6 +2069,8 @@ export function apply(ctx: Context): void {
           }
         },
       })
+
+    /* ---- 下面这个 `}` 是原 try/catch 之后的收尾，不要重复 ---- */
 
     /*
      * 本校账号密码管理（设置页用）。
