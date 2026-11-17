@@ -12,6 +12,7 @@ import { buildTemplate } from './import-template.ts'
 import { buildStudentsXlsx, buildExportZip } from './export-students.ts'
 import { exportStudents, type PhotoFetcher } from './export-with-photos.ts'
 import { pickDirectory } from './pick-directory.ts'
+import { parseTeacherRows } from './import-teachers.ts'
 import { QrSession } from './ima-qr-session.ts'
 import { bindByBrowser } from './ima-bind-browser.ts'
 import { answerQuestion } from './campus-qa-answer.ts'
@@ -1960,6 +1961,76 @@ export function apply(ctx: Context): void {
             const message = error instanceof Error ? error.message : String(error)
             ctx.logger.warn('student template failed: %s', message)
             sendJsonBody(response, 500, { ok: false, error: `生成失败：${message}` })
+          }
+        },
+      })
+
+    /*
+     * 教师账号导入：**本地解析**。
+     *
+     * 原来走后端 `account_admin.py` 的 `/template` 和 `/import`
+     * （读 Excel 用 openpyxl）。现在解析搬到这里 ——
+     * 老师选好文件当场就能看到哪一行有问题。
+     *
+     * **写库仍在后端**：账号创建、密码设置、班级授权都要服务端做。
+     */
+    const disposeTeacherImportPreview = registerRouteSafely(
+      ctx, host, 'teacher-import-preview', {
+        kind: 'exact',
+        path: `${CODEX_UI_API_ENDPOINTS.preferences}/teacher-import-preview`,
+        handler: async (request, response) => {
+          if (!authenticateBusinessRequest(ctx, request, response)) return
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST' })
+            response.end()
+            return
+          }
+
+          let body: Record<string, unknown>
+          try {
+            body = JSON.parse(await readRequestBody(request, 16 * 1024 * 1024)) as Record<string, unknown>
+          } catch {
+            sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+            return
+          }
+
+          const base64 = typeof body.data === 'string' ? body.data : ''
+          if (base64 === '') {
+            sendJsonBody(response, 400, { ok: false, error: '没有收到文件内容。' })
+            return
+          }
+          const classNames = Array.isArray(body.classNames)
+            ? body.classNames.filter((item): item is string => typeof item === 'string')
+            : []
+          const allowed = Array.isArray(body.allowedClasses)
+            ? new Set(body.allowedClasses.filter((item): item is string => typeof item === 'string'))
+            : undefined
+
+          try {
+            const data = new Uint8Array(Buffer.from(base64, 'base64'))
+            const result = await parseTeacherRows(data, classNames, allowed)
+
+            /*
+             * Map 转成数组给前端 —— 对象字面量会丢顺序，
+             * 数组能保证按工号出现顺序展示。
+             */
+            const teachers = [...result.teachers.entries()].map(([studentNo, entry]) => ({
+              studentNo,
+              name: entry.name,
+              row: entry.row,
+              classes: entry.classes,
+            }))
+
+            sendJsonBody(response, 200, {
+              ok: true,
+              total: teachers.length,
+              teachers,
+              errors: result.errors,
+            })
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            ctx.logger.warn('teacher import preview failed: %s', message)
+            sendJsonBody(response, 500, { ok: false, error: `读取失败：${message}` })
           }
         },
       })
@@ -4031,6 +4102,7 @@ export function apply(ctx: Context): void {
       disposeStudentTemplate()
       disposeStudentExportLocal()
       disposePickDirectory()
+      disposeTeacherImportPreview()
       disposeCertGenerate()
       disposeDormOverview()
       disposeDormCounselors()
