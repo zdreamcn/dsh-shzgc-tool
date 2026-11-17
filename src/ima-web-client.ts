@@ -140,17 +140,40 @@ export function emptySession(): ImaWebSession {
  */
 export function sessionCookie(session: ImaWebSession): string {
   if (session.rawCookie !== '') return session.rawCookie
+
+  /*
+   * ## ⚠️ 字段名必须和 ima 网页端一致
+   *
+   * 我第一版凭直觉写成了 `IMA-UID` / `IMA-TOKEN` / `IMA-PLATFORM` ……
+   * 结果 ima 回 **`code=41 服务繁忙`**（实测），排查了半天。
+   *
+   * 真实的字段名（从 ima 网页端抓包得出）：
+   *
+   *     PLATFORM / CLIENT-TYPE / WEB-VERSION      不带 IMA- 前缀
+   *     IMA-GUID / IMA-Q36 / IMA-IUA              带前缀，但 Q36 不叫 QIMEI36
+   *     IMA-UID / IMA-TOKEN / IMA-REFRESH-TOKEN
+   *     UID-TYPE / TOKEN-TYPE                     不带前缀，且是「-」不是「_」
+   *
+   * 顺序也有讲究 —— 按抓包原始顺序拼。
+   *
+   * ## `IMA-IUA` 里的分号要换成逗号
+   *
+   * 它的值是 User-Agent（含分号）。不换会把 cookie 串切断，
+   * 服务端解析出错（返回「参数错误」）。
+   */
   const iua = UA.replace(/;/g, ',')
   return [
+    `PLATFORM=${PLATFORM}`,
+    `CLIENT-TYPE=${CLIENT_TYPE}`,
+    `WEB-VERSION=${WEB_VERSION}`,
+    `IMA-GUID=${session.guid}`,
+    `IMA-Q36=${session.qimei36 || session.guid}`,
+    `IMA-IUA=${iua}`,
     `IMA-UID=${session.userId}`,
     `IMA-TOKEN=${session.token}`,
     `IMA-REFRESH-TOKEN=${session.refreshToken}`,
-    `IMA-GUID=${session.guid}`,
-    `IMA-QIMEI36=${session.qimei36}`,
-    `IMA-IUA=${iua}`,
-    `IMA-PLATFORM=${PLATFORM}`,
-    `IMA-CLIENT-TYPE=${CLIENT_TYPE}`,
-    `IMA-WEB-VERSION=${WEB_VERSION}`,
+    `UID-TYPE=${UID_TYPE}`,
+    `TOKEN-TYPE=${TOKEN_TYPE}`,
   ].join('; ')
 }
 
@@ -167,7 +190,8 @@ export function parseCookieString(raw: string): ImaWebSession {
     else if (key === 'IMA-TOKEN') session.token = value
     else if (key === 'IMA-REFRESH-TOKEN') session.refreshToken = value
     else if (key === 'IMA-GUID') session.guid = value
-    else if (key === 'IMA-QIMEI36') session.qimei36 = value
+    // 两种写法都认：老版叫 IMA-QIMEI36，网页端实际是 IMA-Q36
+    else if (key === 'IMA-Q36' || key === 'IMA-QIMEI36') session.qimei36 = value
   }
   return session
 }
@@ -198,15 +222,38 @@ export class ImaWebError extends Error {
  *   · `from_browser_ima: 1` —— 不加会被当成非浏览器客户端
  *   · `content-type`  —— 问答是 `text/plain`，其余是 `application/json`
  */
-export function buildHeaders(session: ImaWebSession, contentType: string): Record<string, string> {
+export function buildHeaders(session: ImaWebSession, mode: 'json' | 'sse'): Record<string, string> {
+  /*
+   * ## content-type 必须按接口区分（实测）
+   *
+   * 只有 `/cgi-bin/assistant/qa` 用 `text/plain;charset=UTF-8`，
+   * 其它接口（列知识库、建会话）必须用 `application/json` ——
+   * 否则返回「参数错误」。
+   *
+   * ## ⚠️ `;charset=UTF-8` 不能省
+   *
+   * 原来写成 `text/plain`，ima 直接回「服务繁忙」—— 让人以为
+   * 是 bkn 算错了，其实只是少了 charset（踩过）。
+   *
+   * ## `accept` 也要按接口区分
+   *
+   * 问答要 `text/event-stream`，其它要 `application/json`。缺了会被拒。
+   *
+   * ## `from_browser_ima: 1` 必须有
+   *
+   * 缺了这个头会 401（实测）。
+   */
+  const sse = mode === 'sse'
   return {
-    'content-type': contentType,
-    'x-ima-cookie': sessionCookie(session),
-    'x-ima-bkn': computeBkn(session.token),
-    'from_browser_ima': '1',
-    'user-agent': UA,
+    'accept': sse ? 'text/event-stream' : 'application/json',
+    'content-type': sse ? 'text/plain;charset=UTF-8' : 'application/json',
     'origin': IMA_BASE,
     'referer': `${IMA_BASE}/`,
+    'user-agent': UA,
+    // bkn 由当前 token 算出来，续期后自动跟着变
+    'x-ima-bkn': computeBkn(session.token),
+    'x-ima-cookie': sessionCookie(session),
+    'from_browser_ima': '1',
   }
 }
 
@@ -217,11 +264,10 @@ async function postJson(
   session: ImaWebSession,
   path: string,
   body: unknown,
-  contentType = 'application/json',
 ): Promise<Record<string, unknown>> {
   const response = await fetch(`${IMA_BASE}${path}`, {
     method: 'POST',
-    headers: buildHeaders(session, contentType),
+    headers: buildHeaders(session, 'json'),
     body: typeof body === 'string' ? body : JSON.stringify(body),
     signal: AbortSignal.timeout(60_000),
   })
@@ -333,15 +379,48 @@ export async function ensureFresh(session: ImaWebSession): Promise<ImaWebSession
  *
  * @returns `[{ id, name, ... }]`
  */
-export async function listKnowledgeBases(session: ImaWebSession): Promise<Record<string, unknown>[]> {
-  const data = await postJson(
-    session,
-    '/cgi-bin/knowledge_tab_reader/search_knowledge_base',
-    { keyword: '', pageSize: 50, page: 1 },
-  )
-  const payload = (data['data'] ?? {}) as Record<string, unknown>
-  const list = payload['knowledgeBaseList'] ?? payload['list'] ?? []
-  return Array.isArray(list) ? (list as Record<string, unknown>[]) : []
+export async function listKnowledgeBases(
+  session: ImaWebSession,
+): Promise<Record<string, unknown>[]> {
+  /*
+   * ## 请求体是 ima 的原始字段（snake_case）
+   *
+   * 一开始我按直觉写成 `{ keyword, pageSize, page }` —— ima 回
+   * `code=51 参数错误`（实测）。正确的字段是：
+   *
+   *     query           搜索词（空 = 列全部）
+   *     limit           每页条数
+   *     cursor          翻页游标（空 = 第一页）
+   *     support_types   要哪些类型：1001 个人 / 1002 共享 / 1004 订阅 / 1005 其他
+   *
+   * ## ⚠️ 这里返回的 `id` 和官方 OpenAPI 的 `ima_kb_xxx` **不是同一个**
+   *
+   * 问答接口 `assistant/qa` 必须用这里的数字 ID。
+   */
+  const data = await postJson(session, '/cgi-bin/knowledge_tab_reader/search_knowledge_base', {
+    query: '',
+    limit: 50,
+    cursor: '',
+    support_types: [1001, 1002, 1004, 1005],
+  })
+
+  /*
+   * 响应体的列表字段是 `searched_knowledge_bases`（不是 `knowledgeBaseList`）。
+   * 每项要转成前端好用的形状：`id` 转字符串、字段改 camelCase。
+   */
+  const list = data['searched_knowledge_bases']
+  if (!Array.isArray(list)) return []
+
+  return list.map((item) => {
+    const record = (item ?? {}) as Record<string, unknown>
+    return {
+      id: String(record['id'] ?? ''),
+      name: String(record['name'] ?? ''),
+      description: String(record['description'] ?? ''),
+      newType: record['new_type'],
+      coverUrl: String(record['cover_url'] ?? ''),
+    }
+  })
 }
 
 /**
@@ -486,7 +565,7 @@ export async function* askStream(
   try {
     response = await fetch(`${IMA_BASE}/cgi-bin/assistant/qa`, {
       method: 'POST',
-      headers: buildHeaders(session, 'text/plain'),
+      headers: buildHeaders(session, 'sse'),
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(180_000),
     })

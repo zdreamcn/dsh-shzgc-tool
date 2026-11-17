@@ -57,19 +57,43 @@ t('bkn：不许硬编码、不许分接口传，全由 token 决定')
 
 /* ---------------- content-type 按接口区分 ---------------- */
 
-assert.match(client, /buildHeaders\(session, 'text\/plain'\)/,
-  '问答用 text/plain')
-assert.match(client, /contentType = 'application\/json'/,
-  '其它接口默认 application/json')
-t('content-type：按接口区分（用错会返回「参数错误」）')
+/*
+ * `;charset=UTF-8` **不能省**。
+ *
+ * 我第一版写成 `text/plain`（没 charset），ima 直接回「服务繁忙」——
+ * 让人以为是 bkn 算错了，其实只是少了 charset（踩过）。
+ */
+assert.match(client, /'content-type': sse \? 'text\/plain;charset=UTF-8' : 'application\/json'/,
+  '问答用 text/plain;charset=UTF-8，其它用 application/json')
+assert.match(client, /'accept': sse \? 'text\/event-stream' : 'application\/json'/,
+  'accept 也要按接口区分')
+t('content-type：按接口区分（charset 不能省，缺了会「服务繁忙」）')
 
-/* ---------------- cookie 不能自己拼 IMA-IUA ---------------- */
+/* ---------------- cookie 字段名必须和网页端一致 ---------------- */
 
 assert.match(client, /if \(session\.rawCookie !== ''\) return session\.rawCookie/,
   '原始 cookie 串优先，避免 IMA-IUA 的分号切断 cookie')
 assert.match(client, /UA\.replace\(\/;\/g, ','\)/,
   '自己拼时 IMA-IUA 的分号要换成逗号')
-t('cookie：优先用原始串（IMA-IUA 里含分号）')
+
+/*
+ * 字段名不能想当然。
+ *
+ * 我第一版凭直觉写成 `IMA-UID` / `IMA-PLATFORM` / `IMA-QIMEI36` ……
+ * 结果 ima 回 `code=41 服务繁忙`。真实的字段名是：
+ *
+ *     PLATFORM / CLIENT-TYPE / WEB-VERSION      不带 IMA- 前缀
+ *     IMA-Q36                                   不是 IMA-QIMEI36
+ *     UID-TYPE / TOKEN-TYPE                     「-」不是「_」
+ */
+for (const field of ['PLATFORM=', 'CLIENT-TYPE=', 'WEB-VERSION=',
+  'IMA-GUID=', 'IMA-Q36=', 'IMA-IUA=', 'IMA-UID=', 'IMA-TOKEN=',
+  'IMA-REFRESH-TOKEN=', 'UID-TYPE=', 'TOKEN-TYPE=']) {
+  assert.ok(client.includes(field), `cookie 要含 ${field}`)
+}
+// 注释里会解释「为什么不叫 IMA-QIMEI36」，先剥掉注释再查代码
+assert.doesNotMatch(clientCode, /IMA-PLATFORM|`IMA-QIMEI36=/, '不能自己编字段名')
+t('cookie：字段名和 ima 网页端一致（PLATFORM 不带 IMA-、Q36 不叫 QIMEI36）')
 
 /* ---------------- 流式 ---------------- */
 
