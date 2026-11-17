@@ -141,6 +141,35 @@ export function emptySession(): ImaWebSession {
 }
 
 /**
+ * token 是否快过期了。
+ *
+ * 有效期未知（tokenExpireAt <= 0）时返回 false —— 不主动续。
+ */
+export function needsRefresh(session: ImaWebSession): boolean {
+  if (session.tokenExpireAt <= 0) return false
+  const now = Math.floor(Date.now() / 1000)
+  return now >= session.tokenExpireAt - REFRESH_AHEAD
+}
+
+/**
+ * refresh_token 是否已过期（需要重新扫码）。
+ */
+export function refreshExpired(session: ImaWebSession): boolean {
+  if (session.refreshExpireAt <= 0) return false
+  const now = Math.floor(Date.now() / 1000)
+  return now >= session.refreshExpireAt
+}
+
+/**
+ * 登录态是否完整（有 user_id 和 token）。
+ *
+ * 只看「填了没」，不验证有效性 —— 验证要靠实际请求。
+ */
+export function isBound(session: ImaWebSession): boolean {
+  return session.userId !== '' && session.token !== ''
+}
+
+/**
  * 拼出 `x-ima-cookie`。
  *
  * ⚠️ `IMA-IUA` 必须把分号换成逗号，否则 cookie 串会被切断。
@@ -782,6 +811,56 @@ export async function* askStream(
     yield { type: 'references', items: references }
   }
   yield { type: 'done', answer }
+}
+
+/** 一次问答的完整结果（非流式）。 */
+export type AskResult = {
+  /** 去掉英文前言后的完整答案。 */
+  answer: string
+  /** 引用的资料。 */
+  references: ImaReference[]
+  /** 检索用的 query（ima 自己改写的）。 */
+  searchQueries: string[]
+}
+
+/**
+ * 提问，**读完整个流**再返回结果。
+ *
+ * ## 什么时候用
+
+ *    · 需要一次性拿到完整答案（导出、缓存、批量处理）
+ *    · 不需要边想边看的场景
+ *
+ * 界面用的是 {@link askStream}（流式，老师能立刻看到进度）。
+ * 这个函数内部也复用 `askStream`，不重复实现 SSE 解析。
+ *
+ * ## 注意
+
+ * 它会**等满全程**（实测 17 秒左右）。界面上不要用它 ——
+ * 那样老师看到的是「点一下、干等 17 秒、答案突然全出来」。
+ */
+export async function ask(
+  session: ImaWebSession,
+  sessionId: string,
+  question: string,
+  knowledgeIds: readonly string[],
+): Promise<AskResult> {
+  const result: AskResult = { answer: '', references: [], searchQueries: [] }
+
+  for await (const event of askStream(session, sessionId, question, knowledgeIds)) {
+    if (event.type === 'delta') continue
+    if (event.type === 'query') {
+      if (!result.searchQueries.includes(event.text)) result.searchQueries.push(event.text)
+    } else if (event.type === 'references') {
+      result.references = event.items
+    } else if (event.type === 'done') {
+      result.answer = event.answer
+    } else if (event.type === 'error') {
+      throw new ImaWebError('other', event.message)
+    }
+  }
+
+  return result
 }
 
 /**
