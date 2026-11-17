@@ -134,3 +134,25 @@ export async function readLocalFile(filePath: string): Promise<{ name: string; d
   return { name: path.basename(filePath), data }
 }
 
+
+/** 地区三级数据的形状（省 → 市 → 区）。 */
+export type RegionNode = {
+  name: string
+  children?: RegionNode[]
+}
+
+/**
+ * 读插件内置的地区三级数据。
+ *
+ * ## 为什么从插件读，不让前端传
+ *
+ * `region-3.json` 有 124 KB（34 个省 + 全部市区）。每生成一次模板就
+ * 让前端把这份数据传上来，纯属浪费带宽 —— 插件里本来就有。
+ *
+ * 文件打包在 `src/data/` 里，tsdown 会把它作为代码内联进 `lib/index.mjs`，
+ * 所以运行时直接读常量即可。
+ */
+export async function readRegionTree(_root: string): Promise<RegionNode[]> {
+  const module = await import('./data/region-3.json', { with: { type: 'json' } })
+  return (module.default ?? []) as RegionNode[]
+}

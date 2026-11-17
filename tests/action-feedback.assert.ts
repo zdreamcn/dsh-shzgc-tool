@@ -43,7 +43,8 @@ const checks: [string, RegExp, string][] = [
   ['保存失败', /toast\.show\(cause instanceof Error \? cause\.message : '保存失败。', 'error'\)/, '保存失败'],
   ['删除成功', /toast\.show\(t\('student\.removed'\)/, '删除成功'],
   ['删除失败', /toast\.show\(cause instanceof Error \? cause\.message : '删除失败。', 'error'\)/, '删除失败'],
-  ['下载模板', /已下载「学生导入模板\.xlsx」/, '下载模板成功'],
+  // 模板现在在本地生成，文件名由 Host 返回（可能是「学生数据导入模板.xlsx」）
+  ['下载模板', /已下载「/, '下载模板成功'],
   ['刷新', /toast\.show\(`查到 \$\{next\.length\} 条`/, '查询显示条数'],
   ['照片上传', /照片上传完成：成功 \$\{data\.saved\} 张/, '照片上传结果'],
   ['照片失败', /没有照片导入成功/, '照片全部失败'],

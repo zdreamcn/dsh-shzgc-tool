@@ -4,7 +4,7 @@ import {
   buildCertificates, checkStudents, studentFromRow,
 } from './certificate.ts'
 import {
-  defaultOutputDir, makeTemplateReader, pluginRoot, writeGeneratedFile,
+  defaultOutputDir, makeTemplateReader, pluginRoot, readRegionTree, writeGeneratedFile,
 } from './local-files.ts'
 import { buildDoorplates } from './doorplate.ts'
 import { readRows, validateRows } from './import-students.ts'
@@ -1941,7 +1941,11 @@ export function apply(ctx: Context): void {
           try {
             const nodes = (body.nodes ?? {}) as Record<string, { id: string; name: string; parentId?: string | null }[]>
             const values = (body.values ?? {}) as Record<string, string[]>
-            const regions = (body.regions ?? []) as { name: string; children?: { name: string; children?: { name: string; children?: { name: string }[] }[] }[] }[]
+            /*
+             * 地区三级数据**插件里有现成的**（`src/data/region-3.json`，
+             * 124 KB），直接从插件目录读 —— 让前端来回传这么大一份没意义。
+             */
+            const regions = await readRegionTree(pluginRoot())
 
             const workbook = await buildTemplate({ nodes, values, regions })
             const base64 = Buffer.from(workbook).toString('base64')

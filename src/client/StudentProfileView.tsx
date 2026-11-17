@@ -1730,26 +1730,69 @@ function CloudStudentPanel({ t, blocked }: {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(
-        `${CODEX_UI_API_ENDPOINTS.studentCloud}?mode=import-template`)
-      if (!response.ok) {
-        const data = await response.json() as { error?: string; detail?: string }
-        throw new Error(data.error ?? data.detail ?? `下载失败（HTTP ${response.status}）`)
+      /*
+       * ## 模板在**本机生成**
+       *
+       * 原来是 GET `mode=import-template` 让后端生成 xlsx 再下载。
+       * 现在插件的 `import-template.ts` 直接生成 —— 快得多，
+       * 而且不用传文件。
+       *
+       * 生成要用字典数据（下拉选项），页面已经在 `nodes` 和 `dicts`
+       * 里有了，一起传上去。地区三级数据由 Host 自己读。
+       */
+      const groupedNodes: Record<string, { id: string; name: string; parentId?: string | null }[]> = {}
+      for (const node of nodes) {
+        const list = groupedNodes[node.kind] ?? []
+        list.push({ id: node.id, name: node.name, parentId: node.parentId })
+        groupedNodes[node.kind] = list
       }
-      const blob = await response.blob()
+
+      const response = await fetch(
+        `${CODEX_UI_API_ENDPOINTS.studentCloud}/import-template-local`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            nodes: groupedNodes,
+            values: dicts,
+            // 地区三级数据由 Host 从插件内置的 `src/data/region-3.json` 读，
+            // 不用前端传（那份数据 124 KB，来回传没意义）
+          }),
+        })
+      const text = await response.text()
+      let data: { ok?: boolean; fileName?: string; data?: string; error?: string }
+      try {
+        data = JSON.parse(text) as typeof data
+      } catch {
+        throw new Error(text.trim() === ''
+          ? `生成失败（HTTP ${response.status}）`
+          : `生成失败：${text.slice(0, 150)}`)
+      }
+      if (!response.ok || data.ok !== true || data.data === undefined) {
+        throw new Error(data.error ?? `生成失败（HTTP ${response.status}）`)
+      }
+
+      // base64 → Blob → 触发下载
+      const binary = atob(data.data)
+      const bytes = new Uint8Array(binary.length)
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+      const blob = new Blob([bytes], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = '学生导入模板.xlsx'
+      link.download = data.fileName ?? '学生导入模板.xlsx'
       document.body.appendChild(link)
       link.click()
       link.remove()
       URL.revokeObjectURL(url)
-      toast.show(`已下载「学生导入模板.xlsx」（${Math.round(blob.size / 1024)} KB），`
-        + '按提示填写后上传', 'success')
+
+      toast.show(`已下载「${data.fileName ?? '学生导入模板.xlsx'}」`
+        + `（${Math.round(blob.size / 1024)} KB），按提示填写后上传`, 'success')
     } catch (cause) {
       if (!alive.current) return
-      toast.show(cause instanceof Error ? cause.message : '下载模板失败', 'error')
+      toast.show(cause instanceof Error ? cause.message : '生成模板失败', 'error')
     } finally {
       if (alive.current) setBusy(false)
     }
