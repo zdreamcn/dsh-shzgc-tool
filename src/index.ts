@@ -13,6 +13,11 @@ import { buildStudentsXlsx, buildExportZip } from './export-students.ts'
 import { exportStudents, type PhotoFetcher } from './export-with-photos.ts'
 import { pickDirectory } from './pick-directory.ts'
 import { parseTeacherRows } from './import-teachers.ts'
+import {
+  askStream, ensureFresh, initSession, ImaWebError, listKnowledgeBases,
+  parseCookieString, sessionCookie,
+  type ImaWebSession,
+} from './ima-web-client.ts'
 import { QrSession } from './ima-qr-session.ts'
 import { bindByBrowser } from './ima-bind-browser.ts'
 import { answerQuestion } from './campus-qa-answer.ts'
@@ -3139,117 +3144,215 @@ export function apply(ctx: Context): void {
     const disposeImaAsk = registerImaProxy('ima-ask', '/ask')
 
     /*
-     * 校内问答（网页端接口）：`/api/ima-web/{knowledge-bases,ask}`
+     * 知识库列表：**本地直连 ima**。
      *
-     * ## 和后端 `ima` 代理的区别
-     *
-     * `ima` 走官方 OpenAPI，只能搜文件名。`ima-web` 走 ima **网页端私有接口**，
-     * 能直接返回答案（ima 自己的 RAG 链路：改写 + 双路召回 + 大模型）。
-     *
-     * ## 登录态
-     *
-     * 老师自己的 ima 登录态（`x-ima-cookie`）存**浏览器本地**，
-     * 每次请求经这个路由透传给后端，**不落库、不写日志**。
-     *
-     * 后端续期成功时会在响应头带 `X-Ima-Token-Refresh`（新 cookie），
-     * 这里要**原样透传**给浏览器，否则前端存不到新 token。
+     * 原来转发给后端 `/api/ima-web/knowledge-bases`。现在后端已经不再
+     * 持有 ima 的协议细节（bkn 算法、cookie 格式、`/cgi-bin/*` 路径）——
+     * 那些是网页端私有约定，随时可能变，跟着插件走更好维护。
      */
-    const registerImaWeb = (label: string, action: string): (() => void) =>
-      registerRouteSafely(ctx, host, label, {
-        kind: 'exact',
-        path: `${CODEX_UI_API_ENDPOINTS.imaWeb}/${action}`,
-        handler: async (request, response) => {
-          if (request.method !== 'POST') {
-            response.writeHead(405, { allow: 'POST' })
-            response.end()
-            return
+    const disposeImaWebKb = registerRouteSafely(ctx, host, 'ima-web-kb', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.imaWeb}/knowledge-bases`,
+      handler: async (request, response) => {
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        const reqHeaders = (request.headers ?? {}) as Record<string, string | string[] | undefined>
+        const cookieRaw = String(reqHeaders['x-ima-cookie'] ?? '').trim()
+        if (cookieRaw === '') {
+          sendJsonBody(response, 401, {
+            detail: { code: 'ima-not-bound', message: '还没有绑定 ima 账号，请先扫码绑定。' },
+          })
+          return
+        }
+
+        // 请求体里可能有别的参数，先读掉（不读会让连接挂住）
+        try {
+          await readRequestBody(request, 256 * 1024)
+        } catch {
+          // 内容不重要
+        }
+
+        const session = parseCookieString(cookieRaw)
+        if (session.token === '') {
+          sendJsonBody(response, 401, {
+            detail: { code: 'ima-not-bound', message: 'ima 登录态不完整，请重新扫码绑定。' },
+          })
+          return
+        }
+
+        try {
+          const fresh = await ensureFresh(session)
+          const items = await listKnowledgeBases(fresh)
+          /*
+           * 续期后的新 cookie 要带回给前端 —— 但那要写在响应头上，
+           * 而 sendJsonBody 自己会 writeHead。所以这里直接手写。
+           */
+          const payload = Buffer.from(JSON.stringify({ ok: true, items }), 'utf8')
+          const headers: Record<string, string> = {
+            'content-type': 'application/json; charset=utf-8',
+            'content-length': String(payload.byteLength),
+            'cache-control': 'no-store',
           }
-          const reqHeaders = (request.headers ?? {}) as Record<string, string | string[] | undefined>
-          const cookie = String(reqHeaders['x-ima-cookie'] ?? '')
-          let raw: string
-          try {
-            raw = await readRequestBody(request, 256 * 1024)
-          } catch {
-            response.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
-            response.end(JSON.stringify({ detail: '请求体过大。' }))
-            return
+          if (fresh.token !== session.token) {
+            headers['x-ima-token-refresh'] = sessionCookie(fresh)
           }
-          try {
-            const upstream = await fetch(
-              `${readCloudConfig().baseUrl}/api/ima-web/${action}`, {
-                method: 'POST',
-                headers: {
-                  'content-type': 'application/json',
-                  'x-ima-cookie': cookie,
-                },
-                body: raw,
-                // ima 的问答要 17 秒左右，给足时间
-                signal: AbortSignal.timeout(180_000),
-              })
+          ;(response as unknown as { writeHead(s: number, h: Record<string, string>): void })
+            .writeHead(200, headers)
+          ;(response as unknown as { end(chunk: Buffer): void }).end(payload)
+        } catch (error) {
+          const imaError = error instanceof ImaWebError ? error : undefined
+          const expired = imaError?.code === 'login-expired'
+          ctx.logger.warn('ima knowledge-bases failed: %s',
+            error instanceof Error ? error.message : error)
+          sendJsonBody(response, expired ? 401 : 502, {
+            detail: {
+              code: expired ? 'ima-login-expired' : 'ima-error',
+              message: imaError?.message ?? '列知识库失败。',
+            },
+          })
+        }
+      },
+    })
 
-            /*
-             * 逐块转发，不攒。
-             *
-             * `/ask` 是 SSE 流（ima 边想边吐，整个过程 ~17 秒）。
-             * 之前 `await upstream.arrayBuffer()` 会等完整条流才给前端，
-             * 老师看到的是「点一下、干等 17 秒」。现在边读边写，
-             * 前端能立刻显示「正在搜索…」并逐字追加答案。
-             *
-             * `content-length` 不能设 —— 流式响应的长度事先不知道，
-             * 设了会让浏览器等满才渲染。
-             */
-            const contentType = upstream.headers.get('content-type')
-              ?? 'application/json; charset=utf-8'
-            const isStream = contentType.includes('text/event-stream')
+    /*
+     * 提问：**本地直连 ima**，不再转发给后端。
+     *
+     * ## 为什么搬
+     *
+     * 原来前端 → 插件 Host → 后端 → ima，三跳。问题：
+     *   · 一次问答 17 秒，**全程占着服务器的连接**
+     *   · token/cookie 是老师自己的，不该流经服务器
+     *   · 服务器越忙，老师等得越久
+     *
+     * 现在前端 → 插件 Host → ima，少一跳、不占服务器。
+     *
+     * ## 和转发版的关键区别
+     *
+     * 转发是把后端的 SSE 原样搬过来；现在是**本地生成 SSE**，
+     * 事件格式保持一致（前端不用改）。
+     */
+    const disposeImaWebAsk = registerRouteSafely(ctx, host, 'ima-web-ask', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.imaWeb}/ask`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
 
-            const outHeaders: Record<string, string> = {
-              'content-type': contentType,
-              'cache-control': 'no-store',
-            }
-            // 续期后的新 cookie 必须带回去，前端据此更新本地存储
-            const refresh = upstream.headers.get('x-ima-token-refresh')
-            if (refresh !== null && refresh !== '') {
-              outHeaders['x-ima-token-refresh'] = refresh
-            }
+        /* ---- 解析入参 ---- */
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request, 1024 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { detail: { code: 'ima-bad-request', message: '请求体格式错误。' } })
+          return
+        }
 
-            type Writable = {
-              writeHead(s: number, h: Record<string, string>): void
-              write(chunk: Buffer): boolean
-              end(chunk?: Buffer): void
-            }
-            const out = response as unknown as Writable
+        const question = String(body['question'] ?? '').trim()
+        const knowledgeIds = Array.isArray(body['knowledgeBaseIds'])
+          ? body['knowledgeBaseIds'].filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+          : []
+        /*
+         * cookie 由前端带上来（存在浏览器 localStorage，用户要求只存本地）。
+         *
+         * 优先看请求头 —— 和后端版保持一致；没有再看请求体。
+         */
+        const headerCookie = request.headers === undefined
+          ? undefined
+          : request.headers['x-ima-cookie']
+        const cookieRaw = String(headerCookie ?? body['cookie'] ?? '').trim()
 
-            if (!isStream || upstream.body === null) {
-              // 非流式（列知识库、二维码等）保持原来的整块写
-              const buffer = Buffer.from(await upstream.arrayBuffer())
-              outHeaders['content-length'] = String(buffer.byteLength)
-              out.writeHead(upstream.status, outHeaders)
-              out.end(buffer)
-              return
-            }
+        if (knowledgeIds.length === 0) {
+          sendJsonBody(response, 400, {
+            detail: { code: 'ima-no-knowledge-base', message: '请先选择一个知识库。' },
+          })
+          return
+        }
+        if (cookieRaw === '') {
+          sendJsonBody(response, 401, {
+            detail: { code: 'ima-not-bound', message: '还没有绑定 ima 账号。' },
+          })
+          return
+        }
 
-            // 流式：不设 content-length，逐块写
-            out.writeHead(upstream.status, outHeaders)
-            const reader = upstream.body.getReader()
-            for (;;) {
-              const { done, value } = await reader.read()
-              if (done) break
-              if (value !== undefined) out.write(Buffer.from(value))
-            }
-            out.end()
-          } catch (error) {
-            ctx.logger.warn('%s failed: %s', label,
-              error instanceof Error ? error.message : error)
-            response.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
-            response.end(JSON.stringify({
-              detail: { code: 'ima-error', message: '连不上云端服务，请稍后重试。' },
-            }))
+        const session = parseCookieString(cookieRaw)
+        if (session.token === '') {
+          sendJsonBody(response, 401, {
+            detail: { code: 'ima-not-bound', message: '绑定信息不完整，请重新扫码绑定。' },
+          })
+          return
+        }
+
+        /*
+         * 先确保 token 有效、建好会话 —— 这两步要在**开流之前**做完，
+         * 失败才能返回 401（进了 SSE 就只能发 error 事件了）。
+         */
+        let fresh: ImaWebSession
+        let sessionId: string
+        try {
+          fresh = await ensureFresh(session)
+          sessionId = await initSession(fresh)
+        } catch (error) {
+          const imaError = error instanceof ImaWebError ? error : undefined
+          const code = imaError?.code === 'login-expired' ? 'ima-login-expired'
+            : imaError?.code === 'not-bound' ? 'ima-not-bound'
+              : 'ima-error'
+          ctx.logger.warn('ima ask prep failed: %s',
+            error instanceof Error ? error.message : error)
+          sendJsonBody(response, code === 'ima-error' ? 502 : 401, {
+            detail: { code, message: imaError?.message ?? 'ima 请求失败。' },
+          })
+          return
+        }
+
+        /* ---- 开 SSE 流 ---- */
+        type Writable = {
+          writeHead(s: number, h: Record<string, string>): void
+          write(chunk: Buffer): boolean
+          end(chunk?: Buffer): void
+        }
+        const out = response as unknown as Writable
+
+        const headers: Record<string, string> = {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-store',
+          // 让 nginx 之类的反代也别缓冲
+          'x-accel-buffering': 'no',
+        }
+        // token 续期后要把新 cookie 带回去，前端据此更新 localStorage
+        if (fresh.token !== session.token) {
+          headers['x-ima-token-refresh'] = sessionCookie(fresh)
+        }
+        out.writeHead(200, headers)
+
+        const emit = (event: Record<string, unknown>): void => {
+          const name = String(event['type'] ?? 'message')
+          out.write(Buffer.from(`event: ${name}
+data: ${JSON.stringify(event)}
+
+`, 'utf8'))
+        }
+
+        try {
+          for await (const event of askStream(fresh, sessionId, question, knowledgeIds)) {
+            emit(event as unknown as Record<string, unknown>)
           }
-        },
-      })
-
-    const disposeImaWebKb = registerImaWeb('ima-web-kb', 'knowledge-bases')
-    const disposeImaWebAsk = registerImaWeb('ima-web-ask', 'ask')
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('ima ask stream failed: %s', message)
+          emit({ type: 'error', message: `生成答案时出错：${message}` })
+        } finally {
+          out.end()
+        }
+      },
+    })
 
     /*
      * 扫码绑定：`POST /api/ima-web/bind`
