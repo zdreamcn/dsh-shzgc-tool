@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 宿舍管理 —— 看自己分管的学生都住在哪些宿舍，支持批量换宿舍。
  *
  * ## 数据从哪来
@@ -314,44 +314,64 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
     setError('')
     setNotice('')
     try {
-      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.dormitory}/export`, {
+      /*
+       * ## 门牌在**本机生成**
+       *
+       * 原来走后端 `/dormitory/export`：后端填模板，把 docx 二进制吐回来，
+       * 前端 `blob()` 下载。
+       *
+       * 现在：Host 读插件里的模板、本地填、直接写盘，返回 JSON：
+       *
+       *     { ok: true, directory, path }
+       */
+      /*
+       * 先让老师选存到哪儿 —— 和「导出学生数据」保持一致。
+       * 取消就中止（不静默存默认目录）。
+       */
+      const pickResponse = await fetch(
+        `${CODEX_UI_API_ENDPOINTS.preferences}/pick-directory`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ title: '选择宿舍门牌的保存位置' }),
+        })
+      let outputDir = ''
+      if (pickResponse.ok) {
+        const pickData = await pickResponse.json() as { path?: string }
+        outputDir = pickData.path ?? ''
+      }
+      if (outputDir === '') {
+        setError('已取消导出。')
+        return false
+      }
+
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.dormitory}/export-docx`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        /*
-         * 传**选中的宿舍列表**（用户要求：先选再导）。
-         *
-         * 之前这里还发的是旧的 `building` 字段，没带上 `rooms` ——
-         * 后端收到空列表直接 400「请至少选择一间宿舍」，界面却明明勾了
-         * （注释替换时漏改，踩过）。
-         */
-        body: JSON.stringify({ rooms, counselorPhones }),
+        body: JSON.stringify({
+          rooms,
+          counselorPhones,
+          outputDir,
+          fileName: `宿舍门牌-${rooms.length}间.docx`,
+        }),
       })
-      if (!response.ok) {
-        const text = await response.text()
-        let detail = ''
-        try {
-          const payload = JSON.parse(text) as { detail?: unknown }
-          detail = typeof payload.detail === 'string' ? payload.detail : ''
-        } catch {
-          detail = ''
-        }
-        setError(detail !== '' ? detail : `${t('dorm.exportFailed')}（HTTP ${response.status}）`)
+
+      const text = await response.text()
+      let payload: { ok?: boolean; directory?: string; path?: string; error?: string }
+      try {
+        payload = JSON.parse(text) as typeof payload
+      } catch {
+        setError(text.trim() === ''
+          ? `${t('dorm.exportFailed')}（HTTP ${response.status}）`
+          : `${t('dorm.exportFailed')}：${text.slice(0, 200)}`)
         return false
       }
-      const blob = await response.blob()
-      if (blob.size === 0) {
-        setError(t('dorm.exportEmpty'))
+      if (!response.ok || payload.ok !== true) {
+        setError(payload.error ?? `${t('dorm.exportFailed')}（HTTP ${response.status}）`)
         return false
       }
-      // 文件名用选中的间数，和后端保持一致
-      const filename = `宿舍门牌-${rooms.length}间.docx`
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = filename
-      anchor.click()
-      URL.revokeObjectURL(url)
-      setNotice(t('dorm.exported').replace('{file}', filename))
+
+      const savedPath = payload.path ?? ''
+      setNotice(`${t('dorm.exported').replace('{file}', savedPath)}`)
       return true
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('dorm.exportFailed'))

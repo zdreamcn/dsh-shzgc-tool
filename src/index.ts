@@ -2725,9 +2725,14 @@ export function apply(ctx: Context): void {
         if (!authenticateBusinessRequest(ctx, request, response)) return
         sendJsonBody(response, 200, {
           ok: true,
+          /*
+           * 字段名用 `id` / `label` —— 前端 `CertificateView` 的
+           * `TemplateOption` 是这么定义的。原来我返回 `key` / `name`，
+           * 结果界面上只显示两个空圆圈（标签取不到值）。
+           */
           templates: [
-            { key: 'freshman', name: '新生在学证明' },
-            { key: 'senior', name: '在校证明（老生）' },
+            { id: 'freshman', label: '新生在学证明' },
+            { id: 'senior', label: '在校证明（老生）' },
           ],
         })
       },

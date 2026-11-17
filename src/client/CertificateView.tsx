@@ -1,12 +1,15 @@
 /**
- * 在校证明 —— 按选定的学生在校证明模板批量生成 PDF。
+ * 在校证明 —— 按选定的学生在校证明模板批量生成 **Word 文档**。
  *
  * ## 流程
  *
  *   选模板（学信网未注册学籍 / 在学证明）
  *     → 选班级或填条件 → 搜索
  *     → 勾选学生
- *     → 生成 PDF（每名学生一页）→ 下载 → 打印 → 盖章
+ *     → 生成 .docx（每名学生一份）→ 存到本机 → 打印 → 盖章
+ *
+ * ⚠️ 原来出 PDF（靠 LibreOffice 转换），但老师电脑上多半没装，
+ * 转了也是失败。现在只出 .docx，老师自己打印或另存 PDF。
  *
  * ## 为什么搜索和「学生资料」一样要求条件
  *
@@ -261,7 +264,7 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
    * 超过多少人时先提醒一下。
    *
    * 正常一次开 100 份左右，但 8~9 个班勾下来可能到两三百。
-   * 那时会生成两三百页 PDF —— 打印、盖章、装订都是重活。
+   * 那时会生成两三百份 Word —— 打印、盖章、装订都是重活。
    * **不禁止**，只让老师确认一下「真的是这么多吗」。
    */
   const LARGE_BATCH = 100
@@ -296,51 +299,74 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
       const response = await fetch(`${CODEX_UI_API_ENDPOINTS.certificates}/generate`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ template, ids: picked }),
-      })
-      if (!response.ok) {
-        const text = await response.text()
         /*
-         * 后端对「学生不合格」返回的是**结构化 detail**：
+         * 传**完整的学生数据**，不是只传 id。
          *
-         *   { code: 'certificate/students-not-eligible',
-         *     message: '有 N 名学生不能开这份证明',
-         *     students: [{ name, studentNo, status, missing, reasons }] }
-         *
-         * 这里要把它拿出来逐条列出 —— 只显示一句 "有 4 名学生不能开"
-         * 老师根本不知道该补什么。
+         * 原来走后端时，后端自己查库；现在生成在插件本地（Host 侧），
+         * 它拿不到数据库，所以要前端把数据带过去。
          */
-        let payload: unknown = undefined
-        try { payload = JSON.parse(text) } catch { payload = undefined }
-        const detail = (payload as { detail?: unknown } | undefined)?.detail
-        if (typeof detail === 'object' && detail !== null
-          && Array.isArray((detail as { students?: unknown }).students)) {
-          setBlocked((detail as { students: BlockedStudent[] }).students)
+        body: JSON.stringify({
+          template,
+          students: students.filter(item => picked.includes(item.id)),
+        }),
+      })
+      /*
+       * ## 响应是 JSON，不是文件流
+       *
+       * 原来后端生成 PDF 后直接把二进制吐回来，前端 `blob()` 下载。
+       * 现在生成在 Host 本机完成、直接写盘，返回的是：
+       *
+       *   { ok: true, directory, files: [{ name, path }] }
+       *   或 { ok: false, error, problems: [...] }（学生不合格）
+       */
+      const text = await response.text()
+      let payload: {
+        ok?: boolean
+        directory?: string
+        files?: { name: string; path: string }[]
+        error?: string
+        problems?: { studentNo: string; name: string; messages: string[] }[]
+      }
+      try {
+        payload = JSON.parse(text) as typeof payload
+      } catch {
+        setError(text.trim() === ''
+          ? `${t('cert.failed')}（HTTP ${response.status}）`
+          : `${t('cert.failed')}：${text.slice(0, 200)}`)
+        return
+      }
+
+      if (payload.ok !== true) {
+        /*
+         * 学生不合格时 Host 返回 `problems`，逐条列出 ——
+         * 只显示「有 N 名学生不能开」，老师不知道该补什么。
+         */
+        if (Array.isArray(payload.problems) && payload.problems.length > 0) {
+          setBlocked(payload.problems.map(item => ({
+            studentNo: item.studentNo,
+            name: item.name,
+            status: '',
+            missing: item.messages,
+            reasons: item.messages,
+          })) as unknown as BlockedStudent[])
           setError('')
           return
         }
-        const message = typeof detail === 'string'
-          ? detail
-          : typeof (detail as { message?: unknown } | undefined)?.message === 'string'
-            ? String((detail as { message: string }).message)
-            : ''
-        setError(message !== '' ? message : `${t('cert.failed')}（HTTP ${response.status}）`)
+        setError(payload.error ?? `${t('cert.failed')}（HTTP ${response.status}）`)
         return
       }
-      const blob = await response.blob()
-      if (blob.size === 0) {
+
+      const files = payload.files ?? []
+      if (files.length === 0) {
         setError(t('cert.emptyFile'))
         return
       }
-      const label = templates.find(item => item.id === template)?.label ?? '在校证明'
-      const filename = `${label}-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.pdf`
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = filename
-      anchor.click()
-      URL.revokeObjectURL(url)
-      setNotice(t('cert.done').replace('{n}', String(picked.length)).replace('{file}', filename))
+
+      /* 生成到本机了 —— 告诉老师存在哪儿，而不是「已下载」 */
+      setNotice(
+        `${t('cert.done').replace('{n}', String(files.length)).replace('{file}', '')}\n`
+        + `已保存到：${payload.directory ?? ''}`,
+      )
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('cert.failed'))
     } finally {

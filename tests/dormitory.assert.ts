@@ -455,8 +455,13 @@ t('宿舍选择：默认全部展开，楼名可点')
  * **根本没带 rooms** —— 后端收到空列表就拒了。
  * 界面和请求体不一致，光看代码不容易发现，所以锁一条断言。
  */
-assert.match(view, /body: JSON\.stringify\(\{ rooms, counselorPhones \}\)/,
-  '导出要发 rooms（选中的宿舍列表）')
+/*
+ * 导出改成走本地生成（`/dormitory/export-docx`）后，请求体多了
+ * `outputDir` 和 `fileName`，但 **rooms 仍然必须有** ——
+ * 这是「先选宿舍再导」的核心约束。
+ */
+assert.match(view, /rooms,\s*\n\s*counselorPhones,/, '导出要发 rooms（选中的宿舍列表）')
+assert.match(view, /dormitory\}\/export-docx/, '走本地生成接口')
 assert.doesNotMatch(view, /body: JSON\.stringify\(\{[\s\S]{0,80}building: filterBuilding/,
   '不能还发旧的 building 字段')
 
