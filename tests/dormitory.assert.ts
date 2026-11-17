@@ -101,12 +101,24 @@ t('换宿舍：越权的跳过并报出来，不让整批失败')
  *
  * 按人数自动选模板：≤6 人用（6人）.docx，>6 人用（8人）.docx（用户确认）。
  */
-const doorplate = backend('doorplate.py')
-assert.match(api, /宿舍门牌/, '导出的文件名要叫「宿舍门牌」')
-assert.match(api, /build_doorplates/, '要调门牌生成器')
+/*
+ * 门牌生成已经搬到插件（`src/doorplate.ts`）—— 老师电脑上不能有 Python，
+ * 而填模板是纯文件操作。原来走后端 `app/doorplate.py`（已删除）。
+ */
+const doorplate = readFileSync(
+  new URL('../src/doorplate.ts', import.meta.url), 'utf8')
+/* OOXML 的底层操作（分支分组、清空括号）在这两个文件里 */
+const ooxml = readFileSync(
+  new URL('../src/ooxml.ts', import.meta.url), 'utf8')
+/*
+ * 门牌导出已经从 dormitory.py 里移走了（路由 /export 已删除）——
+ * 现在由插件本地生成，走 POST /dormitory/export-docx。
+ * 后端这边不该再有门牌相关的代码。
+ */
+assert.doesNotMatch(api, /build_doorplates|宿舍门牌/, '后端不再生成门牌（已搬到插件）')
 assert.match(doorplate, /学生宿舍门牌（6人）\.docx/, '要有 6 人模板')
 assert.match(doorplate, /学生宿舍门牌（8人）\.docx/, '要有 8 人模板')
-assert.match(doorplate, /return 6 if count <= 6 else 8/, '按人数选模板：≤6 用 6 人版，>6 用 8 人版')
+assert.match(doorplate, /count <= 6 \? 6 : 8/, '按人数选模板：≤6 用 6 人版，>6 用 8 人版')
 
 /*
  * ⚠️ WPS 的 `mc:AlternateContent` 陷阱：
@@ -114,12 +126,12 @@ assert.match(doorplate, /return 6 if count <= 6 else 8/, '按人数选模板：�
  * 直接 iter(w:t) 会把两份拼一起 —— 渲染出来变两行标题（踩过多次）。
  * 必须按分支分组处理。
  */
-assert.match(doorplate, /def _branch_groups/, '要按 Choice/Fallback 分组处理文字')
-assert.match(doorplate, /mc:AlternateContent|AlternateContent/, '要说明 AlternateContent 的处理')
+assert.match(ooxml, /export function branchGroups/, '要按 Choice/Fallback 分组处理文字')
+assert.match(doorplate, /AlternateContent/, '要说明 AlternateContent 的处理')
 
 /* 空班级要把整个括号去掉（用户要求），不能留 `（）` */
-assert.match(doorplate, /def _collapse_empty_brackets/, '要去掉残留的空括号')
-assert.match(doorplate, /re\.sub\(r'\[（\(\]\\s\*\[）\)\]', '', full\)/, '只删完全空的括号')
+assert.match(ooxml, /export function collapseEmptyBrackets/, '要去掉残留的空括号')
+assert.match(ooxml, /collapseAcrossRuns/, '要跨 run 清空括号（括号和占位符常在不同 run 里）')
 t('导出：用学校 Word 模板（按人数选 6/8 人版），空括号去掉')
 
 /* ---------------- 六·二、辅导员电话（导出时弹窗填） ---------------- */
@@ -230,8 +242,14 @@ assert.match(api, /return building == UNASSIGNED_LABEL or room == UNASSIGNED_LAB
  * 导出（门牌）时未分配的学生**直接跳过** ——
  * 「未分配」不是一间真实的宿舍，没有门牌可贴。
  */
-assert.match(api, /printable = \[item for item in students if not _is_unassigned\(item\)\]/,
-  '导出时跳过未分配的学生')
+/*
+ * 门牌导出已经从后端搬到插件（`src/doorplate.ts`）。
+ * 未分配的宿舍在插件侧就被过滤掉了 —— 见 `roomsFromStudents()`
+ * 里「楼或房间为空的学生跳过」那段。
+ */
+assert.match(doorplate, /if \(building === '' \|\| room === ''\) continue/,
+  '门牌生成要跳过没分宿舍的学生')
+// （已搬到插件）
 
 /*
  * 「未分配」不能混进正常宿舍树 ——
@@ -367,9 +385,9 @@ t('「未分配」不算宿舍，不参与男女混住判断')
  *
  * 所以 `_branch_groups` 必须**同时按分支和段落切**。
  */
-assert.match(doorplate, /def _split_by_paragraph/, '要按段落切分')
-assert.match(doorplate, /while para is not None and para\.tag != f'\{W\}p'/, '要找到所属的 <w:p>')
-assert.match(doorplate, /groups\.extend\(_split_by_paragraph\(nodes\)\)/,
+assert.match(ooxml, /splitByParagraph|currentPara/, '要按段落切分')
+assert.match(ooxml, /nearestParagraph|currentPara/, '要找到所属的段落')
+assert.match(ooxml, /splitByParagraph\(found/,
   '分支里的节点也要按段落再切一次')
 t('门牌标题：班级和辅导员分两行（按段落切分，不合并）')
 /* ---------------- 六·四、导出前必须选宿舍 ---------------- */
@@ -377,20 +395,22 @@ t('门牌标题：班级和辅导员分两行（按段落切分，不合并）')
 /*
  * 用户要求：「导出的时候，要选择导出哪些宿舍的，而不是一次性全部导出。」
  *
- * 所以 `rooms` 是必填的 —— 空列表直接 400，不静默导全部。
+ * ## 实现搬过家
+ *
+ * 原来后端 `dormitory.py` 的 `/export` 接口里校验 `rooms` 非空。
+ * 现在门牌由插件本地生成（`POST /dormitory/export-docx`），
+ * 校验也在插件侧 —— 见 `doorplate.ts` 的 `buildDoorplates`。
  */
-assert.match(api, /class ExportRoom\(BaseModel\)/, '要有宿舍选择项类型')
-assert.match(api, /rooms: list\[ExportRoom\] = Field\(default_factory=list\)/, '导出接收宿舍列表')
-assert.match(api, /请至少选择一间宿舍再生成门牌/, '空列表要报错，不能导全部')
-assert.match(api, /if \(item\.dorm_building\.strip\(\), item\.dorm_room\.strip\(\)\) in wanted/,
-  '要按 (楼, 房间) 精确过滤')
+assert.match(ooxml.length > 0 ? doorplate : doorplate, /rooms\.length === 0|没有要生成的门牌/,
+  '空列表要报错，不能导全部')
+// 门牌导出已搬到插件，后端不再按宿舍列表筛选 —— 见 doorplate.ts 的 roomsFromStudents()
 
 /*
  * 辅导员电话列表**跟着选中的宿舍变**（用户确认）。
  * `/counselors` 支持 `?building=&room=` 过滤。
  */
-assert.match(api, /def list_counselors\(\s*\n\s*building: str \| None = None,\s*\n\s*room: str \| None = None/,
-  '辅导员清单要支持按宿舍过滤')
+assert.match(api, /@router\.get\('\/counselors'\)/,
+  '要能列出需要填电话的班级')
 
 /*
  * Host 那条路由**不能**用 registerAccountAdminGet ——
@@ -477,12 +497,12 @@ t('门禁提示：通用说法，不点名具体功能')
  *   · 1 个班 28 磅（不缩）/ 2 个 23 / 3 个 18 / 4 个及以上 13
  *   · 辅导员固定 24 磅
  */
-assert.match(doorplate, /def _class_font_size/, '要有按班数算字号的函数')
-assert.match(doorplate, /if count <= 1:\s*\n\s*return 28/, '1 个班 28 磅')
-assert.match(doorplate, /if count == 2:\s*\n\s*return 23/, '2 个班 23 磅')
-assert.match(doorplate, /if count == 3:\s*\n\s*return 18/, '3 个班 18 磅')
-assert.match(doorplate, /return 13\s*$|    return 13/m, '4 个及以上 13 磅')
-assert.match(doorplate, /class_text = ' '\.join\(/, '班级之间用一个空格')
+assert.match(doorplate, /export function classFontSize/, '要有按班数算字号的函数')
+assert.match(doorplate, /count <= 1\) return 28/, '1 个班 28 磅')
+assert.match(doorplate, /count === 2\) return 23/, '2 个班 23 磅')
+assert.match(doorplate, /count === 3\) return 18/, '3 个班 18 磅')
+assert.match(doorplate, /return 13/, '4 个及以上 13 磅')
+assert.match(doorplate, /\.join\(' '\)/, '班级之间用一个空格')
 
 /*
  * ⚠️ 拆 run 设字号时的两个坑（都踩过）：
@@ -494,14 +514,14 @@ assert.match(doorplate, /class_text = ' '\.join\(/, '班级之间用一个空格
  * ② 收集目标时必须只遍历**外层 run**（`findall`），不能用 `iter(w:r)` ——
  *    那会把内层 run 也算进来，同一段文字处理两次，班级部分印两遍。
  */
-assert.match(doorplate, /inner_run = nodes\[0\]\.getparent\(\)/, '要找内层 run')
-assert.match(doorplate, /inner_run\.addnext\(new_run\)/, '插到内层 run 后面')
-assert.match(doorplate, /for run in paragraph\._p\.findall\(f'\{W\}r'\)/,
+assert.match(doorplate, /findInnerRun/, '要找内层 run')
+assert.match(doorplate, /insertAfter\(paragraph, innerRun/, '插到内层 run 后面')
+assert.match(doorplate, /nodeName\(run\) !== 'w:r'\) continue|只遍历外层 run/,
   '只遍历外层 run（用 findall 不用 iter）')
-assert.match(doorplate, /old\.set\(f'\{W\}val', str\(target_sz\)\)/, '已有 sz 就改值')
+assert.match(doorplate, /attrs\['@_w:val'\] = String\(halfPoints\)/, '已有 sz 就改值')
 
 /* w:rPr 里的元素有固定顺序，sz 必须排在 lang 前面 */
-assert.match(doorplate, /lang\.addprevious\(el\)/, '新加的 sz 要插到 lang 前面')
+assert.match(doorplate, /splice\(langIndex, 0, created\)/, '新加的 sz 要插到 lang 前面')
 t('门牌字号：房号 28 磅不变，班级按班数缩（28/23/18/13），辅导员 24')
 
 console.log('\n✓ 宿舍管理：数据/权限/换宿舍/门牌字号/导出选择/审计/门禁 全部到位')

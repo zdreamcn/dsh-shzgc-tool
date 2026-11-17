@@ -1,11 +1,17 @@
 /**
  * 导入模板的列顺序 = 教务处给的清单顺序（**不是**前端录入顺序）。
  *
- * 关键点：
- *   ① 顺序写在 import_template.py 的 COLUMN_ORDER 里
- *   ② 6 个自动算字段放最后（AUTO_TAIL）
+ * ## 关键点
+ *
+ *   ① 顺序写在 `import-columns.ts` 的 `COLUMN_ORDER` 里
+ *   ② 6 个自动算字段放最后（`AUTO_TAIL`）
  *   ③ 不含「个人照片」
  *   ④ 地址拆成省/市/区
+ *
+ * ## 实现搬过家
+ *
+ * 原来是后端 `app/import_template.py`（已删除），现在在插件
+ * `src/import-columns.ts`。
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -13,12 +19,34 @@ import { readFileSync } from 'node:fs'
 const t = (m: string): void => { console.log(`✓ ${m}`) }
 
 const src = readFileSync(
-  new URL('../../shzgc-server/app/import_template.py', import.meta.url), 'utf8')
+  new URL('../src/import-columns.ts', import.meta.url), 'utf8')
 
-/** 从 python 源码里抠出某个 list 常量里的字符串。 */
+/**
+ * 从 TS 源码里抠出某个 list 常量的字符串。
+ *
+ * 数组可能写成 `= [ ... ]` 或 `= Object.freeze([ ... ])`，
+ * 所以从 `=` 往后找第一个 `[`。
+ */
 function listConst(name: string): string[] {
-  const block = src.split(`\n${name} = [`)[1]?.split('\n]')[0] ?? ''
-  return [...block.matchAll(/'([\w]+)'/g)].map(m => m[1]!)
+  const start = src.indexOf('export const ' + name)
+  if (start < 0) return []
+  const eq = src.indexOf('=', start)
+  if (eq < 0) return []
+  const open = src.indexOf('[', eq)
+  if (open < 0) return []
+
+  let depth = 0
+  let end = open
+  for (let i = open; i < src.length; i += 1) {
+    if (src[i] === '[') depth += 1
+    else if (src[i] === ']') {
+      depth -= 1
+      if (depth === 0) { end = i; break }
+    }
+  }
+  // 去掉行尾注释再抓字符串
+  const cleaned = src.slice(open + 1, end).replace(/\/\/[^\n]*/g, '')
+  return [...cleaned.matchAll(/'(\w+)'/g)].map(m => m[1]!)
 }
 
 const order = listConst('COLUMN_ORDER')
@@ -69,14 +97,22 @@ t('自动算：性别 / 出生日期 / 专业代码 / 是否新疆 / 南疆 / �
 // ── ⑦ 照片不在模板里 ────────────────────────────────────
 assert.ok(!order.includes('photo'), 'COLUMN_ORDER 里不该有 photo')
 assert.ok(!auto.includes('photo'), 'AUTO_TAIL 里也不该有 photo')
-assert.match(src, /ordered_keys = list\(COLUMN_ORDER\) \+ list\(AUTO_TAIL\)/,
-  '生成时按 COLUMN_ORDER + AUTO_TAIL 拼接')
+assert.match(src, /\[\.\.\.COLUMN_ORDER, \.\.\.leftover, \.\.\.AUTO_TAIL\]/,
+  '生成时按 COLUMN_ORDER + leftover + AUTO_TAIL 拼接')
 t('模板不含「个人照片」（走独立入口）')
 
-// ── ⑧ plan_columns 用 COLUMN_ORDER，不是 schema 原序 ────
-assert.match(src, /for key in sequence:/, 'plan_columns 按 sequence 遍历')
-assert.doesNotMatch(src.split('def plan_columns')[1]?.split('def dv_list')[0] ?? '',
-  /for field in fields:/, 'plan_columns 不再直接遍历 schema 顺序')
-t('plan_columns 按 COLUMN_ORDER 排序，不跟 schema 原序')
+// ── ⑧ planColumns 用 COLUMN_ORDER，不是 schema 原序 ────
+assert.match(src, /for \(const key of sequence\)/, 'planColumns 按 sequence 遍历')
+const planBlock = src.slice(src.indexOf('export function planColumns'))
+assert.doesNotMatch(planBlock.split('export function')[1] ?? '',
+  /for \(const field of fields\)/, 'planColumns 不再直接遍历 schema 顺序')
+t('planColumns 按 COLUMN_ORDER 排序，不跟 schema 原序')
+
+// ── ⑨ 地址字段拆成省/市/区 ──────────────────────────────
+assert.match(src, /export const REGION_FIELDS/, '要有 REGION_FIELDS')
+assert.match(src, /'province', '省'/, '拆出「省」')
+assert.match(src, /'city', '市'/, '拆出「市」')
+assert.match(src, /'district', '区'/, '拆出「区」')
+t('地址字段拆成省/市/区（带详细地址的再拆一列）')
 
 console.log('\n✓ 模板列顺序 = 教务处清单（84 列：65 普通 + 14 地址拆分 + 6 自动算）')

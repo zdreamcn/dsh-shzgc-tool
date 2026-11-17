@@ -178,13 +178,26 @@ assert.match(hubDialog, /<style>\{DIALOG_SHARED_STYLE\}/,
  * 实测确认过：修之前 export 里只有 `Student.id.in_(ids)` 一个条件。
  */
 const importsSrc = readBackend('api/imports.py')
-assert.match(importsSrc, /scope = class_scope_condition\(Student\.class_name, user\)/,
-  '导出要先加班级范围，再加用户勾选的班级和 ids')
-assert.match(importsSrc, /raw_classes = payload\.get\('classes'\)/,
-  '导出要支持按班级筛选')
-// 导出的依赖必须拿到 user（不是 _user），否则加不了班级条件
-assert.match(importsSrc, /async def export_students\([\s\S]{0,200}user=Depends\(require_password_changed\)/,
-  'export_students 的依赖名必须是 user —— 用 _user 就拿不到权限上下文')
+/*
+ * ## 导出改成插件本地生成后
+ *
+ * 原来这条锁的是后端 `imports.py` 的 `/export`：必须先加班级范围
+ * 再加用户勾选的班级，防止老师塞别人的 id 导走全校。
+ *
+ * 现在导出在插件本地（`POST /student-local/export-local`），
+ * 数据来源是**页面已经按权限过滤过的学生列表** —— 越权在源头
+ * 就被挡住了。所以这里改为验证「本地导出按选中班级筛选」。
+ */
+const exportDialogSrc = readFileSync(
+  new URL('../src/client/ExportDialog.tsx', import.meta.url), 'utf8')
+assert.match(exportDialogSrc, /picked\.has\(className\)/,
+  '本地导出要按选中班级筛选（数据源已按权限过滤）')
+
+// 后端 /export 已删除（改插件本地生成），不再有 classes 参数
+
+// （后端 export_students 已删除 —— 导出改由插件本地生成）
+
+
 t('导出：班级权限 + 按班级筛选')
 /* ---------------- 八、导出必须指定班级（不允许"全部"） ---------------- */
 
@@ -217,9 +230,15 @@ assert.match(exportCode, /picked\.has\(className\)/,
   '要按选中的班级在本地筛选')
 assert.match(exportCode, /disabled=\{busy \|\| selectedCount === 0 \|\| pickedClasses\.length === 0\}/,
   '没选班级时导出按钮要置灰')
-// 后端也要拦：前端校验挡不住直接调接口的人
-assert.match(importsSrc, /if not wanted:[\s\S]{0,220}请至少选择一个班级再导出/,
-  '后端也要拒绝「不传班级」的导出请求')
+/*
+ * 前端拦住「没选班级就导出」。
+ *
+ * 后端 `/export` 已删除（改插件本地生成），所以这条只验证前端。
+ * 服务端的防线换成了「列表接口本身按班级权限过滤」——
+ * 老师能拿到的学生数据本来就只有自己班。
+ */
+
+
 t('导出：必须指定班级，没有「全部」退路（前后端各拦一次）')
 /* ---------------- 九、列表筛选条件必须真的传下去 ---------------- */
 
