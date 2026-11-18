@@ -13,6 +13,8 @@ import { buildStudentsXlsx, buildExportZip } from './export-students.ts'
 import { exportStudents, type PhotoFetcher } from './export-with-photos.ts'
 import { pickDirectory } from './pick-directory.ts'
 import { buildGradesWorkbook } from './grades-export.ts'
+import os from 'node:os'
+import { launchContinueEdu } from './xjbt-continue-edu.ts'
 import { parseTeacherRows } from './import-teachers.ts'
 import {
   askStream, ensureFresh, initSession, ImaWebError, listKnowledgeBases,
@@ -1970,6 +1972,74 @@ export function apply(ctx: Context): void {
           }
         },
       })
+
+    /*
+     * 继续教育：打开浏览器、注入油猴脚本、跳到指定网站。
+     *
+     * ## 流程
+     *
+     *   1. 找本机的 Edge（没有就 Chrome）
+     *   2. 用独立用户数据目录启动，带 CDP 调试端口
+     *   3. 给所有 page target 挂 `addScriptToEvaluateOnNewDocument`
+     *      —— 等价于油猴的 `@run-at document-start`
+     *   4. 脚本自己判断域名（我们额外包了一层 `*.yxlearning.com` 守卫）
+     *
+     * ## 为什么不用油猴
+     *
+     * 用户确认可以不装。油猴本身也是往页面注入代码 ——
+     * 我们直接用 CDP 做同样的事，效果一致，还少一个分发包。
+     */
+    const disposeXjbtContinueEdu = registerRouteSafely(ctx, host, 'xjbt-continue-edu', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.preferences}/xjbt/continue-edu`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown> = {}
+        try {
+          const raw = await readRequestBody(request, 64 * 1024)
+          if (raw !== '') body = JSON.parse(raw) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const url = typeof body['url'] === 'string' && body['url'] !== ''
+          ? body['url']
+          : ''
+
+        try {
+          const result = await launchContinueEdu({
+            root: pluginRoot(),
+            home: os.homedir(),
+            url,
+          })
+          sendJsonBody(response, 200, { ok: true, ...result })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          /*
+           * 找不到浏览器是**预期内**的情况（极少数精简系统），
+           * 给一句人话 + 下载链接，别让老师对着报错发呆。
+           */
+          if (message.includes('没有找到 Edge 或 Chrome')) {
+            sendJsonBody(response, 200, {
+              ok: false,
+              code: 'no-browser',
+              error: message,
+              downloadUrl: 'https://www.microsoft.com/edge',
+            })
+            return
+          }
+          ctx.logger.warn('xjbt continue-edu failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
 
     /*
      * 学生成绩导出：Host 生成 xlsx 并写盘。
@@ -4350,6 +4420,7 @@ data: ${JSON.stringify(event)}
       disposePickDirectory()
       disposeSaveFile()
       disposeGradesExport()
+      disposeXjbtContinueEdu()
       disposeTeacherImportPreview()
       disposeCertGenerate()
       disposeDormOverview()

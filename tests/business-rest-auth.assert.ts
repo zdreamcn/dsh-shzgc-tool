@@ -34,6 +34,7 @@ const expectedPaths = [
   '/api/dsh-codex-ui/preferences/pick-directory',
   '/api/dsh-codex-ui/preferences/save-file',
   '/api/dsh-codex-ui/grades/export',
+  '/api/dsh-codex-ui/preferences/xjbt/continue-edu',
   '/api/dsh-codex-ui/preferences/teacher-import-preview',
   '/api/dsh-codex-ui/student-local/import-template-local',
   '/api/dsh-codex-ui/student-local/import-preview',

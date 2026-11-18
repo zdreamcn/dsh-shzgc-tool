@@ -9,6 +9,7 @@ import { GradesView } from './GradesView.tsx'
 import { AccountAdminView } from './AccountAdminView.tsx'
 import { CertificateView } from './CertificateView.tsx'
 import { CampusQaView } from './CampusQaView.tsx'
+import { ContinueEduView } from './ContinueEduView.tsx'
 import { DormitoryView } from './DormitoryView.tsx'
 import { StudentProfileView } from './StudentProfileView.tsx'
 import { LessonDesignView } from './LessonDesignView.tsx'
@@ -266,6 +267,14 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
    */
   if (tab.id === 'campus-qa') {
     return <CampusQaView t={t} />
+  }
+  /*
+   * 继续教育：打开继续教育平台 + 注入辅助脚本。
+   *
+   * 不读学校数据、不拦登录 —— 老师在弹出的浏览器窗口里自己登录。
+   */
+  if (tab.id === 'continue-edu') {
+    return <ContinueEduView t={t} />
   }
   if (tab.id === 'account-admin') {
     return <AccountAdminView t={t} />

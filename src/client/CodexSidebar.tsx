@@ -10,8 +10,7 @@ import {
 } from './host-icons.ts'
 import {
   BedDouble, Briefcase, CalendarDays, ClipboardList, FileBadge, FileCheck2, GraduationCap,
-  IdCard, KeyRound, NotebookPen, Star, User,
-} from 'lucide-react'
+  IdCard, KeyRound, NotebookPen, Star, User, BookOpen } from 'lucide-react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -159,6 +158,11 @@ type SidebarGroupSpec = {
  */
 function TeacherWorkIcon({ size = 16, className }: { size?: number; className?: string }) {
   return <User size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+
+/** 继续教育图标：书本（lucide BookOpen），和课表/教学设计区分开。 */
+function ContinueEduIcon({ size = 16 }: { size?: number }) {
+  return <BookOpen size={size} strokeWidth={1.6} aria-hidden="true" />
 }
 
 /** 学生工作分组图标：学士帽（lucide GraduationCap），与教师单人图标形成明确区分。 */
@@ -668,6 +672,13 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
      * 所以**不走登录守卫** —— 否则还没登录的新老师连配 Key 都做不了。
      */
     { key: 'campus-qa', label: 'sidebar.campusQa', icon: <CampusQaIcon size={16} />, run: () => { openWorkspaceTab({ id: 'campus-qa', labelKey: 'sidebar.campusQa', kind: 'builtin' }) } },
+    /*
+     * 继续教育：打开继续教育平台 + 注入辅助脚本。
+     *
+     * **不走登录守卫**：它不读教务/易班数据，凭证由老师在弹出的
+     * 浏览器窗口里自己输 —— 加守卫只会挡住本来能用的功能。
+     */
+    { key: 'continue-edu', label: 'sidebar.continueEdu', icon: <ContinueEduIcon size={16} />, run: () => { openWorkspaceTab({ id: 'continue-edu', labelKey: 'sidebar.continueEdu', kind: 'builtin' }) } },
   ]
   /**
    * 打开学生工作下的某个标签页。
