@@ -1,22 +1,25 @@
 /**
- * 继续教育 —— 打开继续教育平台，并自动注入辅助脚本。
+ * 继续教育 —— 卡片式面板。
  *
- * ## 老师看到的流程
+ * ## 老师看到的
  *
- *     点「继续教育」
- *        ↓
- *     页面显示「正在打开浏览器…」
- *        ↓
- *     本机 Edge 弹出，打开继续教育登录页
- *        ↓
- *     老师自己输账号密码
- *        ↓
- *     登录后进课程页，脚本自动生效
+ *     未登录  →  账号密码表单
+ *     已登录  →  四个卡片：
  *
- * ## 为什么不用油猴
+ *        ① 年度学时（2022-2026 表格）
+ *        ② 下载证书
+ *        ③ 公需课 / 专业课进度
+ *        ④ 下载发票
  *
- * 油猴本身也是往页面注入代码。我们直接用浏览器的调试协议注入，
- * 效果一样但不用分发扩展、不受油猴版本 UI 变化影响。
+ * ## 为什么不用浏览器
+ *
+ * 所有数据都由 Host 用 HTTP 拉取（见 `jxjy-client.ts` / `jxjy-annual.ts`），
+ * 前端只负责显示。老师看不到任何浏览器窗口。
+ *
+ * ## 当前完成度
+ *
+ *   · 登录、年度学时  —— **已打通**
+ *   · 证书 / 进度 / 发票 —— 接口还在做，先显示「开发中」
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -24,122 +27,291 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 
-/** 继续教育平台登录页。 */
-const LOGIN_URL = 'https://jxjy.xjbthrss.cn/'
+/** 一个年度的学时记录。 */
+type AnnualRecord = {
+  year: string
+  publicHours: string
+  majorHours: string
+  totalHours: string
+}
 
-type State = 'idle' | 'opening' | 'opened' | 'error'
+type Phase = 'loading' | 'need-login' | 'ready' | 'error'
 
 export function ContinueEduView({ t }: { t: TranslateNS<typeof NS> }) {
-  const [state, setState] = useState<State>('idle')
+  const [phase, setPhase] = useState<Phase>('loading')
+  const [account, setAccount] = useState('')
+  const [annual, setAnnual] = useState<AnnualRecord[]>([])
   const [error, setError] = useState('')
-  const [browser, setBrowser] = useState('')
-  /** 没找到浏览器时给个下载链接。 */
-  const [downloadUrl, setDownloadUrl] = useState('')
-  const alive = useRef(true)
 
+  /* 登录表单 */
+  const [formAccount, setFormAccount] = useState('')
+  const [formPassword, setFormPassword] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [loginError, setLoginError] = useState('')
+
+  const alive = useRef(true)
   useEffect(() => {
     alive.current = true
     return () => { alive.current = false }
   }, [])
 
-  const open = useCallback(async (): Promise<void> => {
-    setState('opening')
-    setError('')
-    setDownloadUrl('')
+  /** 拉总览数据。 */
+  const loadOverview = useCallback(async (): Promise<void> => {
     try {
-      const response = await fetch(
-        `${CODEX_UI_API_ENDPOINTS.preferences}/xjbt/continue-edu`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ url: LOGIN_URL }),
-        })
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.preferences}/xjbt/overview`)
       const text = await response.text()
       let data: {
         ok?: boolean
-        browser?: string
-        error?: string
         code?: string
-        downloadUrl?: string
+        error?: string
+        account?: string
+        annual?: AnnualRecord[]
       }
       try {
         data = JSON.parse(text) as typeof data
       } catch {
-        throw new Error(text.trim() === ''
-          ? `打开失败（HTTP ${response.status}）`
-          : `打开失败：${text.slice(0, 150)}`)
+        throw new Error(`服务返回异常（HTTP ${response.status}）`)
       }
       if (!alive.current) return
+
       if (data.ok === true) {
-        setBrowser(data.browser ?? '')
-        setState('opened')
+        setAccount(data.account ?? '')
+        setAnnual(data.annual ?? [])
+        setPhase('ready')
         return
       }
-      setError(data.error ?? t('continueEdu.failed'))
-      if (data.code === 'no-browser' && data.downloadUrl !== undefined) {
-        setDownloadUrl(data.downloadUrl)
+      if (data.code === 'need-login') {
+        setPhase('need-login')
+        return
       }
-      setState('error')
+      setError(data.error ?? t('continueEdu.loadFailed'))
+      setPhase('error')
     } catch (cause) {
       if (!alive.current) return
-      setError(cause instanceof Error ? cause.message : t('continueEdu.failed'))
-      setState('error')
+      setError(cause instanceof Error ? cause.message : t('continueEdu.loadFailed'))
+      setPhase('error')
     }
   }, [t])
 
-  return <div className="dcu-ce-page" data-dcu-continue-edu="">
+  useEffect(() => {
+    void loadOverview()
+  }, [loadOverview])
+
+  /** 提交登录。 */
+  const submitLogin = useCallback(async (): Promise<void> => {
+    if (formAccount.trim() === '' || formPassword === '') {
+      setLoginError(t('continueEdu.needBothFields'))
+      return
+    }
+    setSubmitting(true)
+    setLoginError('')
+
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.preferences}/xjbt/jxjy-login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ account: formAccount.trim(), password: formPassword }),
+      })
+      const data = JSON.parse(await response.text()) as { ok?: boolean; error?: string }
+      if (!alive.current) return
+
+      if (data.ok !== true) {
+        setLoginError(data.error ?? t('continueEdu.loginFailed'))
+        setSubmitting(false)
+        return
+      }
+
+      setFormPassword('')
+      setPhase('loading')
+      await loadOverview()
+    } catch (cause) {
+      if (!alive.current) return
+      setLoginError(cause instanceof Error ? cause.message : t('continueEdu.loginFailed'))
+    } finally {
+      if (alive.current) setSubmitting(false)
+    }
+  }, [formAccount, formPassword, loadOverview, t])
+
+  /** 退出。 */
+  const logout = useCallback(async (): Promise<void> => {
+    try {
+      await fetch(`${CODEX_UI_API_ENDPOINTS.preferences}/xjbt/jxjy-logout`, { method: 'POST' })
+    } catch {
+      /* 忽略 */
+    }
+    if (!alive.current) return
+    setPhase('need-login')
+    setAnnual([])
+  }, [])
+
+  return <div className="dcu-ce" data-dcu-continue-edu="">
     <style>{STYLE}</style>
 
-    <section className="dcu-ce-card">
-      <h2>{t('continueEdu.title')}</h2>
-      <p className="dcu-ce-desc">{t('continueEdu.desc')}</p>
+    {phase === 'loading' && <div className="dcu-ce-center">
+      <p className="dcu-ce-hint">{t('continueEdu.loading')}</p>
+    </div>}
 
-      <ol className="dcu-ce-steps">
-        <li>{t('continueEdu.step1')}</li>
-        <li>{t('continueEdu.step2')}</li>
-        <li>{t('continueEdu.step3')}</li>
-      </ol>
+    {phase === 'error' && <div className="dcu-ce-center">
+      <div className="dcu-ce-error" role="alert">{error}</div>
+      <button type="button" className="dcu-ce-btn" onClick={() => { void loadOverview() }}>
+        {t('continueEdu.retry')}
+      </button>
+    </div>}
 
-      {state === 'opening' && <p className="dcu-ce-status" data-dcu-ce-status="opening">
-        {t('continueEdu.opening')}
-      </p>}
+    {phase === 'need-login' && <div className="dcu-ce-login">
+      <h2>{t('continueEdu.loginTitle')}</h2>
+      <p className="dcu-ce-hint">{t('continueEdu.loginHint')}</p>
 
-      {state === 'opened' && <p className="dcu-ce-status" data-dcu-ce-status="opened" data-ok="true">
-        {t('continueEdu.opened').replace('{browser}', browser)}
-      </p>}
+      <label className="dcu-ce-field">
+        <span>{t('continueEdu.account')}</span>
+        <input
+          type="text"
+          autoComplete="username"
+          value={formAccount}
+          data-dcu-ce-account=""
+          onChange={event => { setFormAccount(event.target.value) }}
+          disabled={submitting}
+        />
+      </label>
 
-      {state === 'error' && <div className="dcu-ce-error" data-dcu-ce-status="error" role="alert">
-        <p>{error}</p>
-        {downloadUrl !== '' && <a href={downloadUrl} target="_blank" rel="noreferrer noopener">
-          {t('continueEdu.downloadEdge')}
-        </a>}
-      </div>}
+      <label className="dcu-ce-field">
+        <span>{t('continueEdu.password')}</span>
+        <input
+          type="password"
+          autoComplete="current-password"
+          value={formPassword}
+          data-dcu-ce-password=""
+          onChange={event => { setFormPassword(event.target.value) }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') { event.preventDefault(); void submitLogin() }
+          }}
+          disabled={submitting}
+        />
+      </label>
 
-      <button type="button" className="dcu-ttv-apply" data-dcu-ce-open=""
-        disabled={state === 'opening'}
-        onClick={() => { void open() }}>
-        {state === 'opening' ? t('continueEdu.opening') : t('continueEdu.open')}
+      {loginError !== '' && <div className="dcu-ce-error" role="alert">{loginError}</div>}
+
+      <button type="button" className="dcu-ce-btn dcu-ce-primary" data-dcu-ce-login=""
+        disabled={submitting}
+        onClick={() => { void submitLogin() }}>
+        {submitting ? t('continueEdu.loggingIn') : t('continueEdu.login')}
       </button>
 
-      <p className="dcu-ce-note">{t('continueEdu.note')}</p>
-    </section>
+      <p className="dcu-ce-note">{t('continueEdu.saveNote')}</p>
+    </div>}
+
+    {phase === 'ready' && <>
+      <header className="dcu-ce-header">
+        <div>
+          <strong>{t('continueEdu.title')}</strong>
+          {account !== '' && <span className="dcu-ce-account">{account}</span>}
+        </div>
+        <button type="button" className="dcu-ce-link" onClick={() => { void logout() }}>
+          {t('continueEdu.logout')}
+        </button>
+      </header>
+
+      <div className="dcu-ce-grid">
+        {/* ① 年度学时 */}
+        <section className="dcu-ce-card dcu-ce-wide">
+          <h3>{t('continueEdu.annualTitle')}</h3>
+          {annual.length === 0
+            ? <p className="dcu-ce-hint">{t('continueEdu.noData')}</p>
+            : <table className="dcu-ce-table">
+              <thead>
+                <tr>
+                  <th>{t('continueEdu.year')}</th>
+                  <th>{t('continueEdu.publicHours')}</th>
+                  <th>{t('continueEdu.majorHours')}</th>
+                  <th>{t('continueEdu.totalHours')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {annual.map(record => <tr key={record.year}>
+                  <td>{record.year}</td>
+                  <td>{record.publicHours}</td>
+                  <td>{record.majorHours}</td>
+                  <td><strong>{record.totalHours}</strong></td>
+                </tr>)}
+              </tbody>
+            </table>}
+        </section>
+
+        {/* ② 证书 */}
+        <section className="dcu-ce-card">
+          <h3>{t('continueEdu.certificateTitle')}</h3>
+          <p className="dcu-ce-hint">{t('continueEdu.certificateDesc')}</p>
+          <p className="dcu-ce-todo">{t('continueEdu.comingSoon')}</p>
+        </section>
+
+        {/* ③ 学习进度 */}
+        <section className="dcu-ce-card">
+          <h3>{t('continueEdu.progressTitle')}</h3>
+          <p className="dcu-ce-hint">{t('continueEdu.progressDesc')}</p>
+          <p className="dcu-ce-todo">{t('continueEdu.comingSoon')}</p>
+        </section>
+
+        {/* ④ 发票 */}
+        <section className="dcu-ce-card dcu-ce-wide">
+          <h3>{t('continueEdu.invoiceTitle')}</h3>
+          <p className="dcu-ce-hint">{t('continueEdu.invoiceDesc')}</p>
+          <p className="dcu-ce-todo">{t('continueEdu.comingSoon')}</p>
+        </section>
+      </div>
+    </>}
   </div>
 }
 
 const STYLE = `
-.dcu-ce-page{display:flex;justify-content:center;padding:24px}
-.dcu-ce-card{max-width:640px;width:100%;display:flex;flex-direction:column;gap:14px}
-.dcu-ce-card h2{margin:0;font-size:16px}
-.dcu-ce-desc{margin:0;font-size:13px;line-height:1.7;color:var(--dcu-ttv-slot-text,#4b5563)}
-.dcu-ce-steps{margin:0;padding-left:20px;font-size:13px;line-height:2;color:var(--dcu-ttv-slot-text,#4b5563)}
-.dcu-ce-status{margin:0;font-size:13px;color:#166534}
-.dcu-ce-status[data-ok=true]{background:rgba(21,169,60,.08);padding:8px 10px;border-radius:4px}
-.dcu-ce-error{margin:0;font-size:13px;color:#c00000;background:rgba(192,0,0,.06);padding:10px;border-radius:4px;border-left:3px solid #c00000}
-.dcu-ce-error p{margin:0 0 6px}
-.dcu-ce-error a{color:#c00000;text-decoration:underline}
-.dcu-ce-note{margin:0;font-size:11.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#6b7280)}
-body[data-ds-dark-theme] .dcu-ce-desc,
-body[data-ds-dark-theme] .dcu-ce-steps{color:rgba(255,255,255,.7)}
-body[data-ds-dark-theme] .dcu-ce-note{color:rgba(255,255,255,.5)}
-body[data-ds-dark-theme] .dcu-ce-status{color:#7ee787}
-`
+.dcu-ce{display:flex;flex-direction:column;gap:14px;padding:20px;max-width:980px;margin:0 auto;width:100%}
+.dcu-ce-center{display:flex;flex-direction:column;align-items:center;gap:14px;padding:48px 20px}
 
+/* 登录表单 */
+.dcu-ce-login{max-width:400px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding-top:24px}
+.dcu-ce-login h2{margin:0 0 4px;font-size:17px;font-weight:600}
+.dcu-ce-field{display:flex;flex-direction:column;gap:6px}
+.dcu-ce-field span{font-size:12.5px;color:var(--dcu-ttv-slot-text,#4b5563)}
+.dcu-ce-field input{padding:9px 11px;border:1px solid rgba(0,0,0,.18);border-radius:6px;font-size:14px;background:transparent;color:inherit;outline:none}
+.dcu-ce-field input:focus{border-color:#286aff}
+
+.dcu-ce-btn{padding:9px 18px;border:1px solid rgba(0,0,0,.16);border-radius:6px;background:transparent;color:inherit;font-size:14px;cursor:pointer}
+.dcu-ce-btn:hover:not(:disabled){background:rgba(0,0,0,.04)}
+.dcu-ce-btn:disabled{opacity:.55;cursor:default}
+.dcu-ce-primary{background:#286aff;border-color:#286aff;color:#fff;font-weight:500}
+.dcu-ce-primary:hover:not(:disabled){background:#1a56d6}
+
+.dcu-ce-hint{margin:0;font-size:12.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#6b7280)}
+.dcu-ce-note{margin:0;font-size:11.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#9ca3af)}
+.dcu-ce-error{font-size:13px;color:#c00000;background:rgba(192,0,0,.06);border-left:3px solid #c00000;padding:9px 11px;border-radius:4px}
+
+/* 头部 */
+.dcu-ce-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid rgba(0,0,0,.08)}
+.dcu-ce-header strong{font-size:15px}
+.dcu-ce-account{margin-left:10px;font-size:12.5px;color:var(--dcu-ttv-slot-text,#6b7280)}
+.dcu-ce-link{border:none;background:none;color:#286aff;font-size:12.5px;cursor:pointer;padding:4px}
+.dcu-ce-link:hover{text-decoration:underline}
+
+/* 卡片 */
+.dcu-ce-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.dcu-ce-card{border:1px solid rgba(0,0,0,.1);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.dcu-ce-card h3{margin:0;font-size:13.5px;font-weight:600}
+.dcu-ce-wide{grid-column:1 / -1}
+.dcu-ce-todo{margin:0;font-size:12px;color:#a16207;background:rgba(234,179,8,.1);padding:6px 9px;border-radius:4px;align-self:flex-start}
+
+/* 表格 */
+.dcu-ce-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.dcu-ce-table th{text-align:left;font-weight:500;color:var(--dcu-ttv-slot-text,#6b7280);padding:6px 8px;border-bottom:1px solid rgba(0,0,0,.1);font-size:12px}
+.dcu-ce-table td{padding:6px 8px;border-bottom:1px solid rgba(0,0,0,.05)}
+.dcu-ce-table tr:last-child td{border-bottom:none}
+
+@media (max-width:720px){
+  .dcu-ce-grid{grid-template-columns:1fr}
+}
+
+/* 深色主题 */
+body[data-ds-dark-theme] .dcu-ce-card,
+body[data-ds-dark-theme] .dcu-ce-field input{border-color:rgba(255,255,255,.16)}
+body[data-ds-dark-theme] .dcu-ce-header{border-bottom-color:rgba(255,255,255,.1)}
+body[data-ds-dark-theme] .dcu-ce-table th,
+body[data-ds-dark-theme] .dcu-ce-table td{border-bottom-color:rgba(255,255,255,.08)}
+`

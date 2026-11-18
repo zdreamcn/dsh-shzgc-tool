@@ -21,6 +21,11 @@ import {
 } from './xjbt-credentials.ts'
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
 import { DIGIT_TEMPLATES } from './vcode-recognize.ts'
+import { loginJxjy, type JxjySession } from './jxjy-client.ts'
+import { fetchAnnualRecords } from './jxjy-annual.ts'
+
+/** 继续教育会话（内存里，进程重启就清）。 */
+let jxjySession: JxjySession | null = null
 import { parseTeacherRows } from './import-teachers.ts'
 import {
   askStream, ensureFresh, initSession, ImaWebError, listKnowledgeBases,
@@ -2128,6 +2133,129 @@ export function apply(ctx: Context): void {
           ctx.logger.warn('xjbt credentials save failed: %s', message)
           sendJsonBody(response, 500, { ok: false, error: `保存失败：${message}` })
         }
+      },
+    })
+
+    /*
+     * 继续教育：登录 + 拉数据（不开浏览器）。
+     *
+     * ## 三个接口
+     *
+     *   POST /preferences/xjbt/jxjy-login   账号密码登录
+     *   GET  /preferences/xjbt/overview     拉全部数据
+     *   POST /preferences/xjbt/jxjy-logout  退出
+     *
+     * ## 会话存哪
+     *
+     * 内存里。进程重启就要重新登录 —— 但账号密码存在本机文件里，
+     * 所以重启后会自动重新登录，用户无感。
+     */
+    const disposeJxjyData = registerRouteSafely(ctx, host, 'jxjy-data', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.preferences}/xjbt/jxjy-login`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request, 16 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const account = typeof body['account'] === 'string' ? body['account'].trim() : ''
+        const password = typeof body['password'] === 'string' ? body['password'] : ''
+        if (account === '' || password === '') {
+          sendJsonBody(response, 400, { ok: false, error: '账号和密码都不能为空。' })
+          return
+        }
+
+        try {
+          const session = await loginJxjy(account, password)
+          jxjySession = session
+
+          /* 登录成功 → 存本机，下次自动用 */
+          const profileDir = path.join(os.homedir(), '.dsh', 'profiles', 'desktop')
+          await writeXjbtCredentials(profileDir, { account, password })
+
+          sendJsonBody(response, 200, {
+            ok: true,
+            account,
+            apiToken: session.apiToken.slice(0, 8),
+          })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('jxjy login failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    const disposeJxjyOverview = registerRouteSafely(ctx, host, 'jxjy-overview', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.preferences}/xjbt/overview`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        /* 没登录 → 试着用本机凭据自动登 */
+        if (jxjySession === null) {
+          try {
+            const profileDir = path.join(os.homedir(), '.dsh', 'profiles', 'desktop')
+            const saved = await readXjbtCredentials(profileDir)
+            if (saved !== undefined) {
+              jxjySession = await loginJxjy(saved.account, saved.password)
+            }
+          } catch {
+            /* 自动登录失败就当没登录 */
+          }
+        }
+
+        if (jxjySession === null) {
+          sendJsonBody(response, 200, { ok: false, code: 'need-login', error: '请先登录。' })
+          return
+        }
+
+        const session = jxjySession
+
+        try {
+          const annual = await fetchAnnualRecords(session)
+          sendJsonBody(response, 200, {
+            ok: true,
+            account: session.account,
+            annual,
+            /*
+             * 公需课 / 专业课进度、证书、发票还没做 —— 先回空，
+             * 前端显示「加载中」或者占位。
+             */
+            learning: null,
+          })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          /* 会话失效 → 清掉，让前端重新登录 */
+          if (message.includes('过期') || message.includes('失效')) {
+            jxjySession = null
+            sendJsonBody(response, 200, { ok: false, code: 'need-login', error: message })
+            return
+          }
+          ctx.logger.warn('jxjy overview failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    const disposeJxjyLogout = registerRouteSafely(ctx, host, 'jxjy-logout', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.preferences}/xjbt/jxjy-logout`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        jxjySession = null
+        sendJsonBody(response, 200, { ok: true })
       },
     })
 
@@ -4512,6 +4640,9 @@ data: ${JSON.stringify(event)}
       disposeGradesExport()
       disposeXjbtContinueEdu()
       disposeXjbtCredentials()
+      disposeJxjyData()
+      disposeJxjyOverview()
+      disposeJxjyLogout()
       disposeTeacherImportPreview()
       disposeCertGenerate()
       disposeDormOverview()
