@@ -12,6 +12,7 @@ import { buildTemplate } from './import-template.ts'
 import { buildStudentsXlsx, buildExportZip } from './export-students.ts'
 import { exportStudents, type PhotoFetcher } from './export-with-photos.ts'
 import { pickDirectory } from './pick-directory.ts'
+import { buildGradesWorkbook } from './grades-export.ts'
 import { parseTeacherRows } from './import-teachers.ts'
 import {
   askStream, ensureFresh, initSession, ImaWebError, listKnowledgeBases,
@@ -1969,6 +1970,69 @@ export function apply(ctx: Context): void {
           }
         },
       })
+
+    /*
+     * 学生成绩导出：Host 生成 xlsx 并写盘。
+     *
+     * ## 为什么不在前端生成
+     *
+     * `exceljs` 是 Node 包，而 client bundle 只能 require 那 4 个允许的
+     * 模块（react / react-dom / jsx-runtime / ui-primitives）。
+     * 之前在前端 import 了它，DSH 直接起不来：
+     *
+     *     client-modules: require("exceljs") missed the module table
+     *
+     * ## 入参
+     *
+     *     { rows: [...], directory: 'D:\...', fileName: 'xxx.xlsx' }
+     *
+     * `rows` 是**当前筛选条件下的全部成绩**（前端已经拉好了）。
+     */
+    const disposeGradesExport = registerRouteSafely(ctx, host, 'grades-export', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.grades}/export`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request, 128 * 1024 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const rows = Array.isArray(body['rows']) ? body['rows'] : []
+        const directory = typeof body['directory'] === 'string' ? body['directory'] : ''
+        const fileName = typeof body['fileName'] === 'string' && body['fileName'] !== ''
+          ? body['fileName']
+          : `学生成绩-${new Date().toISOString().slice(0, 10)}.xlsx`
+
+        if (rows.length === 0) {
+          sendJsonBody(response, 400, { ok: false, error: '没有可导出的成绩记录。' })
+          return
+        }
+        if (directory === '') {
+          sendJsonBody(response, 400, { ok: false, error: '没有指定保存目录。' })
+          return
+        }
+
+        try {
+          const data = await buildGradesWorkbook(rows as Record<string, string>[])
+          const full = await writeGeneratedFile(directory, fileName, data)
+          sendJsonBody(response, 200, { ok: true, path: full, rows: rows.length })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('grades export failed: %s', message)
+          sendJsonBody(response, 500, { ok: false, error: `导出失败：${message}` })
+        }
+      },
+    })
 
     /*
      * 通用「保存文件」：前端生成好字节，Host 只负责写盘。
@@ -4285,6 +4349,7 @@ data: ${JSON.stringify(event)}
       disposeStudentExportLocal()
       disposePickDirectory()
       disposeSaveFile()
+      disposeGradesExport()
       disposeTeacherImportPreview()
       disposeCertGenerate()
       disposeDormOverview()

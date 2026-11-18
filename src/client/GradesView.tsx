@@ -26,7 +26,6 @@ import { EXPORT_STYLE } from './BatchExportDialog.tsx'
 import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
 import { requireLogin } from './login-hub.ts'
 import { useToast } from './Toast.tsx'
-import { buildGradesWorkbook } from '../grades-export.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { usePersistentState } from './persist-state.ts'
 import {
@@ -616,19 +615,22 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
         return
       }
 
-      /* ③ 生成 xlsx（两个 sheet：班级总览 + 成绩详情） */
-      const bytes = await buildGradesWorkbook(all.rows as unknown as Record<string, string>[])
-
-      /* ④ 交给 Host 写盘 */
+      /*
+       * ③ 交给 Host 生成 xlsx 并写盘。
+       *
+       * ⚠️ **不能在浏览器里生成** —— `exceljs` 是 Node 包，
+       * client bundle 只能 require 那 4 个允许的模块。之前在这里
+       * import 了 exceljs，DSH 直接起不来（踩过）。
+       */
       const fileName = `学生成绩-${new Date().toISOString().slice(0, 10)}.xlsx`
       const saveResponse = await fetch(
-        `${CODEX_UI_API_ENDPOINTS.preferences}/save-file`, {
+        `${CODEX_UI_API_ENDPOINTS.grades}/export`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
+            rows: all.rows,
             directory: outputDir,
             fileName,
-            data: Buffer.from(bytes).toString('base64'),
           }),
         })
       const saveText = await saveResponse.text()
@@ -637,11 +639,11 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
         saved = JSON.parse(saveText) as typeof saved
       } catch {
         throw new Error(saveText.trim() === ''
-          ? `保存失败（HTTP ${saveResponse.status}）`
-          : `保存失败：${saveText.slice(0, 150)}`)
+          ? `导出失败（HTTP ${saveResponse.status}）`
+          : `导出失败：${saveText.slice(0, 150)}`)
       }
       if (!saveResponse.ok || saved.ok !== true) {
-        throw new Error(saved.error ?? `保存失败（HTTP ${saveResponse.status}）`)
+        throw new Error(saved.error ?? `导出失败（HTTP ${saveResponse.status}）`)
       }
 
       toast.show(

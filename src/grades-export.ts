@@ -17,8 +17,6 @@
  * 不在导出时另外查库 —— 老师看到什么就导出什么。
  */
 
-import ExcelJS from 'exceljs'
-
 /** 一条成绩记录（和 `GradeRow` 一致，这里不 import 避免循环依赖）。 */
 export type GradeExportRow = Record<string, string>
 
@@ -177,7 +175,7 @@ export function summarizeByClass(rows: readonly GradeExportRow[]): ClassSummary[
   return out
 }
 
-/* ---------------- 生成 xlsx ---------------- */
+/* ---------------- 列定义与格式 ---------------- */
 
 /** 保留两位小数；undefined 显示「—」。 */
 function round2(value: number | undefined): number | string {
@@ -189,10 +187,6 @@ function round2(value: number | undefined): number | string {
  * 及格率：写成 0~1 的小数，靠 Excel 的百分比格式显示成百分数。
  *
  * ⚠️ 不要在这里乘 100 —— 那样再设 `0.00%` 格式会变成「9233.33%」。
- *
- * 保留 4 位小数（0.6667），配合 `0.00%` 格式显示成 66.67%。
- * 不四舍五入到 2 位是因为 0.6667 和 0.67 在 Excel 里显示都是 66.67%，
- * 但存 4 位能让「未格式化时」也看得出大概是几分之几。
  */
 function percent(rate: number | undefined): number | string {
   if (rate === undefined) return '—'
@@ -233,7 +227,12 @@ const SUMMARY_COLUMNS: readonly { key: keyof ClassSummary; title: string; width:
 ]
 
 /** 表头样式：浅灰底、加粗、居中。 */
-function styleHeader(row: ExcelJS.Row): void {
+function styleHeader(row: {
+  font: unknown
+  alignment: unknown
+  fill: unknown
+  height: number
+}): void {
   row.font = { bold: true, size: 11 }
   row.alignment = { vertical: 'middle', horizontal: 'center' }
   row.fill = {
@@ -244,15 +243,26 @@ function styleHeader(row: ExcelJS.Row): void {
   row.height = 22
 }
 
+
+/* ---------------- 生成 xlsx（Host 专用） ---------------- */
+
 /**
- * 生成导出用的 xlsx。
+ * 生成成绩导出用的 xlsx。
  *
- * @param rows 当前筛选条件下的全部成绩记录
- * @returns xlsx 字节
+ * ## ⚠️ 只能在 Host 跑
+ *
+ * 用了 `import()` 动态加载 exceljs —— **不要在 client 侧调用**。
+ * client bundle 只能 require 那 4 个允许的模块，静态 import 会让
+ * DSH 直接起不来（踩过）。
+ *
+ * 动态 `import()` 在这里是安全的：这个函数只由 Host 路由调用，
+ * 而 Host 侧是完整的 Node 环境。
  */
 export async function buildGradesWorkbook(
   rows: readonly GradeExportRow[],
 ): Promise<Buffer> {
+  const ExcelJS = (await import('exceljs')).default
+
   const workbook = new ExcelJS.Workbook()
   workbook.creator = '小石工'
   workbook.created = new Date()
@@ -280,15 +290,15 @@ export async function buildGradesWorkbook(
       maxScore: round2(item.maxScore),
       minScore: round2(item.minScore),
     })
-    // 及格率列设成百分比格式
     const rateCell = row.getCell('passRate')
     if (typeof rateCell.value === 'number') rateCell.numFmt = '0.00%'
-    // 不及格相关的数字标红，老师一眼看出哪个班差
-    if (item.failedStudents > 0) row.getCell('failedStudents').font = { color: { argb: 'FFC00000' } }
-    if (item.failedRecords > 0) row.getCell('failedRecords').font = { color: { argb: 'FFC00000' } }
+    if (item.failedStudents > 0) {
+      row.getCell('failedStudents').font = { color: { argb: 'FFC00000' } }
+    }
+    if (item.failedRecords > 0) {
+      row.getCell('failedRecords').font = { color: { argb: 'FFC00000' } }
+    }
   }
-
-  // 冻结首行
   sheet1.views = [{ state: 'frozen', ySplit: 1 }]
 
   /* -------- Sheet2：成绩详情 -------- */
@@ -306,14 +316,11 @@ export async function buildGradesWorkbook(
       record[column.key] = String(row[column.key] ?? '')
     }
     const added = sheet2.addRow(record)
-    // 不及格的成绩标红
     if (isFailed(record['finalScore'] ?? '')) {
       added.getCell('finalScore').font = { color: { argb: 'FFC00000' } }
     }
   }
-
   sheet2.views = [{ state: 'frozen', ySplit: 1 }]
-  // 自动筛选：老师可以按班级/课程筛
   sheet2.autoFilter = {
     from: { row: 1, column: 1 },
     to: { row: 1, column: DETAIL_COLUMNS.length },
