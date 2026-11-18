@@ -20,12 +20,52 @@ import {
   clearXjbtCredentials, readXjbtCredentials, writeXjbtCredentials,
 } from './xjbt-credentials.ts'
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
+import {
+  decodeBillPng, downloadInvoicePdf, fetchBillInfo, parseInvoiceList,
+} from './jxjy-invoice.ts'
 import { DIGIT_TEMPLATES } from './vcode-recognize.ts'
 import { loginJxjy, type JxjySession } from './jxjy-client.ts'
-import { downloadCertificate, fetchAnnualRecords, fetchStaffId } from './jxjy-annual.ts'
+import {
+  authorizeYx, downloadCertificate, fetchAnnualRecords, fetchIdCard, fetchStaffId,
+  GXK_HOST, type YxSession,
+} from './jxjy-annual.ts'
 
-/** 继续教育会话（内存里，进程重启就清）。 */
+/**
+ * 继续教育会话（内存里，进程重启就清）。
+ *
+ * 重启后访问接口时用本机存的账号密码自动重登 —— 见 overview 路由。
+ */
 let jxjySession: JxjySession | null = null
+
+/** gxk（公需课）站点的 OAuth 会话缓存。 */
+let gxkSession: YxSession | null = null
+
+/** 继续教育接口用的 UA。 */
+const JXJY_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+  + '(KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36'
+
+/**
+ * 确保拿到 gxk（公需课）站点的会话。
+ *
+ * ## 为什么缓存
+ *
+ * OAuth 走一次要三个 HTTP 往返（authorize → callback），
+ * 而发票列表、发票下载可能连着点好几次。缓存住，第一次换完就一直用。
+ *
+ * ## 什么时候失效
+ *
+ * gxk 那边的会话过期后，请求会 302 到 /login —— 调用方看到这个
+ * 错误就把缓存清掉（见下面的 catch 分支）。
+ */
+async function ensureGxkSession(ctx: { logger: { warn(...args: unknown[]): void } }): Promise<YxSession> {
+  if (gxkSession !== null) return gxkSession
+  if (jxjySession === null) throw new Error('请先登录继续教育平台。')
+
+  const idCard = await fetchIdCard(jxjySession)
+  gxkSession = await authorizeYx(jxjySession, idCard, GXK_HOST)
+  ctx.logger.warn('gxk session refreshed')
+  return gxkSession
+}
 import { parseTeacherRows } from './import-teachers.ts'
 import {
   askStream, ensureFresh, initSession, ImaWebError, listKnowledgeBases,
@@ -2266,6 +2306,118 @@ export function apply(ctx: Context): void {
      * 年度完成情况页面的 HTML 里有个 `staffId=<uuid>` 的链接参数。
      * 每次下载现抓（不缓存 —— 换账号就变了）。
      */
+    /*
+     * 继续教育：发票列表。
+     *
+     *   GET /preferences/xjbt/invoices
+     *   → { ok, invoices: [{ id, year, price, head, status, item, invoiceNo, downloadUrl }] }
+     *
+     * 需要先 OAuth 拿到 gxk 站点的会话 —— 所以这里把
+     * 「jxjy 登录 → 抓身份证 → OAuth 进 gxk」串起来做一次。
+     */
+    const disposeJxbtInvoices = registerRouteSafely(ctx, host, 'jxbt-invoices', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/xjbt/invoices',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        if (jxjySession === null) {
+          sendJsonBody(response, 200, { ok: false, code: 'need-login', error: '请先登录。' })
+          return
+        }
+
+        try {
+          const gxk = await ensureGxkSession(ctx)
+          const listUrl = 'http://' + GXK_HOST + '/train/cms/invoice/query-my-invoice.gson'
+            + '?pageNo=1&pageSize=9999&random=' + String(Math.random())
+
+          const listResponse = await fetch(listUrl, {
+            headers: {
+              'user-agent': JXJY_USER_AGENT,
+              cookie: gxk.cookie,
+              referer: 'http://' + GXK_HOST + '/my/invoice',
+              'x-requested-with': 'XMLHttpRequest',
+              accept: 'application/json, text/javascript, */*; q=0.01',
+            },
+          })
+
+          if (!listResponse.ok) {
+            throw new Error('拉发票列表失败（HTTP ' + String(listResponse.status) + '）')
+          }
+
+          const body = await listResponse.json()
+          const invoices = parseInvoiceList(body)
+          sendJsonBody(response, 200, { ok: true, invoices })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('jxbt invoices failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    /*
+     * 继续教育：下载发票。
+     *
+     *   POST /preferences/xjbt/invoice-download
+     *   body: { downloadUrl, format: 'pdf' | 'png' }
+     *   → { ok, directory, files: [{ path, bytes }] }
+     */
+    const disposeJxbtInvoiceDownload = registerRouteSafely(ctx, host, 'jxbt-invoice-download', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/xjbt/invoice-download',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request, 64 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const downloadUrl = typeof body['downloadUrl'] === 'string' ? body['downloadUrl'] : ''
+        const format = body['format'] === 'png' ? 'png' : 'pdf'
+        if (downloadUrl === '') {
+          sendJsonBody(response, 400, { ok: false, error: '缺少发票地址。' })
+          return
+        }
+
+        const directory = defaultOutputDir()
+
+        try {
+          const bill = await fetchBillInfo(downloadUrl)
+
+          /* 文件名用开票日期（20260206 → 2026），没有就用金额 */
+          const year = bill.issueDate.length >= 4 ? bill.issueDate.slice(0, 4) : '发票'
+
+          let file: string
+          let bytes: number
+          if (format === 'png') {
+            const png = decodeBillPng(bill)
+            file = await writeGeneratedFile(directory, '继续教育发票-' + year + '.png', png)
+            bytes = png.length
+          } else {
+            const pdf = await downloadInvoicePdf(downloadUrl, bill)
+            file = await writeGeneratedFile(directory, '继续教育发票-' + year + '.pdf', pdf)
+            bytes = pdf.length
+          }
+
+          sendJsonBody(response, 200, { ok: true, directory, files: [{ path: file, bytes }] })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('jxbt invoice download failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
     const disposeJxjyCertificate = registerRouteSafely(ctx, host, 'jxjy-certificate', {
       kind: 'exact',
       path: CODEX_UI_API_ENDPOINTS.preferences + '/xjbt/certificate',
@@ -4739,6 +4891,8 @@ data: ${JSON.stringify(event)}
       disposeJxjyOverview()
       disposeJxjyLogout()
       disposeJxjyCertificate()
+      disposeJxbtInvoices()
+      disposeJxbtInvoiceDownload()
       disposeTeacherImportPreview()
       disposeCertGenerate()
       disposeDormOverview()

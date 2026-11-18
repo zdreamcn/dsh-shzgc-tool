@@ -27,6 +27,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { CertificatePicker } from './CertificatePicker.tsx'
+import { InvoiceCard } from './InvoiceCard.tsx'
 
 /** 一个年度的学时记录。 */
 type AnnualRecord = {
@@ -253,11 +254,7 @@ export function ContinueEduView({ t }: { t: TranslateNS<typeof NS> }) {
         </section>
 
         {/* ④ 发票 */}
-        <section className="dcu-ce-card dcu-ce-wide">
-          <h3>{t('continueEdu.invoiceTitle')}</h3>
-          <p className="dcu-ce-hint">{t('continueEdu.invoiceDesc')}</p>
-          <p className="dcu-ce-todo">{t('continueEdu.comingSoon')}</p>
-        </section>
+        <InvoiceCard t={t} />
       </div>
     </>}
   </div>
