@@ -317,18 +317,38 @@ async function postJson(
   }
 
   /*
-   * ima 的错误不是靠 HTTP 状态码，而是靠 `code` 字段。
+   * ## ima 的错误不是靠 HTTP 状态码，而是靠 `code` 字段
    *
-   * 常见的几种：
-   *   · code=1000000 且 message 含「登录」→ token 过期
-   *   · message 含「服务繁忙」→ bkn 算错或 token 不对
+   * 实测遇到的几种：
+   *
+   * | code | msg | 真实含义 |
+   * |---|---|---|
+   * | 0 / 200 | — | 正常 |
+   * | **41** | 服务繁忙，请稍后重试 | **凭证无效（token 过期）** |
+   * | 51 | 参数错误 | 请求体字段不对 |
+   *
+   * ## ⚠️ `41 服务繁忙` 其实是「登录过期」
+   *
+   * ima 对所有无效凭证（token 过期、token 是假的、cookie 拼错）
+   * 都统一回 `41 服务繁忙` —— **不是在说服务器忙**。
+   *
+   * 这个提示会误导老师，而且不会触发前端的「重新扫码」流程
+   *（踩过：老师看到「服务繁忙」，一直重试，其实该重新扫码）。
+   *
+   * 所以这里把它翻译成 `login-expired`，让前端弹二维码。
    */
   const code = Number(data['code'] ?? 0)
   const message = String(data['message'] ?? data['msg'] ?? '')
   if (code !== 0 && code !== 200) {
-    if (/登录|token|expire/i.test(message)) {
+    // 41 = 凭证无效（ima 说成「服务繁忙」）
+    if (code === 41) {
+      throw new ImaWebError('login-expired', 'ima 登录已过期，请重新扫码绑定。')
+    }
+    // 有些版本的过期提示直接写在 message 里
+    if (/登录|token|expire|凭证|重新扫码/i.test(message)) {
       throw new ImaWebError('login-expired', message || 'ima 登录已过期')
     }
+    // 真的繁忙（少数情况下 ima 内部错误）
     if (/繁忙|busy/i.test(message)) {
       throw new ImaWebError('busy', message || 'ima 服务繁忙')
     }

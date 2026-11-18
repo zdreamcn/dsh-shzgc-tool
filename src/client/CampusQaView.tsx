@@ -514,7 +514,26 @@ export function CampusQaView({ t }: { t: TranslateNS<typeof NS> }) {
           return
         }
         if (name === 'error') {
-          throw new Error(String(payload['message'] ?? t('campusQa.bindFailed')))
+          /*
+           * ## ima 把「凭证无效」说成「服务繁忙」
+           *
+           * token 过期时 ima 返回 `code=41 服务繁忙，请稍后重试` ——
+           * 不是在说服务器忙，是登录失效了。
+           *
+           * 这种情况必须触发「重新扫码」，否则老师会一直重试
+           *（踩过：老师看到「服务繁忙」，反复点搜索，其实该重新扫码）。
+           *
+           * Host 侧已经把 `code=41` 翻译成 `ima-login-expired`（走
+           * JSON 响应的接口）。但**流式接口**的 HTTP 状态码是 200，
+           * 错误只能通过 `error` 事件传过来 —— 这里补一道识别。
+           */
+          const message = String(payload['message'] ?? t('campusQa.bindFailed'))
+          if (/繁忙|登录.*过期|重新扫码|凭证/i.test(message)) {
+            const expiredError = new Error(message) as Error & { code?: string }
+            expiredError.code = 'ima-login-expired'
+            throw expiredError
+          }
+          throw new Error(message)
         }
       })
       setStage('')
