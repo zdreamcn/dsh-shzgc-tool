@@ -622,7 +622,13 @@ function YibanPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => voi
         setOk(true)
         setMessage(t('yiban.loginOk'))
         await refreshLoginStatus(['yiban'])
-        onDone()
+        /*
+         * 先让老师看到「登录成功」，再关窗。
+         *
+         * 直接 onDone() 的话窗口"啪"一下没了，用户不知道到底成没成
+         *（用户反馈：「点了之后窗口直接关闭，像没反应」）。
+         */
+        setTimeout(onDone, 800)
         return
       }
       setMessage(result.error)
@@ -754,8 +760,10 @@ function JwPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => void }
       const result = await submitJwCredentials(staffId, password)
       if (result.ok) {
         sharedStaffId = staffId
+        setMessage(t('jw.dialog.loginOk'))
         await refreshLoginStatus(['jw'])
-        onDone()
+        // 同 YibanPane：先让老师看到成功提示，再关窗
+        setTimeout(onDone, 800)
         return
       }
       setMessage(result.error)

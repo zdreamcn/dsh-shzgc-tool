@@ -430,7 +430,16 @@ export function refreshLoginStatus(which: readonly LoginServiceId[] = LOGIN_SERV
   if (inflight !== undefined) return inflight.then(() => state)
   const generation = state.generation + 1
   setState({ pending: true, generation })
-  inflight = (async () => {
+  /*
+   * ⚠️ 先存到局部变量 `run`，return 用 `run` 而不是 `inflight`。
+   *
+   * 原来写成 `inflight = (...)(); return inflight.then(...)` ——
+   * 如果 async 体执行得快，`finally` 里的 `inflight = undefined`
+   * 会在 `return` 之前跑完，于是 `inflight.then` 抛 TypeError，
+   * 调用方的 `await refreshLoginStatus(...)` 直接失败，
+   * **状态永远不更新**（用户看到：「登录成功但界面还是未登录」）。
+   */
+  const run = (async () => {
     try {
       for (const id of which) {
         /*
@@ -464,7 +473,8 @@ export function refreshLoginStatus(which: readonly LoginServiceId[] = LOGIN_SERV
       if (state.generation === generation) setState({ pending: false })
     }
   })()
-  return inflight.then(() => state)
+  inflight = run
+  return run.then(() => state)
 }
 
 /** 组件首次挂载时用：只在还没查过的情况下触发一次。 */

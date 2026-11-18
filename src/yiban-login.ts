@@ -20,6 +20,16 @@ import { randomUUID } from 'node:crypto'
 /** 学校登录接口基址。 */
 const BASE = 'https://yiban.shzvce.cn/gaut'
 
+/**
+ * 请求超时（毫秒）。
+ *
+ * ## 为什么需要
+
+ * 没有超时的话，易班服务器一旦卡住，请求会无限挂起 ——
+ * 前端按钮一直显示「登录中…」，用户以为「点了没反应」（踩过）。
+ */
+const TIMEOUT_FAST_MS = 15_000
+
 /** 与前端一致的请求头：服务端会看 X-Requested-With。 */
 const AJAX_HEADERS: Readonly<Record<string, string>> = {
   'X-Requested-With': 'XMLHttpRequest',
@@ -137,6 +147,7 @@ export function rsaRawEncrypt(plain: string, modulusHex: string, exponentHex: st
 /** 取 RSA 公钥。 */
 async function fetchPublicKey(cookie: string): Promise<{ modulus: string; exponent: string; cookie: string }> {
   const response = await fetch(`${BASE}/logininit?t=${Date.now()}`, {
+      signal: AbortSignal.timeout(TIMEOUT_FAST_MS),
     headers: { ...AJAX_HEADERS, ...(cookie === '' ? {} : { Cookie: cookie }) },
   })
   if (!response.ok) throw new Error(`获取公钥失败（${response.status}）`)
@@ -163,7 +174,10 @@ export async function startLogin(): Promise<CaptchaResult> {
   // 先访问登录页拿到初始 JSESSIONID（部分部署要求先有页面会话）
   let cookie = ''
   try {
-    const page = await fetch(`${BASE}/html/loginsso.html`, { headers: { Accept: 'text/html' } })
+    const page = await fetch(`${BASE}/html/loginsso.html`, {
+      headers: { Accept: 'text/html' },
+      signal: AbortSignal.timeout(TIMEOUT_FAST_MS),
+    })
     cookie = collectCookie(page.headers)
   } catch {
     // 拿不到页面也不致命，直接试验证码接口
@@ -173,6 +187,7 @@ export async function startLogin(): Promise<CaptchaResult> {
 
   const response = await fetch(`${BASE}/captcha?t=${Date.now()}`, {
     headers: { ...AJAX_HEADERS, ...(cookie === '' ? {} : { Cookie: cookie }) },
+    signal: AbortSignal.timeout(TIMEOUT_FAST_MS),
   })
   if (!response.ok) throw new Error(`获取验证码失败（${response.status}）`)
   cookie = mergeCookie(cookie, collectCookie(response.headers))
@@ -244,6 +259,7 @@ export async function submitLogin(
     captcha: captcha.trim(),
   })
   const response = await fetch(`${BASE}/loginsso?redirectURL=`, {
+    signal: AbortSignal.timeout(30_000),
     method: 'POST',
     headers: {
       ...AJAX_HEADERS,
