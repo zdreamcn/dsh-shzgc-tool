@@ -25,6 +25,9 @@ import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { EXPORT_STYLE } from './BatchExportDialog.tsx'
 import { LoadingBar, LOADING_STYLE } from './LoadingBar.tsx'
 import { requireLogin } from './login-hub.ts'
+import { useToast } from './Toast.tsx'
+import { buildGradesWorkbook } from '../grades-export.ts'
+import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { usePersistentState } from './persist-state.ts'
 import {
   fetchGradeCascade, fetchGradeMeta, fetchGradesAll, fetchGradesPage, fetchRoles,
@@ -185,6 +188,8 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
   const [pageSize, setPageSize] = usePersistentState<number>('grades/pageSize', PAGE_SIZE_OPTIONS[0])
   const [error, setError] = useState('')
   const [searched, setSearched] = usePersistentState('grades/searched', false)
+  /** 正在导出（拉全量 + 生成 xlsx）。 */
+  const [exporting, setExporting] = useState(false)
 
   // 角色：优先教师角色（能查全校班级），没有才让用户挑
   const [roles, setRoles] = useState<JwRole[]>([])
@@ -194,6 +199,7 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
    * 记住角色后，探测流程可以直接跳过。
    */
   const [role, setRole] = usePersistentState('grades/role', '')
+  const toast = useToast()
   /**
    * 角色还没定下来时先别查数据，避免用错角色白跑一趟。
    *
@@ -568,6 +574,90 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
     setError('')
   }, [])
 
+  /**
+   * 导出：拉全部成绩 → 生成 Excel（班级总览 + 成绩详情）→ 存到老师选的位置。
+   *
+   * ## 为什么重新拉一遍
+   *
+   * 界面上只加载了当前这一页（默认 200 条）。导出要的是**全部**，
+   * 所以走 `fetchGradesAll` 拉全量（和「加载统计」原来用的是同一个接口）。
+   *
+   * ## 用哪套筛选条件
+   *
+   * 用 `applied`（已生效的），不是 `filter`（正在编辑的）——
+   * 老师改了筛选但没点「查询」，导出应该还是上次的结果，和表格一致。
+   */
+  const exportExcel = useCallback(async (): Promise<void> => {
+    if (exporting) return
+    setExporting(true)
+    setError('')
+    try {
+      /* ① 先让老师选存到哪儿 */
+      const pickResponse = await fetch(
+        `${CODEX_UI_API_ENDPOINTS.preferences}/pick-directory`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ title: '选择学生成绩的保存位置' }),
+        })
+      let outputDir = ''
+      if (pickResponse.ok) {
+        const pickData = await pickResponse.json() as { path?: string }
+        outputDir = pickData.path ?? ''
+      }
+      if (outputDir === '') {
+        // 取消：安静退出，不弹错误
+        return
+      }
+
+      /* ② 拉全量（界面只有当前这一页，导出要全部） */
+      const all = await fetchGradesAll({ filter: applied, role })
+      if (all.rows.length === 0) {
+        setError(t('grades.exportEmpty'))
+        return
+      }
+
+      /* ③ 生成 xlsx（两个 sheet：班级总览 + 成绩详情） */
+      const bytes = await buildGradesWorkbook(all.rows as unknown as Record<string, string>[])
+
+      /* ④ 交给 Host 写盘 */
+      const fileName = `学生成绩-${new Date().toISOString().slice(0, 10)}.xlsx`
+      const saveResponse = await fetch(
+        `${CODEX_UI_API_ENDPOINTS.preferences}/save-file`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            directory: outputDir,
+            fileName,
+            data: Buffer.from(bytes).toString('base64'),
+          }),
+        })
+      const saveText = await saveResponse.text()
+      let saved: { ok?: boolean; path?: string; error?: string }
+      try {
+        saved = JSON.parse(saveText) as typeof saved
+      } catch {
+        throw new Error(saveText.trim() === ''
+          ? `保存失败（HTTP ${saveResponse.status}）`
+          : `保存失败：${saveText.slice(0, 150)}`)
+      }
+      if (!saveResponse.ok || saved.ok !== true) {
+        throw new Error(saved.error ?? `保存失败（HTTP ${saveResponse.status}）`)
+      }
+
+      toast.show(
+        t('grades.exportDone')
+          .replace('{n}', String(all.rows.length))
+          .replace('{file}', fileName),
+        'success',
+      )
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause)
+      setError(message)
+    } finally {
+      setExporting(false)
+    }
+  }, [applied, role, exporting, t])
+
 
   /** 有没有填任何条件：用于「只取第一页」的提示。 */
   const hasCondition = (Object.entries(applied) as [keyof GradeFilter, GradeFilter[keyof GradeFilter]][])
@@ -782,6 +872,12 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
           </button>
           <button type="button" className="dcu-ttv-reload" data-dcu-grade-reset="" onClick={reset}>
             {t('grades.reset')}
+          </button>
+          <button type="button" className="dcu-ttv-reload" data-dcu-grade-export=""
+            disabled={exporting || !searched}
+            title={searched ? undefined : t('grades.exportNeedSearch')}
+            onClick={() => { void exportExcel() }}>
+            {exporting ? t('grades.exporting') : t('grades.export')}
           </button>
         </div>
       </div>

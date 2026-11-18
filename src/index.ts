@@ -1971,6 +1971,67 @@ export function apply(ctx: Context): void {
       })
 
     /*
+     * 通用「保存文件」：前端生成好字节，Host 只负责写盘。
+     *
+     * ## 什么时候用
+
+     *    · 成绩导出（xlsx 用 exceljs 在浏览器里生成）
+     *    · 以后任何「前端算完、只差落盘」的场景
+     *
+     * ## 和 export-local 的分工
+
+     *    export-local：给**数据**，Host 生成并写盘（学生数据导出）
+     *    save-file   ：给**字节**，Host 只写盘（成绩导出）
+     *
+     * ## 安全
+
+     *    · 只接受 `directory` + `fileName`，写盘时 `path.basename` 防穿越
+     *    · 大小上限 64 MB（成绩几万条也就几 MB）
+     */
+    const disposeSaveFile = registerRouteSafely(ctx, host, 'save-file', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.preferences}/save-file`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request, 64 * 1024 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const directory = typeof body['directory'] === 'string' ? body['directory'] : ''
+        const fileName = typeof body['fileName'] === 'string' ? body['fileName'] : ''
+        const base64 = typeof body['data'] === 'string' ? body['data'] : ''
+
+        if (directory === '' || fileName === '' || base64 === '') {
+          sendJsonBody(response, 400, {
+            ok: false,
+            error: '缺少 directory / fileName / data。',
+          })
+          return
+        }
+
+        try {
+          const data = new Uint8Array(Buffer.from(base64, 'base64'))
+          const full = await writeGeneratedFile(directory, fileName, data)
+          sendJsonBody(response, 200, { ok: true, path: full })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('save-file failed: %s', message)
+          sendJsonBody(response, 500, { ok: false, error: `保存失败：${message}` })
+        }
+      },
+    })
+
+    /*
      * 教师账号导入：**本地解析**。
      *
      * 原来走后端 `account_admin.py` 的 `/template` 和 `/import`
@@ -4223,6 +4284,7 @@ data: ${JSON.stringify(event)}
       disposeStudentTemplate()
       disposeStudentExportLocal()
       disposePickDirectory()
+      disposeSaveFile()
       disposeTeacherImportPreview()
       disposeCertGenerate()
       disposeDormOverview()
