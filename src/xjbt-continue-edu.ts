@@ -646,12 +646,33 @@ export async function launchContinueEdu(options: {
   root: string
   home: string
   url: string
+  /**
+   * 登录页辅助脚本（自动填账号密码 + 识别验证码）。
+   *
+   * 由 `xjbt-login-helper.ts` 生成 —— 它把用户脚本 `xjbt_continue_edu`
+   * 和这段辅助脚本**拼在一起**注入。
+   */
+  loginHelper?: string
 }): Promise<OpenXjbtResult> {
-  /* ① 读脚本（插件自带，原样注入） */
+  /* ① 读用户脚本（插件自带，原样注入） */
   const scriptPath = path.join(
     options.root, 'assets', 'userscripts', 'xjbt_continue_edu.user.js',
   )
-  const script = await fsp.readFile(scriptPath, 'utf8')
+  const userScript = await fsp.readFile(scriptPath, 'utf8')
+
+  /*
+   * ② 拼上登录页辅助脚本
+   *
+   * 两段目标不同：
+   *   · 用户脚本（xjbt_continue_edu）—— 只在课程页 `*.yxlearning.com` 跑
+   *   · 登录辅助 —— 只在登录页 `jxjy.xjbthrss.cn` 跑
+   *
+   * 但它们可以一起注入：各自的域名守卫会自动跳过不该跑的页面。
+   * 分开注入反而会出现「跳转后只剩一半」的问题。
+   */
+  const script = options.loginHelper === undefined
+    ? userScript
+    : `${userScript}\n\n/* ===== 继续教育登录页辅助 ===== */\n${options.loginHelper}`
 
   /* ② 挑一个空闲端口给 CDP */
   const port = await pickFreePort()

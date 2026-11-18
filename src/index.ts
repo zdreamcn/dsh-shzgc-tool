@@ -14,7 +14,13 @@ import { exportStudents, type PhotoFetcher } from './export-with-photos.ts'
 import { pickDirectory } from './pick-directory.ts'
 import { buildGradesWorkbook } from './grades-export.ts'
 import os from 'node:os'
+import path from 'node:path'
 import { launchContinueEdu } from './xjbt-continue-edu.ts'
+import {
+  clearXjbtCredentials, readXjbtCredentials, writeXjbtCredentials,
+} from './xjbt-credentials.ts'
+import { buildLoginHelperScript } from './xjbt-login-helper.ts'
+import { DIGIT_TEMPLATES } from './vcode-recognize.ts'
 import { parseTeacherRows } from './import-teachers.ts'
 import {
   askStream, ensureFresh, initSession, ImaWebError, listKnowledgeBases,
@@ -2014,12 +2020,27 @@ export function apply(ctx: Context): void {
           : ''
 
         try {
+          const profileDir = path.join(os.homedir(), '.dsh', 'profiles', 'desktop')
+
+          /* 读已保存的账号密码（没有就传 undefined，让老师手输） */
+          const saved = await readXjbtCredentials(profileDir)
+
+          /* 生成登录辅助脚本（自动填表 + 识别验证码） */
+          const loginHelper = await buildLoginHelperScript(
+            pluginRoot(), DIGIT_TEMPLATES, saved,
+          )
+
           const result = await launchContinueEdu({
             root: pluginRoot(),
             home: os.homedir(),
             url,
+            loginHelper,
           })
-          sendJsonBody(response, 200, { ok: true, ...result })
+          sendJsonBody(response, 200, {
+            ok: true,
+            ...result,
+            hasSavedCredential: saved !== undefined,
+          })
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
           /*
@@ -2037,6 +2058,75 @@ export function apply(ctx: Context): void {
           }
           ctx.logger.warn('xjbt continue-edu failed: %s', message)
           sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    /*
+     * 继续教育凭据：读写。
+     *
+     *   GET    /preferences/xjbt/credentials   → 有没有存过（**不回传密码**）
+     *   POST   /preferences/xjbt/credentials   → 保存
+     *   DELETE /preferences/xjbt/credentials   → 清除
+     *
+     * 存在本机（`~/.dsh/profiles/desktop/.dsh-jxjy-credentials.json`），
+     * 和教务凭据同一个做法。
+     */
+    const disposeXjbtCredentials = registerRouteSafely(ctx, host, 'xjbt-credentials', {
+      kind: 'exact',
+      path: `${CODEX_UI_API_ENDPOINTS.preferences}/xjbt/credentials`,
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        const profileDir = path.join(os.homedir(), '.dsh', 'profiles', 'desktop')
+
+        /* ---- 查询：只报有没有、账号是什么，不回密码 ---- */
+        if (request.method === 'GET' || request.method === 'HEAD') {
+          const saved = await readXjbtCredentials(profileDir)
+          sendJsonBody(response, 200, {
+            ok: true,
+            hasCredential: saved !== undefined,
+            account: saved?.account ?? '',
+          })
+          return
+        }
+
+        /* ---- 清除 ---- */
+        if (request.method === 'DELETE') {
+          await clearXjbtCredentials(profileDir)
+          sendJsonBody(response, 200, { ok: true })
+          return
+        }
+
+        /* ---- 保存 ---- */
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'GET, HEAD, POST, DELETE' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request, 16 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const account = typeof body['account'] === 'string' ? body['account'].trim() : ''
+        const password = typeof body['password'] === 'string' ? body['password'] : ''
+        if (account === '' || password === '') {
+          sendJsonBody(response, 400, { ok: false, error: '账号和密码都不能为空。' })
+          return
+        }
+
+        try {
+          await writeXjbtCredentials(profileDir, { account, password })
+          sendJsonBody(response, 200, { ok: true })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('xjbt credentials save failed: %s', message)
+          sendJsonBody(response, 500, { ok: false, error: `保存失败：${message}` })
         }
       },
     })
@@ -4421,6 +4511,7 @@ data: ${JSON.stringify(event)}
       disposeSaveFile()
       disposeGradesExport()
       disposeXjbtContinueEdu()
+      disposeXjbtCredentials()
       disposeTeacherImportPreview()
       disposeCertGenerate()
       disposeDormOverview()
