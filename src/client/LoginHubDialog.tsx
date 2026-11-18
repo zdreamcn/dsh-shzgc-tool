@@ -663,7 +663,7 @@ function YibanPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => voi
     </p>
 
     <label className="dcu-lh-field">
-      <span>{t('jw.dialog.username')}<em className="dcu-lh-hint">{t('loginHub.yiban.accountIdHint')}</em></span>
+      <span>{t('jw.dialog.username')}</span>
       <input
         type="text"
         autoComplete="username"
@@ -793,7 +793,7 @@ function JwPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => void }
     </p>
 
     <label className="dcu-lh-field">
-      <span>{t('jw.dialog.username')}<em className="dcu-lh-hint">{t('loginHub.jw.accountIdHint')}</em></span>
+      <span>{t('jw.dialog.username')}</span>
       <input
         type="text"
         autoComplete="username"

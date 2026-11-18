@@ -101,8 +101,16 @@ assert.match(dialog, /let sharedStaffId = ''/, '工号要在选项卡之间共�
 assert.match(dialog, /const \[username, setUsername\] = useState\(sharedStaffId\)/, '两条表单都用共享工号做初值')
 assert.match(dialog, /sharedStaffId = staffId/, '登录成功后要记住工号给另一条选项卡用')
 assert.doesNotMatch(dialog, /sharedPassword|sharedPass/, '密码绝不能共享：两个系统密码经常不同')
-assert.match(dialog, /t\('loginHub\.yiban\.accountIdHint'\)/, '易班工号框要说明与教务同一工号')
-assert.match(dialog, /t\('loginHub\.jw\.accountIdHint'\)/, '教务工号框要说明与易班同一工号')
+/*
+ * 工号提示已按用户要求删除。
+ *
+ * 原来两个工号框上方各有一行「与教务使用同一个工号，密码可能不同」——
+ * 用户看懂了共享工号的逻辑后，那句话显得啰嗦，要求去掉。
+ *
+ * 「共享工号、不共享密码」这个**行为**仍然由上面几条锁住
+ *（`sharedStaffId` 共享、`sharedPassword` 禁止），只是不再在界面上说明。
+ */
+assert.doesNotMatch(dialog, /accountIdHint/, '工号提示已删除（用户要求）')
 
 /* ---------------- 状态：过期与未登录要分开 ---------------- */
 
