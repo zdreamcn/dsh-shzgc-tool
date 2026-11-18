@@ -366,16 +366,32 @@ async function attachAndInject(
        * —— 后者是「注入范围」（整条跳转链都要挂），
        * 前者是「执行范围」（只有课程页真跑脚本）。
        */
-      const hostPattern = SCRIPT_HOST_SUFFIX.replace(/\./g, '\\.')
-      const guard = `
-(function () {
-  try {
-    var host = location.hostname || '';
-    if (!/(^|\\.)${hostPattern}$/.test(host)) return;
-  } catch (e) { return; }
-${script}
-})();
-`
+      /*
+       * ⚠️ 两层转义陷阱（踩过，脚本完全不执行）
+       *
+       * 第一版写成 `SCRIPT_HOST_SUFFIX.replace(/\./g, '\\.')` 塞进模板串 ——
+       * 实际拼出来的是 `/(^|\.)yxlearning\\.com$/`：
+       * `\\.` 在正则里是「反斜杠 + 任意字符」，匹配不到 `.com`。
+       * 实测 `xjbt.gxk.yxlearning.com` → 被守卫拦掉，脚本一行都没跑。
+       *
+       * 现在的做法：**
+       *   · 不用正则，纯字符串比较（`endsWith` + 边界检查）
+       *   · 域名用 `JSON.stringify` 传（自带引号，不经过任何转义层）
+       *   · 用数组 `join` 而不是模板串（脚本里可能有反引号）
+       */
+      const guard = [
+        '(function () {',
+        '  try {',
+        '    var host = String(location.hostname || "").toLowerCase();',
+        '    var suffix = ' + JSON.stringify(SCRIPT_HOST_SUFFIX.toLowerCase()) + ';',
+        '    var ok = host === suffix || (host.length > suffix.length',
+        '      && host.slice(-(suffix.length + 1)) === "." + suffix);',
+        '    if (!ok) return;',
+        '  } catch (e) { return; }',
+        script,
+        '})();',
+      ].join('\n')
+
       await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: guard }, sessionId)
       return
     } catch (error) {
