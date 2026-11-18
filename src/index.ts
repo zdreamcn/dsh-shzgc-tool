@@ -21,7 +21,7 @@ import {
 } from './xjbt-credentials.ts'
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
 import {
-  decodeBillPng, downloadInvoicePdf, fetchBillInfo, parseInvoiceList,
+  downloadInvoicePdf, fetchBillInfo, parseInvoiceList,
 } from './jxjy-invoice.ts'
 import { DIGIT_TEMPLATES } from './vcode-recognize.ts'
 import { loginJxjy, type JxjySession } from './jxjy-client.ts'
@@ -2382,39 +2382,79 @@ export function apply(ctx: Context): void {
           return
         }
 
-        const downloadUrl = typeof body['downloadUrl'] === 'string' ? body['downloadUrl'] : ''
-        const format = body['format'] === 'png' ? 'png' : 'pdf'
-        if (downloadUrl === '') {
-          sendJsonBody(response, 400, { ok: false, error: '缺少发票地址。' })
+        /*
+         * 支持两种 body：
+         *
+         *   ① { items: [{ downloadUrl, year }] }   一次下多张（前端用这个）
+         *   ② { downloadUrl, format }              单张（保留，方便手工调试）
+         */
+        const rawItems = Array.isArray(body['items']) ? body['items'] : []
+        const items: { downloadUrl: string; year: string }[] = []
+
+        for (const entry of rawItems) {
+          if (typeof entry !== 'object' || entry === null) continue
+          const record = entry as Record<string, unknown>
+          const url = typeof record['downloadUrl'] === 'string' ? record['downloadUrl'] : ''
+          if (url === '') continue
+          items.push({
+            downloadUrl: url,
+            year: typeof record['year'] === 'string' ? record['year'] : '',
+          })
+        }
+
+        /* 单张的旧格式 */
+        if (items.length === 0 && typeof body['downloadUrl'] === 'string' && body['downloadUrl'] !== '') {
+          items.push({ downloadUrl: body['downloadUrl'], year: '' })
+        }
+
+        if (items.length === 0) {
+          sendJsonBody(response, 400, { ok: false, error: '请至少选择一张发票。' })
+          return
+        }
+        if (items.length > 20) {
+          sendJsonBody(response, 400, { ok: false, error: '一次最多下载 20 张发票。' })
           return
         }
 
         const directory = defaultOutputDir()
+        const files: { path: string; bytes: number }[] = []
+        const failures: string[] = []
 
-        try {
-          const bill = await fetchBillInfo(downloadUrl)
+        for (const item of items) {
+          try {
+            const bill = await fetchBillInfo(item.downloadUrl)
 
-          /* 文件名用开票日期（20260206 → 2026），没有就用金额 */
-          const year = bill.issueDate.length >= 4 ? bill.issueDate.slice(0, 4) : '发票'
+            /* 文件名优先用前端给的年份，其次开票日期 */
+            const year = item.year !== ''
+              ? item.year
+              : (bill.issueDate.length >= 4 ? bill.issueDate.slice(0, 4) : '发票')
 
-          let file: string
-          let bytes: number
-          if (format === 'png') {
-            const png = decodeBillPng(bill)
-            file = await writeGeneratedFile(directory, '继续教育发票-' + year + '.png', png)
-            bytes = png.length
-          } else {
-            const pdf = await downloadInvoicePdf(downloadUrl, bill)
-            file = await writeGeneratedFile(directory, '继续教育发票-' + year + '.pdf', pdf)
-            bytes = pdf.length
+            const pdf = await downloadInvoicePdf(item.downloadUrl, bill)
+            const file = await writeGeneratedFile(
+              directory, '继续教育发票-' + year + '.pdf', pdf,
+            )
+            files.push({ path: file, bytes: pdf.length })
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            ctx.logger.warn('jxbt invoice download failed: %s', message)
+            failures.push((item.year === '' ? '发票' : item.year + ' 年') + '：' + message)
           }
-
-          sendJsonBody(response, 200, { ok: true, directory, files: [{ path: file, bytes }] })
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error)
-          ctx.logger.warn('jxbt invoice download failed: %s', message)
-          sendJsonBody(response, 200, { ok: false, error: message })
         }
+
+        if (files.length === 0) {
+          sendJsonBody(response, 200, {
+            ok: false,
+            error: failures.length > 0 ? failures.join('；') : '下载失败。',
+          })
+          return
+        }
+
+        sendJsonBody(response, 200, {
+          ok: true,
+          directory,
+          files,
+          ...(failures.length > 0 ? { warnings: failures } : {}),
+        })
       },
     })
 
