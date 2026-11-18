@@ -288,7 +288,13 @@ function DeepSeekPane({ t }: { t: TranslateNS<typeof NS> }) {
     <p className="dcu-lh-note">{t('loginHub.deepseek.desc')}</p>
     {signedIn
       ? <>
-        <p className="dcu-lh-note dcu-lh-muted">{t('loginHub.deepseek.loggedInNote')}</p>
+        {/*
+          这条是**钱**的事 —— 必须让老师看清「充值去 DeepSeek 官方，
+          跟我们无关」。灰色小字容易被忽略，所以用红色 + ⚠ 标出来。
+        */}
+        <p className="dcu-lh-note dcu-lh-warn" data-dcu-lh-warn="">
+          <span aria-hidden="true">⚠ </span>{t('loginHub.deepseek.loggedInNote')}
+        </p>
         {/*
           样式与易班 / 教务的退出按钮一致：占满一行的次要按钮。
           之前用了主色实心按钮 + 一个「打开账号设置」副按钮，和另两栏不像一家，
@@ -878,6 +884,10 @@ body[data-ds-dark-theme] .dcu-lh-state[data-kind=error]{background:rgba(220,90,9
 .dcu-lh-state-sub{font-size:11px;opacity:.75}
 .dcu-lh-note{margin:0;font-size:12px;line-height:18px;color:var(--dcu-ttw-slot,#5b6961)}
 body[data-ds-dark-theme] .dcu-lh-note{color:rgba(255,255,255,.6)}
+
+/* 红色警示：DeepSeek 充值说明用（说的是钱，必须显眼） */
+.dcu-lh-warn{display:block;color:#c00000;background:rgba(192,0,0,.06);border-left:3px solid #c00000;padding:8px 10px;border-radius:4px;line-height:1.7}
+body[data-ds-dark-theme] .dcu-lh-warn{color:#ff8f8f;background:rgba(255,80,80,.1);border-left-color:#ff8f8f}
 .dcu-lh-muted{opacity:.8;font-size:11.5px}
 .dcu-lh-field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--dcu-ttw-slot,#5b6961)}
 .dcu-lh-field>span{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
