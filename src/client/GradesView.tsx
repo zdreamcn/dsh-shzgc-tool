@@ -33,10 +33,6 @@ import {
   GradesNeedCredentialsError,
   type GradeFilter, type GradeMeta, type GradeOption, type GradeRow, type JwRole,
 } from './grades-source.ts'
-import {
-  collectTerms, collectYears, formatRate, inScope, summarizeByClass,
-  type GradeScope,
-} from './grades-stats.ts'
 
 /** 每页条数可选值。上游 showCount 实测 2000 可用。 */
 const PAGE_SIZE_OPTIONS = [200, 500, 1000, 2000] as const
@@ -281,12 +277,6 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
   const [cascadeBusy, setCascadeBusy] = useState(false)
 
   // 统计
-  const [scope, setScope] = useState<GradeScope>('all')
-  const [scopeYear, setScopeYear] = useState('')
-  const [scopeTerm, setScopeTerm] = useState('')
-  const [statRows, setStatRows] = useState<GradeRow[]>([])
-  const [statState, setStatState] = useState<LoadState>('idle')
-  const [statTruncated, setStatTruncated] = useState(false)
 
   const alive = useRef(true)
   useEffect(() => {
@@ -576,30 +566,8 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
     setState('idle')
     setSearched(false)
     setError('')
-    setStatRows([])
-    setStatState('idle')
   }, [])
 
-  /** 拉全量做统计。 */
-  const loadStats = useCallback(async () => {
-    setStatState('loading')
-    try {
-      const result = await fetchGradesAll({ filter: applied, role })
-      if (!alive.current) return
-      setStatRows(result.rows)
-      setStatTruncated(result.truncated)
-      setStatState('ready')
-    } catch {
-      if (!alive.current) return
-      setStatState('error')
-    }
-  }, [applied, role])
-
-  const scopeSource = statRows.length > 0 ? statRows : rows
-  const years = collectYears(scopeSource)
-  const terms = collectTerms(scopeSource)
-  const scopedRows = statRows.filter(row => inScope(row, scope, scopeYear, scopeTerm))
-  const classStats = summarizeByClass(scopedRows)
 
   /** 有没有填任何条件：用于「只取第一页」的提示。 */
   const hasCondition = (Object.entries(applied) as [keyof GradeFilter, GradeFilter[keyof GradeFilter]][])
@@ -895,73 +863,6 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
           onClick={() => { void load(applied, pageNum + 1, pageSize) }}>›</button>
       </div>}
 
-      {/* ================= 统计 ================= */}
-      {state === 'ready' && rows.length > 0 && <div className="dcu-grade-stats" data-dcu-grade-stats="">
-        <div className="dcu-grade-stats-head">
-          <strong>{t('grades.statsTitle')}</strong>
-          <div className="dcu-grade-scope">
-            <label>
-              <span>{t('grades.scope')}</span>
-              <select value={scope} data-dcu-grade-scope="" onChange={event => setScope(event.target.value as GradeScope)}>
-                <option value="all">{t('grades.scopeAll')}</option>
-                <option value="year">{t('grades.scopeYear')}</option>
-                <option value="term">{t('grades.scopeTerm')}</option>
-              </select>
-            </label>
-            {scope !== 'all' && <label>
-              <span>{t('grades.colYear')}</span>
-              <select value={scopeYear} data-dcu-grade-scopeyear="" onChange={event => setScopeYear(event.target.value)}>
-                <option value="">全部</option>
-                {years.map(year => <option key={year} value={year}>{year}</option>)}
-              </select>
-            </label>}
-            {scope === 'term' && <label>
-              <span>{t('grades.colTerm')}</span>
-              <select value={scopeTerm} data-dcu-grade-scopeterm="" onChange={event => setScopeTerm(event.target.value)}>
-                <option value="">全部</option>
-                {terms.filter(option => scopeYear === '' || option.year === scopeYear).map(option =>
-                  <option key={option.label} value={option.term}>{option.label}</option>)}
-              </select>
-            </label>}
-            <button type="button" className="dcu-ttv-reload" data-dcu-grade-statload="" onClick={() => { void loadStats() }}>
-              {statState === 'loading' ? t('grades.statsLoading') : t('grades.statsLoad')}
-            </button>
-          </div>
-        </div>
-
-        <p className="dcu-grade-statnote">{t('grades.statsNote')}</p>
-        {statTruncated && <p className="dcu-grade-hint" data-dcu-grade-stattruncated="">{t('grades.statsTruncated')}</p>}
-
-        {statState === 'idle' && <p className="dcu-grade-idle" data-dcu-grade-statidle="">{t('grades.statsIdle')}</p>}
-        {statState === 'error' && <p className="dcu-yiban-msg" role="alert">{t('grades.statsFailed')}</p>}
-
-        {statState === 'ready' && <>
-          <div className="dcu-grade-table-wrap">
-            <table className="dcu-grade-table">
-              <thead>
-                <tr>
-                  <th>{t('grades.colClass')}</th>
-                  <th>{t('grades.statStudentCount')}</th>
-                  <th>{t('grades.statRecordCount')}</th>
-                  <th>{t('grades.statPassRate')}</th>
-                  <th>{t('grades.statFailedStudents')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {classStats.map(stat => <tr key={stat.className} data-dcu-grade-statclass={stat.className}>
-                  <td>{stat.className}</td>
-                  <td>{stat.studentCount}</td>
-                  <td>{stat.recordCount}</td>
-                  <td><span className="dcu-grade-score" data-tone={
-                    stat.passRate === undefined ? 'plain' : stat.passRate < 0.6 ? 'fail' : stat.passRate < 0.8 ? 'warn' : 'ok'
-                  }>{formatRate(stat.passRate)}</span></td>
-                  <td><span className="dcu-grade-score" data-tone={stat.failedStudents > 0 ? 'fail' : 'ok'}>{stat.failedStudents}</span></td>
-                </tr>)}
-              </tbody>
-            </table>
-          </div>
-        </>}
-      </div>}
     </div>
 
     {/*
@@ -1106,18 +1007,5 @@ body[data-ds-dark-theme] .dcu-grade-score[data-tone=ok]{color:#7fd79a}
 .dcu-grade-pager{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dcu-ttw-slot,#5b6961)}
 .dcu-grade-total{margin-right:auto}
 .dcu-grade-pager button[disabled]{opacity:.45;cursor:not-allowed}
-.dcu-grade-stats{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.1)}
-body[data-ds-dark-theme] .dcu-grade-stats{border-color:rgba(255,255,255,.12)}
-.dcu-grade-stats-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.dcu-grade-stats-head strong{font-size:13px}
-.dcu-grade-scope{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-left:auto}
-.dcu-grade-scope label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--dcu-ttw-head,#41524a)}
-body[data-ds-dark-theme] .dcu-grade-scope label{color:#c3cec7}
-.dcu-grade-scope select{font:inherit;font-size:12px;height:26px;padding:0 6px;border-radius:6px;border:1px solid rgba(0,0,0,.16);background:var(--dsw-alias-bg-base,#fff);color:inherit}
-body[data-ds-dark-theme] .dcu-grade-scope select{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.04)}
 .dcu-grade-statnote{margin:0;font-size:11.5px;color:var(--dcu-ttv-slot,#8b9490)}
-.dcu-grade-statabs{display:flex;gap:6px}
-.dcu-grade-statabs button{font:inherit;font-size:12px;padding:4px 14px;border-radius:8px;border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;cursor:pointer}
-.dcu-grade-statabs button[data-active=true]{background:#15a93c;border-color:#15a93c;color:#fff}
-body[data-ds-dark-theme] .dcu-grade-statabs button{border-color:rgba(255,255,255,.18)}
 `
