@@ -122,6 +122,67 @@ export function findXjbtBrowser(): FoundBrowser | null {
   return null
 }
 
+/**
+ * 读上一次运行留下的 CDP 端口。
+ *
+ * ## 为什么
+
+ * Chromium 系（Edge / Chrome）用 `--user-data-dir` 启动后，会在目录里写
+ * `DevToolsActivePort`，第一行就是调试端口。
+ *
+ * 如果浏览器**还开着**，新进程会把网址转给已有窗口然后退出 ——
+ * 我们拿不到新端口。这时候读这个文件就能连上已有实例。
+ *
+ * @returns 端口号；没有或读不出来返回 0
+ */
+/** 我们自己记的 CDP 端口文件名（放浏览器数据目录里）。 */
+const PORT_FILE = '.dsh-cdp-port'
+
+function readExistingPort(profileDir: string): number {
+  try {
+    /*
+     * ⚠️ 不用 Edge 的 `DevToolsActivePort` —— 实测 Edge 在指定端口启动时
+     * **不写**这个文件（只有 `--remote-debugging-port=0` 才写）。
+     *
+     * 所以启动成功后我们**自己**记一份端口，格式自己定。
+     */
+    const file = path.join(profileDir, PORT_FILE)
+    if (!fs.existsSync(file)) return 0
+    const first = fs.readFileSync(file, 'utf8').split('\n')[0]?.trim() ?? ''
+    const port = Number(first)
+    return Number.isInteger(port) && port > 0 ? port : 0
+  } catch {
+    return 0
+  }
+}
+
+/** 记住端口，供下次复用。 */
+function rememberPort(profileDir: string, port: number): void {
+  try {
+    fs.writeFileSync(path.join(profileDir, PORT_FILE), `${port}\n`, 'utf8')
+  } catch {
+    // 记不下就算了 —— 下次重新启动
+  }
+}
+
+/**
+ * 探测某个端口上的 CDP 是否还活着。
+ *
+ * @returns 活着返回 browser 级 ws 地址；否则空串
+ */
+async function probeCdp(port: number): Promise<string> {
+  if (port <= 0) return ''
+  try {
+    const version = await getJson(`http://127.0.0.1:${port}/json/version`, 2000) as {
+      webSocketDebuggerUrl?: string
+    }
+    const url = version.webSocketDebuggerUrl
+    return typeof url === 'string' ? url : ''
+  } catch {
+    return ''
+  }
+}
+
 /** 老师长期使用的用户数据目录（记住登录态）。 */
 export function xjbtProfileDir(root: string): string {
   return path.join(root, 'storages', 'xjbt-browser')
@@ -259,6 +320,18 @@ export async function openXjbtSite(options: {
   fs.mkdirSync(options.profileDir, { recursive: true })
 
   /*
+   * ## 先看是不是已经开着了
+   *
+   * Edge 用固定 `--user-data-dir` 时，如果已有实例在跑，新进程只会把
+   * 网址转给那个窗口然后**自己退出** —— 我们等不到新端口，
+   * 界面报「启动超时」，但浏览器其实好好地开着（踩过）。
+   *
+   * 所以先读 `DevToolsActivePort` 试连一下，通了就直接用那个实例。
+   */
+  let wsUrl = await probeCdp(readExistingPort(options.profileDir))
+  const reused = wsUrl !== ''
+
+  /*
    * ## 启动参数
    *
    * `--remote-debugging-port`  开 CDP
@@ -267,38 +340,49 @@ export async function openXjbtSite(options: {
    * `--no-first-run`           跳过「欢迎使用」引导页
    * `--no-default-browser-check`  不弹「设为默认浏览器」
    */
-  const child = spawn(browser.path, [
-    `--remote-debugging-port=${options.port}`,
-    `--user-data-dir=${options.profileDir}`,
-    '--new-window',
-    '--no-first-run',
-    '--no-default-browser-check',
-    '--disable-features=Translate',
-    options.url,
-  ], {
-    detached: true,
-    stdio: 'ignore',
-  })
-  child.unref()
+  if (!reused) {
+    const child = spawn(browser.path, [
+      `--remote-debugging-port=${options.port}`,
+      `--user-data-dir=${options.profileDir}`,
+      '--new-window',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-features=Translate',
+      options.url,
+    ], {
+      detached: true,
+      stdio: 'ignore',
+    })
+    child.unref()
 
-  // 等 CDP 起来（实测 0.5~2 秒）
-  let wsUrl = ''
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    await sleep(250)
-    try {
-      const version = await getJson(`http://127.0.0.1:${options.port}/json/version`, 3000) as {
-        webSocketDebuggerUrl?: string
-      }
-      if (typeof version.webSocketDebuggerUrl === 'string' && version.webSocketDebuggerUrl !== '') {
-        wsUrl = version.webSocketDebuggerUrl
+    // 等 CDP 起来（实测 0.5~2 秒）
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      await sleep(250)
+      wsUrl = await probeCdp(options.port)
+      if (wsUrl !== '') {
+        // 记住端口：老师下次点菜单时直接复用这个实例
+        rememberPort(options.profileDir, options.port)
         break
       }
-    } catch {
-      // 还没起来，继续等
     }
-  }
-  if (wsUrl === '') {
-    throw new Error('浏览器启动超时。请手动打开 Edge 后重试。')
+
+    if (wsUrl === '') {
+      /*
+       * 启动失败。两种可能：
+       *   ① 端口一直没开（浏览器根本没起来）
+       *   ② 浏览器起来了，但数据目录被旧实例占着，新进程把网址
+       *      转过去就退出了
+       *
+       * 第 ② 种情况很常见 —— 老师上次没关窗口。给一句准确的话。
+       */
+      const leftover = await probeCdp(readExistingPort(options.profileDir))
+      if (leftover !== '') {
+        throw new Error(
+          '已经有一个继续教育的浏览器窗口开着。请先关掉它，再点一次。',
+        )
+      }
+      throw new Error('浏览器启动超时。请确认本机有 Edge 或 Chrome 后重试。')
+    }
   }
 
   const cdp = await connectCdp(wsUrl)
@@ -388,6 +472,40 @@ async function attachAndInject(
         '      && host.slice(-(suffix.length + 1)) === "." + suffix);',
         '    if (!ok) return;',
         '  } catch (e) { return; }',
+        '',
+        '  /*',
+        '   * ⚠️ 兜住 `window.onload`',
+        '   *',
+        '   * 脚本以 `window.onload = function(){...}` 开头。如果注入时页面',
+        '   * **已经加载完**（readyState=complete），这个赋值永远不会触发。',
+        '   *',
+        '   * 我们把赋值截下来存进 _dshLoad，然后：',
+        '   *   · 页面没加载完 → 挂到真正的 load 事件',
+        '   *   · 页面已加载完 → 立刻调一次',
+        '   *',
+        '   * 原脚本一个字都不用改。',
+        '   */',
+        '  var _dshLoad = null;',
+        '  try {',
+        '    Object.defineProperty(window, "onload", {',
+        '      configurable: true,',
+        '      get: function () { return _dshLoad; },',
+        '      set: function (fn) {',
+        '        _dshLoad = fn;',
+        '        if (typeof fn !== "function") return;',
+        '        var run = function () {',
+        '          try { fn(); } catch (e) { console.error("[DSH] onload 回调出错:", e); }',
+        '        };',
+        '        if (document.readyState === "complete") {',
+        '          /* 已经加载完 —— 直接异步调一次，别在注入阶段同步跑 */',
+        '          setTimeout(run, 0);',
+        '        } else {',
+        '          window.addEventListener("load", run, { once: true });',
+        '        }',
+        '      },',
+        '    });',
+        '  } catch (e) { console.error("[DSH] 无法接管 onload:", e); }',
+        '',
         script,
         '})();',
       ].join('\n')
