@@ -2301,9 +2301,14 @@ export function apply(ctx: Context): void {
           return
         }
 
-        /* 输出目录 */
-        const requested = typeof body['directory'] === 'string' ? body['directory'] : ''
-        const directory = requested.trim() !== '' ? requested.trim() : defaultOutputDir()
+        /*
+         * 输出目录：**固定**用系统的「下载」文件夹，不接受前端指定。
+         *
+         * 用户要求「不可改」—— 老师下载的东西都在那儿，
+         * 固定住反而更好找。所以这里**忽略** body 里的 directory，
+         * 前端也不再提供选择入口。
+         */
+        const directory = defaultOutputDir()
 
         if (jxjySession === null) {
           sendJsonBody(response, 200, { ok: false, code: 'need-login', error: '请先登录。' })

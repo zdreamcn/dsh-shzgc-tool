@@ -51,19 +51,21 @@ export function CertificatePicker({
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  /** 选中的输出目录（空 = 用默认目录）。 */
-  const [directory, setDirectory] = useState('')
-
   const boxRef = useRef<HTMLDivElement | null>(null)
 
-  /* 打开时默认全选 */
+  /*
+   * 打开时**不预选**。
+   *
+   * 用户明确要求不要默认全选 —— 默认全勾的话，老师一不小心点了下载
+   * 就会一口气下五六个文件，还得手动删。
+   */
   useEffect(() => {
     if (open) {
-      setSelected([...years])
+      setSelected([])
       setMessage('')
       setError('')
     }
-  }, [open, years])
+  }, [open])
 
   /* 点外面关闭 */
   useEffect(() => {
@@ -90,23 +92,6 @@ export function CertificatePicker({
       : [...current, year])
   }, [])
 
-  /** 选输出目录。 */
-  const chooseDirectory = useCallback(async (): Promise<void> => {
-    try {
-      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.preferences}/pick-directory`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ title: t('continueEdu.pickDirectory') }),
-      })
-      const data = JSON.parse(await response.text()) as { ok?: boolean; directory?: string }
-      if (data.ok === true && typeof data.directory === 'string' && data.directory !== '') {
-        setDirectory(data.directory)
-      }
-    } catch {
-      /* 用户取消或接口不可用 —— 保持默认目录 */
-    }
-  }, [t])
-
   /** 下载。 */
   const download = useCallback(async (): Promise<void> => {
     if (selected.length === 0) {
@@ -121,10 +106,7 @@ export function CertificatePicker({
       const response = await fetch(`${CODEX_UI_API_ENDPOINTS.preferences}/xjbt/certificate`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          years: selected.map(Number),
-          ...(directory === '' ? {} : { directory }),
-        }),
+        body: JSON.stringify({ years: selected.map(Number) }),
       })
       const data = JSON.parse(await response.text()) as DownloadResult
 
@@ -143,7 +125,7 @@ export function CertificatePicker({
     } finally {
       setBusy(false)
     }
-  }, [directory, selected, t])
+  }, [selected, t])
 
   return <div className="dcu-ce-picker">
     <style>{PICKER_STYLE}</style>
@@ -173,14 +155,7 @@ export function CertificatePicker({
         </label>)}
       </div>
 
-      <div className="dcu-ce-dir">
-        <span className="dcu-ce-dir-path" title={directory}>
-          {directory === '' ? t('continueEdu.defaultDirectory') : directory}
-        </span>
-        <button type="button" className="dcu-ce-link" onClick={() => { void chooseDirectory() }}>
-          {t('continueEdu.changeDirectory')}
-        </button>
-      </div>
+      <p className="dcu-ce-dir-note">{t('continueEdu.savedToDownloads')}</p>
 
       {error !== '' && <div className="dcu-ce-error" role="alert">{error}</div>}
       {message !== '' && <div className="dcu-ce-done" role="status">{message}</div>}
@@ -210,12 +185,11 @@ const PICKER_STYLE = `
 .dcu-ce-check input{width:15px;height:15px;cursor:pointer;margin:0}
 .dcu-ce-check-all{padding-bottom:8px;border-bottom:1px solid rgba(0,0,0,.08);font-weight:500}
 .dcu-ce-years{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:7px 10px}
-.dcu-ce-dir{display:flex;align-items:center;gap:8px;font-size:11.5px;padding-top:4px;border-top:1px solid rgba(0,0,0,.08)}
-.dcu-ce-dir-path{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dcu-ttv-slot-text,#6b7280)}
+.dcu-ce-dir-note{margin:0;font-size:11.5px;line-height:1.6;padding-top:6px;border-top:1px solid rgba(0,0,0,.08);color:var(--dcu-ttv-slot-text,#6b7280)}
 .dcu-ce-done{font-size:12px;color:#146c2e;background:rgba(20,108,46,.08);padding:7px 9px;border-radius:4px;line-height:1.6}
 .dcu-ce-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:4px}
 body[data-ds-dark-theme] .dcu-ce-pop{background:#1f2430;border-color:rgba(255,255,255,.16)}
 body[data-ds-dark-theme] .dcu-ce-check-all,
-body[data-ds-dark-theme] .dcu-ce-dir{border-color:rgba(255,255,255,.1)}
+body[data-ds-dark-theme] .dcu-ce-dir-note{border-color:rgba(255,255,255,.1)}
 `
 
