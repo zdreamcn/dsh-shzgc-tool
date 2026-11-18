@@ -3205,13 +3205,24 @@ export function apply(ctx: Context): void {
           ;(response as unknown as { end(chunk: Buffer): void }).end(payload)
         } catch (error) {
           const imaError = error instanceof ImaWebError ? error : undefined
+          const message = imaError?.message
+            ?? (error instanceof Error ? error.message : '列知识库失败。')
+          /*
+           * 判断「要不要重新扫码」不能只看 error 的 code ——
+           * 如果抛的是普通 Error（比如 fetch 异常），`code` 就不存在。
+           *
+           * 加一层消息兜底：ima 对无效凭证统一回「服务繁忙」，
+           * 对老师来说「重新扫码」比「无限重试」更有用。
+           */
           const expired = imaError?.code === 'login-expired'
-          ctx.logger.warn('ima knowledge-bases failed: %s',
-            error instanceof Error ? error.message : error)
+            || /登录.*过期|重新扫码|凭证|服务繁忙|繁忙/i.test(message)
+          ctx.logger.warn('ima knowledge-bases failed: %s', message)
           sendJsonBody(response, expired ? 401 : 502, {
             detail: {
               code: expired ? 'ima-login-expired' : 'ima-error',
-              message: imaError?.message ?? '列知识库失败。',
+              message: expired
+                ? 'ima 登录已过期，请重新扫码绑定。'
+                : message,
             },
           })
         }
@@ -3301,13 +3312,20 @@ export function apply(ctx: Context): void {
           sessionId = await initSession(fresh)
         } catch (error) {
           const imaError = error instanceof ImaWebError ? error : undefined
-          const code = imaError?.code === 'login-expired' ? 'ima-login-expired'
+          const message = imaError?.message
+            ?? (error instanceof Error ? error.message : 'ima 请求失败。')
+          // 同 ima-web-kb：消息兜底，别让「服务繁忙」把老师困在原地
+          const expired = imaError?.code === 'login-expired'
+            || /登录.*过期|重新扫码|凭证|服务繁忙|繁忙/i.test(message)
+          const code = expired ? 'ima-login-expired'
             : imaError?.code === 'not-bound' ? 'ima-not-bound'
               : 'ima-error'
-          ctx.logger.warn('ima ask prep failed: %s',
-            error instanceof Error ? error.message : error)
+          ctx.logger.warn('ima ask prep failed: %s', message)
           sendJsonBody(response, code === 'ima-error' ? 502 : 401, {
-            detail: { code, message: imaError?.message ?? 'ima 请求失败。' },
+            detail: {
+              code,
+              message: expired ? 'ima 登录已过期，请重新扫码绑定。' : message,
+            },
           })
           return
         }

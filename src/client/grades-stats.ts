@@ -43,20 +43,6 @@ export function passed(score: string): boolean | undefined {
   return value >= PASS_SCORE
 }
 
-/** 按学生聚合的结果。 */
-export type StudentStat = {
-  studentNo: string
-  name: string
-  gender: string
-  className: string
-  /** 参与统计的课程门数（只算有数字成绩的）。 */
-  courseCount: number
-  /** 不及格门数。 */
-  failedCount: number
-  /** 总分：所有数字成绩之和。 */
-  totalScore: number
-}
-
 /** 按班级聚合的结果。 */
 export type ClassStat = {
   className: string
@@ -92,36 +78,6 @@ export function inScope(row: GradeRow, scope: GradeScope, year: string, term: st
   // term
   if (year === '' || term === '') return false
   return row.year === year && row.term === term
-}
-
-/** 按学生聚合。 */
-export function summarizeByStudent(rows: readonly GradeRow[]): StudentStat[] {
-  const map = new Map<string, StudentStat>()
-  for (const row of rows) {
-    if (row.studentNo === '') continue
-    const current = map.get(row.studentNo) ?? {
-      studentNo: row.studentNo,
-      name: row.name,
-      gender: row.gender,
-      className: row.className,
-      courseCount: 0,
-      failedCount: 0,
-      totalScore: 0,
-    }
-    const value = scoreValue(row.finalScore)
-    if (value !== undefined) {
-      current.courseCount += 1
-      current.totalScore += value
-      if (value < PASS_SCORE) current.failedCount += 1
-    }
-    map.set(row.studentNo, current)
-  }
-  // 排序：不及格多的在前，其次总分高的在前，最后按学号稳定排序
-  return [...map.values()].sort((a, b) => (
-    b.failedCount - a.failedCount
-    || b.totalScore - a.totalScore
-    || a.studentNo.localeCompare(b.studentNo)
-  ))
 }
 
 /** 按班级聚合。 */

@@ -34,7 +34,7 @@ import {
   type GradeFilter, type GradeMeta, type GradeOption, type GradeRow, type JwRole,
 } from './grades-source.ts'
 import {
-  collectTerms, collectYears, formatRate, inScope, summarizeByClass, summarizeByStudent,
+  collectTerms, collectYears, formatRate, inScope, summarizeByClass,
   type GradeScope,
 } from './grades-stats.ts'
 
@@ -287,7 +287,6 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
   const [statRows, setStatRows] = useState<GradeRow[]>([])
   const [statState, setStatState] = useState<LoadState>('idle')
   const [statTruncated, setStatTruncated] = useState(false)
-  const [statTab, setStatTab] = useState<'student' | 'class'>('student')
 
   const alive = useRef(true)
   useEffect(() => {
@@ -600,7 +599,6 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
   const years = collectYears(scopeSource)
   const terms = collectTerms(scopeSource)
   const scopedRows = statRows.filter(row => inScope(row, scope, scopeYear, scopeTerm))
-  const studentStats = summarizeByStudent(scopedRows)
   const classStats = summarizeByClass(scopedRows)
 
   /** 有没有填任何条件：用于「只取第一页」的提示。 */
@@ -938,39 +936,7 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
         {statState === 'error' && <p className="dcu-yiban-msg" role="alert">{t('grades.statsFailed')}</p>}
 
         {statState === 'ready' && <>
-          <div className="dcu-grade-statabs">
-            <button type="button" data-dcu-grade-statab="student" data-active={statTab === 'student'}
-              onClick={() => setStatTab('student')}>{t('grades.statsByStudent')}</button>
-            <button type="button" data-dcu-grade-statab="class" data-active={statTab === 'class'}
-              onClick={() => setStatTab('class')}>{t('grades.statsByClass')}</button>
-          </div>
-
-          {statTab === 'student' && <div className="dcu-grade-table-wrap">
-            <table className="dcu-grade-table">
-              <thead>
-                <tr>
-                  <th>{t('grades.colStudentNo')}</th>
-                  <th>{t('grades.colName')}</th>
-                  <th>{t('grades.colClass')}</th>
-                  <th>{t('grades.statCourseCount')}</th>
-                  <th>{t('grades.statFailedCount')}</th>
-                  <th>{t('grades.statTotalScore')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {studentStats.map(stat => <tr key={stat.studentNo} data-dcu-grade-statstudent={stat.studentNo}>
-                  <td>{stat.studentNo}</td>
-                  <td className="dcu-grade-name"><GenderMark gender={stat.gender} /><span>{stat.name}</span></td>
-                  <td>{stat.className}</td>
-                  <td>{stat.courseCount}</td>
-                  <td><span className="dcu-grade-score" data-tone={stat.failedCount > 0 ? 'fail' : 'ok'}>{stat.failedCount}</span></td>
-                  <td>{stat.totalScore}</td>
-                </tr>)}
-              </tbody>
-            </table>
-          </div>}
-
-          {statTab === 'class' && <div className="dcu-grade-table-wrap">
+          <div className="dcu-grade-table-wrap">
             <table className="dcu-grade-table">
               <thead>
                 <tr>
@@ -993,7 +959,7 @@ export function GradesView({ t }: { t: TranslateNS<typeof NS> }) {
                 </tr>)}
               </tbody>
             </table>
-          </div>}
+          </div>
         </>}
       </div>}
     </div>

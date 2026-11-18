@@ -12,7 +12,7 @@ import { expect, test } from 'vitest'
 import { EMPTY_GRADE_FILTER, gradeQueryParams, toGradeRow, FAILING_RANGE } from '../src/jw-grades.ts'
 import {
   collectTerms, collectYears, formatRate, inScope, PASS_SCORE, passed, scoreValue,
-  summarizeByClass, summarizeByStudent,
+  summarizeByClass,
 } from '../src/client/grades-stats.ts'
 import type { GradeFilter, GradeRow } from '../src/jw-grades.ts'
 
@@ -159,32 +159,6 @@ test('及格判定：60 分及格，59 分不及格，等级制不算', () => {
   expect(passed('优秀')).toBeUndefined()
 })
 
-// ---- 按学生统计 ----
-
-test('按学生：不及格门数与总分，等级制成绩不计入', () => {
-  const stats = summarizeByStudent([
-    row({ studentNo: 'a', name: '甲', finalScore: '80' }),
-    row({ studentNo: 'a', name: '甲', finalScore: '59' }),
-    row({ studentNo: 'a', name: '甲', finalScore: '优秀' }), // 不计入
-    row({ studentNo: 'b', name: '乙', finalScore: '90' }),
-  ])
-  const a = stats.find(stat => stat.studentNo === 'a')!
-  expect(a.courseCount).toBe(2)  // 优秀那条不算
-  expect(a.failedCount).toBe(1)  // 只有 59
-  expect(a.totalScore).toBe(139) // 80 + 59
-  const b = stats.find(stat => stat.studentNo === 'b')!
-  expect(b.failedCount).toBe(0)
-  expect(b.totalScore).toBe(90)
-})
-
-test('按学生：排序为「不及格多的在前，其次总分高的在前」', () => {
-  const stats = summarizeByStudent([
-    row({ studentNo: 'a', name: '甲', finalScore: '90' }),
-    row({ studentNo: 'b', name: '乙', finalScore: '50' }),
-    row({ studentNo: 'c', name: '丙', finalScore: '40' }),
-  ])
-  expect(stats.map(s => s.studentNo)).toEqual(['b', 'c', 'a'])
-})
 
 // ---- 按班级统计 ----
 
