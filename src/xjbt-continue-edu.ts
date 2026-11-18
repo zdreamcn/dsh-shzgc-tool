@@ -215,6 +215,8 @@ function getJson(url: string, timeoutMs: number): Promise<unknown> {
 /** 一个极简的 CDP 连接（只处理 `Runtime` / `Page` / `Target` 几个域）。 */
 type CdpSocket = {
   send(method: string, params?: Record<string, unknown>, sessionId?: string): Promise<unknown>
+  /** 监听 CDP 事件（`Target.*` / `Page.*`）。 */
+  on(handler: (event: { method: string; params: Record<string, unknown> }) => void): void
   close(): void
 }
 
@@ -262,6 +264,32 @@ async function connectCdp(wsUrl: string): Promise<CdpSocket> {
     }
   }
 
+  /* 事件订阅者（`targetCreated` 等） */
+  const listeners: ((event: { method: string; params: Record<string, unknown> }) => void)[] = []
+
+  /*
+   * 原来 onmessage 只处理 `id`（命令响应），事件直接丢了。
+   * 现在把带 `method` 的转发给订阅者。
+   */
+  socket.addEventListener('message', (event: MessageEvent) => {
+    try {
+      const message = JSON.parse(String(event.data)) as {
+        method?: string
+        params?: Record<string, unknown>
+      }
+      if (message.method === undefined) return
+      for (const listener of listeners) {
+        try {
+          listener({ method: message.method, params: message.params ?? {} })
+        } catch {
+          // 订阅者自己出错，不影响别的
+        }
+      }
+    } catch {
+      // 忽略非 JSON 帧
+    }
+  })
+
   return {
     send(method, params = {}, sessionId) {
       const id = nextId
@@ -275,6 +303,9 @@ async function connectCdp(wsUrl: string): Promise<CdpSocket> {
           if (pending.delete(id)) reject(new Error(`CDP 超时：${method}`))
         }, 15_000)
       })
+    },
+    on(handler) {
+      listeners.push(handler)
     },
     close() {
       try {
@@ -387,29 +418,91 @@ export async function openXjbtSite(options: {
 
   const cdp = await connectCdp(wsUrl)
 
-  try {
-    /* ① 开启 target 自动挂载：新开的 tab 也能立刻注入 */
-    await cdp.send('Target.setAutoAttach', {
-      autoAttach: true,
-      waitForDebuggerOnStart: false,
-      flatten: true,
-    })
+  /*
+   * ⚠️ **连接不能关**
+   *
+   * 老师的真实流程是：登录 → 跳转好几次 → 最后才进到课程页。
+   * 每次跳转可能开新 tab、也可能复用当前 tab。如果启动完就关掉 CDP，
+   * 后面那些 tab 谁也挂不上脚本（踩过：进到课程页毫无反应）。
+   *
+   * 所以连接一直挂着，直到浏览器退出（进程结束 socket 自然断）。
+   */
 
-    /* ② 给所有已有的 page target 挂脚本 */
-    const targets = await cdp.send('Target.getTargets') as {
-      targetInfos?: { targetId: string; type: string; url: string }[]
+  /** 已经挂过的 target（避免重复挂，每次挂都会叠一份脚本）。 */
+  const injected = new Set<string>()
+
+  /** 给一个 target 挂脚本（幂等）。 */
+  const injectTarget = async (targetId: string, type: string): Promise<void> => {
+    if (type !== 'page') return
+    if (injected.has(targetId)) return
+    injected.add(targetId)
+    try {
+      await attachAndInject(cdp, targetId, options.script)
+    } catch {
+      // 挂失败就从集合里去掉，下次事件还能再试
+      injected.delete(targetId)
     }
-    for (const target of targets.targetInfos ?? []) {
-      if (target.type !== 'page') continue
-      await attachAndInject(cdp, target.targetId, options.script)
-    }
-  } finally {
-    // 连接用完就关 —— 脚本已经挂在浏览器里，不受影响
-    setTimeout(() => { cdp.close() }, 2000)
   }
+
+  /*
+   * ① 监听「新 target 被创建」
+   *
+   * `setAutoAttach` 会自动把新 tab attach 上来，同时触发这个事件。
+   * 我们在这里补上「挂脚本」这一步 —— 原来漏了，所以新 tab 一直没脚本。
+   */
+  cdp.on((event) => {
+    if (event.method === 'Target.attachedToTarget') {
+      const info = (event.params['targetInfo'] ?? {}) as { targetId?: string; type?: string }
+      if (typeof info.targetId === 'string') {
+        void injectTarget(info.targetId, info.type ?? '')
+      }
+      return
+    }
+    /*
+     * ② 已有 target 换了 URL
+     *
+     * SPA 路由或某些跳转会让 target 复用但 URL 变了。
+     * 地址变了就重新挂一次（新的 `addScriptToEvaluateOnNewDocument`
+     * 覆盖不了旧的，但内容一样，多挂一次无害 —— 靠 `injected` 去重）。
+     */
+    if (event.method === 'Target.targetInfoChanged') {
+      const info = (event.params['targetInfo'] ?? {}) as {
+        targetId?: string
+        type?: string
+        url?: string
+      }
+      if (typeof info.targetId === 'string' && (info.url ?? '').includes('yxlearning')) {
+        void injectTarget(info.targetId, info.type ?? '')
+      }
+    }
+  })
+
+  /* ③ 开启自动挂载（之后所有新 tab 都会走 attachedToTarget） */
+  await cdp.send('Target.setAutoAttach', {
+    autoAttach: true,
+    waitForDebuggerOnStart: false,
+    flatten: true,
+  })
+
+  /* ④ 给启动时已经存在的 page target 挂一遍 */
+  const targets = await cdp.send('Target.getTargets') as {
+    targetInfos?: { targetId: string; type: string; url: string }[]
+  }
+  for (const target of targets.targetInfos ?? []) {
+    await injectTarget(target.targetId, target.type)
+  }
+
+  /*
+   * ⑤ 连接挂到模块级变量上 —— 保持引用，防止被 GC。
+   * 浏览器退出时 socket 会自然断开，不需要显式清理。
+   */
+  runningCdp = cdp
 
   return { browser: browser.name, url: options.url }
 }
+
+/** 常驻的 CDP 连接（浏览器退出时自然断开）。 */
+let runningCdp: CdpSocket | undefined
 
 /**
  * 把脚本挂到一个 page target 上。
