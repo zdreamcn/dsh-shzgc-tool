@@ -26,6 +26,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
+import { CertificatePicker } from './CertificatePicker.tsx'
 
 /** 一个年度的学时记录。 */
 type AnnualRecord = {
@@ -241,7 +242,7 @@ export function ContinueEduView({ t }: { t: TranslateNS<typeof NS> }) {
         <section className="dcu-ce-card">
           <h3>{t('continueEdu.certificateTitle')}</h3>
           <p className="dcu-ce-hint">{t('continueEdu.certificateDesc')}</p>
-          <p className="dcu-ce-todo">{t('continueEdu.comingSoon')}</p>
+          <CertificatePicker t={t} years={annual.map(record => record.year)} />
         </section>
 
         {/* ③ 学习进度 */}

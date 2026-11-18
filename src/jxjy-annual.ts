@@ -267,3 +267,79 @@ export function parseLearningHint(html: string): {
   const hasLogin = !/登录|login/i.test(title)
   return { title, hasLogin }
 }
+
+
+/**
+ * 从年度完成情况页面里抓 staffId。
+ *
+ * ## 为什么从页面上抓
+ *
+ * printPDFForXJBT.gson 的 extraStr 参数要 {y:年份,s:<staffId>}，
+ * 但登录接口不返回 staffId —— 它只出现在页面的链接参数里：
+ *
+ *     window.open("/common/printImgWH.shtml?staffId=84c38cbc-...")
+ *
+ * ## 为什么不缓存
+ *
+ * 换账号就变了。每次下载现抓一次，代价只有一次 HTTP 请求。
+ */
+export async function fetchStaffId(session: JxjySession): Promise<string> {
+  const html = await fetchJxjyPage(session, '/staff/query/forwardToYearComplete.shtml')
+  const match = /staffId=([0-9a-f-]{36})/i.exec(html)
+  if (match === null) {
+    throw new JxjyFetchError('没能从页面上读到 staffId。')
+  }
+  return match[1]!
+}
+
+/**
+ * 下载某一年的继续教育证书。
+ *
+ * ## ⚠️ 响应是 PDF 二进制，但 Content-Type 写着 text/html
+ *
+ * 服务端返回的 header 是 	ext/html;charset=utf-8，内容却是
+ * %PDF-1.4 开头的 PDF。所以**必须用 rrayBuffer() 读** ——
+ * 用 	ext() 会把二进制当 UTF-8 解码，文件直接坏掉（踩过）。
+ *
+ * @param session 登录会话
+ * @param staffId 学员 ID（etchStaffId 拿）
+ * @param year    年度
+ * @returns PDF 字节
+ */
+export async function downloadCertificate(
+  session: JxjySession,
+  staffId: string,
+  year: number,
+): Promise<Buffer> {
+  const payload = JSON.stringify({ y: year, s: staffId })
+  const extraStr = Buffer.from(payload, 'utf8').toString('base64')
+
+  const url = JXJY_API
+    + '/common/printPDFForXJBT.gson?extraStr='
+    + encodeURIComponent(extraStr)
+
+  const response = await fetch(url, {
+    headers: {
+      'user-agent': USER_AGENT,
+      referer: JXJY_API + '/staff/query/forwardToYearComplete.shtml',
+      cookie: 'JSESSIONID=' + session.jsessionid,
+      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    },
+    redirect: 'manual',
+  })
+
+  if (response.status === 302) {
+    throw new JxjyFetchError('登录已过期，请重新登录。')
+  }
+  if (!response.ok) {
+    throw new JxjyFetchError('下载 ' + String(year) + ' 年证书失败（HTTP ' + String(response.status) + '）')
+  }
+
+  const buffer = Buffer.from(await response.arrayBuffer())
+
+  /* 校验确实是 PDF */
+  if (buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
+    throw new JxjyFetchError(String(year) + ' 年的证书不是有效 PDF（可能是权限不足）')
+  }
+  return buffer
+}

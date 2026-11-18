@@ -36,6 +36,7 @@ const expectedPaths = [
   '/api/dsh-codex-ui/grades/export',
   '/api/dsh-codex-ui/preferences/xjbt/continue-edu',
   '/api/dsh-codex-ui/preferences/xjbt/credentials',
+  '/api/dsh-codex-ui/preferences/xjbt/certificate',
   '/api/dsh-codex-ui/preferences/xjbt/overview',
   '/api/dsh-codex-ui/preferences/xjbt/jxjy-logout',
   '/api/dsh-codex-ui/preferences/xjbt/jxjy-login',

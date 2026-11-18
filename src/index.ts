@@ -22,7 +22,7 @@ import {
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
 import { DIGIT_TEMPLATES } from './vcode-recognize.ts'
 import { loginJxjy, type JxjySession } from './jxjy-client.ts'
-import { fetchAnnualRecords } from './jxjy-annual.ts'
+import { downloadCertificate, fetchAnnualRecords, fetchStaffId } from './jxjy-annual.ts'
 
 /** 继续教育会话（内存里，进程重启就清）。 */
 let jxjySession: JxjySession | null = null
@@ -2244,6 +2244,96 @@ export function apply(ctx: Context): void {
             return
           }
           ctx.logger.warn('jxjy overview failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    /*
+     * 继续教育：下载证书。
+     *
+     * ## 服务端接口
+     *
+     *     GET /common/printPDFForXJBT.gson
+     *         ?extraStr=<Base64({"y":<年份>,"s":"<staffId>"})>
+     *
+     * 响应 **直接就是 PDF 字节**（Content-Type 标的是 text/html，
+     * 但内容以 `%PDF-1.4` 开头 —— 别被 header 骗了）。
+     * 所以必须用 arrayBuffer() 读，用 text() 会把二进制搞坏。
+     *
+     * ## staffId 从哪来
+     *
+     * 年度完成情况页面的 HTML 里有个 `staffId=<uuid>` 的链接参数。
+     * 每次下载现抓（不缓存 —— 换账号就变了）。
+     */
+    const disposeJxjyCertificate = registerRouteSafely(ctx, host, 'jxjy-certificate', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/xjbt/certificate',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request, 64 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        /* 解析年份 */
+        const rawYears = Array.isArray(body['years']) ? body['years'] : []
+        const years: number[] = []
+        for (const item of rawYears) {
+          const year = typeof item === 'number' ? item : Number(item)
+          if (Number.isInteger(year) && year >= 2000 && year <= 2100) years.push(year)
+        }
+        if (years.length === 0) {
+          sendJsonBody(response, 400, { ok: false, error: '请至少选择一个年度。' })
+          return
+        }
+        if (years.length > 20) {
+          sendJsonBody(response, 400, { ok: false, error: '一次最多下载 20 个年度。' })
+          return
+        }
+
+        /* 输出目录 */
+        const requested = typeof body['directory'] === 'string' ? body['directory'] : ''
+        const directory = requested.trim() !== '' ? requested.trim() : defaultOutputDir()
+
+        if (jxjySession === null) {
+          sendJsonBody(response, 200, { ok: false, code: 'need-login', error: '请先登录。' })
+          return
+        }
+        const session = jxjySession
+
+        try {
+          const staffId = await fetchStaffId(session)
+          const files: { year: number; path: string; bytes: number }[] = []
+
+          for (const year of years) {
+            const pdf = await downloadCertificate(session, staffId, year)
+            const file = await writeGeneratedFile(
+              directory,
+              '继续教育证书-' + String(year) + '.pdf',
+              pdf,
+            )
+            files.push({ year, path: file, bytes: pdf.length })
+          }
+
+          sendJsonBody(response, 200, { ok: true, directory, files })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          if (message.includes('过期') || message.includes('失效')) {
+            jxjySession = null
+            sendJsonBody(response, 200, { ok: false, code: 'need-login', error: message })
+            return
+          }
+          ctx.logger.warn('jxjy certificate failed: %s', message)
           sendJsonBody(response, 200, { ok: false, error: message })
         }
       },
@@ -4643,6 +4733,7 @@ data: ${JSON.stringify(event)}
       disposeJxjyData()
       disposeJxjyOverview()
       disposeJxjyLogout()
+      disposeJxjyCertificate()
       disposeTeacherImportPreview()
       disposeCertGenerate()
       disposeDormOverview()
