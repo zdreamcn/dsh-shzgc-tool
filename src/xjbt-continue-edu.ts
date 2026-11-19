@@ -192,7 +192,7 @@ const sleep = (ms: number): Promise<void> =>
   new Promise(resolve => { setTimeout(resolve, ms) })
 
 /** 发一个 HTTP GET，拿 CDP 的 JSON 列表。 */
-function getJson(url: string, timeoutMs: number): Promise<unknown> {
+export function getJson(url: string, timeoutMs: number): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const request = http.get(url, (response) => {
       let body = ''
@@ -213,7 +213,7 @@ function getJson(url: string, timeoutMs: number): Promise<unknown> {
 }
 
 /** 一个极简的 CDP 连接（只处理 `Runtime` / `Page` / `Target` 几个域）。 */
-type CdpSocket = {
+export type CdpSocket = {
   send(method: string, params?: Record<string, unknown>, sessionId?: string): Promise<unknown>
   /** 监听 CDP 事件（`Target.*` / `Page.*`）。 */
   on(handler: (event: { method: string; params: Record<string, unknown> }) => void): void
@@ -228,7 +228,7 @@ type CdpSocket = {
  * Node 22+ 有全局 `WebSocket`（和浏览器同 API）。DSH 要求的 Node 版本
  * 足够新，不需要额外装 `ws` 包 —— 少一个依赖少一份风险。
  */
-async function connectCdp(wsUrl: string): Promise<CdpSocket> {
+export async function connectCdp(wsUrl: string): Promise<CdpSocket> {
   const Ws = (globalThis as { WebSocket?: typeof globalThis.WebSocket }).WebSocket
   if (Ws === undefined) {
     throw new Error('当前 Node 版本不支持 WebSocket（需要 Node 22+）。')

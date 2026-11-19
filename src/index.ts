@@ -20,7 +20,8 @@ import {
   clearXjbtCredentials, readXjbtCredentials, writeXjbtCredentials,
 } from './xjbt-credentials.ts'
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
-import { buildExamEntryUrls } from './jxjy-exam-entry.ts'
+import { openLearnSite } from './xjbt-learn-site.ts'
+import { buildAuthorizeUrl, buildExamEntryUrls } from './jxjy-exam-entry.ts'
 import {
   GXK_EXAM_URL, parseExamStats, type ExamStats, ZYK_EXAM_URL,
 } from './jxjy-exam.ts'
@@ -2525,6 +2526,80 @@ export function apply(ctx: Context): void {
      * 所以每个站点都要独立走一遍：拿会话 → 请求 → 失败就重授权。
      * 用 `Promise.allSettled` 并发跑，任何一个挂了不影响另一个。
      */
+    /*
+     * 继续教育：打开学习页（带辅助脚本）。
+     *
+     *   POST /preferences/xjbt/open-learn
+     *   body: { site: 'gxk' | 'zyk' }
+     *
+     * ## 为什么不能用系统默认浏览器
+     *
+     * 注入脚本必须走 CDP（Chrome DevTools Protocol），
+     * 而 CDP 只有 Chromium 系（Edge / Chrome）支持，且启动时
+     * 必须带 `--remote-debugging-port`。系统默认浏览器可能不是
+     * Chromium，也不一定让我们加参数。
+     *
+     * 所以这里起一个**插件自己的 Edge 窗口**：
+     *   · 独立用户数据目录 → 记住登录态，下次不用重登
+     *   · 带调试端口 → 能注入
+     *   · 连接常驻 → 浏览器里怎么跳转，脚本都在
+     *
+     * ## 和「考试入口」的区别
+     *
+     * 考试只是「免登录打开」，用系统浏览器就够；
+     * 学习页要「一直有辅助脚本」，所以走这条。
+     */
+    const disposeJxbtOpenLearn = registerRouteSafely(ctx, host, 'jxbt-open-learn', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/xjbt/open-learn',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request, 8 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const site = body['site'] === 'zyk' ? 'zyk' : 'gxk'
+
+        try {
+          /*
+           * 先确保 jxjy 会话可用（没有就用本机凭据自动登）。
+           *
+           * 这一步是「打开就能用」的前提：拿不到 jxjy 会话就生成不了
+           * OAuth 入口，浏览器打开学习页会落到登录页 —— 那正是用户
+           * 抱怨的问题。所以宁可这里失败并报错，也不打开一个要登录的窗口。
+           */
+          const session = await withJxjySession(ctx, async current => current)
+
+          /*
+           * 生成这个站点的 OAuth 入口。
+           *
+           * 浏览器打开它会自己走一遍授权（authorize → callback → 首页），
+           * cookie 由浏览器自己收下。落地后我们再导航到学习页。
+           */
+          const idCard = await fetchIdCard(session)
+          const host = site === 'zyk' ? ZYK_HOST : GXK_HOST
+          const authEntry = buildAuthorizeUrl(host, idCard)
+
+          const result = await openLearnSite(site, pluginRoot(), authEntry)
+          sendJsonBody(response, 200, { ok: true, ...result })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('open learn site failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
     const disposeJxbtExams = registerRouteSafely(ctx, host, 'jxbt-exams', {
       kind: 'exact',
       path: CODEX_UI_API_ENDPOINTS.preferences + '/xjbt/exams',
@@ -5193,6 +5268,7 @@ data: ${JSON.stringify(event)}
       disposeJxjyCertificate()
       disposeJxbtInvoices()
       disposeJxbtExams()
+      disposeJxbtOpenLearn()
       disposeJxbtInvoiceDownload()
       disposeTeacherImportPreview()
       disposeCertGenerate()

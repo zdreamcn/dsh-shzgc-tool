@@ -74,6 +74,41 @@ export function ExamCard({ t }: { t: TranslateNS<typeof NS> }) {
     void load()
   }, [load])
 
+  /** 正在打开学习的站点（防止连点）。 */
+  const [opening, setOpening] = useState('')
+
+  /**
+   * 打开学习页 —— **插件自己的 Edge 窗口 + 注入辅助脚本**。
+   *
+   * 和「待参加」不一样：那个只是免登录打开，用系统浏览器；
+   * 这个要脚本全程生效，必须用带调试端口的浏览器。
+   */
+  const openLearn = useCallback(async (site: 'gxk' | 'zyk'): Promise<void> => {
+    setOpening(site)
+    setError('')
+
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.preferences}/xjbt/open-learn`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ site }),
+      })
+      const data = JSON.parse(await response.text()) as { ok?: boolean; error?: string }
+      if (!alive.current) return
+
+      if (data.ok !== true) {
+        setError(data.error ?? t('continueEdu.openLearnFailed'))
+        setPhase('error')
+      }
+    } catch (cause) {
+      if (!alive.current) return
+      setError(cause instanceof Error ? cause.message : t('continueEdu.openLearnFailed'))
+      setPhase('error')
+    } finally {
+      if (alive.current) setOpening('')
+    }
+  }, [t])
+
   /** 用系统浏览器打开考试页。 */
   const openExam = useCallback((url: string): void => {
     /* 交给宿主：`window.open` 在这里会被拦，用 <a> 更稳 */
@@ -84,12 +119,24 @@ export function ExamCard({ t }: { t: TranslateNS<typeof NS> }) {
     anchor.click()
   }, [])
 
-  /** 渲染一个站点的一行。 */
-  const renderSite = (site: ExamSite, label: string, testId: string) => {
+  /** 渲染一个站点：一行数字 + 一个「学习」按钮。 */
+  const renderSite = (site: ExamSite, label: string, testId: 'gxk' | 'zyk') => {
+    /* 学习按钮 —— 不管考试数据有没有拉到，这个都能用 */
+    const learnButton = <button
+      type="button"
+      className="dcu-ce-btn dcu-exam-learn"
+      data-dcu-ce-learn={testId}
+      disabled={opening === testId}
+      onClick={() => { void openLearn(testId) }}
+    >
+      {opening === testId ? t('continueEdu.openingLearn') : t('continueEdu.openLearn')}
+    </button>
+
     if (site.error !== undefined) {
       return <div className="dcu-exam-row" key={testId}>
         <span className="dcu-exam-name">{label}</span>
         <span className="dcu-exam-err">{site.error}</span>
+        {learnButton}
       </div>
     }
 
@@ -115,6 +162,8 @@ export function ExamCard({ t }: { t: TranslateNS<typeof NS> }) {
           {t('continueEdu.examPassed')} {passed}
         </span>
       </span>
+
+      {learnButton}
     </div>
   }
 
@@ -151,6 +200,7 @@ const STYLE = `
 .dcu-exam-sep{color:var(--dcu-ttv-slot-text,#9ca3af)}
 .dcu-exam-passed{color:var(--dcu-ttv-slot-text,#6b7280);font-size:12.5px}
 .dcu-exam-err{color:#c00000;font-size:12px}
+.dcu-exam-learn{padding:4px 12px;font-size:12.5px;flex-shrink:0}
 .dcu-exam-tip{margin-top:6px}
 body[data-ds-dark-theme] .dcu-exam-row{border-bottom-color:rgba(255,255,255,.08)}
 body[data-ds-dark-theme] .dcu-exam-todo strong{color:#ff8f8f}
