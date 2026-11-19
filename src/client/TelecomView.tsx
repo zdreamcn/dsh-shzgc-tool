@@ -291,39 +291,112 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
     }
   }, [exportTargets, t])
 
-  /* 还没搜过 —— 只显示一句提示，不要一进来就铺几百行 */
-  if (phase === 'idle') {
-    return <div className="dcu-tel" data-dcu-telecom="">
-      <style>{STYLE}</style>
-      <header className="dcu-tel-header">
-        <h2>{t('telecom.title')}</h2>
-      </header>
-      <div className="dcu-tel-center">
-        <p className="dcu-tel-hint">{t('telecom.idleHint')}</p>
-        <button type="button" className="dcu-tel-btn dcu-tel-primary" data-dcu-tel-search-first=""
-          onClick={() => { void load() }}>
-          {t('telecom.searchBtn')}
+  /*
+   * 结果区的内容按 phase 分支。
+   *
+   * ⚠️ **筛选栏不在这个分支里** —— 它在外面的 `return` 里，
+   * 一直显示。老师进去就能选学院/专业/班级，选完点搜索。
+   */
+  const body = (() => {
+    if (phase === 'loading') {
+      return <div className="dcu-tel-center">
+        <p className="dcu-tel-hint">{t('telecom.loading')}</p>
+      </div>
+    }
+    if (phase === 'need-login') {
+      return <div className="dcu-tel-center">
+        <p className="dcu-tel-hint">{t('telecom.needLogin')}</p>
+      </div>
+    }
+    if (phase === 'error') {
+      return <div className="dcu-tel-center">
+        <div className="dcu-tel-error" role="alert">{error}</div>
+        <button type="button" className="dcu-tel-btn" onClick={() => { void load() }}>
+          {t('telecom.retry')}
         </button>
       </div>
-    </div>
-  }
+    }
+    if (phase === 'idle') {
+      return <div className="dcu-tel-center">
+        <p className="dcu-tel-hint">{t('telecom.idleHint')}</p>
+      </div>
+    }
 
-  if (phase === 'loading') {
-    return <div className="dcu-tel-center"><p className="dcu-tel-hint">{t('telecom.loading')}</p></div>
-  }
-  if (phase === 'need-login') {
-    return <div className="dcu-tel-center">
-      <p className="dcu-tel-hint">{t('telecom.needLogin')}</p>
-    </div>
-  }
-  if (phase === 'error') {
-    return <div className="dcu-tel-center">
-      <div className="dcu-tel-error" role="alert">{error}</div>
-      <button type="button" className="dcu-tel-btn" onClick={() => { void load() }}>
-        {t('telecom.retry')}
-      </button>
-    </div>
-  }
+    /* ready */
+    return <>
+      <div className="dcu-tel-actions">
+        <button type="button" className="dcu-tel-btn" data-dcu-tel-selectall=""
+          onClick={toggleAll}
+          disabled={reachable.length === 0}>
+          {allSelected ? t('telecom.unselectAll') : t('telecom.selectAll')}
+        </button>
+        <button type="button" className="dcu-tel-btn dcu-tel-primary" data-dcu-tel-export=""
+          disabled={saving || exportTargets.length === 0}
+          onClick={() => { void exportVcf() }}>
+          {saving ? t('telecom.exporting') : t('telecom.export')}
+        </button>
+        {message !== '' && <span className="dcu-tel-msg">{message}</span>}
+      </div>
+
+      {reachable.length === 0
+        ? <p className="dcu-tel-hint">{t('telecom.emptyResult')}</p>
+        : <div className="dcu-tel-table-wrap">
+          <table className="dcu-tel-table">
+            <thead>
+              <tr>
+                <th className="dcu-tel-check" />
+                <th>{t('telecom.name')}</th>
+                <th>{t('telecom.className')}</th>
+                <th>{t('telecom.selfPhone')}</th>
+                <th>{t('telecom.fatherPhone')}</th>
+                <th>{t('telecom.motherPhone')}</th>
+                <th>{t('telecom.guardianPhone')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reachable.map((student, index) => {
+                const key = keyOf(student, index)
+                const self = cleanPhone(student['phone'] ?? '')
+                const phones = parentPhones(student)
+
+                return <tr key={key}>
+                  <td className="dcu-tel-check">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(key)}
+                      data-dcu-tel-row={key}
+                      onChange={() => { toggleOne(key) }}
+                    />
+                  </td>
+                  <td>{student['name'] ?? ''}</td>
+                  <td className="dcu-tel-muted">{student['className'] ?? ''}</td>
+                  <td>
+                    {self === ''
+                      ? <span className="dcu-tel-muted">—</span>
+                      : <span className="dcu-tel-number">{self}</span>}
+                  </td>
+                  <td>
+                    {phones.father === ''
+                      ? <span className="dcu-tel-muted">—</span>
+                      : <span className="dcu-tel-number">{phones.father}</span>}
+                  </td>
+                  <td>
+                    {phones.mother === ''
+                      ? <span className="dcu-tel-muted">—</span>
+                      : <span className="dcu-tel-number">{phones.mother}</span>}
+                  </td>
+                  <td>
+                    {phones.guardian === ''
+                      ? <span className="dcu-tel-muted">—</span>
+                      : <span className="dcu-tel-number">{phones.guardian}</span>}
+                  </td>
+                </tr>
+              })}
+            </tbody>
+          </table>
+        </div>}
+    </>
+  })()
 
   return <div className="dcu-tel" data-dcu-telecom="">
     <style>{STYLE}</style>
@@ -424,79 +497,7 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
       </button>
     </div>
 
-    {/* 操作栏 */}
-    <div className="dcu-tel-actions">
-      <button type="button" className="dcu-tel-btn" data-dcu-tel-selectall=""
-        onClick={toggleAll}
-        disabled={reachable.length === 0}>
-        {allSelected ? t('telecom.unselectAll') : t('telecom.selectAll')}
-      </button>
-      <button type="button" className="dcu-tel-btn dcu-tel-primary" data-dcu-tel-export=""
-        disabled={saving || exportTargets.length === 0}
-        onClick={() => { void exportVcf() }}>
-        {saving ? t('telecom.exporting') : t('telecom.export')}
-      </button>
-      {message !== '' && <span className="dcu-tel-msg">{message}</span>}
-    </div>
-
-    {/* 列表 */}
-    {reachable.length === 0
-      ? <p className="dcu-tel-hint">{t('telecom.emptyResult')}</p>
-      : <div className="dcu-tel-table-wrap">
-        <table className="dcu-tel-table">
-          <thead>
-            <tr>
-              <th className="dcu-tel-check" />
-              <th>{t('telecom.name')}</th>
-              <th>{t('telecom.className')}</th>
-              <th>{t('telecom.selfPhone')}</th>
-              <th>{t('telecom.fatherPhone')}</th>
-              <th>{t('telecom.motherPhone')}</th>
-              <th>{t('telecom.guardianPhone')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {reachable.map((student, index) => {
-              const key = keyOf(student, index)
-              const self = cleanPhone(student['phone'] ?? '')
-              const phones = parentPhones(student)
-
-              return <tr key={key}>
-                <td className="dcu-tel-check">
-                  <input
-                    type="checkbox"
-                    checked={selected.has(key)}
-                    data-dcu-tel-row={key}
-                    onChange={() => { toggleOne(key) }}
-                  />
-                </td>
-                <td>{student['name'] ?? ''}</td>
-                <td className="dcu-tel-muted">{student['className'] ?? ''}</td>
-                <td>
-                  {self === ''
-                    ? <span className="dcu-tel-muted">—</span>
-                    : <span className="dcu-tel-number">{self}</span>}
-                </td>
-                <td>
-                  {phones.father === ''
-                    ? <span className="dcu-tel-muted">—</span>
-                    : <span className="dcu-tel-number">{phones.father}</span>}
-                </td>
-                <td>
-                  {phones.mother === ''
-                    ? <span className="dcu-tel-muted">—</span>
-                    : <span className="dcu-tel-number">{phones.mother}</span>}
-                </td>
-                <td>
-                  {phones.guardian === ''
-                    ? <span className="dcu-tel-muted">—</span>
-                    : <span className="dcu-tel-number">{phones.guardian}</span>}
-                </td>
-              </tr>
-            })}
-          </tbody>
-        </table>
-      </div>}
+    {body}
 
   </div>
 }
