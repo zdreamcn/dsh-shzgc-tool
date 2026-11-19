@@ -37,6 +37,44 @@ type AnnualRecord = {
   totalHours: string
 }
 
+/**
+ * 当年的学时要求。
+ *
+ * 从界面截图确认：公需课 30、专业课 60、合计 90。
+ *
+ * 这几个数是**人社局规定**，不随年度变化 —— 所以写死在代码里，
+ * 不从接口取（接口只返回「已完成多少」，不返回「要求多少」）。
+ */
+const REQUIRED_PUBLIC = 30
+const REQUIRED_MAJOR = 60
+const REQUIRED_TOTAL = 90
+
+/**
+ * 把 `'30'` 这种字符串转成数字。
+ *
+ * 接口返回的是字符串（可能带空格），也可能空着。
+ * 转不出来就返回 `NaN` —— 调用方用 `Number.isFinite` 判断，
+ * 这样「没有数据」不会因为当成 0 而误标红。
+ */
+function toNumber(text: string): number {
+  const trimmed = text.trim()
+  if (trimmed === '') return Number.NaN
+  const value = Number(trimmed)
+  return Number.isFinite(value) ? value : Number.NaN
+}
+
+/**
+ * 是否达标。
+ *
+ * ⚠️ 只有**明确小于要求**才算不达标。
+ * 值为 `NaN`（接口没给数）时不标红 —— 否则页面一加载满屏红字，
+ * 老师会以为学时全丢了。
+ */
+function isBelow(text: string, required: number): boolean {
+  const value = toNumber(text)
+  return Number.isFinite(value) && value < required
+}
+
 type Phase = 'loading' | 'need-login' | 'ready' | 'error'
 
 export function ContinueEduView({ t }: { t: TranslateNS<typeof NS> }) {
@@ -146,6 +184,24 @@ export function ContinueEduView({ t }: { t: TranslateNS<typeof NS> }) {
     setAnnual([])
   }, [])
 
+  /*
+   * 只显示最新一年。
+   *
+   * 为什么不再列五年：老师每次来只看「今年够不够」，
+   * 五年的表反倒要把视线往下移。历年数据还在（证书/发票按年选），
+   * 只是不在这一块展示。
+   *
+   * `annual` 是接口给的顺序（实测从新到旧），再兜一层按年份倒序，
+   * 防止哪天接口改顺序导致显示错年份。
+   */
+  const latest = annual.length === 0
+    ? undefined
+    : [...annual].sort((a, b) => Number(b.year) - Number(a.year))[0]
+
+  const publicShort = latest !== undefined && isBelow(latest.publicHours, REQUIRED_PUBLIC)
+  const majorShort = latest !== undefined && isBelow(latest.majorHours, REQUIRED_MAJOR)
+  const totalShort = latest !== undefined && isBelow(latest.totalHours, REQUIRED_TOTAL)
+
   return <div className="dcu-ce" data-dcu-continue-edu="">
     <style>{STYLE}</style>
 
@@ -217,7 +273,7 @@ export function ContinueEduView({ t }: { t: TranslateNS<typeof NS> }) {
         {/* ① 年度学时 */}
         <section className="dcu-ce-card dcu-ce-wide">
           <h3>{t('continueEdu.annualTitle')}</h3>
-          {annual.length === 0
+          {latest === undefined
             ? <p className="dcu-ce-hint">{t('continueEdu.noData')}</p>
             : <table className="dcu-ce-table">
               <thead>
@@ -229,14 +285,27 @@ export function ContinueEduView({ t }: { t: TranslateNS<typeof NS> }) {
                 </tr>
               </thead>
               <tbody>
-                {annual.map(record => <tr key={record.year}>
-                  <td>{record.year}</td>
-                  <td>{record.publicHours}</td>
-                  <td>{record.majorHours}</td>
-                  <td><strong>{record.totalHours}</strong></td>
-                </tr>)}
+                <tr>
+                  <td>{latest.year}</td>
+                  <td className={publicShort ? 'dcu-ce-short' : undefined}>
+                    {latest.publicHours}
+                  </td>
+                  <td className={majorShort ? 'dcu-ce-short' : undefined}>
+                    {latest.majorHours}
+                  </td>
+                  <td className={totalShort ? 'dcu-ce-short' : undefined}>
+                    <strong>{latest.totalHours}</strong>
+                  </td>
+                </tr>
               </tbody>
             </table>}
+
+          {latest !== undefined && (publicShort || majorShort || totalShort) && <p className="dcu-ce-require">
+            {t('continueEdu.requirement')
+              .replace('{p}', String(REQUIRED_PUBLIC))
+              .replace('{m}', String(REQUIRED_MAJOR))
+              .replace('{t}', String(REQUIRED_TOTAL))}
+          </p>}
         </section>
 
         {/* ② 证书 */}
@@ -301,6 +370,15 @@ const STYLE = `
 .dcu-ce-table th{text-align:left;font-weight:500;color:var(--dcu-ttv-slot-text,#6b7280);padding:6px 8px;border-bottom:1px solid rgba(0,0,0,.1);font-size:12px}
 .dcu-ce-table td{padding:6px 8px;border-bottom:1px solid rgba(0,0,0,.05)}
 .dcu-ce-table tr:last-child td{border-bottom:none}
+
+/* 学时不足：红色 + 加粗，一眼能看出哪一项没达标 */
+.dcu-ce-short{color:#c00000;font-weight:600}
+body[data-ds-dark-theme] .dcu-ce-short{color:#ff8f8f}
+
+/* 达标要求提示 */
+.dcu-ce-require{margin:8px 0 0;font-size:12px;line-height:1.7;color:#a16207;
+  background:rgba(234,179,8,.1);padding:7px 10px;border-radius:4px}
+body[data-ds-dark-theme] .dcu-ce-require{color:#e3b341;background:rgba(234,179,8,.12)}
 
 @media (max-width:720px){
   .dcu-ce-grid{grid-template-columns:1fr}
