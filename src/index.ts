@@ -20,6 +20,7 @@ import {
   clearXjbtCredentials, readXjbtCredentials, writeXjbtCredentials,
 } from './xjbt-credentials.ts'
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
+import { buildExamEntryUrls } from './jxjy-exam-entry.ts'
 import {
   GXK_EXAM_URL, parseExamStats, type ExamStats, ZYK_EXAM_URL,
 } from './jxjy-exam.ts'
@@ -2548,10 +2549,33 @@ export function apply(ctx: Context): void {
             ? result.value
             : { error: result.reason instanceof Error ? result.reason.message : String(result.reason) }
 
+        /*
+         * 给前端**免登录链接**，而不是裸的 /my/exam。
+         *
+         * 裸链接在浏览器里没有 cookie，会被踢到登录页 ——
+         * 老师就得重新输账号密码。OAuth 授权链接会自己走一遍
+         * 签发 code → 换 cookie 的流程，落地即是登录态。
+         *
+         * 生成失败（比如拿不到身份证号）就退回裸链接，
+         * 至少还能点进去手动登录。
+         */
+        let entryUrls: { gxk: string; zyk: string } | undefined
+        try {
+          const session = jxjySession
+          if (session !== null) {
+            entryUrls = await buildExamEntryUrls(session)
+          }
+        } catch (error) {
+          ctx.logger.warn(
+            'build exam entry urls failed: %s',
+            error instanceof Error ? error.message : String(error),
+          )
+        }
+
         sendJsonBody(response, 200, {
           ok: true,
-          gxk: { ...(pack(gxkResult) as object), examUrl: GXK_EXAM_URL },
-          zyk: { ...(pack(zykResult) as object), examUrl: ZYK_EXAM_URL },
+          gxk: { ...(pack(gxkResult) as object), examUrl: entryUrls?.gxk ?? GXK_EXAM_URL },
+          zyk: { ...(pack(zykResult) as object), examUrl: entryUrls?.zyk ?? ZYK_EXAM_URL },
         })
       },
     })
