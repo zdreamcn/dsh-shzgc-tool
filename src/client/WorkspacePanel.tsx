@@ -10,6 +10,7 @@ import { AccountAdminView } from './AccountAdminView.tsx'
 import { CertificateView } from './CertificateView.tsx'
 import { CampusQaView } from './CampusQaView.tsx'
 import { ContinueEduView } from './ContinueEduView.tsx'
+import { TelecomView } from './TelecomView.tsx'
 import { DormitoryView } from './DormitoryView.tsx'
 import { StudentProfileView } from './StudentProfileView.tsx'
 import { LessonDesignView } from './LessonDesignView.tsx'
@@ -275,6 +276,10 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
    */
   if (tab.id === 'continue-edu') {
     return <ContinueEduView t={t} />
+  }
+  /* 电信通讯：学生电话导出 / 拨号 */
+  if (tab.id === 'telecom') {
+    return <TelecomView t={t} />
   }
   if (tab.id === 'account-admin') {
     return <AccountAdminView t={t} />

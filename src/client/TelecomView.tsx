@@ -1,0 +1,485 @@
+/**
+ * 电信通讯 —— 从「小石工云端数据」取学生电话，筛选、导出 vCard、拨号。
+ *
+ * ## 界面
+ *
+ *     ┌────────────────────────────────────────────────┐
+ *     │ 电信通讯                                        │
+ *     │ ┌────────┬────────┬────────┬──────┬──────────┐ │
+ *     │ │ 学院 ▾ │ 专业 ▾ │ 班级 ▾ │ 姓名 │  [查询]  │ │
+ *     │ └────────┴────────┴────────┴──────┴──────────┘ │
+ *     │ 已选 12 人 / 共 45 人      [全选] [导出 vcf]   │
+ *     │ ┌──┬──────┬──────┬──────────┬──────────┐      │
+ *     │ │☑ │ 姓名 │ 班级 │ 本人电话 │ 家长电话 │      │
+ *     │ ├──┼──────┼──────┼──────────┼──────────┤      │
+ *     │ │☑ │ 张三 │ 23-1 │ 138...📞 │ 139...📞 │      │
+ *     │ └──┴──────┴──────┴──────────┴──────────┘      │
+ *     └────────────────────────────────────────────────┘
+ *
+ * ## 为什么前端自己筛选
+ *
+ * `mode=list` 一次就把全部学生给了（老师的班通常几百人，JSON 几十 KB）。
+ * 再为筛选条件往返请求后端没必要 —— 本地 filter 更快，也不依赖后端支持。
+ *
+ * ## 打电话
+ *
+ * 用 `tel:` 协议。点了会交给系统：Windows 上弹「电话」应用或
+ * 手机连接；配了软电话的直接拨。**能不能真拨出去取决于老师电脑上
+ * 装了什么** —— 没装的话浏览器会提示「找不到应用」，这是系统层面的
+ * 限制，不是插件能解决的。
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import { NS } from './locales.ts'
+import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
+import {
+  buildVcf, cleanPhone, pickParentPhone, studentsToContacts, telHref,
+} from '../telecom-vcf.ts'
+
+/** 一名学生（只取用得到的字段）。 */
+type Student = Record<string, string>
+
+type Phase = 'loading' | 'ready' | 'error' | 'need-login'
+
+/** 一个下拉选项。 */
+type Option = { value: string; label: string }
+
+export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
+  const [phase, setPhase] = useState<Phase>('loading')
+  const [students, setStudents] = useState<Student[]>([])
+  const [error, setError] = useState('')
+
+  /* 筛选条件 */
+  const [college, setCollege] = useState('')
+  const [major, setMajor] = useState('')
+  const [className, setClassName] = useState('')
+  const [keyword, setKeyword] = useState('')
+
+  /* 勾选的学生（用学生 id 作键；没有 id 就用行号） */
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
+
+  /** 拉全部学生。 */
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentCloud}?mode=list`)
+      if (response.status === 401 || response.status === 403) {
+        if (alive.current) setPhase('need-login')
+        return
+      }
+      const data = JSON.parse(await response.text()) as {
+        ok?: boolean
+        error?: string
+        students?: Student[]
+      }
+      if (!alive.current) return
+
+      if (data.ok !== true) {
+        setError(data.error ?? t('telecom.loadFailed'))
+        setPhase('error')
+        return
+      }
+      setStudents(data.students ?? [])
+      setPhase('ready')
+    } catch (cause) {
+      if (!alive.current) return
+      setError(cause instanceof Error ? cause.message : t('telecom.loadFailed'))
+      setPhase('error')
+    }
+  }, [t])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  /**
+   * 学生的主键。
+   *
+   * 云端数据每条都有 `id`；万一没有（比如从 Excel 导入的历史数据），
+   * 退回「姓名 + 学号」的组合，保证勾选状态不会串行。
+   */
+  const keyOf = useCallback((student: Student, index: number): string => {
+    const id = student['id']
+    if (typeof id === 'string' && id !== '') return id
+    return `row-${index}-${student['name'] ?? ''}-${student['studentNo'] ?? ''}`
+  }, [])
+
+  /** 学院选项（去重、排序）。 */
+  const collegeOptions = useMemo<Option[]>(() => {
+    const values = new Set<string>()
+    for (const student of students) {
+      const value = (student['college'] ?? '').trim()
+      if (value !== '') values.add(value)
+    }
+    return [...values].sort().map(value => ({ value, label: value }))
+  }, [students])
+
+  /** 专业选项（跟着学院走）。 */
+  const majorOptions = useMemo<Option[]>(() => {
+    const values = new Set<string>()
+    for (const student of students) {
+      if (college !== '' && (student['college'] ?? '').trim() !== college) continue
+      const value = (student['major'] ?? '').trim()
+      if (value !== '') values.add(value)
+    }
+    return [...values].sort().map(value => ({ value, label: value }))
+  }, [students, college])
+
+  /** 班级选项（跟着学院 + 专业走）。 */
+  const classOptions = useMemo<Option[]>(() => {
+    const values = new Set<string>()
+    for (const student of students) {
+      if (college !== '' && (student['college'] ?? '').trim() !== college) continue
+      if (major !== '' && (student['major'] ?? '').trim() !== major) continue
+      const value = (student['className'] ?? '').trim()
+      if (value !== '') values.add(value)
+    }
+    return [...values].sort().map(value => ({ value, label: value }))
+  }, [students, college, major])
+
+  /** 筛选后的学生。 */
+  const filtered = useMemo(() => {
+    const words = keyword.trim().toLowerCase()
+    return students.filter((student) => {
+      if (college !== '' && (student['college'] ?? '').trim() !== college) return false
+      if (major !== '' && (student['major'] ?? '').trim() !== major) return false
+      if (className !== '' && (student['className'] ?? '').trim() !== className) return false
+      if (words !== '') {
+        const haystack = [
+          student['name'], student['studentNo'], student['phone'], student['parentPhone'],
+        ].map(v => (v ?? '').toLowerCase()).join(' ')
+        if (!haystack.includes(words)) return false
+      }
+      return true
+    })
+  }, [students, college, major, className, keyword])
+
+  /** 筛选后有电话的学生（没号码的勾了也导不出东西）。 */
+  const reachable = useMemo(() => filtered.filter(student =>
+    cleanPhone(student['phone'] ?? '') !== ''
+    || cleanPhone(pickParentPhone(student)) !== '',
+  ), [filtered])
+
+  const allSelected = reachable.length > 0
+    && reachable.every((student, index) => selected.has(keyOf(student, index)))
+
+  const toggleAll = useCallback((): void => {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (allSelected) {
+        for (const [index, student] of reachable.entries()) next.delete(keyOf(student, index))
+      } else {
+        for (const [index, student] of reachable.entries()) next.add(keyOf(student, index))
+      }
+      return next
+    })
+  }, [allSelected, reachable, keyOf])
+
+  const toggleOne = useCallback((key: string): void => {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }, [])
+
+  /** 导出的学生（勾了就导勾的，没勾就导筛选出的全部）。 */
+  const exportTargets = useMemo(() => {
+    if (selected.size === 0) return reachable
+    return reachable.filter((student, index) => selected.has(keyOf(student, index)))
+  }, [reachable, selected, keyOf])
+
+  /** 导出 vCard。 */
+  const exportVcf = useCallback(async (): Promise<void> => {
+    if (exportTargets.length === 0) {
+      setMessage(t('telecom.noOneToExport'))
+      return
+    }
+    setSaving(true)
+    setMessage('')
+
+    try {
+      const { contacts, skipped } = studentsToContacts(exportTargets.map(student => ({
+        name: student['name'] ?? '',
+        phone: student['phone'] ?? '',
+        parentPhone: pickParentPhone(student),
+        note: [student['college'], student['major'], student['className']]
+          .map(v => (v ?? '').trim())
+          .filter(v => v !== '')
+          .join(' / '),
+      })))
+
+      const text = buildVcf(contacts)
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.preferences}/save-vcf`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          filename: `学生通讯录-${new Date().toISOString().slice(0, 10)}.vcf`,
+          content: text,
+        }),
+      })
+      const data = JSON.parse(await response.text()) as {
+        ok?: boolean
+        error?: string
+        path?: string
+      }
+      if (!alive.current) return
+
+      if (data.ok !== true) {
+        setMessage(data.error ?? t('telecom.exportFailed'))
+        return
+      }
+      setMessage(t('telecom.exportDone')
+        .replace('{contacts}', String(contacts.length))
+        .replace('{skipped}', String(skipped))
+        .replace('{path}', data.path ?? ''))
+    } catch (cause) {
+      if (!alive.current) return
+      setMessage(cause instanceof Error ? cause.message : t('telecom.exportFailed'))
+    } finally {
+      if (alive.current) setSaving(false)
+    }
+  }, [exportTargets, t])
+
+  /** 拨号：交给系统 `tel:` 协议。 */
+  const dial = useCallback((phone: string): void => {
+    const cleaned = cleanPhone(phone)
+    if (cleaned === '') return
+    window.location.href = telHref(cleaned)
+  }, [])
+
+  if (phase === 'loading') {
+    return <div className="dcu-tel-center"><p className="dcu-tel-hint">{t('telecom.loading')}</p></div>
+  }
+  if (phase === 'need-login') {
+    return <div className="dcu-tel-center">
+      <p className="dcu-tel-hint">{t('telecom.needLogin')}</p>
+    </div>
+  }
+  if (phase === 'error') {
+    return <div className="dcu-tel-center">
+      <div className="dcu-tel-error" role="alert">{error}</div>
+      <button type="button" className="dcu-tel-btn" onClick={() => { void load() }}>
+        {t('telecom.retry')}
+      </button>
+    </div>
+  }
+
+  return <div className="dcu-tel" data-dcu-telecom="">
+    <style>{STYLE}</style>
+
+    <header className="dcu-tel-header">
+      <h2>{t('telecom.title')}</h2>
+      <span className="dcu-tel-count">
+        {t('telecom.selected')
+          .replace('{selected}', String(selected.size === 0 ? reachable.length : selected.size))
+          .replace('{total}', String(reachable.length))}
+      </span>
+    </header>
+
+    {/* 筛选 */}
+    <div className="dcu-tel-filters">
+      <label className="dcu-tel-field">
+        <span>{t('telecom.college')}</span>
+        <select
+          value={college}
+          data-dcu-tel-college=""
+          onChange={(event) => {
+            setCollege(event.target.value)
+            setMajor('')
+            setClassName('')
+            setSelected(new Set())
+          }}
+        >
+          <option value="">{t('telecom.all')}</option>
+          {collegeOptions.map(option => <option key={option.value} value={option.value}>
+            {option.label}
+          </option>)}
+        </select>
+      </label>
+
+      <label className="dcu-tel-field">
+        <span>{t('telecom.major')}</span>
+        <select
+          value={major}
+          data-dcu-tel-major=""
+          onChange={(event) => {
+            setMajor(event.target.value)
+            setClassName('')
+            setSelected(new Set())
+          }}
+        >
+          <option value="">{t('telecom.all')}</option>
+          {majorOptions.map(option => <option key={option.value} value={option.value}>
+            {option.label}
+          </option>)}
+        </select>
+      </label>
+
+      <label className="dcu-tel-field">
+        <span>{t('telecom.className')}</span>
+        <select
+          value={className}
+          data-dcu-tel-class=""
+          onChange={(event) => {
+            setClassName(event.target.value)
+            setSelected(new Set())
+          }}
+        >
+          <option value="">{t('telecom.all')}</option>
+          {classOptions.map(option => <option key={option.value} value={option.value}>
+            {option.label}
+          </option>)}
+        </select>
+      </label>
+
+      <label className="dcu-tel-field">
+        <span>{t('telecom.search')}</span>
+        <input
+          type="text"
+          value={keyword}
+          placeholder={t('telecom.searchPlaceholder')}
+          data-dcu-tel-search=""
+          onChange={(event) => { setKeyword(event.target.value) }}
+        />
+      </label>
+
+      <button type="button" className="dcu-tel-btn" onClick={() => {
+        setCollege('')
+        setMajor('')
+        setClassName('')
+        setKeyword('')
+        setSelected(new Set())
+      }}>
+        {t('telecom.reset')}
+      </button>
+    </div>
+
+    {/* 操作栏 */}
+    <div className="dcu-tel-actions">
+      <button type="button" className="dcu-tel-btn" data-dcu-tel-selectall=""
+        onClick={toggleAll}
+        disabled={reachable.length === 0}>
+        {allSelected ? t('telecom.unselectAll') : t('telecom.selectAll')}
+      </button>
+      <button type="button" className="dcu-tel-btn dcu-tel-primary" data-dcu-tel-export=""
+        disabled={saving || exportTargets.length === 0}
+        onClick={() => { void exportVcf() }}>
+        {saving ? t('telecom.exporting') : t('telecom.export')}
+      </button>
+      {message !== '' && <span className="dcu-tel-msg">{message}</span>}
+    </div>
+
+    {/* 列表 */}
+    {reachable.length === 0
+      ? <p className="dcu-tel-hint">{t('telecom.emptyResult')}</p>
+      : <div className="dcu-tel-table-wrap">
+        <table className="dcu-tel-table">
+          <thead>
+            <tr>
+              <th className="dcu-tel-check" />
+              <th>{t('telecom.name')}</th>
+              <th>{t('telecom.className')}</th>
+              <th>{t('telecom.selfPhone')}</th>
+              <th>{t('telecom.parentPhone')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {reachable.map((student, index) => {
+              const key = keyOf(student, index)
+              const self = cleanPhone(student['phone'] ?? '')
+              const parent = cleanPhone(pickParentPhone(student))
+
+              return <tr key={key}>
+                <td className="dcu-tel-check">
+                  <input
+                    type="checkbox"
+                    checked={selected.has(key)}
+                    data-dcu-tel-row={key}
+                    onChange={() => { toggleOne(key) }}
+                  />
+                </td>
+                <td>{student['name'] ?? ''}</td>
+                <td className="dcu-tel-muted">{student['className'] ?? ''}</td>
+                <td>
+                  {self === '' ? <span className="dcu-tel-muted">—</span> : <>
+                    <span>{self}</span>
+                    <button type="button" className="dcu-tel-dial" title={t('telecom.dial')}
+                      data-dcu-tel-dial={self}
+                      onClick={() => { dial(self) }}>📞</button>
+                  </>}
+                </td>
+                <td>
+                  {parent === '' ? <span className="dcu-tel-muted">—</span> : <>
+                    <span>{parent}</span>
+                    <button type="button" className="dcu-tel-dial" title={t('telecom.dial')}
+                      data-dcu-tel-dial={parent}
+                      onClick={() => { dial(parent) }}>📞</button>
+                  </>}
+                </td>
+              </tr>
+            })}
+          </tbody>
+        </table>
+      </div>}
+
+    <p className="dcu-tel-note">{t('telecom.dialNote')}</p>
+  </div>
+}
+
+const STYLE = `
+.dcu-tel{display:flex;flex-direction:column;gap:14px;padding:20px;max-width:1100px;margin:0 auto;width:100%}
+.dcu-tel-center{display:flex;flex-direction:column;align-items:center;gap:14px;padding:48px 20px}
+.dcu-tel-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid rgba(0,0,0,.08)}
+.dcu-tel-header h2{margin:0;font-size:16px;font-weight:600}
+.dcu-tel-count{font-size:12.5px;color:var(--dcu-ttv-slot-text,#6b7280);font-variant-numeric:tabular-nums}
+
+.dcu-tel-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.dcu-tel-field{display:flex;flex-direction:column;gap:5px}
+.dcu-tel-field span{font-size:12px;color:var(--dcu-ttv-slot-text,#4b5563)}
+.dcu-tel-field select,.dcu-tel-field input{padding:7px 9px;border:1px solid rgba(0,0,0,.18);border-radius:6px;font-size:13px;background:transparent;color:inherit;outline:none}
+.dcu-tel-field select:focus,.dcu-tel-field input:focus{border-color:#286aff}
+
+.dcu-tel-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dcu-tel-btn{padding:7px 15px;border:1px solid rgba(0,0,0,.16);border-radius:6px;background:transparent;color:inherit;font-size:13px;cursor:pointer}
+.dcu-tel-btn:hover:not(:disabled){background:rgba(0,0,0,.04)}
+.dcu-tel-btn:disabled{opacity:.5;cursor:default}
+.dcu-tel-primary{background:#286aff;border-color:#286aff;color:#fff;font-weight:500}
+.dcu-tel-primary:hover:not(:disabled){background:#1a56d6}
+.dcu-tel-msg{font-size:12.5px;color:#146c2e;line-height:1.6}
+
+.dcu-tel-table-wrap{overflow:auto;border:1px solid rgba(0,0,0,.1);border-radius:8px}
+.dcu-tel-table{width:100%;border-collapse:collapse;font-size:13px}
+.dcu-tel-table th{text-align:left;font-weight:500;font-size:12px;color:var(--dcu-ttv-slot-text,#6b7280);padding:9px 10px;border-bottom:1px solid rgba(0,0,0,.1);background:rgba(0,0,0,.02);position:sticky;top:0}
+.dcu-tel-table td{padding:8px 10px;border-bottom:1px solid rgba(0,0,0,.05);font-variant-numeric:tabular-nums}
+.dcu-tel-table tr:last-child td{border-bottom:none}
+.dcu-tel-check{width:34px;text-align:center}
+.dcu-tel-check input{width:15px;height:15px;cursor:pointer;margin:0}
+.dcu-tel-muted{color:var(--dcu-ttv-slot-text,#9ca3af)}
+.dcu-tel-dial{border:none;background:none;cursor:pointer;font-size:14px;padding:2px 6px;border-radius:4px;line-height:1}
+.dcu-tel-dial:hover{background:rgba(40,106,255,.1)}
+
+.dcu-tel-hint{margin:0;font-size:12.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#6b7280)}
+.dcu-tel-note{margin:0;font-size:11.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#9ca3af)}
+.dcu-tel-error{font-size:13px;color:#c00000;background:rgba(192,0,0,.06);border-left:3px solid #c00000;padding:9px 11px;border-radius:4px}
+
+@media (max-width:640px){
+  .dcu-tel-filters{grid-template-columns:1fr}
+}
+
+body[data-ds-dark-theme] .dcu-tel-header{border-bottom-color:rgba(255,255,255,.1)}
+body[data-ds-dark-theme] .dcu-tel-field select,
+body[data-ds-dark-theme] .dcu-tel-field input{border-color:rgba(255,255,255,.16)}
+body[data-ds-dark-theme] .dcu-tel-table-wrap{border-color:rgba(255,255,255,.12)}
+body[data-ds-dark-theme] .dcu-tel-table th{background:rgba(255,255,255,.04);border-bottom-color:rgba(255,255,255,.1)}
+body[data-ds-dark-theme] .dcu-tel-table td{border-bottom-color:rgba(255,255,255,.06)}
+`

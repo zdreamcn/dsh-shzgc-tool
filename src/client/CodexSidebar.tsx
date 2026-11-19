@@ -10,7 +10,7 @@ import {
 } from './host-icons.ts'
 import {
   BedDouble, Briefcase, CalendarDays, ClipboardList, FileBadge, FileCheck2, GraduationCap,
-  IdCard, KeyRound, NotebookPen, Star, User, BookOpen } from 'lucide-react'
+  IdCard, KeyRound, NotebookPen, Star, User, BookOpen, Phone } from 'lucide-react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -158,6 +158,11 @@ type SidebarGroupSpec = {
  */
 function TeacherWorkIcon({ size = 16, className }: { size?: number; className?: string }) {
   return <User size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+
+/** 电信通讯图标：电话（lucide Phone）。 */
+function TelecomIcon({ size = 16 }: { size?: number }) {
+  return <Phone size={size} strokeWidth={1.6} aria-hidden="true" />
 }
 
 /** 继续教育图标：书本（lucide BookOpen），和课表/教学设计区分开。 */
@@ -705,6 +710,13 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
     { key: 'school-certificate', label: 'sidebar.schoolCertificate', icon: <SchoolCertificateIcon size={16} />, run: () => { openStudentTab('school-certificate', 'sidebar.schoolCertificate') } },
     { key: 'dormitory', label: 'sidebar.dormitory', icon: <DormitoryIcon size={16} />, run: () => { openStudentTab('dormitory', 'sidebar.dormitory') } },
     { key: 'class-timetable', label: 'sidebar.classTimetable', icon: <ClassTimetableIcon size={16} />, run: () => { openStudentTab('class-timetable', 'sidebar.classTimetable') } },
+    /*
+     * 电信通讯：从云端学生数据取电话，导出 vcf / 拨号。
+     *
+     * 不读教务/易班，只读小石工云端数据 —— 所以不走登录守卫，
+     * 页面自己处理「云端账号没登」的状态。
+     */
+    { key: 'telecom', label: 'sidebar.telecom', icon: <TelecomIcon size={16} />, run: () => { openStudentTab('telecom', 'sidebar.telecom') } },
     /*
      * 「重点学生」「实习就业」已按用户要求**删除**（2026-11-13）。
      *

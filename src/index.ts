@@ -2483,6 +2483,81 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 电信通讯：保存 .vcf 通讯录文件。
+     *
+     *   POST /preferences/save-vcf
+     *   body: { filename, content }
+     *   → { ok, path }
+     *
+     * 存到系统「下载」文件夹（和证书、发票一致）。
+     *
+     * ## 为什么内容由前端生成
+     *
+     * vCard 的格式细节（折行、转义、BOM）都是纯字符串处理，
+     * 放在前端 `telecom-vcf.ts` 里能直接单测，也省一次往返。
+     * Host 只负责「把这段文本写成文件」。
+     *
+     * ## 文件名要挡一下
+     *
+     * 前端传的 filename 会被路径拼接，必须校验不能带 `..` 和路径分隔符 ——
+     * 否则构造一个 `../../xx` 就能写到任意位置。
+     */
+    const disposeSaveVcf = registerRouteSafely(ctx, host, 'save-vcf', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/save-vcf',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request, 8 * 1024 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const rawName = typeof body['filename'] === 'string' ? body['filename'].trim() : ''
+        const content = typeof body['content'] === 'string' ? body['content'] : ''
+
+        if (content === '') {
+          sendJsonBody(response, 400, { ok: false, error: '通讯录内容为空。' })
+          return
+        }
+
+        /* 只允许 .vcf，且文件名里不能有路径分隔符 */
+        const filename = rawName === '' ? '学生通讯录.vcf' : rawName
+        if (!filename.toLowerCase().endsWith('.vcf')) {
+          sendJsonBody(response, 400, { ok: false, error: '文件名必须以 .vcf 结尾。' })
+          return
+        }
+        if (filename.includes('..') || filename.includes('/') || filename.includes('\\')) {
+          sendJsonBody(response, 400, { ok: false, error: '文件名不合法。' })
+          return
+        }
+
+        try {
+          const directory = defaultOutputDir()
+          const file = await writeGeneratedFile(
+            directory,
+            filename,
+            Buffer.from(content, 'utf8'),
+          )
+          sendJsonBody(response, 200, { ok: true, path: file, directory })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('save vcf failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    /*
+     * 继续教育：下载证书。    /*
      * 继续教育：下载证书。
      *
      * ## 服务端接口
@@ -5263,6 +5338,7 @@ data: ${JSON.stringify(event)}
       disposeXjbtContinueEdu()
       disposeXjbtCredentials()
       disposeJxjyData()
+      disposeSaveVcf()
       disposeJxjyOverview()
       disposeJxjyLogout()
       disposeJxjyCertificate()
