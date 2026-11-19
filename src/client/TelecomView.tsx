@@ -34,7 +34,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import {
-  buildVcf, cleanPhone, pickParentPhone, studentsToContacts, telHref,
+  buildVcf, cleanPhone, pickParentPhone, studentsToContacts,
 } from '../telecom-vcf.ts'
 
 /** 一名学生（只取用得到的字段）。 */
@@ -253,43 +253,64 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
   }, [exportTargets, t])
 
   /**
-   * 拨号。
+   * 拨号：交给 Host 调系统。
    *
-   * ## 为什么先复制
+   * ## 为什么不在前端调 tel:
    *
-   * `tel:` 交给系统后，Windows 会弹一个「是否打开 手机连接？」的
-   * 确认框（浏览器不允许网页静默调起系统应用）。
+   * 前端写 `window.location.href = 'tel:...'` 在 DSH 的 Web GUI 里
+   * **静默失败** —— 页面毫无反应。因为 `tel:` 要靠壳子转给操作系统，
+   * DSH 的壳没接这个协议。
    *
-   * 老师第一次点会看到这个框；勾了「始终允许」之后就不再弹。
-   * 但如果 Phone Link 没连手机、或者系统里 tel: 没绑处理程序，
-   * 点了就是**一点反应都没有** —— 那时没有兜底会让人以为按钮坏了。
+   * 所以改成 Host 执行 `Start-Process tel:<号码>`（实测能拉起 Phone Link）。
    *
-   * 所以每次都先把号码写进剪贴板：
-   *   · 拨号成功 → 无所谓，号码在剪贴板里也不碍事
-   *   · 拨号失败 → 老师至少能粘到微信/短信里发给自己
+   * ## 剪贴板仍然复制一份
+   *
+   * 万一 Phone Link 没连手机、或者换了台没装的电脑，
+   * 号码还在剪贴板里，能粘到微信发给自己。
    */
   const dial = useCallback(async (phone: string): Promise<void> => {
     const cleaned = cleanPhone(phone)
     if (cleaned === '') return
 
-    /* ① 复制（失败也不影响后面拨号） */
-    let copied = false
+    setDialTip('')
+
+    /* ① 复制（不保证成功） */
     try {
       await navigator.clipboard.writeText(cleaned)
-      copied = true
     } catch {
-      /* 剪贴板权限被拒（老浏览器/非 https）—— 忽略 */
+      /* 非 https 或权限被拒 —— 忽略，不影响拨号 */
     }
 
-    if (copied) {
-      setDialTip(t('telecom.copied').replace('{phone}', cleaned))
-      setTimeout(() => { if (alive.current) setDialTip('') }, 4000)
+    /* ② Host 调系统拨号 */
+    try {
+      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.preferences}/telecom-dial`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ phone: cleaned }),
+      })
+      const data = JSON.parse(await response.text()) as {
+        ok?: boolean
+        error?: string
+        phone?: string
+      }
+      if (!alive.current) return
+
+      if (data.ok === true) {
+        setDialTip(t('telecom.dialing').replace('{phone}', data.phone ?? cleaned))
+      } else {
+        setDialTip(t('telecom.dialFailed')
+          .replace('{phone}', cleaned)
+          .replace('{error}', data.error ?? ''))
+      }
+    } catch (cause) {
+      if (!alive.current) return
+      setDialTip(t('telecom.dialFailed')
+        .replace('{phone}', cleaned)
+        .replace('{error}', cause instanceof Error ? cause.message : String(cause)))
     }
 
-    /* ② 调系统拨号 */
-    window.location.href = telHref(cleaned)
+    setTimeout(() => { if (alive.current) setDialTip('') }, 8000)
   }, [t])
-
   if (phase === 'loading') {
     return <div className="dcu-tel-center"><p className="dcu-tel-hint">{t('telecom.loading')}</p></div>
   }
