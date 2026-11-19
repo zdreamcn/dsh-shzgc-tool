@@ -20,7 +20,6 @@ import {
   clearXjbtCredentials, readXjbtCredentials, writeXjbtCredentials,
 } from './xjbt-credentials.ts'
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
-import { dialNumber } from './telecom-dial.ts'
 import { openLearnSite } from './xjbt-learn-site.ts'
 import { buildAuthorizeUrl, buildExamEntryUrls } from './jxjy-exam-entry.ts'
 import {
@@ -2478,54 +2477,6 @@ export function apply(ctx: Context): void {
             return
           }
           ctx.logger.warn('jxjy overview failed: %s', message)
-          sendJsonBody(response, 200, { ok: false, error: message })
-        }
-      },
-    })
-
-    /*
-     * 电信通讯：拨号。
-     *
-     *   POST /preferences/telecom-dial
-     *   body: { phone }
-     *   → { ok, phone }
-     *
-     * ## 为什么由 Host 调而不是前端
-     *
-     * 前端写 `window.location.href = 'tel:138...'` 在 DSH 的 Web GUI 里
-     * **静默失败** —— 页面毫无反应，连报错都没有。因为 `tel:` 要靠壳子
-     * （Electron / 内嵌浏览器）转给系统，DSH 的壳没接这个协议。
-     *
-     * 所以改由 Host（Node 进程，有系统权限）执行
-     * `Start-Process tel:<号码>`，实测能拉起 Phone Link。
-     */
-    const disposeTelecomDial = registerRouteSafely(ctx, host, 'telecom-dial', {
-      kind: 'exact',
-      path: CODEX_UI_API_ENDPOINTS.preferences + '/telecom-dial',
-      handler: async (request, response) => {
-        if (!authenticateBusinessRequest(ctx, request, response)) return
-        if (request.method !== 'POST') {
-          response.writeHead(405, { allow: 'POST' })
-          response.end()
-          return
-        }
-
-        let body: Record<string, unknown>
-        try {
-          body = JSON.parse(await readRequestBody(request, 4 * 1024)) as Record<string, unknown>
-        } catch {
-          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
-          return
-        }
-
-        const phone = typeof body['phone'] === 'string' ? body['phone'] : ''
-
-        try {
-          const dialed = await dialNumber(phone)
-          sendJsonBody(response, 200, { ok: true, phone: dialed })
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error)
-          ctx.logger.warn('telecom dial failed: %s', message)
           sendJsonBody(response, 200, { ok: false, error: message })
         }
       },
@@ -5388,7 +5339,6 @@ data: ${JSON.stringify(event)}
       disposeXjbtContinueEdu()
       disposeXjbtCredentials()
       disposeJxjyData()
-      disposeTelecomDial()
       disposeSaveVcf()
       disposeJxjyOverview()
       disposeJxjyLogout()

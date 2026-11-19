@@ -60,8 +60,6 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
-  /** 拨号后的一行提示（「号码已复制」）。 */
-  const [dialTip, setDialTip] = useState('')
 
   const alive = useRef(true)
   useEffect(() => {
@@ -252,65 +250,6 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
     }
   }, [exportTargets, t])
 
-  /**
-   * 拨号：交给 Host 调系统。
-   *
-   * ## 为什么不在前端调 tel:
-   *
-   * 前端写 `window.location.href = 'tel:...'` 在 DSH 的 Web GUI 里
-   * **静默失败** —— 页面毫无反应。因为 `tel:` 要靠壳子转给操作系统，
-   * DSH 的壳没接这个协议。
-   *
-   * 所以改成 Host 执行 `Start-Process tel:<号码>`（实测能拉起 Phone Link）。
-   *
-   * ## 剪贴板仍然复制一份
-   *
-   * 万一 Phone Link 没连手机、或者换了台没装的电脑，
-   * 号码还在剪贴板里，能粘到微信发给自己。
-   */
-  const dial = useCallback(async (phone: string): Promise<void> => {
-    const cleaned = cleanPhone(phone)
-    if (cleaned === '') return
-
-    setDialTip('')
-
-    /* ① 复制（不保证成功） */
-    try {
-      await navigator.clipboard.writeText(cleaned)
-    } catch {
-      /* 非 https 或权限被拒 —— 忽略，不影响拨号 */
-    }
-
-    /* ② Host 调系统拨号 */
-    try {
-      const response = await fetch(`${CODEX_UI_API_ENDPOINTS.preferences}/telecom-dial`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ phone: cleaned }),
-      })
-      const data = JSON.parse(await response.text()) as {
-        ok?: boolean
-        error?: string
-        phone?: string
-      }
-      if (!alive.current) return
-
-      if (data.ok === true) {
-        setDialTip(t('telecom.dialing').replace('{phone}', data.phone ?? cleaned))
-      } else {
-        setDialTip(t('telecom.dialFailed')
-          .replace('{phone}', cleaned)
-          .replace('{error}', data.error ?? ''))
-      }
-    } catch (cause) {
-      if (!alive.current) return
-      setDialTip(t('telecom.dialFailed')
-        .replace('{phone}', cleaned)
-        .replace('{error}', cause instanceof Error ? cause.message : String(cause)))
-    }
-
-    setTimeout(() => { if (alive.current) setDialTip('') }, 8000)
-  }, [t])
   if (phase === 'loading') {
     return <div className="dcu-tel-center"><p className="dcu-tel-hint">{t('telecom.loading')}</p></div>
   }
@@ -465,20 +404,14 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
                 <td>{student['name'] ?? ''}</td>
                 <td className="dcu-tel-muted">{student['className'] ?? ''}</td>
                 <td>
-                  {self === '' ? <span className="dcu-tel-muted">—</span> : <>
-                    <span>{self}</span>
-                    <button type="button" className="dcu-tel-dial" title={t('telecom.dial')}
-                      data-dcu-tel-dial={self}
-                      onClick={() => { void dial(self) }}>📞</button>
-                  </>}
+                  {self === ''
+                    ? <span className="dcu-tel-muted">—</span>
+                    : <span className="dcu-tel-number">{self}</span>}
                 </td>
                 <td>
-                  {parent === '' ? <span className="dcu-tel-muted">—</span> : <>
-                    <span>{parent}</span>
-                    <button type="button" className="dcu-tel-dial" title={t('telecom.dial')}
-                      data-dcu-tel-dial={parent}
-                      onClick={() => { void dial(parent) }}>📞</button>
-                  </>}
+                  {parent === ''
+                    ? <span className="dcu-tel-muted">—</span>
+                    : <span className="dcu-tel-number">{parent}</span>}
                 </td>
               </tr>
             })}
@@ -486,9 +419,6 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
         </table>
       </div>}
 
-    {dialTip !== '' && <div className="dcu-tel-dialtip" role="status">{dialTip}</div>}
-
-    <p className="dcu-tel-note">{t('telecom.dialNote')}</p>
   </div>
 }
 
@@ -521,12 +451,11 @@ const STYLE = `
 .dcu-tel-check{width:34px;text-align:center}
 .dcu-tel-check input{width:15px;height:15px;cursor:pointer;margin:0}
 .dcu-tel-muted{color:var(--dcu-ttv-slot-text,#9ca3af)}
-.dcu-tel-dial{border:none;background:none;cursor:pointer;font-size:14px;padding:2px 6px;border-radius:4px;line-height:1}
-.dcu-tel-dial:hover{background:rgba(40,106,255,.1)}
+/* 号码做成可选中的一段 —— 点一下就全选，方便复制到微信/手机 */
+.dcu-tel-number{user-select:all;cursor:text;font-variant-numeric:tabular-nums}
 
 .dcu-tel-hint{margin:0;font-size:12.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#6b7280)}
 .dcu-tel-note{margin:0;font-size:11.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#9ca3af)}
-.dcu-tel-dialtip{font-size:12.5px;color:#146c2e;background:rgba(20,108,46,.08);padding:7px 10px;border-radius:4px;line-height:1.6}
 .dcu-tel-error{font-size:13px;color:#c00000;background:rgba(192,0,0,.06);border-left:3px solid #c00000;padding:9px 11px;border-radius:4px}
 
 @media (max-width:640px){

@@ -206,8 +206,3 @@ export function pickParentPhone(student: Record<string, string>): string {
   }
   return ''
 }
-
-/** 生成 `tel:` 链接。 */
-export function telHref(phone: string): string {
-  return `tel:${cleanPhone(phone)}`
-}
