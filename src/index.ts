@@ -21,13 +21,16 @@ import {
 } from './xjbt-credentials.ts'
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
 import {
+  GXK_EXAM_URL, parseExamStats, type ExamStats, ZYK_EXAM_URL,
+} from './jxjy-exam.ts'
+import {
   downloadInvoicePdf, fetchBillInfo, parseInvoiceList,
 } from './jxjy-invoice.ts'
 import { DIGIT_TEMPLATES } from './vcode-recognize.ts'
 import { loginJxjy, type JxjySession } from './jxjy-client.ts'
 import {
   authorizeYx, downloadCertificate, fetchAnnualRecords, fetchIdCard, fetchStaffId,
-  GXK_HOST, type YxSession,
+  GXK_HOST, ZYK_HOST, type YxSession,
 } from './jxjy-annual.ts'
 
 /**
@@ -76,8 +79,9 @@ async function reloginJxjy(): Promise<JxjySession> {
 
   const session = await loginJxjy(saved.account, saved.password)
   jxjySession = session
-  /* jxjy 换了，gxk 那边的授权也失效了 */
+  /* jxjy 换了，靠它换来的所有站点授权都失效了 */
   gxkSession = null
+  yxSessions.clear()
   return session
 }
 
@@ -123,6 +127,95 @@ async function withJxjySession<T>(
     session = await reloginJxjy()
     return await run(session)
   }
+}
+
+/**
+ * 每个站点的 OAuth 会话缓存。
+ *
+ * 公需课（gxk）和专业课（zyk）是**两套会话** —— OAuth 的
+ * projectId 不同（005 / 002），cookie 不通用。
+ */
+const yxSessions = new Map<string, YxSession>()
+
+/**
+ * 拿某个站点的会话（先看缓存，没有就 OAuth 换一个）。
+ *
+ * @param host 站点域名
+ */
+async function ensureYxSession(
+  ctx: { logger: { warn(...args: unknown[]): void } },
+  host: string,
+): Promise<YxSession> {
+  const cached = yxSessions.get(host)
+  if (cached !== undefined) return cached
+
+  if (jxjySession === null) {
+    await reloginJxjy()
+  }
+  const session = jxjySession
+  if (session === null) throw new Error('请先登录继续教育平台。')
+
+  const idCard = await fetchIdCard(session)
+  const created = await authorizeYx(session, idCard, host)
+  yxSessions.set(host, created)
+  ctx.logger.warn('yx session created for %s', host)
+  return created
+}
+
+/** 丢掉某个站点的会话缓存。 */
+function dropYxSession(host: string): void {
+  yxSessions.delete(host)
+}
+
+/**
+ * 拉某个站点的考试统计，**会话失效时自动重授权并重试一次**。
+ *
+ * @param host 站点域名
+ */
+async function fetchExamForHost(
+  ctx: { logger: { warn(...args: unknown[]): void } },
+  host: string,
+): Promise<ExamStats> {
+  const makeRequest = async (cookie: string): Promise<{ status: number; read(): Promise<ExamStats> }> => {
+    const url = 'http://' + host + '/train/cms/paper/find-paper-list.gson'
+      + '?pageNo=1&pageSize=9999&cmsType=9&mathRandom=' + String(Math.random())
+
+    const r = await fetch(url, {
+      headers: {
+        'user-agent': JXJY_USER_AGENT,
+        cookie,
+        referer: 'http://' + host + '/my/exam',
+        'x-requested-with': 'XMLHttpRequest',
+        accept: 'application/json, text/javascript, */*; q=0.01',
+      },
+      redirect: 'manual',
+    })
+
+    return {
+      status: r.status,
+      read: async () => await r.json().then(parseExamStats),
+    }
+  }
+
+  const session = await ensureYxSession(ctx, host)
+  let response = await makeRequest(session.cookie)
+  if (response.status === 200) return await response.read()
+
+  /* 401/402/403 = 会话失效 → 重授权再来一次 */
+  if (response.status !== 401 && response.status !== 402 && response.status !== 403) {
+    throw new Error('拉考试信息失败（HTTP ' + String(response.status) + '）')
+  }
+
+  ctx.logger.warn('exam session expired for %s (HTTP %s)', host, response.status)
+  dropYxSession(host)
+  const fresh = await ensureYxSession(ctx, host)
+
+  response = await makeRequest(fresh.cookie)
+  if (response.status !== 200) {
+    dropYxSession(host)
+    throw new Error('拉考试信息失败（HTTP ' + String(response.status) + '）')
+  }
+  return await response.read()
 }
 
 /** 重新走一遍 OAuth（不看缓存）。 */
@@ -2413,6 +2506,56 @@ export function apply(ctx: Context): void {
      * 需要先 OAuth 拿到 gxk 站点的会话 —— 所以这里把
      * 「jxjy 登录 → 抓身份证 → OAuth 进 gxk」串起来做一次。
      */
+    /*
+     * 继续教育：考试情况（待参加 / 已通过）。
+     *
+     *   GET /preferences/jxbt/exams
+     *   → {
+     *       ok: true,
+     *       gxk: { joined, passed, examUrl },   // 公需课
+     *       zyk: { joined, passed, examUrl },   // 专业课
+     *     }
+     *
+     * ## 为什么两个站点分开处理
+     *
+     * 公需课和专业课是**两套会话**（OAuth 的 projectId 不同：
+     * 005 和 002），一个站点的 cookie 在另一个站点不认。
+     *
+     * 所以每个站点都要独立走一遍：拿会话 → 请求 → 失败就重授权。
+     * 用 `Promise.allSettled` 并发跑，任何一个挂了不影响另一个。
+     */
+    const disposeJxbtExams = registerRouteSafely(ctx, host, 'jxbt-exams', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/xjbt/exams',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        try {
+          await withJxjySession(ctx, async () => undefined)
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          sendJsonBody(response, 200, { ok: false, code: 'need-login', error: message })
+          return
+        }
+
+        const [gxkResult, zykResult] = await Promise.allSettled([
+          fetchExamForHost(ctx, GXK_HOST),
+          fetchExamForHost(ctx, ZYK_HOST),
+        ])
+
+        const pack = (result: PromiseSettledResult<ExamStats>): unknown =>
+          result.status === 'fulfilled'
+            ? result.value
+            : { error: result.reason instanceof Error ? result.reason.message : String(result.reason) }
+
+        sendJsonBody(response, 200, {
+          ok: true,
+          gxk: { ...(pack(gxkResult) as object), examUrl: GXK_EXAM_URL },
+          zyk: { ...(pack(zykResult) as object), examUrl: ZYK_EXAM_URL },
+        })
+      },
+    })
+
     const disposeJxbtInvoices = registerRouteSafely(ctx, host, 'jxbt-invoices', {
       kind: 'exact',
       path: CODEX_UI_API_ENDPOINTS.preferences + '/xjbt/invoices',
@@ -5025,6 +5168,7 @@ data: ${JSON.stringify(event)}
       disposeJxjyLogout()
       disposeJxjyCertificate()
       disposeJxbtInvoices()
+      disposeJxbtExams()
       disposeJxbtInvoiceDownload()
       disposeTeacherImportPreview()
       disposeCertGenerate()

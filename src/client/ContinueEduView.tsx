@@ -28,6 +28,7 @@ import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { CertificatePicker } from './CertificatePicker.tsx'
 import { InvoiceCard } from './InvoiceCard.tsx'
+import { ExamCard } from './ExamCard.tsx'
 
 /** 一个年度的学时记录。 */
 type AnnualRecord = {
@@ -315,12 +316,8 @@ export function ContinueEduView({ t }: { t: TranslateNS<typeof NS> }) {
           <CertificatePicker t={t} years={annual.map(record => record.year)} />
         </section>
 
-        {/* ③ 学习进度 */}
-        <section className="dcu-ce-card">
-          <h3>{t('continueEdu.progressTitle')}</h3>
-          <p className="dcu-ce-hint">{t('continueEdu.progressDesc')}</p>
-          <p className="dcu-ce-todo">{t('continueEdu.comingSoon')}</p>
-        </section>
+        {/* ③ 待参加考试 */}
+        <ExamCard t={t} />
 
         {/* ④ 发票 */}
         <InvoiceCard t={t} />
