@@ -34,19 +34,26 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import {
-  buildVcf, cleanPhone, pickParentPhone, studentsToContacts,
+  buildVcf, cleanPhone, hasAnyPhone, parentPhones, pickParentPhone, studentsToContacts,
 } from '../telecom-vcf.ts'
 
 /** 一名学生（只取用得到的字段）。 */
 type Student = Record<string, string>
 
-type Phase = 'loading' | 'ready' | 'error' | 'need-login'
+type Phase = 'idle' | 'loading' | 'ready' | 'error' | 'need-login'
 
 /** 一个下拉选项。 */
 type Option = { value: string; label: string }
 
 export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
-  const [phase, setPhase] = useState<Phase>('loading')
+  /**
+   * `idle` = 还没搜过（进去第一眼看到的就是它）。
+   *
+   * 用户要求「进去不要直接展示所有学生」——
+   * 老师一进页面就看一屏几百行，既慢也看不出重点，
+   * 还容易误以为已经按某个条件筛过了。
+   */
+  const [phase, setPhase] = useState<Phase>('idle')
   const [students, setStudents] = useState<Student[]>([])
   const [error, setError] = useState('')
 
@@ -60,6 +67,8 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+  /** 正在重新搜索（保留当前列表，只把按钮置灰）。 */
+  const [searching, setSearching] = useState(false)
 
   const alive = useRef(true)
   useEffect(() => {
@@ -68,7 +77,17 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
   }, [])
 
   /** 拉全部学生。 */
-  const load = useCallback(async (): Promise<void> => {
+  /**
+   * 真正去拉数据。
+   *
+   * `keepList` 为 true 时**不切到 `loading` 分支**（保留当前列表），
+   * 只把搜索按钮置灰 —— 否则点一次搜索整页闪成「正在读取」，
+   * 体验很差。
+   */
+  const load = useCallback(async (keepList = false): Promise<void> => {
+    if (keepList) setSearching(true)
+    else setPhase('loading')
+    setError('')
     try {
       const response = await fetch(`${CODEX_UI_API_ENDPOINTS.studentCloud}?mode=list`)
       if (response.status === 401 || response.status === 403) {
@@ -93,12 +112,22 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
       if (!alive.current) return
       setError(cause instanceof Error ? cause.message : t('telecom.loadFailed'))
       setPhase('error')
+    } finally {
+      if (alive.current) setSearching(false)
     }
   }, [t])
 
-  useEffect(() => {
-    void load()
+  /** 搜索按钮：保留列表，只置灰按钮。 */
+  const doSearch = useCallback(async (): Promise<void> => {
+    await load(true)
   }, [load])
+
+  /*
+   * 进去**不自动拉数据** —— 等老师点「搜索」。
+   *
+   * 原因是这份数据有几百上千人，一进页面就全拉一遍、
+   * 渲染几百行，既是白等，也让人误以为已经被筛过了。
+   */
 
   /**
    * 学生的主键。
@@ -163,10 +192,11 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
   }, [students, college, major, className, keyword])
 
   /** 筛选后有电话的学生（没号码的勾了也导不出东西）。 */
-  const reachable = useMemo(() => filtered.filter(student =>
-    cleanPhone(student['phone'] ?? '') !== ''
-    || cleanPhone(pickParentPhone(student)) !== '',
-  ), [filtered])
+  /* 「有电话」= 本人或三类家长里任意一个非空 */
+  const reachable = useMemo(
+    () => filtered.filter(student => hasAnyPhone(student)),
+    [filtered],
+  )
 
   const allSelected = reachable.length > 0
     && reachable.every((student, index) => selected.has(keyOf(student, index)))
@@ -212,10 +242,20 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
         name: student['name'] ?? '',
         phone: student['phone'] ?? '',
         parentPhone: pickParentPhone(student),
-        note: [student['college'], student['major'], student['className']]
-          .map(v => (v ?? '').trim())
-          .filter(v => v !== '')
-          .join(' / '),
+        note: [
+          [student['college'], student['major'], student['className']]
+            .map(v => (v ?? '').trim())
+            .filter(v => v !== '')
+            .join(' / '),
+          /* 其余家长号码写进备注 —— 通讯录里只做一个联系人，但信息不丢 */
+          (() => {
+            const phones = parentPhones(student)
+            const all = [phones.father, phones.mother, phones.guardian]
+              .map(v => cleanPhone(v))
+              .filter(v => v !== '')
+            return all.length > 1 ? `亲友：${all.join(' / ')}` : ''
+          })(),
+        ].filter(v => v !== '').join(' · '),
       })))
 
       const text = buildVcf(contacts)
@@ -249,6 +289,23 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
       if (alive.current) setSaving(false)
     }
   }, [exportTargets, t])
+
+  /* 还没搜过 —— 只显示一句提示，不要一进来就铺几百行 */
+  if (phase === 'idle') {
+    return <div className="dcu-tel" data-dcu-telecom="">
+      <style>{STYLE}</style>
+      <header className="dcu-tel-header">
+        <h2>{t('telecom.title')}</h2>
+      </header>
+      <div className="dcu-tel-center">
+        <p className="dcu-tel-hint">{t('telecom.idleHint')}</p>
+        <button type="button" className="dcu-tel-btn dcu-tel-primary" data-dcu-tel-search-first=""
+          onClick={() => { void load() }}>
+          {t('telecom.searchBtn')}
+        </button>
+      </div>
+    </div>
+  }
 
   if (phase === 'loading') {
     return <div className="dcu-tel-center"><p className="dcu-tel-hint">{t('telecom.loading')}</p></div>
@@ -346,12 +403,21 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
         />
       </label>
 
+      <button type="button" className="dcu-tel-btn dcu-tel-primary" data-dcu-tel-search-btn=""
+        disabled={searching}
+        onClick={() => { void doSearch() }}>
+        {searching ? t('telecom.searching') : t('telecom.searchBtn')}
+      </button>
+
       <button type="button" className="dcu-tel-btn" onClick={() => {
         setCollege('')
         setMajor('')
         setClassName('')
         setKeyword('')
         setSelected(new Set())
+        setPhase('idle')
+        setStudents([])
+        setMessage('')
       }}>
         {t('telecom.reset')}
       </button>
@@ -383,14 +449,16 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
               <th>{t('telecom.name')}</th>
               <th>{t('telecom.className')}</th>
               <th>{t('telecom.selfPhone')}</th>
-              <th>{t('telecom.parentPhone')}</th>
+              <th>{t('telecom.fatherPhone')}</th>
+              <th>{t('telecom.motherPhone')}</th>
+              <th>{t('telecom.guardianPhone')}</th>
             </tr>
           </thead>
           <tbody>
             {reachable.map((student, index) => {
               const key = keyOf(student, index)
               const self = cleanPhone(student['phone'] ?? '')
-              const parent = cleanPhone(pickParentPhone(student))
+              const phones = parentPhones(student)
 
               return <tr key={key}>
                 <td className="dcu-tel-check">
@@ -409,9 +477,19 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
                     : <span className="dcu-tel-number">{self}</span>}
                 </td>
                 <td>
-                  {parent === ''
+                  {phones.father === ''
                     ? <span className="dcu-tel-muted">—</span>
-                    : <span className="dcu-tel-number">{parent}</span>}
+                    : <span className="dcu-tel-number">{phones.father}</span>}
+                </td>
+                <td>
+                  {phones.mother === ''
+                    ? <span className="dcu-tel-muted">—</span>
+                    : <span className="dcu-tel-number">{phones.mother}</span>}
+                </td>
+                <td>
+                  {phones.guardian === ''
+                    ? <span className="dcu-tel-muted">—</span>
+                    : <span className="dcu-tel-number">{phones.guardian}</span>}
                 </td>
               </tr>
             })}

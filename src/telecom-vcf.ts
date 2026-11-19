@@ -194,15 +194,62 @@ export function studentsToContacts(
 }
 
 /**
- * 从学生对象里挑一个「家长电话」。
+ * 学生的三类家长电话。
  *
- * 优先级：家长电话 → 父亲 → 母亲 → 监护人。
- * 只取第一个非空的 —— 通讯录里一个名字挂三个号码反而难用。
+ * ## 为什么分开存而不是合并成一个
+ *
+ * 界面要分三列显示（父亲 / 母亲 / 监护人），老师找人时
+ * 「给爸爸打还是给妈妈打」是有区别的。
+ *
+ * ## 为什么 vCard 里又只做一个家长联系人
+ *
+ * 一个学生拆成 4 个联系人（本人 + 父 + 母 + 监护人）会让
+ * 通讯录翻倍膨胀，勾 50 个学生就冒出 200 条。
+ *
+ * 折中：vCard 里做一个「张三家长」，号码取第一个非空的（父亲优先），
+ * 其余的写进 NOTE，需要时能看到。
+ */
+export type ParentPhones = {
+  father: string
+  mother: string
+  guardian: string
+}
+
+/** 从学生对象里取三类家长电话（空的保留空串）。 */
+export function parentPhones(student: Record<string, string>): ParentPhones {
+  const read = (key: string): string => {
+    const value = student[key]
+    return typeof value === 'string' ? value.trim() : ''
+  }
+  return {
+    father: read('fatherPhone'),
+    mother: read('motherPhone'),
+    guardian: read('guardianPhone'),
+  }
+}
+
+/**
+ * 挑一个「主要家长电话」给 vCard 用。
+ *
+ * 优先级：父亲 → 母亲 → 监护人（父亲通常是最常联系的那个）。
+ * 都没有就返回空串。
+ *
+ * ⚠️ 兼容旧数据里的 `parentPhone` —— 那是以前单列存的。
  */
 export function pickParentPhone(student: Record<string, string>): string {
-  for (const key of ['parentPhone', 'fatherPhone', 'motherPhone', 'guardianPhone']) {
-    const value = student[key]
-    if (typeof value === 'string' && value.trim() !== '') return value.trim()
+  const phones = parentPhones(student)
+  for (const value of [phones.father, phones.mother, phones.guardian]) {
+    if (value !== '') return value
   }
-  return ''
+  /* 旧字段兜底 */
+  const legacy = student['parentPhone']
+  return typeof legacy === 'string' ? legacy.trim() : ''
+}
+
+/** 这个学生有没有任何一个能打的号码。 */
+export function hasAnyPhone(student: Record<string, string>): boolean {
+  const self = typeof student['phone'] === 'string' ? student['phone'].trim() : ''
+  if (self !== '') return true
+  const phones = parentPhones(student)
+  return phones.father !== '' || phones.mother !== '' || phones.guardian !== ''
 }
