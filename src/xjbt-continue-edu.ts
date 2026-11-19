@@ -379,6 +379,24 @@ export async function openXjbtSite(options: {
       '--no-first-run',
       '--no-default-browser-check',
       '--disable-features=Translate',
+      /*
+       * ⚠️ 关掉自动播放限制 —— 这一条是必须的
+       *
+       * Chromium 默认策略：没有「用户手势」（点击、按键）之前，
+       * 不允许有声音的视频自动播放。插件打开的窗口从头到尾没有
+       * 任何人工点击，于是：
+       *
+       *     play() → NotAllowedError: play() failed because
+       *              the user didn't interact with the document first
+       *
+       * 用户的辅助脚本会一直重试播放、每 3 秒刷一次，但永远失败
+       * —— 表现为「进度卡在 3%」「视频源播放失败」。
+       *
+       * `no-user-gesture-required` 让浏览器不再要求用户手势。
+       * 副作用：只有极少数网站在依赖「必须用户手势」做防刷时
+       * 会有差别，对正常使用没有影响。
+       */
+      '--autoplay-policy=no-user-gesture-required',
       options.url,
     ], {
       detached: true,

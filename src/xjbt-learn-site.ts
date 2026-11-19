@@ -52,6 +52,7 @@ import path from 'node:path'
 import {
   connectCdp, findXjbtBrowser, getJson, openXjbtSite, xjbtProfileDir,
 } from './xjbt-continue-edu.ts'
+import { PLAYER_ADAPTER_SCRIPT } from './xjbt-player-adapter.ts'
 
 /** 公需课学习页。 */
 export const GXK_LEARN_URL = 'http://xjbt.gxk.yxlearning.com/my/learning'
@@ -96,7 +97,22 @@ export async function openLearnSite(
 
   /* 读用户脚本（插件自带，原样注入） */
   const scriptPath = path.join(root, 'assets', 'userscripts', 'xjbt_continue_edu.user.js')
-  const script = await fsp.readFile(scriptPath, 'utf8')
+  const userScript = await fsp.readFile(scriptPath, 'utf8')
+
+  /*
+   * ⚠️ 拼接顺序很重要：**适配层在前，用户脚本在后**。
+   *
+   * 站点把播放器从 `<video>` 换成了白板云播放器（canvas + ffmpeg 软解），
+   * 用户脚本里 `svg.id === 'stop'` 那套判断失效了 —— 它会一直误报
+   * 「检测到暂停」并反复点击，但视频其实播得好好的。
+   *
+   * 适配层（`PLAYER_ADAPTER_SCRIPT`）造一个影子按钮，把
+   * `baiJiaYunPlayer.paused` 映射回老选择器能读到的形态。
+   * 这样**用户脚本一个字都不用改**。
+   *
+   * 必须先注入：用户脚本 IIFE 跑起来时适配层得已经就位。
+   */
+  const script = PLAYER_ADAPTER_SCRIPT + '\n\n/* ===== 用户脚本 ===== */\n' + userScript
 
   /*
    * 复用 `openXjbtSite` —— 它做的事：
