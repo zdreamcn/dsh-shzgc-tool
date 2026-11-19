@@ -60,6 +60,8 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+  /** 拨号后的一行提示（「号码已复制」）。 */
+  const [dialTip, setDialTip] = useState('')
 
   const alive = useRef(true)
   useEffect(() => {
@@ -250,12 +252,43 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
     }
   }, [exportTargets, t])
 
-  /** 拨号：交给系统 `tel:` 协议。 */
-  const dial = useCallback((phone: string): void => {
+  /**
+   * 拨号。
+   *
+   * ## 为什么先复制
+   *
+   * `tel:` 交给系统后，Windows 会弹一个「是否打开 手机连接？」的
+   * 确认框（浏览器不允许网页静默调起系统应用）。
+   *
+   * 老师第一次点会看到这个框；勾了「始终允许」之后就不再弹。
+   * 但如果 Phone Link 没连手机、或者系统里 tel: 没绑处理程序，
+   * 点了就是**一点反应都没有** —— 那时没有兜底会让人以为按钮坏了。
+   *
+   * 所以每次都先把号码写进剪贴板：
+   *   · 拨号成功 → 无所谓，号码在剪贴板里也不碍事
+   *   · 拨号失败 → 老师至少能粘到微信/短信里发给自己
+   */
+  const dial = useCallback(async (phone: string): Promise<void> => {
     const cleaned = cleanPhone(phone)
     if (cleaned === '') return
+
+    /* ① 复制（失败也不影响后面拨号） */
+    let copied = false
+    try {
+      await navigator.clipboard.writeText(cleaned)
+      copied = true
+    } catch {
+      /* 剪贴板权限被拒（老浏览器/非 https）—— 忽略 */
+    }
+
+    if (copied) {
+      setDialTip(t('telecom.copied').replace('{phone}', cleaned))
+      setTimeout(() => { if (alive.current) setDialTip('') }, 4000)
+    }
+
+    /* ② 调系统拨号 */
     window.location.href = telHref(cleaned)
-  }, [])
+  }, [t])
 
   if (phase === 'loading') {
     return <div className="dcu-tel-center"><p className="dcu-tel-hint">{t('telecom.loading')}</p></div>
@@ -415,7 +448,7 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
                     <span>{self}</span>
                     <button type="button" className="dcu-tel-dial" title={t('telecom.dial')}
                       data-dcu-tel-dial={self}
-                      onClick={() => { dial(self) }}>📞</button>
+                      onClick={() => { void dial(self) }}>📞</button>
                   </>}
                 </td>
                 <td>
@@ -423,7 +456,7 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
                     <span>{parent}</span>
                     <button type="button" className="dcu-tel-dial" title={t('telecom.dial')}
                       data-dcu-tel-dial={parent}
-                      onClick={() => { dial(parent) }}>📞</button>
+                      onClick={() => { void dial(parent) }}>📞</button>
                   </>}
                 </td>
               </tr>
@@ -431,6 +464,8 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
           </tbody>
         </table>
       </div>}
+
+    {dialTip !== '' && <div className="dcu-tel-dialtip" role="status">{dialTip}</div>}
 
     <p className="dcu-tel-note">{t('telecom.dialNote')}</p>
   </div>
@@ -470,6 +505,7 @@ const STYLE = `
 
 .dcu-tel-hint{margin:0;font-size:12.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#6b7280)}
 .dcu-tel-note{margin:0;font-size:11.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#9ca3af)}
+.dcu-tel-dialtip{font-size:12.5px;color:#146c2e;background:rgba(20,108,46,.08);padding:7px 10px;border-radius:4px;line-height:1.6}
 .dcu-tel-error{font-size:13px;color:#c00000;background:rgba(192,0,0,.06);border-left:3px solid #c00000;padding:9px 11px;border-radius:4px}
 
 @media (max-width:640px){
