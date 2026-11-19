@@ -250,7 +250,8 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
           /* 其余家长号码写进备注 —— 通讯录里只做一个联系人，但信息不丢 */
           (() => {
             const phones = parentPhones(student)
-            const all = [phones.father, phones.mother, phones.guardian]
+            /* 和 pickParentPhone 一致：监护人排最前 */
+            const all = [phones.guardian, phones.father, phones.mother]
               .map(v => cleanPhone(v))
               .filter(v => v !== '')
             return all.length > 1 ? `亲友：${all.join(' / ')}` : ''

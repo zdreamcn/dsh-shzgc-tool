@@ -231,14 +231,19 @@ export function parentPhones(student: Record<string, string>): ParentPhones {
 /**
  * 挑一个「主要家长电话」给 vCard 用。
  *
- * 优先级：父亲 → 母亲 → 监护人（父亲通常是最常联系的那个）。
+ * 优先级：**监护人 → 父亲 → 母亲**。
+ *
+ * 监护人排第一是因为：监护人通常才是实际负责学生事务的那个人
+ * （尤其父母在外打工、由祖辈照看的家庭），老师要联系时找监护人
+ * 才找得着人。父母号码仍然写进备注，需要时能看到。
+ *
  * 都没有就返回空串。
  *
  * ⚠️ 兼容旧数据里的 `parentPhone` —— 那是以前单列存的。
  */
 export function pickParentPhone(student: Record<string, string>): string {
   const phones = parentPhones(student)
-  for (const value of [phones.father, phones.mother, phones.guardian]) {
+  for (const value of [phones.guardian, phones.father, phones.mother]) {
     if (value !== '') return value
   }
   /* 旧字段兜底 */
