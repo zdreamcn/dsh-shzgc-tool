@@ -59,12 +59,127 @@ const JXJY_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/5
  */
 async function ensureGxkSession(ctx: { logger: { warn(...args: unknown[]): void } }): Promise<YxSession> {
   if (gxkSession !== null) return gxkSession
-  if (jxjySession === null) throw new Error('请先登录继续教育平台。')
-
-  const idCard = await fetchIdCard(jxjySession)
-  gxkSession = await authorizeYx(jxjySession, idCard, GXK_HOST)
-  ctx.logger.warn('gxk session refreshed')
+  gxkSession = await refreshGxkSession()
+  ctx.logger.warn('gxk session created')
   return gxkSession
+}
+
+/**
+ * 用本机存的账号密码重新登录 jxjy。
+ *
+ * 没有凭据就抛错（前端会退回登录表单）。
+ */
+async function reloginJxjy(): Promise<JxjySession> {
+  const profileDir = path.join(os.homedir(), '.dsh', 'profiles', 'desktop')
+  const saved = await readXjbtCredentials(profileDir)
+  if (saved === undefined) throw new Error('请先登录继续教育平台。')
+
+  const session = await loginJxjy(saved.account, saved.password)
+  jxjySession = session
+  /* jxjy 换了，gxk 那边的授权也失效了 */
+  gxkSession = null
+  return session
+}
+
+/**
+ * 用 jxjy 会话做一个请求，**会话过期时自动重登并重试一次**。
+ *
+ * ## 为什么
+ *
+ * apiToken 有有效期。原来过期就直接让前端退回登录表单，
+ * 可账号密码明明存在本机 —— 老师还得重新输一遍，莫名其妙。
+ *
+ * 现在：过期 → 用存的凭据重登 → 重放请求。
+ * 只有密码真的改了才需要老师动手。
+ */
+async function withJxjySession<T>(
+  ctx: { logger: { warn(...args: unknown[]): void } },
+  run: (session: JxjySession) => Promise<T>,
+): Promise<T> {
+  /*
+   * 用局部变量接住会话。
+   *
+   * 直接写 `run(jxjySession)` 的话，TypeScript 不认识
+   * 「reloginJxjy() 内部给模块变量赋过值」，会报
+   * `JxjySession | null` 不能赋给 `JxjySession`。
+   */
+  let session = jxjySession
+  if (session === null) {
+    try {
+      session = await reloginJxjy()
+    } catch {
+      throw new Error('请先登录继续教育平台。')
+    }
+  }
+
+  try {
+    return await run(session)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (!message.includes('过期') && !message.includes('失效')) throw error
+
+    ctx.logger.warn('jxjy session expired, re-logging in')
+    jxjySession = null
+    session = await reloginJxjy()
+    return await run(session)
+  }
+}
+
+/** 重新走一遍 OAuth（不看缓存）。 */
+async function refreshGxkSession(): Promise<YxSession> {
+  if (jxjySession === null) throw new Error('请先登录继续教育平台。')
+  const idCard = await fetchIdCard(jxjySession)
+  return await authorizeYx(jxjySession, idCard, GXK_HOST)
+}
+
+/**
+ * 用 gxk 会话发一个请求，**会话失效时自动重授权并重试一次**。
+ *
+ * ## 为什么需要这个
+ *
+ * OAuth 换来的 JSESSIONID 会过期。如果只用缓存，
+ * 老师隔一会儿再点「下载发票」就会看到
+ * 「拉发票列表失败（HTTP 402）」—— 而 402 这个码
+ * 看起来像「没付钱」，根本想不到是会话过期。
+ *
+ * ## 哪些状态码算「会话失效」
+ *
+ *   401  缺 Referer 或未登录
+ *   402  这个站点用它表示 JSESSIONID 无效（实测）
+ *   403  无权限
+ *
+ * 拿到这三个就清缓存、重新 OAuth、重放一次请求。
+ * 第二次还失败就抛出去 —— 那时多半是真出问题了。
+ *
+ * @param makeRequest 用 cookie 构造请求的函数
+ */
+async function withGxkSession<T>(
+  ctx: { logger: { warn(...args: unknown[]): void } },
+  makeRequest: (cookie: string) => Promise<{ status: number; read(): Promise<T> }>,
+): Promise<T> {
+  let session = await ensureGxkSession(ctx)
+
+  let response = await makeRequest(session.cookie)
+  if (response.status !== 401 && response.status !== 402 && response.status !== 403) {
+    return await response.read()
+  }
+
+  /*
+   * 会话过期 —— 丢掉缓存重来。
+   *
+   * 注意要把 `jxjySession` 也考虑进去：gxk 的会话是靠 jxjy 的
+   * apiToken 换来的，如果 jxjy 那次也过期了，光重授权 gxk 没用。
+   */
+  ctx.logger.warn('gxk session expired (HTTP %s), refreshing', response.status)
+  gxkSession = null
+  session = await refreshGxkSession()
+
+  response = await makeRequest(session.cookie)
+  if (response.status === 401 || response.status === 402 || response.status === 403) {
+    gxkSession = null
+    throw new Error('继续教育学习平台的登录已过期，请重新登录。')
+  }
+  return await response.read()
 }
 import { parseTeacherRows } from './import-teachers.ts'
 import {
@@ -2243,31 +2358,14 @@ export function apply(ctx: Context): void {
       handler: async (request, response) => {
         if (!authenticateBusinessRequest(ctx, request, response)) return
 
-        /* 没登录 → 试着用本机凭据自动登 */
-        if (jxjySession === null) {
-          try {
-            const profileDir = path.join(os.homedir(), '.dsh', 'profiles', 'desktop')
-            const saved = await readXjbtCredentials(profileDir)
-            if (saved !== undefined) {
-              jxjySession = await loginJxjy(saved.account, saved.password)
-            }
-          } catch {
-            /* 自动登录失败就当没登录 */
-          }
-        }
-
-        if (jxjySession === null) {
-          sendJsonBody(response, 200, { ok: false, code: 'need-login', error: '请先登录。' })
-          return
-        }
-
-        const session = jxjySession
-
         try {
-          const annual = await fetchAnnualRecords(session)
+          const annual = await withJxjySession(ctx, async session => {
+            return await fetchAnnualRecords(session)
+          })
+
           sendJsonBody(response, 200, {
             ok: true,
-            account: session.account,
+            account: jxjySession?.account ?? '',
             annual,
             /*
              * 公需课 / 专业课进度、证书、发票还没做 —— 先回空，
@@ -2321,31 +2419,29 @@ export function apply(ctx: Context): void {
       handler: async (request, response) => {
         if (!authenticateBusinessRequest(ctx, request, response)) return
 
-        if (jxjySession === null) {
-          sendJsonBody(response, 200, { ok: false, code: 'need-login', error: '请先登录。' })
-          return
-        }
-
         try {
-          const gxk = await ensureGxkSession(ctx)
+          /* 先确保 jxjy 会话可用（没有就自动用本机凭据登） */
+          await withJxjySession(ctx, async () => undefined)
+
           const listUrl = 'http://' + GXK_HOST + '/train/cms/invoice/query-my-invoice.gson'
             + '?pageNo=1&pageSize=9999&random=' + String(Math.random())
 
-          const listResponse = await fetch(listUrl, {
-            headers: {
-              'user-agent': JXJY_USER_AGENT,
-              cookie: gxk.cookie,
-              referer: 'http://' + GXK_HOST + '/my/invoice',
-              'x-requested-with': 'XMLHttpRequest',
-              accept: 'application/json, text/javascript, */*; q=0.01',
-            },
+          const body = await withGxkSession(ctx, async (cookie) => {
+            const listResponse = await fetch(listUrl, {
+              headers: {
+                'user-agent': JXJY_USER_AGENT,
+                cookie,
+                referer: 'http://' + GXK_HOST + '/my/invoice',
+                'x-requested-with': 'XMLHttpRequest',
+                accept: 'application/json, text/javascript, */*; q=0.01',
+              },
+            })
+            return {
+              status: listResponse.status,
+              read: async () => await listResponse.json(),
+            }
           })
 
-          if (!listResponse.ok) {
-            throw new Error('拉发票列表失败（HTTP ' + String(listResponse.status) + '）')
-          }
-
-          const body = await listResponse.json()
           const invoices = parseInvoiceList(body)
           sendJsonBody(response, 200, { ok: true, invoices })
         } catch (error) {
@@ -2502,25 +2598,22 @@ export function apply(ctx: Context): void {
          */
         const directory = defaultOutputDir()
 
-        if (jxjySession === null) {
-          sendJsonBody(response, 200, { ok: false, code: 'need-login', error: '请先登录。' })
-          return
-        }
-        const session = jxjySession
-
         try {
-          const staffId = await fetchStaffId(session)
-          const files: { year: number; path: string; bytes: number }[] = []
+          const files = await withJxjySession(ctx, async session => {
+            const staffId = await fetchStaffId(session)
+            const out: { year: number; path: string; bytes: number }[] = []
 
-          for (const year of years) {
-            const pdf = await downloadCertificate(session, staffId, year)
-            const file = await writeGeneratedFile(
-              directory,
-              '继续教育证书-' + String(year) + '.pdf',
-              pdf,
-            )
-            files.push({ year, path: file, bytes: pdf.length })
-          }
+            for (const year of years) {
+              const pdf = await downloadCertificate(session, staffId, year)
+              const file = await writeGeneratedFile(
+                directory,
+                '继续教育证书-' + String(year) + '.pdf',
+                pdf,
+              )
+              out.push({ year, path: file, bytes: pdf.length })
+            }
+            return out
+          })
 
           sendJsonBody(response, 200, { ok: true, directory, files })
         } catch (error) {
