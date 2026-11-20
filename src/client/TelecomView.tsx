@@ -196,17 +196,18 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
     return collegeNodes.find(node => node.name === college)?.id ?? ''
   }, [college, collegeNodes])
 
+  /*
+   * 严格三级联动：专业只列「选中学院」的下属，班级只列「选中专业」的下属。
+   *
+   * 上一级没选，下一级就是空列表（界面上禁用）。
+   *
+   * 为什么不用「放宽」策略（没选学院就列全部专业）：
+   * 下拉框会变得很长，而且层级关系不明显 —— 老师看到 200 个专业、
+   * 800 个班级混在一起，反而不知道自己在哪一层。
+   * 严格联动每一步都在告诉他「我现在在这个学院 / 这个专业下面」。
+   */
   const majorNodes = useMemo(() => {
-    if (selectedCollegeId === '') {
-      /* 没选学院时列出全部专业（按名字去重） */
-      const all = nodes.filter(node => node.kind === 'major')
-      const seen = new Set<string>()
-      return all.filter(node => {
-        if (seen.has(node.name)) return false
-        seen.add(node.name)
-        return true
-      }).sort((a, b) => a.name.localeCompare(b.name))
-    }
+    if (selectedCollegeId === '') return []
     return nodes
       .filter(node => node.kind === 'major' && node.parentId === selectedCollegeId)
       .sort((a, b) => a.name.localeCompare(b.name))
@@ -218,29 +219,11 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
   }, [major, majorNodes])
 
   const classNodes = useMemo(() => {
-    if (selectedMajorId !== '') {
-      return nodes
-        .filter(node => node.kind === 'class' && node.parentId === selectedMajorId)
-        .sort((a, b) => a.name.localeCompare(b.name))
-    }
-    if (selectedCollegeId !== '') {
-      /* 选了学院但没选专业：列出这个学院下所有班级 */
-      const majors = new Set(
-        nodes.filter(n => n.kind === 'major' && n.parentId === selectedCollegeId).map(n => n.id),
-      )
-      return nodes
-        .filter(node => node.kind === 'class' && majors.has(node.parentId))
-        .sort((a, b) => a.name.localeCompare(b.name))
-    }
-    /* 什么都没选：全部班级（按名字去重） */
-    const seen = new Set<string>()
-    return nodes.filter(node => {
-      if (node.kind !== 'class') return false
-      if (seen.has(node.name)) return false
-      seen.add(node.name)
-      return true
-    }).sort((a, b) => a.name.localeCompare(b.name))
-  }, [nodes, selectedCollegeId, selectedMajorId])
+    if (selectedMajorId === '') return []
+    return nodes
+      .filter(node => node.kind === 'class' && node.parentId === selectedMajorId)
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [nodes, selectedMajorId])
 
   /** 转成 `<option>` 用的形态。 */
   const toOptions = (list: readonly LocalNode[]): Option[] =>
@@ -522,13 +505,15 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
         <select
           value={major}
           data-dcu-tel-major=""
+          disabled={college === ''}
+          title={college === '' ? t('telecom.pickCollegeFirst') : undefined}
           onChange={(event) => {
             setMajor(event.target.value)
             setClassName('')
             setSelected(new Set())
           }}
         >
-          <option value="">{t('telecom.all')}</option>
+          <option value="">{college === '' ? t('telecom.pickCollegeFirst') : t('telecom.all')}</option>
           {majorOptions.map(option => <option key={option.value} value={option.value}>
             {option.label}
           </option>)}
@@ -540,12 +525,14 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
         <select
           value={className}
           data-dcu-tel-class=""
+          disabled={major === ''}
+          title={major === '' ? t('telecom.pickMajorFirst') : undefined}
           onChange={(event) => {
             setClassName(event.target.value)
             setSelected(new Set())
           }}
         >
-          <option value="">{t('telecom.all')}</option>
+          <option value="">{major === '' ? t('telecom.pickMajorFirst') : t('telecom.all')}</option>
           {classOptions.map(option => <option key={option.value} value={option.value}>
             {option.label}
           </option>)}
@@ -601,6 +588,7 @@ const STYLE = `
 .dcu-tel-field span{font-size:12px;color:var(--dcu-ttv-slot-text,#4b5563)}
 .dcu-tel-field select,.dcu-tel-field input{padding:7px 9px;border:1px solid rgba(0,0,0,.18);border-radius:6px;font-size:13px;background:transparent;color:inherit;outline:none}
 .dcu-tel-field select:focus,.dcu-tel-field input:focus{border-color:#286aff}
+.dcu-tel-field select:disabled{opacity:.55;cursor:not-allowed;background:rgba(0,0,0,.02)}
 
 .dcu-tel-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dcu-tel-btn{padding:7px 15px;border:1px solid rgba(0,0,0,.16);border-radius:6px;background:transparent;color:inherit;font-size:13px;cursor:pointer}
