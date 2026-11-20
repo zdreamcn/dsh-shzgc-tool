@@ -251,9 +251,17 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
   }, [students, college, major, className, keyword])
 
   /** 筛选后有电话的学生（没号码的勾了也导不出东西）。 */
-  /* 「有电话」= 本人或三类家长里任意一个非空 */
-  const reachable = useMemo(
-    () => filtered.filter(student => hasAnyPhone(student)),
+  /*
+   * 列表里显示**搜到的全部学生**，不再只留有电话的。
+   *
+   * 理由和导出一致：没号码的学生也要能看到（老师可能想补录），
+   * 只是导出时那条联系人不会带电话。
+   *
+   * 有电话的人数单独统计一下，给顶部的「有电话 N 人」用。
+   */
+  const reachable = filtered
+  const withPhoneCount = useMemo(
+    () => filtered.filter(student => hasAnyPhone(student)).length,
     [filtered],
   )
 
@@ -474,7 +482,7 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
           ? <>
             <span data-dcu-tel-total="">{t('telecom.totalCount').replace('{n}', String(filtered.length))}</span>
             <span className="dcu-tel-sep">·</span>
-            <span>{t('telecom.phoneCount').replace('{n}', String(reachable.length))}</span>
+            <span>{t('telecom.phoneCount').replace('{n}', String(withPhoneCount))}</span>
             <span className="dcu-tel-sep">·</span>
             <span>{t('telecom.selectedCount').replace('{n}', String(selected.size))}</span>
           </>

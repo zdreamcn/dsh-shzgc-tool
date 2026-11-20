@@ -180,10 +180,14 @@ export function buildVcf(contacts: readonly VcfContact[]): string {
     const mother = cleanPhone(contact.motherPhone ?? '')
 
     /*
-     * 一个号码都没有的联系人不写 —— 手机上只会显示成一条空记录。
-     * 界面上已经被过滤掉了（只列有电话的），这里是兜底。
+     * ⚠️ 没号码也照写。
+     *
+     * 老师要的是「把班里的学生整理成通讯录」—— 某人电话没录入，
+     * 保留「大251李司桐宇」这条记录也有用（手机里能看到人，
+     * 以后查到号码可以补）；直接丢掉反而让人以为漏了人。
+     *
+     * 只是不写 TEL 行 —— vCard 允许没有电话的联系人。
      */
-    if (self === '' && guardian === '' && father === '' && mother === '') continue
 
     const safeName = escapeValue(name)
 
@@ -255,17 +259,10 @@ export function studentsToContacts(
       continue
     }
 
-    const hasAny =
-      cleanPhone(student.phone ?? '') !== ''
-      || cleanPhone(student.guardianPhone ?? '') !== ''
-      || cleanPhone(student.fatherPhone ?? '') !== ''
-      || cleanPhone(student.motherPhone ?? '') !== ''
-
-    if (!hasAny) {
-      skipped += 1
-      continue
-    }
-
+    /*
+     * 没号码也保留 —— 见 `buildVcf` 里的说明。
+     * 这里只在**连名字都没有**时才跳过（那种记录没法当联系人）。
+     */
     const className = (student.className ?? '').trim()
     const prefix = classPrefix(className)
 
