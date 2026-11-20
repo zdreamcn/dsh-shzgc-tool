@@ -18,7 +18,7 @@
  *
  *     一个学生 = **一条**联系人
  *
- *     FN   = 姓名                     （李司桐宇，不加班级前缀）
+ *     FN   = 班级前缀 + 姓名          （大251李司桐宇）
  *     TEL  = 本人电话                （只有这一行，标准 TYPE=CELL）
  *     NOTE = 三类家长电话
  *
@@ -306,14 +306,13 @@ export function studentsToContacts(
     const className = (student.className ?? '').trim()
 
     /*
-     * ⚠️ 不加班级前缀 —— 用户要求。
+     * 名字带班级前缀：大251李司桐宇。
      *
-     * 之前是「大251李司桐宇」，能在通讯录里看出班级，
-     * 但用户明确说不要。`classPrefix` 函数留着，
-     * 以后想恢复时把 `${classPrefix(className)}` 加回来即可。
+     * 通讯录里一眼能看出是哪个班的 —— 老师手机里存着几百个学生，
+     * 光看名字根本分不清谁是谁。
      */
     contacts.push({
-      name,
+      name: `${classPrefix(className)}${name}`,
       selfPhone: student.phone ?? '',
       guardianPhone: student.guardianPhone ?? '',
       fatherPhone: student.fatherPhone ?? '',
