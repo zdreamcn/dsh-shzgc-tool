@@ -45,13 +45,22 @@
  *
  * 没填的写「电话无」，让老师知道是本来没录，而不是导出时漏了。
  *
- * ## 格式细节（容易踩坑的地方）
+ * ## 为什么用 vCard 2.1 而不是 3.0
  *
- *   · 必须 CRLF 换行（RFC 6350），用 `\n` 有些手机导入会失败
- *   · 中文必须 UTF-8，开头带 BOM 更保险（部分老设备需要）
+ * 一开始用 3.0，安卓部分机型和 **iOS 都导入失败**。2.1 是 1996 年的
+ * 老标准，所有手机（iOS、安卓各 ROM、第三方通讯录 App）都支持。
+ *
+ * ## 2.1 的格式要点
+ *
+ *   · 每个含中文的字段标 `;CHARSET=UTF-8`
+ *   · 电话用 `TEL;CELL:`（2.1 语法，不是 `TEL;TYPE=CELL:`）
+ *   · **不加 BOM** —— 2.1 解析器会把 BOM 当成字段名的一部分，
+ *     导致第一行 `BEGIN:VCARD` 认不出来，整个文件导入失败（踩过）
+ *   · CRLF 换行
  *   · 值里的 `\`、`;`、`,`、换行要转义
- *   · 一行超过 75 字节要「折行」（下一行以空格开头）——
- *     中文一个字 3 字节，名字长一点就会超，必须折
+ *   · 一行超过 75 字节要折行（续行以空格开头）——
+ *     不过本模块把阈值设成 1000，实际不会折（折行本身也容易让
+ *     某些解析器出错）
  */
 
 /** 一条要导出的联系人。 */
@@ -216,18 +225,25 @@ export function buildVcf(contacts: readonly VcfContact[]): string {
 
     const safeName = escapeValue(name)
 
+    /*
+     * vCard 2.1 格式。
+     *
+     * 每个含中文的字段都标 `;CHARSET=UTF-8` —— 2.1 时代没有默认
+     * UTF-8 的约定，不标的话有些实现会按 Latin-1 解成乱码。
+     */
     lines.push('BEGIN:VCARD')
-    lines.push('VERSION:3.0')
-    lines.push(`N:${safeName};;;;`)
-    lines.push(`FN:${safeName}`)
+    lines.push('VERSION:2.1')
+    lines.push(`N;CHARSET=UTF-8:${safeName};;;;`)
+    lines.push(`FN;CHARSET=UTF-8:${safeName}`)
 
     /*
-     * TEL 只写本人电话这一行。
+     * 电话用 2.1 的语法 `TEL;CELL:`。
      *
-     * 不要加 `;X-LABEL=xxx` —— 那个扩展写法部分安卓机解析不了，
-     * 会把整条联系人丢掉（踩过）。
+     * 不要写 `TEL;TYPE=CELL:`（那是 3.0 的写法），
+     * 也不要加 `;X-LABEL=xxx` —— 那个扩展部分手机解析不了，
+     * 会把整条联系人丢掉（都踩过）。
      */
-    if (self !== '') lines.push(`TEL;TYPE=CELL:${self}`)
+    if (self !== '') lines.push(`TEL;CELL:${self}`)
 
     /*
      * 备注只写三类家长电话，**没填的留空**。
@@ -249,7 +265,7 @@ export function buildVcf(contacts: readonly VcfContact[]): string {
      *
      * `；` 用全角，不和 vCard 的字段分隔符 `;` 冲突。
      */
-    lines.push(`NOTE:${escapeValue([
+    lines.push(`NOTE;CHARSET=UTF-8:${escapeValue([
       `监护人：${guardian}`,
       `爸：${father}`,
       `妈：${mother}`,
@@ -261,10 +277,16 @@ export function buildVcf(contacts: readonly VcfContact[]): string {
   const body = lines.map(foldLine).join('\r\n')
 
   /*
-   * ⚠️ BOM 放在最前面 —— 部分国产安卓机的通讯录导入
-   * 不带 BOM 会把中文认成乱码。加了对其它设备无害。
+   * ⚠️ **不加 BOM**。
+   *
+   * 之前加了 UTF-8 BOM（\uFEFF），理由是「部分老设备需要」。
+   * 但实测 iOS 导入会失败 —— 2.1 的解析器会把 BOM 当成字段名
+   * 的一部分，于是第一行变成 `\uFEFFBEGIN:VCARD`，认不出来，
+   * 整个文件被拒。
+   *
+   * 现在靠每个字段的 `;CHARSET=UTF-8` 声明编码，不需要 BOM。
    */
-  return `\uFEFF${body}\r\n`
+  return `${body}\r\n`
 }
 
 /** 一名学生的电话信息（导出用）。 */
