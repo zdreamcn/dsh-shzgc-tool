@@ -18,9 +18,9 @@
  *
  *     一个学生 = **一条**联系人
  *
- *     FN   = 前缀 + 姓名           （大251李司桐宇）
+ *     FN   = 姓名                     （李司桐宇，不加班级前缀）
  *     TEL  = 本人电话                （只有这一行，标准 TYPE=CELL）
- *     NOTE = 班级全名 + 三类家长电话
+ *     NOTE = 三类家长电话
  *
  * **没号码就不写 TEL 行** —— 空 TEL 在手机通讯录里会显示成一条空记录。
  *
@@ -149,7 +149,20 @@ function escapeValue(value: string): string {
 function foldLine(line: string): string {
   const encoder = new TextEncoder()
   const bytes = encoder.encode(line)
-  if (bytes.length <= 75) return line
+  /*
+   * ## 为什么把阈值放大到 1000
+   *
+   * vCard 3.0 规定每行不超过 75 **字节**，超出要折行（续行以空格开头）。
+   * 理论上是标准做法，但**很多安卓机的通讯录导入不认折行** ——
+   * 碰到续行会解析失败，把整条联系人丢掉。
+   *
+   * 用户报「vcf 里有某个学生，导入手机后没有」就是这个原因。
+   *
+   * 现代手机的 vCard 解析器都支持长行（不少导出的 App 本身也不折行），
+   * 所以这里把阈值放到 1000 —— 实际永远触发不了，等于取消折行。
+   * 留一个上限是为了万一有人名字特别长，不至于生成一行几 KB 的怪物。
+   */
+  if (bytes.length <= 1000) return line
 
   const parts: string[] = []
   let current = ''
@@ -217,23 +230,27 @@ export function buildVcf(contacts: readonly VcfContact[]): string {
     if (self !== '') lines.push(`TEL;TYPE=CELL:${self}`)
 
     /*
-     * 备注 = 班级 + 三类家长电话。
+     * 备注只写三类家长电话。
      *
-     * 没填的写「电话无」，让老师知道是本来没录，而不是导出漏了。
+     *     NOTE:监护人：13325591225；爸：电话无；妈：13325591225；
+     *
+     * ## 为什么不写班级
+     *
+     * 用户要求去掉。而且备注越短越好 —— 长了会触发折行，
+     * 折行又容易被手机解析失败（见 foldLine 的说明）。
+     *
+     * ## 为什么用「爸/妈」而不是「爸爸/妈妈」
+     *
+     * 省 4 个字节。三个号码全填时备注约 50 字节，加上 `NOTE:` 前缀
+     * 也就 55，留足余量。
+     *
      * `；` 用全角，不和 vCard 的字段分隔符 `;` 冲突。
      */
-    const noteParts: string[] = []
-    if (contact.note !== undefined && contact.note.trim() !== '') {
-      noteParts.push(contact.note.trim())
-    }
-
-    noteParts.push([
+    lines.push(`NOTE:${escapeValue([
       guardian !== '' ? `监护人：${guardian}` : '监护人：电话无',
-      father !== '' ? `爸爸：${father}` : '爸爸：电话无',
-      mother !== '' ? `妈妈：${mother}` : '妈妈：电话无',
-    ].join('；'))
-
-    lines.push(`NOTE:${escapeValue(noteParts.join(' | '))}`)
+      father !== '' ? `爸：${father}` : '爸：电话无',
+      mother !== '' ? `妈：${mother}` : '妈：电话无',
+    ].join('；') + '；')}`)
 
     lines.push('END:VCARD')
   }
@@ -287,10 +304,16 @@ export function studentsToContacts(
      * 这里只在**连名字都没有**时才跳过（那种记录没法当联系人）。
      */
     const className = (student.className ?? '').trim()
-    const prefix = classPrefix(className)
 
+    /*
+     * ⚠️ 不加班级前缀 —— 用户要求。
+     *
+     * 之前是「大251李司桐宇」，能在通讯录里看出班级，
+     * 但用户明确说不要。`classPrefix` 函数留着，
+     * 以后想恢复时把 `${classPrefix(className)}` 加回来即可。
+     */
     contacts.push({
-      name: `${prefix}${name}`,
+      name,
       selfPhone: student.phone ?? '',
       guardianPhone: student.guardianPhone ?? '',
       fatherPhone: student.fatherPhone ?? '',
