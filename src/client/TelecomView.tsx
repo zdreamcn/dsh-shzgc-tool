@@ -125,6 +125,17 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
     }
   }, [t])
 
+  /**
+   * 能不能搜。
+   *
+   * 要求：**必须选班级，或者输入姓名关键词**。
+   *
+   * 只选学院/专业不算 —— 那等于把整个学院几百上千人拉出来，
+   * 数据量大、渲染慢，而且多半不是老师想要的结果。
+   * 学院和专业只用来缩小范围，不是查询意图本身。
+   */
+  const canSearch = className.trim() !== '' || keyword.trim() !== ''
+
   /** 搜索按钮：保留列表，只置灰按钮。 */
   const doSearch = useCallback(async (): Promise<void> => {
     await load(true)
@@ -391,7 +402,9 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
     }
     if (phase === 'idle') {
       return <div className="dcu-tel-center">
-        <p className="dcu-tel-hint">{t('telecom.idleHint')}</p>
+        <p className={canSearch ? 'dcu-tel-hint' : 'dcu-tel-hint dcu-tel-needcondition'}>
+          {canSearch ? t('telecom.idleHint') : t('telecom.needCondition')}
+        </p>
       </div>
     }
 
@@ -551,7 +564,8 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
       </label>
 
       <button type="button" className="dcu-tel-btn dcu-tel-primary" data-dcu-tel-search-btn=""
-        disabled={searching}
+        disabled={searching || !canSearch}
+        title={canSearch ? undefined : t('telecom.needConditionHint')}
         onClick={() => { void doSearch() }}>
         {searching ? t('telecom.searching') : t('telecom.searchBtn')}
       </button>
@@ -607,6 +621,7 @@ const STYLE = `
 /* 号码做成可选中的一段 —— 点一下就全选，方便复制到微信/手机 */
 .dcu-tel-number{user-select:all;cursor:text;font-variant-numeric:tabular-nums}
 
+.dcu-tel-needcondition{color:#a16207}
 .dcu-tel-hint{margin:0;font-size:12.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#6b7280)}
 .dcu-tel-note{margin:0;font-size:11.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#9ca3af)}
 .dcu-tel-error{font-size:13px;color:#c00000;background:rgba(192,0,0,.06);border-left:3px solid #c00000;padding:9px 11px;border-radius:4px}
