@@ -43,6 +43,22 @@ type Student = Record<string, string>
 
 type Phase = 'idle' | 'loading' | 'ready' | 'error' | 'need-login'
 
+/**
+ * 本地时间戳，格式 `2026-11-20_19-28-40`。
+ *
+ * 用**本地时间**而不是 `toISOString()`（那是 UTC）——
+ * 老师看到「19:28」导出、文件名却是「11:28」会困惑。
+ *
+ * 用 `-` 代替 `:`：Windows 文件名不允许冒号。
+ */
+function localStamp(): string {
+  const now = new Date()
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  const time = `${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`
+  return `${date}_${time}`
+}
+
 /** 一个下拉选项。 */
 type Option = { value: string; label: string }
 
@@ -327,7 +343,16 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          filename: `学生通讯录-${new Date().toISOString().slice(0, 10)}.vcf`,
+          /*
+           * 文件名带时分秒。
+           *
+           * 只写日期的话，一天导多次就会生成
+           * 「学生通讯录-2026-11-20(1).vcf」「(2)」…，
+           * 老师容易打开旧的那个，看到「没有张三」还以为漏人。
+           *
+           * 格式：学生通讯录-2026-11-20_19-28-40.vcf
+           */
+          filename: `学生通讯录-${localStamp()}.vcf`,
           content: text,
         }),
       })
