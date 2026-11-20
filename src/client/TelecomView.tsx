@@ -473,9 +473,24 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
     <header className="dcu-tel-header">
       <h2>{t('telecom.title')}</h2>
       <span className="dcu-tel-count">
-        {t('telecom.selected')
-          .replace('{selected}', String(selected.size))
-          .replace('{total}', String(reachable.length))}
+        {/*
+         * 三段计数：
+         *   搜到的人（含没电话的）—— 让老师知道这次查到多少
+         *   有电话的 —— 真正能导出的
+         *   已选 —— 当前勾了多少
+         *
+         * 分开显示是因为「搜到 50 人」和「有电话 45 人」可能不一样，
+         * 老师需要知道有 5 个人没填电话。
+         */}
+        {phase === 'ready'
+          ? <>
+            <span data-dcu-tel-total="">{t('telecom.totalCount').replace('{n}', String(filtered.length))}</span>
+            <span className="dcu-tel-sep">·</span>
+            <span>{t('telecom.phoneCount').replace('{n}', String(reachable.length))}</span>
+            <span className="dcu-tel-sep">·</span>
+            <span>{t('telecom.selectedCount').replace('{n}', String(selected.size))}</span>
+          </>
+          : null}
       </span>
     </header>
 
@@ -581,7 +596,8 @@ const STYLE = `
 .dcu-tel-center{display:flex;flex-direction:column;align-items:center;gap:14px;padding:48px 20px}
 .dcu-tel-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid rgba(0,0,0,.08)}
 .dcu-tel-header h2{margin:0;font-size:16px;font-weight:600}
-.dcu-tel-count{font-size:12.5px;color:var(--dcu-ttv-slot-text,#6b7280);font-variant-numeric:tabular-nums}
+.dcu-tel-count{font-size:12.5px;color:var(--dcu-ttv-slot-text,#6b7280);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px}
+.dcu-tel-sep{color:var(--dcu-ttv-slot-text,#d1d5db)}
 
 .dcu-tel-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
 .dcu-tel-field{display:flex;flex-direction:column;gap:5px}
