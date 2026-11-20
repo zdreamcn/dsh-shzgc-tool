@@ -33,6 +33,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
+import { fetchLocalDicts, type LocalNode } from './student-source.ts'
 import {
   buildVcf, cleanPhone, hasAnyPhone, parentPhones, pickParentPhone, studentsToContacts,
 } from '../telecom-vcf.ts'
@@ -69,6 +70,13 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
   const [message, setMessage] = useState('')
   /** 正在重新搜索（保留当前列表，只把按钮置灰）。 */
   const [searching, setSearching] = useState(false)
+  /**
+   * 层级节点（学院 / 专业 / 班级）。
+   *
+   * 进页面就拉一次 —— 否则下拉框里只有「全部」，
+   * 老师没法「按学院筛选」（这正是用户报的问题）。
+   */
+  const [nodes, setNodes] = useState<LocalNode[]>([])
 
   const alive = useRef(true)
   useEffect(() => {
@@ -123,11 +131,27 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
   }, [load])
 
   /*
-   * 进去**不自动拉数据** —— 等老师点「搜索」。
+   * 进去**不自动拉学生列表** —— 等老师点「搜索」。
    *
-   * 原因是这份数据有几百上千人，一进页面就全拉一遍、
-   * 渲染几百行，既是白等，也让人误以为已经被筛过了。
+   * 原因是这份数据有几百上千人，一进页面就全拉一遍、渲染几百行，
+   * 既是白等，也让人误以为已经被筛过了。
+   *
+   * **但筛选选项要拉** —— 只拉层级节点（`mode=dicts`），
+   * 几十条数据、一次往返，很快。不拉的话下拉框里只有「全部」，
+   * 老师根本没法「按学院筛选」。
    */
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const bundle = await fetchLocalDicts()
+        if (!cancelled && alive.current) setNodes(bundle.nodes)
+      } catch {
+        /* 拉不到就退化成「只有一个自由输入框」—— 不影响搜索 */
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   /**
    * 学生的主键。
@@ -141,38 +165,79 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
     return `row-${index}-${student['name'] ?? ''}-${student['studentNo'] ?? ''}`
   }, [])
 
-  /** 学院选项（去重、排序）。 */
-  const collegeOptions = useMemo<Option[]>(() => {
-    const values = new Set<string>()
-    for (const student of students) {
-      const value = (student['college'] ?? '').trim()
-      if (value !== '') values.add(value)
-    }
-    return [...values].sort().map(value => ({ value, label: value }))
-  }, [students])
+  /*
+   * 层级节点按 kind 分组。
+   *
+   * `nodes` 是扁表：`{ id, kind, name, parentId }`。
+   * 学院按 `kind === 'college'` 取；专业要 `parentId` 等于选中的学院；
+   * 班级要 `parentId` 等于选中的专业。
+   *
+   * 用 id 串层级而不是名字 —— 名字可能重（比如两个学院都有「计算机」，
+   * 虽然少见，但用 id 更稳）。
+   */
+  const collegeNodes = useMemo(
+    () => nodes.filter(node => node.kind === 'college').sort((a, b) => a.name.localeCompare(b.name)),
+    [nodes],
+  )
 
-  /** 专业选项（跟着学院走）。 */
-  const majorOptions = useMemo<Option[]>(() => {
-    const values = new Set<string>()
-    for (const student of students) {
-      if (college !== '' && (student['college'] ?? '').trim() !== college) continue
-      const value = (student['major'] ?? '').trim()
-      if (value !== '') values.add(value)
-    }
-    return [...values].sort().map(value => ({ value, label: value }))
-  }, [students, college])
+  const selectedCollegeId = useMemo(() => {
+    if (college === '') return ''
+    return collegeNodes.find(node => node.name === college)?.id ?? ''
+  }, [college, collegeNodes])
 
-  /** 班级选项（跟着学院 + 专业走）。 */
-  const classOptions = useMemo<Option[]>(() => {
-    const values = new Set<string>()
-    for (const student of students) {
-      if (college !== '' && (student['college'] ?? '').trim() !== college) continue
-      if (major !== '' && (student['major'] ?? '').trim() !== major) continue
-      const value = (student['className'] ?? '').trim()
-      if (value !== '') values.add(value)
+  const majorNodes = useMemo(() => {
+    if (selectedCollegeId === '') {
+      /* 没选学院时列出全部专业（按名字去重） */
+      const all = nodes.filter(node => node.kind === 'major')
+      const seen = new Set<string>()
+      return all.filter(node => {
+        if (seen.has(node.name)) return false
+        seen.add(node.name)
+        return true
+      }).sort((a, b) => a.name.localeCompare(b.name))
     }
-    return [...values].sort().map(value => ({ value, label: value }))
-  }, [students, college, major])
+    return nodes
+      .filter(node => node.kind === 'major' && node.parentId === selectedCollegeId)
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [nodes, selectedCollegeId])
+
+  const selectedMajorId = useMemo(() => {
+    if (major === '') return ''
+    return majorNodes.find(node => node.name === major)?.id ?? ''
+  }, [major, majorNodes])
+
+  const classNodes = useMemo(() => {
+    if (selectedMajorId !== '') {
+      return nodes
+        .filter(node => node.kind === 'class' && node.parentId === selectedMajorId)
+        .sort((a, b) => a.name.localeCompare(b.name))
+    }
+    if (selectedCollegeId !== '') {
+      /* 选了学院但没选专业：列出这个学院下所有班级 */
+      const majors = new Set(
+        nodes.filter(n => n.kind === 'major' && n.parentId === selectedCollegeId).map(n => n.id),
+      )
+      return nodes
+        .filter(node => node.kind === 'class' && majors.has(node.parentId))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    }
+    /* 什么都没选：全部班级（按名字去重） */
+    const seen = new Set<string>()
+    return nodes.filter(node => {
+      if (node.kind !== 'class') return false
+      if (seen.has(node.name)) return false
+      seen.add(node.name)
+      return true
+    }).sort((a, b) => a.name.localeCompare(b.name))
+  }, [nodes, selectedCollegeId, selectedMajorId])
+
+  /** 转成 `<option>` 用的形态。 */
+  const toOptions = (list: readonly LocalNode[]): Option[] =>
+    list.map(node => ({ value: node.name, label: node.name }))
+
+  const collegeOptions = useMemo(() => toOptions(collegeNodes), [collegeNodes])
+  const majorOptions = useMemo(() => toOptions(majorNodes), [majorNodes])
+  const classOptions = useMemo(() => toOptions(classNodes), [classNodes])
 
   /** 筛选后的学生。 */
   const filtered = useMemo(() => {
