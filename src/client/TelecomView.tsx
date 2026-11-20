@@ -35,7 +35,7 @@ import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { fetchLocalDicts, type LocalNode } from './student-source.ts'
 import {
-  buildVcf, cleanPhone, hasAnyPhone, parentPhones, pickParentPhone, studentsToContacts,
+  buildVcf, cleanPhone, hasAnyPhone, parentPhones, studentsToContacts,
 } from '../telecom-vcf.ts'
 
 /** 一名学生（只取用得到的字段）。 */
@@ -307,23 +307,11 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
     try {
       const { contacts, skipped } = studentsToContacts(exportTargets.map(student => ({
         name: student['name'] ?? '',
+        className: student['className'] ?? '',
         phone: student['phone'] ?? '',
-        parentPhone: pickParentPhone(student),
-        note: [
-          [student['college'], student['major'], student['className']]
-            .map(v => (v ?? '').trim())
-            .filter(v => v !== '')
-            .join(' / '),
-          /* 其余家长号码写进备注 —— 通讯录里只做一个联系人，但信息不丢 */
-          (() => {
-            const phones = parentPhones(student)
-            /* 和 pickParentPhone 一致：监护人排最前 */
-            const all = [phones.guardian, phones.father, phones.mother]
-              .map(v => cleanPhone(v))
-              .filter(v => v !== '')
-            return all.length > 1 ? `亲友：${all.join(' / ')}` : ''
-          })(),
-        ].filter(v => v !== '').join(' · '),
+        guardianPhone: student['guardianPhone'] ?? '',
+        fatherPhone: student['fatherPhone'] ?? '',
+        motherPhone: student['motherPhone'] ?? '',
       })))
 
       const text = buildVcf(contacts)

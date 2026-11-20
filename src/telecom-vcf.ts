@@ -1,19 +1,37 @@
 /**
  * 电信通讯：把学生电话导出成 vCard（.vcf）通讯录。
  *
- * ## vCard 是什么
+ * ## 完整规则
  *
- * 手机和电脑的「通讯录」都认这个格式（`.vcf`）。导出的文件
- * 发给老师，双击或用手机打开就能批量导入联系人。
+ * ### 班级前缀
  *
- * ## 为什么每个学生拆成两个联系人
+ *     取「数字之前的部分」最多 4 个字 + 所有数字（去掉 - 之类的分隔符）
  *
- * 按用户要求：学生本人一个、家长一个。好处是通讯录里能一眼看出
- * 打电话给谁（「张三」还是「张三家长」），
- * 而不是一个联系人下面挂一堆号码分不清。
+ *     大数据高25-1班        → 大251
+ *     网络五22班            → 网22
+ *     智能高26-2班          → 智26
+ *     计算机应用技术23-1班   → 计231
+ *     实验班（没数字）       → 实
+ *     （空）                → 无班级
  *
- * 家长的号码可能是父亲、母亲或监护人中的一个或多个 ——
- * 有哪个就放哪个，优先顺序：家长电话 → 父亲 → 母亲 → 监护人。
+ * ### 联系人
+ *
+ *     一个学生 = **一条**联系人
+ *
+ *     FN   = 前缀 + 姓名           （大251张三）
+ *     TEL  = 本人电话                （TYPE=CELL）
+ *     TEL  = 监护人 / 爸爸 / 妈妈    （TYPE=HOME + X-LABEL 标注是谁）
+ *     NOTE = 班级全名
+ *
+ * **没号码就不写那一行** —— 空 TEL 在手机通讯录里会显示成一条空记录。
+ *
+ * ## 为什么家长号码也写进 TEL
+ *
+ * 只写 NOTE 的话无法直拨（NOTE 是纯文本）。写进 TEL 字段后，
+ * 老师在手机上点联系人就能选「打给爸爸 / 打给妈妈 / 打给监护人」。
+ *
+ * `X-LABEL` 是 vCard 3.0 里给号码加自定义标签的写法，
+ * 主流手机（iOS / 安卓）都能识别。
  *
  * ## 格式细节（容易踩坑的地方）
  *
@@ -24,13 +42,19 @@
  *     中文一个字 3 字节，名字长一点就会超，必须折
  */
 
-/** 一个要导出的联系人。 */
+/** 一条要导出的联系人。 */
 export type VcfContact = {
-  /** 显示名（「张三」或「张三家长」）。 */
+  /** 显示名（已含班级前缀）。 */
   name: string
-  /** 号码（只保留数字和加号）。 */
-  phone: string
-  /** 备注（班级、学号之类）。 */
+  /** 本人电话。 */
+  selfPhone?: string
+  /** 监护人电话。 */
+  guardianPhone?: string
+  /** 父亲电话。 */
+  fatherPhone?: string
+  /** 母亲电话。 */
+  motherPhone?: string
+  /** 备注（班级全名）。 */
   note?: string
 }
 
@@ -46,6 +70,48 @@ export function cleanPhone(raw: string): string {
   const digits = trimmed.replace(/\D/g, '')
   if (digits === '') return ''
   return hasPlus ? `+${digits}` : digits
+}
+
+/**
+ * 从班级名生成短前缀。
+ *
+ * ## 规则
+ *
+ * **班级名的第一个字 + 所有数字**。
+ *
+ *     大数据高25-1班        → 大251
+ *     网络五22班            → 网22
+ *     智能高26-2班          → 智26
+ *     计算机应用技术23-1班   → 计231
+ *     实验班                → 实（没数字，就第一个字）
+ *     （空）                → 无班级
+ *
+ * ## 为什么只用第一个字
+ *
+ * 通讯录里名字太长会被截断。「大数据251张三」已经 9 个字了，
+ * 「计算机应用技术231张三」更是没法看。第一个字通常就能区分
+ * 大部分专业（大=大数据、网=网络、智=智能、计=计算机）。
+ *
+ * 如果学校有两个专业首字相同（比如「机电」和「计算机」都是 J 开头
+ * 但中文不同，问题不大；真撞了再调规则）。
+ */
+export function classPrefix(className: string): string {
+  const trimmed = className.trim()
+  if (trimmed === '') return '无班级'
+
+  /* 第一个字（用 Array.from 处理可能的代理对） */
+  const first = Array.from(trimmed)[0] ?? trimmed
+
+  const firstDigit = trimmed.search(/\d/)
+  if (firstDigit < 0) {
+    /* 没有数字：就第一个字 */
+    return first
+  }
+
+  /* 所有数字（去掉 - 等分隔符） */
+  const digits = trimmed.replace(/\D/g, '')
+
+  return `${first}${digits}`
 }
 
 /**
@@ -73,14 +139,13 @@ function foldLine(line: string): string {
   const bytes = encoder.encode(line)
   if (bytes.length <= 75) return line
 
-  /* 按字节切，但不能把一个多字节字符切两半 */
   const parts: string[] = []
   let current = ''
   let currentBytes = 0
 
   for (const char of line) {
     const charBytes = encoder.encode(char).length
-    /* 续行前面要加一个空格，所以从 75 里扣掉 */
+    /* 续行前面要加一个空格，所以第一行 75、后续 74 */
     const limit = parts.length === 0 ? 75 : 74
     if (currentBytes + charBytes > limit && current !== '') {
       parts.push(current)
@@ -103,53 +168,79 @@ function foldLine(line: string): string {
  * @returns 完整的 `.vcf` 内容（UTF-8 + BOM，CRLF 换行）
  */
 export function buildVcf(contacts: readonly VcfContact[]): string {
-  const lines: string[] = ['BEGIN:VCARD', 'VERSION:3.0']
+  const lines: string[] = []
+
+  for (const contact of contacts) {
+    const name = contact.name.trim()
+    if (name === '') continue
+
+    const self = cleanPhone(contact.selfPhone ?? '')
+    const guardian = cleanPhone(contact.guardianPhone ?? '')
+    const father = cleanPhone(contact.fatherPhone ?? '')
+    const mother = cleanPhone(contact.motherPhone ?? '')
+
+    /*
+     * 一个号码都没有的联系人不写 —— 手机上只会显示成一条空记录。
+     * 界面上已经被过滤掉了（只列有电话的），这里是兜底。
+     */
+    if (self === '' && guardian === '' && father === '' && mother === '') continue
+
+    const safeName = escapeValue(name)
+
+    lines.push('BEGIN:VCARD')
+    lines.push('VERSION:3.0')
+    lines.push(`N:${safeName};;;;`)
+    lines.push(`FN:${safeName}`)
+
+    /*
+     * 多个 TEL 行。
+     *
+     * `TYPE=CELL` / `TYPE=HOME` 是标准类型；
+     * `X-LABEL` 标注这个号码是谁的（监护人/爸爸/妈妈）——
+     * 主流手机读取时会显示在号码旁边。
+     */
+    if (self !== '') lines.push(`TEL;TYPE=CELL:${self}`)
+    if (guardian !== '') lines.push(`TEL;TYPE=HOME;X-LABEL=监护人:${guardian}`)
+    if (father !== '') lines.push(`TEL;TYPE=HOME;X-LABEL=爸爸:${father}`)
+    if (mother !== '') lines.push(`TEL;TYPE=HOME;X-LABEL=妈妈:${mother}`)
+
+    if (contact.note !== undefined && contact.note.trim() !== '') {
+      lines.push(`NOTE:${escapeValue(contact.note.trim())}`)
+    }
+
+    lines.push('END:VCARD')
+  }
+
+  const body = lines.map(foldLine).join('\r\n')
 
   /*
    * ⚠️ BOM 放在最前面 —— 部分国产安卓机的通讯录导入
    * 不带 BOM 会把中文认成乱码。加了对其它设备无害。
    */
-  for (const contact of contacts) {
-    const phone = cleanPhone(contact.phone)
-    if (phone === '') continue
-
-    const name = escapeValue(contact.name.trim())
-
-    lines.push('BEGIN:VCARD')
-    lines.push('VERSION:3.0')
-    lines.push(`N:${name};;;;`)
-    lines.push(`FN:${name}`)
-    lines.push(`TEL;TYPE=CELL:${phone}`)
-    if (contact.note !== undefined && contact.note.trim() !== '') {
-      lines.push(`NOTE:${escapeValue(contact.note.trim())}`)
-    }
-    lines.push('END:VCARD')
-  }
-
-  /* 第一个 BEGIN 和 VERSION 是外层多余的，去掉 */
-  lines.splice(0, 2)
-
-  const body = lines.map(foldLine).join('\r\n')
   return `\uFEFF${body}\r\n`
 }
 
-/** 一名学生 → 最多两个联系人（本人 + 家长）。 */
+/** 一名学生的电话信息（导出用）。 */
 export type PhoneStudent = {
   name: string
+  /** 班级全名（用来生成前缀和备注）。 */
+  className?: string
   /** 本人电话。 */
   phone?: string
-  /** 家长/监护人电话（已经挑好的那一个）。 */
-  parentPhone?: string
-  /** 备注里带的信息（班级、学号）。 */
-  note?: string
+  /** 监护人电话。 */
+  guardianPhone?: string
+  /** 父亲电话。 */
+  fatherPhone?: string
+  /** 母亲电话。 */
+  motherPhone?: string
 }
 
 /**
- * 把学生列表展开成联系人列表。
+ * 把学生列表转成联系人列表。
  *
- * 本人和家长各一条；哪个号码为空就跳过哪条。
+ * 一个学生 = 一条联系人，名字带班级前缀。
  *
- * @returns 联系人列表 + 统计（方便界面上告诉老师导出了多少）
+ * @returns 联系人列表 + 统计
  */
 export function studentsToContacts(
   students: readonly PhoneStudent[],
@@ -164,51 +255,34 @@ export function studentsToContacts(
       continue
     }
 
-    const self = cleanPhone(student.phone ?? '')
-    const parent = cleanPhone(student.parentPhone ?? '')
+    const hasAny =
+      cleanPhone(student.phone ?? '') !== ''
+      || cleanPhone(student.guardianPhone ?? '') !== ''
+      || cleanPhone(student.fatherPhone ?? '') !== ''
+      || cleanPhone(student.motherPhone ?? '') !== ''
 
-    if (self === '' && parent === '') {
+    if (!hasAny) {
       skipped += 1
       continue
     }
 
-    const note = student.note ?? ''
+    const className = (student.className ?? '').trim()
+    const prefix = classPrefix(className)
 
-    if (self !== '') {
-      contacts.push({
-        name,
-        phone: self,
-        ...(note === '' ? {} : { note }),
-      })
-    }
-    if (parent !== '') {
-      contacts.push({
-        name: `${name}家长`,
-        phone: parent,
-        ...(note === '' ? {} : { note }),
-      })
-    }
+    contacts.push({
+      name: `${prefix}${name}`,
+      selfPhone: student.phone ?? '',
+      guardianPhone: student.guardianPhone ?? '',
+      fatherPhone: student.fatherPhone ?? '',
+      motherPhone: student.motherPhone ?? '',
+      note: className === '' ? '无班级' : className,
+    })
   }
 
   return { contacts, studentCount: students.length, skipped }
 }
 
-/**
- * 学生的三类家长电话。
- *
- * ## 为什么分开存而不是合并成一个
- *
- * 界面要分三列显示（父亲 / 母亲 / 监护人），老师找人时
- * 「给爸爸打还是给妈妈打」是有区别的。
- *
- * ## 为什么 vCard 里又只做一个家长联系人
- *
- * 一个学生拆成 4 个联系人（本人 + 父 + 母 + 监护人）会让
- * 通讯录翻倍膨胀，勾 50 个学生就冒出 200 条。
- *
- * 折中：vCard 里做一个「张三家长」，号码取第一个非空的（父亲优先），
- * 其余的写进 NOTE，需要时能看到。
- */
+/** 三名家长电话（空串表示没填）。 */
 export type ParentPhones = {
   father: string
   mother: string
@@ -226,29 +300,6 @@ export function parentPhones(student: Record<string, string>): ParentPhones {
     mother: read('motherPhone'),
     guardian: read('guardianPhone'),
   }
-}
-
-/**
- * 挑一个「主要家长电话」给 vCard 用。
- *
- * 优先级：**监护人 → 父亲 → 母亲**。
- *
- * 监护人排第一是因为：监护人通常才是实际负责学生事务的那个人
- * （尤其父母在外打工、由祖辈照看的家庭），老师要联系时找监护人
- * 才找得着人。父母号码仍然写进备注，需要时能看到。
- *
- * 都没有就返回空串。
- *
- * ⚠️ 兼容旧数据里的 `parentPhone` —— 那是以前单列存的。
- */
-export function pickParentPhone(student: Record<string, string>): string {
-  const phones = parentPhones(student)
-  for (const value of [phones.guardian, phones.father, phones.mother]) {
-    if (value !== '') return value
-  }
-  /* 旧字段兜底 */
-  const legacy = student['parentPhone']
-  return typeof legacy === 'string' ? legacy.trim() : ''
 }
 
 /** 这个学生有没有任何一个能打的号码。 */
