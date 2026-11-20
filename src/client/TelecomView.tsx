@@ -287,16 +287,24 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
     })
   }, [])
 
-  /** 导出的学生（勾了就导勾的，没勾就导筛选出的全部）。 */
-  const exportTargets = useMemo(() => {
-    if (selected.size === 0) return reachable
-    return reachable.filter((student, index) => selected.has(keyOf(student, index)))
-  }, [reachable, selected, keyOf])
+  /**
+   * 要导出的学生 = **只导勾选的**。
+   *
+   * 没勾就一个都不导（按钮也会置灰）。
+   *
+   * 为什么不做「没勾就导全部」：老师可能只是忘勾 —— 那一下就把
+   * 几百条联系人导进手机，还得一条条删。导出应该是「我明确选了
+   * 这些人才导」，想全导就点一下「全选」，多一步而已。
+   */
+  const exportTargets = useMemo(
+    () => reachable.filter((student, index) => selected.has(keyOf(student, index))),
+    [reachable, selected, keyOf],
+  )
 
   /** 导出 vCard。 */
   const exportVcf = useCallback(async (): Promise<void> => {
     if (exportTargets.length === 0) {
-      setMessage(t('telecom.noOneToExport'))
+      setMessage(t('telecom.selectFirst'))
       return
     }
     setSaving(true)
@@ -470,7 +478,7 @@ export function TelecomView({ t }: { t: TranslateNS<typeof NS> }) {
       <h2>{t('telecom.title')}</h2>
       <span className="dcu-tel-count">
         {t('telecom.selected')
-          .replace('{selected}', String(selected.size === 0 ? reachable.length : selected.size))
+          .replace('{selected}', String(selected.size))
           .replace('{total}', String(reachable.length))}
       </span>
     </header>
