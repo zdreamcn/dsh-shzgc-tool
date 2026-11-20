@@ -18,20 +18,32 @@
  *
  *     一个学生 = **一条**联系人
  *
- *     FN   = 前缀 + 姓名           （大251张三）
- *     TEL  = 本人电话                （TYPE=CELL）
- *     TEL  = 监护人 / 爸爸 / 妈妈    （TYPE=HOME + X-LABEL 标注是谁）
- *     NOTE = 班级全名
+ *     FN   = 前缀 + 姓名           （大251李司桐宇）
+ *     TEL  = 本人电话                （只有这一行，标准 TYPE=CELL）
+ *     NOTE = 班级全名 + 三类家长电话
  *
- * **没号码就不写那一行** —— 空 TEL 在手机通讯录里会显示成一条空记录。
+ * **没号码就不写 TEL 行** —— 空 TEL 在手机通讯录里会显示成一条空记录。
  *
- * ## 为什么家长号码也写进 TEL
+ * ## 为什么家长号码只写 NOTE，不写 TEL
  *
- * 只写 NOTE 的话无法直拨（NOTE 是纯文本）。写进 TEL 字段后，
- * 老师在手机上点联系人就能选「打给爸爸 / 打给妈妈 / 打给监护人」。
+ * 一开始想用 `TEL;TYPE=HOME;X-LABEL=监护人:133...` 把号码标注成
+ * 「监护人的」。但实测**部分安卓机会把这一行解析成无效内容，
+ * 导致整条联系人都导不进去** —— 用户报「手机上找不到某个学生」
+ * 就是这个原因。
  *
- * `X-LABEL` 是 vCard 3.0 里给号码加自定义标签的写法，
- * 主流手机（iOS / 安卓）都能识别。
+ * `X-LABEL` 是 vCard 4.0 的扩展写法，vCard 3.0 标准里没有，
+ * 各家 ROM 的解析器实现不一致。与其赌兼容性，不如：
+ *
+ *   · TEL 只留本人电话（一行标准写法，所有手机都认）
+ *   · 家长号码全写进 NOTE（纯文本，怎么存都不会解析失败）
+ *
+ * 代价是备注里的号码点不了 —— 但**导不进去比点不了严重得多**。
+ *
+ * ## NOTE 的格式
+ *
+ *     大数据高25-1班 | 监护人：13325591225；爸爸：电话无；妈妈：13325591225
+ *
+ * 没填的写「电话无」，让老师知道是本来没录，而不是导出时漏了。
  *
  * ## 格式细节（容易踩坑的地方）
  *
@@ -197,20 +209,31 @@ export function buildVcf(contacts: readonly VcfContact[]): string {
     lines.push(`FN:${safeName}`)
 
     /*
-     * 多个 TEL 行。
+     * TEL 只写本人电话这一行。
      *
-     * `TYPE=CELL` / `TYPE=HOME` 是标准类型；
-     * `X-LABEL` 标注这个号码是谁的（监护人/爸爸/妈妈）——
-     * 主流手机读取时会显示在号码旁边。
+     * 不要加 `;X-LABEL=xxx` —— 那个扩展写法部分安卓机解析不了，
+     * 会把整条联系人丢掉（踩过）。
      */
     if (self !== '') lines.push(`TEL;TYPE=CELL:${self}`)
-    if (guardian !== '') lines.push(`TEL;TYPE=HOME;X-LABEL=监护人:${guardian}`)
-    if (father !== '') lines.push(`TEL;TYPE=HOME;X-LABEL=爸爸:${father}`)
-    if (mother !== '') lines.push(`TEL;TYPE=HOME;X-LABEL=妈妈:${mother}`)
 
+    /*
+     * 备注 = 班级 + 三类家长电话。
+     *
+     * 没填的写「电话无」，让老师知道是本来没录，而不是导出漏了。
+     * `；` 用全角，不和 vCard 的字段分隔符 `;` 冲突。
+     */
+    const noteParts: string[] = []
     if (contact.note !== undefined && contact.note.trim() !== '') {
-      lines.push(`NOTE:${escapeValue(contact.note.trim())}`)
+      noteParts.push(contact.note.trim())
     }
+
+    noteParts.push([
+      guardian !== '' ? `监护人：${guardian}` : '监护人：电话无',
+      father !== '' ? `爸爸：${father}` : '爸爸：电话无',
+      mother !== '' ? `妈妈：${mother}` : '妈妈：电话无',
+    ].join('；'))
+
+    lines.push(`NOTE:${escapeValue(noteParts.join(' | '))}`)
 
     lines.push('END:VCARD')
   }
