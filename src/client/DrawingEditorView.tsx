@@ -40,9 +40,10 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import {
-  applyGlobalColor, getPosition, HistoryStack, readCanvasSize, resizeCanvas,
-  scaleText, screenDeltaToUser, serializeSvg, setPosition,
+  applyGlobalColor, HistoryStack, readCanvasSize, resizeCanvas,
+  scaleText, screenDeltaToUser, serializeSvg,
 } from './svg-ops.ts'
+import { translateElement } from './svg-drag.ts'
 
 /** 能选中 / 拖动的元素类型。 */
 const SELECTABLE = new Set([
@@ -340,7 +341,16 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
 
     let startX = 0
     let startY = 0
-    let startPos: ReturnType<typeof getPosition> | null = null
+    /*
+     * 拖动中记录「上一次鼠标位置」，每帧算增量。
+     *
+     * 为什么不用 startPos：
+     * `getPosition` 读的是属性，元素靠 `transform` 定位时读出来是 0，
+     * 一拖就跳到画布角落（详见 `svg-drag.ts` 的说明）。
+     * 现在的做法是**每帧只加位移增量**，不需要知道元素原本在哪。
+     */
+    let lastX = 0
+    let lastY = 0
     let dragElement: Element | null = null
     let active = false
 
@@ -382,38 +392,44 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
       dragElement = element
       startX = event.clientX
       startY = event.clientY
-      startPos = getPosition(element)
+      lastX = event.clientX
+      lastY = event.clientY
       setDragging(true)
     }
 
     const onMouseMove = (raw: Event): void => {
       const event = raw as MouseEvent
-      if (!active || dragElement === null || startPos === null) return
+      if (!active || dragElement === null) return
 
-      const dxScreen = event.clientX - startX
-      const dyScreen = event.clientY - startY
-      if (!moved && Math.abs(dxScreen) < 3 && Math.abs(dyScreen) < 3) return
+      const totalX = event.clientX - startX
+      const totalY = event.clientY - startY
+      if (!moved && Math.abs(totalX) < 3 && Math.abs(totalY) < 3) return
 
       if (!moved) {
         moved = true
         commitHistory()
       }
 
-      let dx = dxScreen
-      let dy = dyScreen
+      /* 这一帧相对上一帧的位移 */
+      let stepX = event.clientX - lastX
+      let stepY = event.clientY - lastY
+      lastX = event.clientX
+      lastY = event.clientY
+
       /* 按住 Alt 锁定单方向 */
       if (event.altKey) {
-        if (Math.abs(dx) > Math.abs(dy)) dy = 0
-        else dx = 0
+        if (Math.abs(stepX) > Math.abs(stepY)) stepY = 0
+        else stepX = 0
       }
 
-      const mapped = screenDeltaToUser(root, dx, dy)
-      setPosition(dragElement, {
-        x: startPos.x + mapped.dx,
-        y: startPos.y + mapped.dy,
-        x2: startPos.x2 === undefined ? undefined : startPos.x2 + mapped.dx,
-        y2: startPos.y2 === undefined ? undefined : startPos.y2 + mapped.dy,
-      })
+      /* 屏幕像素 → SVG 用户坐标 */
+      const mapped = screenDeltaToUser(root, stepX, stepY)
+
+      /*
+       * 只加增量，不动 x/y —— 见 `svg-drag.ts`。
+       * 这样 `text`/`path`/`<g>` 里靠 transform 定位的元素都不会跳。
+       */
+      translateElement(dragElement, mapped.dx, mapped.dy)
 
       /* 拖拽中只移高亮框，不 setState */
       const rect = highlight.current
@@ -441,7 +457,6 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
         syncAfterEdit()
       }
       dragElement = null
-      startPos = null
       window.setTimeout(() => { moved = false }, 0)
     }
 

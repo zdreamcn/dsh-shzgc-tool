@@ -26,6 +26,23 @@
  * （复杂且容易改坏）。用 `transform` 是标准做法。
  */
 
+/*
+ * ⚠️ **本文件里的 `getPosition` / `setPosition` 不要用来做拖拽**。
+ *
+ * 它们读/写元素的**属性**（`x` / `cx` / `transform` 里的 translate），
+ * 但元素的实际位置经常和属性值不一致：
+ *
+ *   · `<text transform="translate(200,150)">` 没有 x/y → 读出 0,0
+ *   · `<path d="M100,100 …">` 没有 x/y → 读出 0,0
+ *   · `<g>` 里的 `<rect x="0">` → 读出 0，实际在父级偏移之后
+ *
+ * 用「读位置 → 加位移 → 写回」会让元素瞬移到画布角落 ——
+ * 就是「一拖就消失」的根因。
+ *
+ * 拖拽请用 `svg-drag.ts` 的 `translateElement()`（叠加 transform，不需要
+ * 知道元素原本在哪）。这两个函数保留只是给面板显示用。
+ */
+
 import { adjustColor } from './svg-colors.ts'
 
 /** 一个元素的当前位置（`x2`/`y2` 只有 `line` 用）。 */
