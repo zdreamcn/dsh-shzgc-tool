@@ -1,0 +1,127 @@
+<svg width="800" height="800" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 渐变与滤镜定义：保持原样 -->
+    <radialGradient id="greenGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#99CC33"></stop>
+      <stop offset="100%" style="stop-color:#669933"></stop>
+    </radialGradient>
+    
+    <filter id="blueGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="15" result="blur"></feGaussianBlur>
+      <feFlood flood-color="#4A90E2" flood-opacity="0.5" result="color"></feFlood>
+      <feComposite in="color" in2="blur" operator="in"></feComposite>
+      <feMerge>
+        <feMergeNode></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+
+    <marker id="arrowHead" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#78909C"></path>
+    </marker>
+  </defs>
+
+  <!-- 1. 最底层：放射状参考线 -->
+  <g stroke="#CFD8DC" stroke-width="1.2" stroke-dasharray="4,4" fill="none">
+    <line x1="400" y1="310" x2="400" y2="20" marker-end="url(#arrowHead)"></line>
+    <line x1="400" y1="490" x2="400" y2="780" marker-end="url(#arrowHead)"></line>
+    <line x1="310" y1="400" x2="20" y2="400" marker-end="url(#arrowHead)"></line>
+    <line x1="490" y1="400" x2="780" y2="400" marker-end="url(#arrowHead)"></line>
+    <line x1="335" y1="335" x2="110" y2="110" marker-end="url(#arrowHead)"></line>
+    <line x1="465" y1="335" x2="690" y2="110" marker-end="url(#arrowHead)"></line>
+    <line x1="465" y1="465" x2="690" y2="690" marker-end="url(#arrowHead)"></line>
+    <line x1="335" y1="465" x2="110" y2="690" marker-end="url(#arrowHead)"></line>
+  </g>
+
+  <!-- 2. 中间层：双轨道背景 -->
+  <circle cx="400" cy="400" r="285" fill="none" stroke="#F1F4F8" stroke-width="55"></circle>
+  <circle cx="400" cy="400" r="360" fill="none" stroke="#F1F4F8" stroke-width="15"></circle>
+  <circle cx="400" cy="400" r="185" fill="none" stroke="#CFD8DC" stroke-width="1" stroke-dasharray="3,3"></circle>
+
+  <!-- 3. 外围标注文字（环境、趋势等） -->
+  <g font-family="Microsoft YaHei, sans-serif" font-size="15" fill="#455A64">
+    <!-- 顶部 -->
+    <text x="310" y="105" transform="rotate(-15, 400, 400)">时代背景</text>
+    <text x="430" y="105" transform="rotate(15, 400, 400)">发展规划</text>
+    <!-- 右侧 -->
+    <text x="675" y="337" transform="rotate(15, 680, 360)">能力模型</text>
+    <text x="682" y="474" transform="rotate(-15, 680, 455)">跨界融合</text>
+    <!-- 底部 -->
+    <text x="511" y="716" transform="rotate(-15, 400, 720)">学术资源</text>
+    <text x="233" y="721" transform="rotate(15, 400, 720)">成长体系</text>
+    <!-- 左侧 -->
+    <text x="50" y="455" transform="rotate(15, 50, 455)">知识共享</text>
+    <text x="50" y="360" transform="rotate(-15, 50, 360)">开放办学</text>
+  </g>
+
+  <!-- 4. 轨道内标注文字（场景、模式等） -->
+  <g font-family="Microsoft YaHei, sans-serif" font-size="16" font-weight="500" fill="#37474F">
+    <text x="500" y="348">数字场域</text>
+    <text x="504" y="622">校园文化</text>
+    <text x="232" y="615">教研模式</text>
+    <text x="231" y="350">智能辅助</text>
+    
+    <text x="185" y="480" transform="rotate(245, 400, 400)">素质拓展</text>
+    <text x="185" y="335" transform="rotate(295, 400, 400)">协同育人</text>
+    
+  </g>
+
+  <!-- 5. 蓝色外部要素（理念、实践、支撑、评价） -->
+  <g font-family="Microsoft YaHei" text-anchor="middle">
+    <g transform="translate(400, 105)">
+      <circle r="48" fill="#4B89D1" filter="url(#blueGlow)"></circle>
+      <text fill="white" font-size="20" font-weight="bold" y="-4">理念</text>
+      <text fill="white" font-size="11" y="18" opacity="0.8">引领要素</text>
+    </g>
+    <g transform="translate(695, 400)">
+      <circle r="48" fill="#4B89D1" filter="url(#blueGlow)"></circle>
+      <text fill="white" font-size="20" font-weight="bold" y="-4">实践</text>
+      <text fill="white" font-size="11" y="18" opacity="0.8">转化要素</text>
+    </g>
+    <g transform="translate(400, 695)">
+      <circle r="48" fill="#4B89D1" filter="url(#blueGlow)"></circle>
+      <text fill="white" font-size="20" font-weight="bold" y="-4">支撑</text>
+      <text fill="white" font-size="11" y="18" opacity="0.8">资源要素</text>
+    </g>
+    <g transform="translate(105, 400)">
+      <circle r="48" fill="#4B89D1" filter="url(#blueGlow)"></circle>
+      <text fill="white" font-size="20" font-weight="bold" y="-4">评价</text>
+      <text fill="white" font-size="11" y="18" opacity="0.8">导向要素</text>
+    </g>
+  </g>
+
+  <!-- 6. 绿色内部要素（师生、场景、平台、素养） -->
+  <g font-family="Microsoft YaHei" text-anchor="middle">
+    <g transform="translate(269, 269)">
+      <circle r="58" fill="url(#greenGrad)"></circle>
+      <text fill="white" font-size="22" font-weight="bold" y="-4">师生</text>
+      <text fill="white" font-size="12" y="20" opacity="0.9">核心主体</text>
+    </g>
+    <g transform="translate(531, 269)">
+      <circle r="58" fill="url(#greenGrad)"></circle>
+      <text fill="white" font-size="22" font-weight="bold" y="-4">场景</text>
+      <text fill="white" font-size="12" y="20" opacity="0.9">物理载体</text>
+    </g>
+    <g transform="translate(531, 531)">
+      <circle r="58" fill="url(#greenGrad)"></circle>
+      <text fill="white" font-size="22" font-weight="bold" y="-4">平台</text>
+      <text fill="white" font-size="12" y="20" opacity="0.9">技术基座</text>
+    </g>
+    <g transform="translate(269, 531)">
+      <circle r="58" fill="url(#greenGrad)"></circle>
+      <text fill="white" font-size="22" font-weight="bold" y="-4">素养</text>
+      <text fill="white" font-size="12" y="20" opacity="0.9">关键能力</text>
+    </g>
+  </g>
+
+  <!-- 7. 核心中心圆 -->
+  <g transform="translate(400, 400)">
+    <circle r="78" fill="#1A5599" stroke="rgba(255,255,255,0.3)" stroke-width="3"></circle>
+    <text text-anchor="middle" fill="white" font-family="Microsoft YaHei" font-weight="bold" font-size="26">
+      <tspan x="0" y="-8">智慧</tspan>
+      <tspan x="0" y="30">教育</tspan>
+    </text>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

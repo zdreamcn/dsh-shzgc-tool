@@ -1,0 +1,235 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<!-- Generator: ResearchDiagramEngine v10.0 (Bionic Iris Model). SVG Version: 1.1 -->
+<svg version="1.1" id="Research_Framework_Iris" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 841.9 595.3" style="enable-background:new 0 0 841.9 595.3;" xml:space="preserve" width="841.9" height="595.3">
+<style type="text/css">
+    /* 字体配置 */
+    .font-bold { font-family:'SourceHanSansSC-Bold-GBpc-EUC-H', 'Source Han Sans SC', sans-serif; font-weight: bold; }
+    .font-reg { font-family:'SourceHanSansSC-Regular-GBpc-EUC-H', 'Source Han Sans SC', sans-serif; }
+    
+    /* 颜色定义 */
+    .c-blue { fill: #5041D8; stroke: #5041D8; }
+    .c-blue-alpha { fill: #5041D8; fill-opacity: 0.08; }
+    .c-green { fill: #009944; stroke: #009944; }
+    .c-green-alpha { fill: #009944; fill-opacity: 0.08; }
+    .c-yellow { fill: #CEA03A; stroke: #CEA03A; }
+    .c-yellow-alpha { fill: #CEA03A; fill-opacity: 0.08; }
+    .c-red { fill: #C30D23; stroke: #C30D23; }
+    .c-text { fill: #231815; }
+    .c-white { fill: #FFFFFF; }
+    .c-gray-line { stroke: #E5E5E5; stroke-width: 1; }
+
+    /* 路径样式 */
+    .blade-stroke { stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .line-flow { fill: none; stroke-width: 1.5; stroke-dasharray: 6,3; }
+    .line-solid { fill: none; stroke-width: 1.5; }
+    
+    /* 特效 */
+    .shadow { -webkit-filter: drop-shadow(3px 3px 5px rgba(0,0,0,0.15)); filter: drop-shadow(3px 3px 5px rgba(0,0,0,0.15)); }
+    .halo { stroke: #FFFFFF; stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
+    .lens-glow { fill: url(#grad-lens); }
+    
+    /* 文本 */
+    .t-title { font-size: 24px; }
+    .t-xl { font-size: 18px; }
+    .t-lg { font-size: 15px; }
+    .t-md { font-size: 12px; }
+    .t-sm { font-size: 10px; }
+</style>
+
+<!-- 定义 -->
+<defs>
+    <!-- 核心透镜渐变 -->
+    <radialGradient id="grad-lens" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+        <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:0.9"></stop>
+        <stop offset="80%" style="stop-color:#F0F0F0;stop-opacity:0.5"></stop>
+        <stop offset="100%" style="stop-color:#DCDCDC;stop-opacity:0.8"></stop>
+    </radialGradient>
+    
+    <!-- 箭头 -->
+    <marker id="mk-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#888"></path>
+    </marker>
+</defs>
+
+<!-- 1. 背景与刻度 (Instrument Background) -->
+<rect width="100%" height="100%" fill="#FCFCFC" class="" x="1" y="-3"></rect>
+
+<g transform="translate(421, 310)">
+    <!-- 同心刻度环 -->
+    <circle cx="0" cy="0" r="180" fill="none" stroke="#F0F0F0" stroke-width="20"></circle>
+    <circle cx="0" cy="0" r="260" fill="none" stroke="#F0F0F0" stroke-width="1"></circle>
+    <circle cx="0" cy="0" r="280" fill="none" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="10,10"></circle>
+    
+    <!-- 刻度线装饰 -->
+    <line x1="0" y1="-280" x2="0" y2="-290" stroke="#CCC" stroke-width="2"></line>
+    <line x1="0" y1="280" x2="0" y2="290" stroke="#CCC" stroke-width="2"></line>
+    <line x1="-280" y1="0" x2="-290" y2="0" stroke="#CCC" stroke-width="2"></line>
+    <line x1="280" y1="0" x2="290" y2="0" stroke="#CCC" stroke-width="2"></line>
+</g>
+
+<!-- 标题 -->
+<g transform="translate(50, 50)">
+    <rect x="-25" y="-31" width="5" height="35" fill="#231815" class=""></rect>
+    <text x="-10" y="-16" class="font-bold t-title c-text">多维系统交互与精准量化架构</text>
+    <text x="-10" y="6" class="font-reg t-md c-text" fill="#666">Multi-Dimensional System Interaction &amp; Precision Quantification Framework</text>
+</g>
+
+<!-- ================== 2. 核心光圈结构 (The Iris) ================== -->
+<g transform="translate(421, 310)">
+
+    <!-- 模块 A: 上方叶片 (自然环境) -->
+    <!-- 形状：像一个大的逗号或回旋镖 -->
+    <g transform="rotate(0)">
+        <path d="M0,-60 C50,-60 120,-120 140,-200 C80,-240 -80,-240 -140,-200 C-120,-120 -50,-60 0,-60 Z" class="c-blue-alpha shadow" stroke="#5041D8" stroke-width="2"></path>
+        
+        <!-- 内部流线装饰 -->
+        <path d="M-80,-180 Q-40,-120 0,-90" class="line-flow" stroke="#5041D8"></path>
+        <path d="M80,-180 Q40,-120 0,-90" class="line-flow" stroke="#5041D8"></path>
+        
+        <!-- 文字标签 -->
+        <text x="0" y="-180" class="font-bold t-xl c-blue halo" text-anchor="middle">自然环境系统</text>
+        <text x="0" y="-160" class="font-reg t-sm c-text halo" text-anchor="middle">Natural Environment</text>
+        
+        <!-- 细节节点 -->
+        <g transform="translate(-90, -140)">
+            <circle cx="0" cy="0" r="4" fill="#5041D8"></circle>
+            <text x="-10" y="4" class="font-reg t-sm c-text halo" text-anchor="end">大气环流</text>
+        </g>
+        <g transform="translate(90, -140)">
+            <circle cx="0" cy="0" r="4" fill="#5041D8"></circle>
+            <text x="10" y="4" class="font-reg t-sm c-text halo" text-anchor="start">水文过程</text>
+        </g>
+    </g>
+
+    <!-- 模块 B: 右下叶片 (生态圈层) -->
+    <g transform="rotate(120)">
+        <path d="M0,-60 C50,-60 120,-120 140,-200 C80,-240 -80,-240 -140,-200 C-120,-120 -50,-60 0,-60 Z" class="c-green-alpha shadow" stroke="#009944" stroke-width="2"></path>
+        
+        <path d="M-80,-180 Q-40,-120 0,-90" class="line-flow" stroke="#009944"></path>
+        <path d="M80,-180 Q40,-120 0,-90" class="line-flow" stroke="#009944"></path>
+        
+        <!-- 文字反向旋转以保持水平 -->
+        <g transform="translate(0, -180) rotate(-120)">
+            <text x="0" y="0" class="font-bold t-xl c-green halo" text-anchor="middle">生态生物圈层</text>
+            <text x="0" y="15" class="font-reg t-sm c-text halo" text-anchor="middle">Ecological Biosphere</text>
+        </g>
+        
+        <!-- 细节 -->
+        <g transform="translate(-80, -130) rotate(-120)">
+            <circle cx="0" cy="0" r="4" fill="#009944"></circle>
+            <text x="0" y="-8" class="font-reg t-sm c-text halo" text-anchor="middle">碳汇功能</text>
+        </g>
+        <g transform="translate(80, -130) rotate(-120)">
+            <circle cx="0" cy="0" r="4" fill="#009944"></circle>
+            <text x="0" y="-8" class="font-reg t-sm c-text halo" text-anchor="middle">物种分布</text>
+        </g>
+    </g>
+
+    <!-- 模块 C: 左下叶片 (技术圈层) -->
+    <g transform="rotate(240)">
+        <path d="M0,-60 C50,-60 120,-120 140,-200 C80,-240 -80,-240 -140,-200 C-120,-120 -50,-60 0,-60 Z" class="c-yellow-alpha shadow" stroke="#CEA03A" stroke-width="2"></path>
+        
+        <path d="M-80,-180 Q-40,-120 0,-90" class="line-flow" stroke="#CEA03A"></path>
+        <path d="M80,-180 Q40,-120 0,-90" class="line-flow" stroke="#CEA03A"></path>
+        
+        <g transform="translate(0, -180) rotate(-240)">
+            <text x="0" y="0" class="font-bold t-xl c-yellow halo" text-anchor="middle">人工技术圈层</text>
+            <text x="0" y="15" class="font-reg t-sm c-text halo" text-anchor="middle">Technosphere</text>
+        </g>
+        
+        <g transform="translate(-80, -130) rotate(-240)">
+            <circle cx="0" cy="0" r="4" fill="#CEA03A"></circle>
+            <text x="0" y="-8" class="font-reg t-sm c-text halo" text-anchor="middle">工业代谢</text>
+        </g>
+        <g transform="translate(80, -130) rotate(-240)">
+            <circle cx="0" cy="0" r="4" fill="#CEA03A"></circle>
+            <text x="0" y="-8" class="font-reg t-sm c-text halo" text-anchor="middle">能源网络</text>
+        </g>
+    </g>
+
+    <!-- ================== 3. 中央透镜 (The Central Lens) ================== -->
+    <g>
+        <!-- 六边形边框 -->
+        <polygon points="0,-60 52,-30 52,30 0,60 -52,30 -52,-30" class="lens-glow shadow" stroke="#231815" stroke-width="2"></polygon>
+        
+        <!-- 内部核心 -->
+        <circle cx="0" cy="0" r="25" fill="#C30D23"></circle>
+        <text x="0" y="-5" class="font-bold t-lg c-white" text-anchor="middle">耦合</text>
+        <text x="0" y="12" class="font-bold t-lg c-white" text-anchor="middle">中枢</text>
+        
+        <!-- 连接三个叶片的三角线 -->
+        <path d="M0,-60 L52,30 L-52,30 Z" fill="none" stroke="#231815" stroke-width="0.5" opacity="0.3"></path>
+    </g>
+    
+    <!-- 交互区域 (叶片重叠处) -->
+    <!-- 用虚线圆圈标出交互点 -->
+    <g transform="translate(0, -70)">
+        <circle cx="0" cy="0" r="15" fill="white" stroke="#5041D8" stroke-width="1" class="shadow"></circle>
+        <text x="0" y="4" class="font-reg t-sm c-blue" text-anchor="middle">反馈</text>
+    </g>
+    <g transform="translate(60, 35)">
+        <circle cx="0" cy="0" r="15" fill="white" stroke="#009944" stroke-width="1" class="shadow"></circle>
+        <text x="0" y="4" class="font-reg t-sm c-green" text-anchor="middle">适应</text>
+    </g>
+    <g transform="translate(-60, 35)">
+        <circle cx="0" cy="0" r="15" fill="white" stroke="#CEA03A" stroke-width="1" class="shadow"></circle>
+        <text x="0" y="4" class="font-reg t-sm c-yellow" text-anchor="middle">调控</text>
+    </g>
+
+</g>
+
+<!-- ================== 4. 外围数据输入 (Inputs) ================== -->
+
+<!-- 左上：驱动因子 -->
+<g transform="translate(100, 180)">
+    <rect x="0" y="0" width="140" height="60" rx="5" fill="white" stroke="#EEE" stroke-width="1" class="shadow"></rect>
+    <rect x="0" y="0" width="5" height="60" fill="#5041D8"></rect>
+    <text x="15" y="20" class="font-bold t-md c-text">外部强迫因子</text>
+    <text x="15" y="40" class="font-reg t-sm c-text" fill="#666">太阳辐射 / 火山活动</text>
+    <!-- 曲线指向中心 -->
+    <path d="M140,30 Q200,30 260,100" class="line-solid" stroke="#5041D8" marker-end="url(#mk-arrow)"></path>
+</g>
+
+<!-- 右上：边界条件 -->
+<g transform="translate(600, 180)">
+    <rect x="0" y="0" width="140" height="60" rx="5" fill="white" stroke="#EEE" stroke-width="1" class="shadow"></rect>
+    <rect x="135" y="0" width="5" height="60" fill="#009944"></rect>
+    <text x="10" y="20" class="font-bold t-md c-text">行星边界约束</text>
+    <text x="10" y="40" class="font-reg t-sm c-text" fill="#666">生物多样性 / 土地极限</text>
+    <path d="M0,30 Q-60,30 -120,100" class="line-solid" stroke="#009944" marker-end="url(#mk-arrow)"></path>
+</g>
+
+<!-- 底部：技术参数 -->
+<g transform="translate(350, 500)">
+    <rect x="0" y="0" width="140" height="60" rx="5" fill="white" stroke="#EEE" stroke-width="1" class="shadow"></rect>
+    <rect x="0" y="55" width="140" height="5" fill="#CEA03A"></rect>
+    <text x="70" y="25" class="font-bold t-md c-text" text-anchor="middle">工程技术参数</text>
+    <text x="70" y="45" class="font-reg t-sm c-text" fill="#666" text-anchor="middle">能效比 / 排放因子</text>
+    <path d="M70,0 L70,-50" class="line-solid" stroke="#CEA03A" marker-end="url(#mk-arrow)"></path>
+</g>
+
+<!-- ================== 5. 装饰性扫描线 (Scanner) ================== -->
+<g transform="translate(421, 310) rotate(-30)">
+    
+    
+    <text x="276" y="53" class="font-reg t-sm c-red selected" transform="rotate(30, 260, 4)">实时通量监测</text>
+</g>
+
+<!-- 图例 -->
+<g transform="translate(50, 550)">
+    <text x="-35" y="21" class="font-reg t-sm c-text">图例说明：</text>
+    
+    <circle cx="35" cy="17" r="5" fill="#5041D8" opacity="0.5" class=""></circle>
+    <text x="45" y="21" class="font-reg t-sm c-text">物质流输入</text>
+    
+    <circle cx="125" cy="17" r="5" fill="#009944" opacity="0.5" class=""></circle>
+    <text x="135" y="21" class="font-reg t-sm c-text">生物流反馈</text>
+    
+    <rect x="215" y="13" width="10" height="8" fill="#C30D23" class=""></rect>
+    <text x="230" y="21" class="font-reg t-sm c-text">核心算子</text>
+</g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

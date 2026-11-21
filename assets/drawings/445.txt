@@ -1,0 +1,137 @@
+<svg width="900" height="750" viewBox="0 0 900 750" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="900" height="750" fill="white"></rect>
+
+  <defs>
+    <style>
+      text { font-family: "SimSun", "Songti SC", "Times New Roman", serif; font-size: 14px; fill: #000; }
+      .title { font-size: 20px; font-weight: bold; text-anchor: start; }
+      .box-label { font-size: 14px; text-anchor: middle; }
+      .content-text { font-size: 13px; text-anchor: middle; }
+      .caption { font-size: 16px; font-weight: bold; text-anchor: middle; }
+      .rect-solid { fill: white; stroke: #666; stroke-width: 1.2; rx: 8; ry: 8; }
+      .rect-dashed { fill: none; stroke: #666; stroke-width: 1.2; stroke-dasharray: 5,3; rx: 10; ry: 10; }
+      .rect-dashed-red { fill: none; stroke: #d66; stroke-width: 1.2; stroke-dasharray: 5,3; rx: 10; ry: 10; }
+      .circle-box { fill: white; stroke: #666; stroke-width: 1; }
+      .arrow-line { stroke: #555; stroke-width: 1.2; fill: none; }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#555"></path>
+    </marker>
+  </defs>
+
+  <text x="30" y="40" class="title">2.1 材料制备工艺流程</text>
+
+  <rect x="330" y="70" width="240" height="40" class="rect-solid"></rect>
+  <text x="450" y="95" class="content-text">钛酸四丁酯前驱体溶液</text>
+
+  <rect x="150" y="140" width="120" height="40" class="rect-solid"></rect>
+  <text x="210" y="165" class="content-text">溶胶-凝胶法</text>
+  
+  <rect x="630" y="140" width="120" height="40" class="rect-solid"></rect>
+  <text x="690" y="165" class="content-text">水热合成法</text>
+
+  <line x1="450" y1="110" x2="450" y2="200" class="arrow-line" marker-end="url(#arrow)"></line>
+  
+  <line x1="270" y1="160" x2="450" y2="160" class="arrow-line" marker-end="url(#arrow)"></line>
+  
+  <line x1="630" y1="160" x2="450" y2="160" class="arrow-line" marker-end="url(#arrow)"></line>
+
+  <rect x="460" y="135" width="80" height="20" fill="white" stroke="none"></rect> 
+  <text x="490" y="150" class="content-text" text-anchor="start" font-size="12">陈化/干燥</text>
+  
+  <rect x="460" y="175" width="80" height="20" fill="white" stroke="none"></rect>
+  <text x="490" y="190" class="content-text" text-anchor="start" font-size="12">高温煅烧</text>
+
+
+  <rect x="310" y="210" width="430" height="110" class="rect-dashed"></rect>
+
+  <rect x="320" y="225" width="190" height="80" class="rect-solid"></rect>
+  <text x="415" y="260" class="content-text">介孔二氧化钛基底</text>
+  <text x="415" y="280" class="content-text">TiO2 Mesh</text>
+
+  <ellipse cx="540" cy="265" rx="25" ry="25" class="circle-box"></ellipse>
+  <text x="540" y="260" class="content-text" font-size="12">离子</text>
+  <text x="540" y="275" class="content-text" font-size="12">掺杂</text>
+
+  <rect x="580" y="225" width="140" height="80" class="rect-solid"></rect>
+  <line x1="580" y1="265" x2="720" y2="265" stroke="#ccc" stroke-width="1"></line>
+  <text x="650" y="250" class="content-text">异质结复合</text>
+  <text x="650" y="290" class="content-text">光催化剂</text>
+
+  
+  <text x="180" y="210" class="content-text">微观结构表征</text>
+  <rect x="100" y="225" width="160" height="95" class="rect-solid"></rect>
+  <text x="180" y="255" class="content-text">XRD晶相分析</text>
+  <text x="180" y="275" class="content-text">BET比表面积</text>
+  <text x="180" y="295" class="content-text">TEM形貌观测</text>
+  <line x1="320" y1="265" x2="260" y2="265" class="arrow-line" marker-end="url(#arrow)"></line>
+
+
+  <text x="820" y="210" class="content-text">光电性能表征</text>
+  <rect x="760" y="225" width="120" height="95" class="rect-solid"></rect>
+  <text x="820" y="255" class="content-text">UV-Vis吸收</text>
+  <text x="820" y="275" class="content-text">光电流响应</text>
+  <text x="820" y="295" class="content-text">阻抗谱EIS</text>
+  <line x1="740" y1="265" x2="760" y2="265" class="arrow-line" marker-end="url(#arrow)"></line>
+
+
+  <rect x="390" y="370" width="260" height="100" class="rect-dashed-red"></rect>
+  <line x1="520" y1="370" x2="520" y2="470" stroke="#d66" stroke-width="1" stroke-dasharray="5,3"></line>
+  
+  <text x="455" y="410" class="content-text">抗生素废水</text>
+  <text x="455" y="430" class="content-text">罗丹明B降解</text>
+  <text x="455" y="450" class="content-text">去除率计算</text>
+
+  <text x="585" y="410" class="content-text">光解水产氢</text>
+  <text x="585" y="430" class="content-text">产氢速率</text>
+  <text x="585" y="450" class="content-text">稳定性</text>
+
+  <line x1="415" y1="305" x2="415" y2="340" class="arrow-line"></line> 
+  <path d="M415,340 L455,340 L455,365" class="arrow-line" fill="none" marker-end="url(#arrow)"></path>
+
+  <line x1="650" y1="305" x2="650" y2="340" class="arrow-line"></line>
+  <path d="M650,340 L585,340 L585,365" class="arrow-line" fill="none" marker-end="url(#arrow)"></path>
+  
+  <rect x="499.00" y="338.00" width="42.00" height="24.00" fill="white" stroke="none"></rect> 
+  <path d="M520,320 L520,365" stroke="#555" stroke-width="1.7" fill="none" marker-end="url(#arrow)"></path> 
+  <path d="M520,320 L520,365" stroke="none" fill="none"></path> 
+  
+
+  <g transform="translate(170, 350)">
+    <rect x="34" y="4" width="140" height="30" class="rect-solid"></rect>
+    <text x="104" y="24" class="content-text">暗反应吸附平衡</text>
+    <line x1="104" y1="34" x2="104" y2="54" class="arrow-line" marker-end="url(#arrow)"></line>
+
+    <rect x="34" y="54" width="140" height="30" class="rect-solid"></rect>
+    <text x="104" y="74" class="content-text">模拟光照降解</text>
+    <line x1="104" y1="84" x2="104" y2="104" class="arrow-line" marker-end="url(#arrow)"></line>
+
+    <rect x="34" y="104" width="140" height="30" class="rect-solid"></rect>
+    <text x="104" y="124" class="content-text">动力学拟合</text>
+  </g>
+
+  <line x1="348" y1="420" x2="388" y2="420" class="arrow-line" stroke-dasharray="2,2"></line>
+
+
+  <g transform="translate(670, 350)">
+    <rect x="30" y="4" width="140" height="30" class="rect-solid multi-selected"></rect>
+    <text x="100" y="24" class="content-text multi-selected">牺牲剂体系构建</text>
+    <line x1="100" y1="34" x2="100" y2="54" class="arrow-line multi-selected" marker-end="url(#arrow)"></line>
+
+    <rect x="30" y="54" width="140" height="30" class="rect-solid multi-selected"></rect>
+    <text x="100" y="74" class="content-text multi-selected" font-size="12">气相色谱检测</text>
+    <line x1="100" y1="84" x2="100" y2="104" class="arrow-line multi-selected" marker-end="url(#arrow)"></line>
+
+    <rect x="30" y="104" width="140" height="30" class="rect-solid multi-selected"></rect>
+    <text x="100" y="124" class="content-text multi-selected">量子效率计算</text>
+  </g>
+
+  <line x1="656" y1="420" x2="696" y2="420" class="arrow-line" stroke-dasharray="2,2"></line>
+
+  <text x="450" y="600" class="caption">图 2-1 催化剂制备及评价路线</text>
+  <text x="450" y="630" class="caption" style="font-family: Times New Roman;">Fig. 2-1 Prep. and Eval. of Photocatalyst</text>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

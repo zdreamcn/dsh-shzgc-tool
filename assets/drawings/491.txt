@@ -1,0 +1,154 @@
+<svg width="1000" height="550" viewBox="0 0 1000 550" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 定义字体样式，使用无衬线字体以匹配原图 -->
+    <style>
+      .main-text { font-family: "Microsoft YaHei", "Heiti SC", sans-serif; font-weight: bold; fill: white; }
+      .box-text { font-family: "Microsoft YaHei", "Heiti SC", sans-serif; font-weight: bold; fill: white; font-size: 16px; dominant-baseline: middle; text-anchor: middle; }
+      .content-text { font-family: "Microsoft YaHei", "Heiti SC", sans-serif; font-weight: bold; fill: #333; font-size: 14px; text-anchor: middle; }
+      .spine-text { font-size: 20px; text-anchor: middle; dominant-baseline: middle; }
+      .head-text { font-size: 18px; fill: white; text-anchor: start; font-weight: bold; }
+      .tail-text { font-size: 18px; fill: white; text-anchor: middle; writing-mode: tb; glyph-orientation-vertical: 0; }
+      
+      /* 定义颜色变量 */
+      .color-blue { fill: #4472C4; stroke: #4472C4; } /* 主干蓝 */
+      .color-purple { fill: #A66CA8; stroke: #A66CA8; } /* 紫色 */
+      .color-green { fill: #439386; stroke: #439386; } /* 青绿色 */
+      .color-yellow { fill: #F0AB00; stroke: #F0AB00; } /* 黄色 */
+      .line-blue { stroke: #3E6DB6; stroke-width: 4; } /* 右侧斜线用深蓝 */
+      
+      /* 虚线样式 */
+      .dashed-line { stroke: #999; stroke-width: 1; stroke-dasharray: 4, 2; }
+    </style>
+  </defs>
+
+  <!-- 背景（可选，设为白色以便查看） -->
+  <rect width="1000" height="550" fill="white"></rect>
+
+  <!-- ========================================== -->
+  <!-- 第一步：绘制底层鱼骨斜线 (Ribs) -->
+  <!-- 遵循从左到右顺序 -->
+  <!-- ========================================== -->
+  
+  <!-- 左侧（紫）斜线 -->
+  <!-- 上斜线 -->
+  <line x1="280" y1="140" x2="380" y2="275" stroke="#A66CA8" stroke-width="4"></line>
+  <!-- 下斜线 -->
+  <line x1="280" y1="410" x2="380" y2="275" stroke="#A66CA8" stroke-width="4"></line>
+
+  <!-- 中间（绿）斜线 -->
+  <!-- 上斜线 -->
+  <line x1="500" y1="90" x2="600" y2="275" stroke="#439386" stroke-width="4"></line>
+  <!-- 下斜线 -->
+  <line x1="500" y1="460" x2="600" y2="275" stroke="#439386" stroke-width="4"></line>
+
+  <!-- 右侧（黄/蓝）斜线 -->
+  <!-- 注意：原图右侧斜线颜色较深，接近主干蓝色 -->
+  <!-- 上斜线 -->
+  <line x1="720" y1="40" x2="820" y2="275" stroke="#3E6DB6" stroke-width="4"></line>
+  <!-- 下斜线 -->
+  <line x1="720" y1="510" x2="820" y2="275" stroke="#3E6DB6" stroke-width="4"></line>
+
+
+  <!-- ========================================== -->
+  <!-- 第二步：绘制主干结构 (Main Skeleton) -->
+  <!-- 包含：鱼尾、脊柱、鱼头 -->
+  <!-- ========================================== -->
+
+  <g id="main-skeleton">
+    <!-- 1. 鱼尾 (Tail) - 左侧燕尾形 -->
+    <!-- 形状逻辑：一个向右指的燕尾多边形 -->
+    <path d="M20,225 L70,275 L20,325 L60,325 L110,275 L60,225 Z" class="color-blue" stroke="none" transform="translate(22,0)"></path>
+    <!-- 鱼尾文字：课堂 (竖排) -->
+    
+
+    <!-- 2. 脊柱 (Spine) - 中间长矩形 -->
+    <rect x="105" y="250" width="750" height="50" class="color-blue" stroke="none"></rect>
+    <!-- 脊柱文字 -->
+    <text x="480" y="277" class="main-text spine-text">以学生发展为本位，以核心素养为导向</text>
+
+    <!-- 3. 鱼头 (Head) - 右侧三角形 -->
+    <!-- 三角形 -->
+    <path d="M850,225 L850,325 L1000,275 Z" class="color-blue" stroke="none"></path>
+    <!-- 鱼眼 (白色圆形) -->
+    <circle cx="949" cy="273" r="8" fill="white" class=""></circle>
+    <!-- 鱼头文字 -->
+    <text x="856" y="268" class="head-text">素养本位</text>
+    <text x="856" y="293" class="head-text selected">全人发展</text>
+  </g>
+
+
+  <!-- ========================================== -->
+  <!-- 第三步：绘制内容分支 (Content Blocks) -->
+  <!-- 遵循从左到右，先上后下的顺序 -->
+  <!-- ========================================== -->
+
+  <!-- GROUP 1: 左侧紫色部分 (Left - Purple) -->
+  <g id="section-purple">
+    <!-- 上部 -->
+    <rect x="150" y="110" width="120" height="36" rx="4" class="color-purple" stroke="none"></rect>
+    <text x="210" y="129" class="box-text">情境创设</text>
+    <!-- 上部描述文字 -->
+    <text x="210" y="170" class="content-text">激发学生学习兴趣</text>
+    <text x="210" y="190" class="content-text">引入真实问题</text>
+
+    <!-- 下部 -->
+    <text x="210" y="360" class="content-text">链接生活实际案例</text>
+    <text x="210" y="380" class="content-text">激活旧知经验</text>
+    <rect x="150" y="400" width="120" height="36" rx="4" class="color-purple" stroke="none"></rect>
+    <text x="210" y="419" class="box-text">激趣导入</text>
+  </g>
+
+
+  <!-- GROUP 2: 中间青绿部分 (Middle - Green) -->
+  <g id="section-green">
+    <!-- 上部 -->
+    <rect x="350" y="80" width="140" height="36" rx="4" class="color-green" stroke="none"></rect>
+    <text x="420" y="99" class="box-text">深度探究</text>
+    <!-- 上部文字组 -->
+    <text x="420" y="140" class="content-text">自主与合作探究</text>
+    <text x="420" y="160" class="content-text">课堂思维碰撞</text>
+    <!-- 虚线分隔 -->
+    <line x1="360" y1="175" x2="480" y2="175" class="dashed-line"></line>
+    <text x="420" y="195" class="content-text">不仅学会</text>
+
+    <!-- 下部 -->
+    <text x="420" y="355" class="content-text">更要学会掌握</text>
+    <text x="420" y="375" class="content-text">学科学习方法</text>
+    <!-- 虚线分隔 -->
+    <line x1="360" y1="390" x2="480" y2="390" class="dashed-line"></line>
+    <text x="420" y="410" class="content-text">突破教学重难点</text>
+    <text x="420" y="430" class="content-text">构建知识体系</text>
+    
+    <rect x="350" y="450" width="120" height="36" rx="4" class="color-green" stroke="none"></rect>
+    <text x="410" y="469" class="box-text">思维进阶</text>
+  </g>
+
+
+  <!-- GROUP 3: 右侧黄色部分 (Right - Yellow) -->
+  <g id="section-yellow">
+    <!-- 上部 -->
+    <rect x="580" y="50" width="120" height="36" rx="4" class="color-yellow" stroke="none"></rect>
+    <text x="640" y="69" class="box-text">迁移应用</text>
+    <!-- 上部文字组 -->
+    <text x="640" y="110" class="content-text">举一反三</text>
+    <text x="640" y="130" class="content-text">解决实际问题</text>
+    <!-- 虚线分隔 -->
+    <line x1="590" y1="145" x2="690" y2="145" class="dashed-line"></line>
+    <text x="640" y="165" class="content-text">学以致用</text>
+
+    <!-- 下部 -->
+    <text x="640" y="385" class="content-text">拓展延伸内容</text>
+    <text x="640" y="405" class="content-text">多元化作业设计</text>
+    <!-- 虚线分隔 -->
+    <line x1="580" y1="420" x2="700" y2="420" class="dashed-line"></line>
+    <text x="640" y="440" class="content-text">分层个性辅导</text>
+    <text x="640" y="460" class="content-text">关注个体差异</text>
+    
+    <rect x="580" y="480" width="120" height="36" rx="4" class="color-yellow" stroke="none"></rect>
+    <text x="640" y="499" class="box-text">巩固提升</text>
+  </g>
+
+<text x="110" y="275" class="tail-text selected" style="font-weight:bold;">课堂</text></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

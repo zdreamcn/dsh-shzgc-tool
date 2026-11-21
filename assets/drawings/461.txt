@@ -1,0 +1,239 @@
+<svg width="1200" height="800" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      text { font-family: "Microsoft YaHei", "SimHei", sans-serif; }
+      .title { font-size: 20px; font-weight: bold; fill: white; }
+      .label-box { font-size: 14px; font-weight: bold; fill: #333; }
+      /* 修改后的竖向框内文字样式：横向排列，居中，字号稍小以适应宽度 */
+      .label-block-text { font-size: 15px; font-weight: bold; text-anchor: middle; }
+      .label-vertical-title { font-size: 18px; font-weight: bold; writing-mode: tb; letter-spacing: 4px; }
+      .small-text { font-size: 12px; fill: #444; font-weight: bold; }
+      .star-text { font-size: 12px; fill: white; font-weight: bold; }
+    </style>
+    
+    <!-- 列表小箭头 -->
+    <path id="bullet" d="M0,0 L5,4 L0,8 Z" fill="#555"></path>
+    
+    <!-- 定义新的装饰元素：科技感节点 (替代原本的梯子) -->
+    <g id="tech-node">
+      <circle cx="0" cy="0" r="4" fill="#3b6bb2"></circle>
+      <circle cx="0" cy="0" r="8" fill="none" stroke="#3b6bb2" stroke-width="1" opacity="0.5"></circle>
+    </g>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="1200" height="800" fill="white"></rect>
+
+  <!-- ==================== 1. 顶部标题栏 ==================== -->
+  <rect x="250" y="30" width="700" height="50" rx="25" ry="25" fill="#3b6bb2"></rect>
+  <text x="600" y="62" text-anchor="middle" class="title">打造 “知行合一” 探究模式，促进从理论知识到创新成果的素养跃迁</text>
+
+  <!-- ==================== 2. 顶部流程图区域 ==================== -->
+  <rect x="200" y="100" width="800" height="120" rx="10" ry="10" fill="none" stroke="#ccc" stroke-width="1" stroke-dasharray="6,4"></rect>
+
+  <!-- 步骤1 -->
+  <g transform="translate(220, 120)">
+    <circle cx="20" cy="40" r="12" fill="#3b6bb2"></circle>
+    <rect x="40" y="0" width="140" height="80" rx="8" ry="8" fill="white" stroke="#3b6bb2" stroke-width="2"></rect>
+    <g transform="translate(50, 25)">
+      <use href="#bullet" y="0"></use> <text x="12" y="8" class="small-text">基础认知</text>
+      <use href="#bullet" y="25"></use> <text x="12" y="33" class="small-text">科学原理掌握</text>
+    </g>
+    <polygon points="190,30 210,40 190,50 195,40" fill="#3b6bb2"></polygon>
+  </g>
+  <!-- 步骤2 -->
+  <g transform="translate(440, 120)">
+    <circle cx="20" cy="40" r="12" fill="#7a4696"></circle>
+    <rect x="40" y="0" width="140" height="80" rx="8" ry="8" fill="white" stroke="#7a4696" stroke-width="2"></rect>
+    <g transform="translate(50, 25)">
+      <use href="#bullet" y="0"></use> <text x="12" y="8" class="small-text">提出假设</text>
+      <use href="#bullet" y="25"></use> <text x="12" y="33" class="small-text">思维逻辑训练</text>
+    </g>
+    <polygon points="190,30 210,40 190,50 195,40" fill="#7a4696"></polygon>
+  </g>
+  <!-- 步骤3 -->
+  <g transform="translate(660, 120)">
+    <circle cx="20" cy="40" r="12" fill="#5fb578"></circle>
+    <rect x="40" y="0" width="140" height="80" rx="8" ry="8" fill="white" stroke="#5fb578" stroke-width="2"></rect>
+    <g transform="translate(50, 25)">
+      <use href="#bullet" y="0"></use> <text x="12" y="8" class="small-text">实验验证</text>
+      <use href="#bullet" y="25"></use> <text x="12" y="33" class="small-text">数据分析整理</text>
+    </g>
+    <polygon points="190,30 210,40 190,50 195,40" fill="#5fb578"></polygon>
+  </g>
+  <!-- 步骤4 -->
+  <g transform="translate(880, 120)">
+    <circle cx="20" cy="40" r="12" fill="#fccf3e"></circle>
+    <rect x="40" y="0" width="140" height="80" rx="8" ry="8" fill="white" stroke="#fccf3e" stroke-width="2"></rect>
+    <g transform="translate(50, 25)">
+      <use href="#bullet" y="0"></use> <text x="12" y="8" class="small-text">总结反思</text>
+      <use href="#bullet" y="25"></use> <text x="12" y="33" class="small-text">成果报告撰写</text>
+    </g>
+  </g>
+
+  <!-- ==================== 3. 主体大虚线框 ==================== -->
+  <rect x="140" y="250" width="920" height="420" rx="15" ry="15" fill="none" stroke="#ddd" stroke-width="2" stroke-dasharray="8,5"></rect>
+
+  <!-- ==================== 4. 两侧装饰元素 ==================== -->
+  
+  <!-- 左侧装饰：节点链 -->
+  <g transform="translate(180, 270)">
+    <!-- 虚线轴 -->
+    <line x1="0" y1="0" x2="0" y2="380" stroke="#3b6bb2" stroke-width="2" stroke-dasharray="4,4"></line>
+    <!-- 分布的节点 -->
+    <use href="#tech-node" y="20"></use>
+    <use href="#tech-node" y="105"></use>
+    <use href="#tech-node" y="190"></use>
+    <use href="#tech-node" y="275"></use>
+    <use href="#tech-node" y="360"></use>
+    <!-- 侧边竖排大字 (修改内容) -->
+    <text x="-25" y="190" class="label-vertical-title" fill="#333" dominant-baseline="middle">挖掘生活探究素材</text>
+  </g>
+
+  <!-- Right Decoration: Node Chain -->
+  <g transform="translate(1010, 270)">
+    <!-- 虚线轴 -->
+    <line x1="0" y1="0" x2="0" y2="380" stroke="#3b6bb2" stroke-width="2" stroke-dasharray="4,4"></line>
+    <!-- 分布的节点 -->
+    <use href="#tech-node" y="20"></use>
+    <use href="#tech-node" y="105"></use>
+    <use href="#tech-node" y="190"></use>
+    <use href="#tech-node" y="275"></use>
+    <use href="#tech-node" y="360"></use>
+    <!-- 侧边竖排大字 (修改内容) -->
+    <text x="35" y="190" class="label-vertical-title" fill="#333" dominant-baseline="middle">建立多元评价维度</text>
+  </g>
+
+  <!-- ==================== 5. 左侧内容列表 ==================== -->
+  <!-- 左上绿色组 -->
+  <g transform="translate(230, 290)">
+    <!-- 背景框 -->
+    <rect x="135" y="0" width="70" height="130" fill="#e8f5e9" rx="5" ry="5"></rect> 
+    <!-- 文字：横向排列 -->
+    <text x="170" y="45" class="label-block-text" fill="#5fb578">问题导向</text>
+    <text x="170" y="75" class="label-block-text" fill="#5fb578">沉浸</text>
+    
+    <!-- 箭头列表 -->
+    <g transform="translate(0, 5)">
+        <path d="M0,0 H100 L115,20 L100,40 H0 Z" fill="#99d6ad"></path>
+        <text x="50" y="25" text-anchor="middle" class="label-box">现象观察</text>
+        <path d="M0,45 H100 L115,65 L100,85 H0 Z" fill="#74c68e"></path>
+        <text x="50" y="70" text-anchor="middle" class="label-box">动手操作</text>
+        <path d="M0,90 H100 L115,110 L100,130 H0 Z" fill="#5fb578"></path>
+        <text x="50" y="115" text-anchor="middle" class="label-box" fill="white">记录表格</text>
+    </g>
+  </g>
+
+  <!-- 左下黄色组 -->
+  <g transform="translate(230, 480)">
+    <!-- 背景框 -->
+    <rect x="135" y="0" width="70" height="130" fill="#fffde7" rx="5" ry="5"></rect> 
+    <!-- 文字：横向排列 -->
+    <text x="170" y="45" class="label-block-text" fill="#e6b000">团队协作</text>
+    <text x="170" y="75" class="label-block-text" fill="#e6b000">沟通</text>
+    
+    <g transform="translate(0, 5)">
+        <path d="M0,0 H100 L115,20 L100,40 H0 Z" fill="#ffe082"></path>
+        <text x="50" y="25" text-anchor="middle" class="label-box">任务分工</text>
+        <path d="M0,45 H100 L115,65 L100,85 H0 Z" fill="#ffd54f"></path>
+        <text x="50" y="70" text-anchor="middle" class="label-box">观点表达</text>
+        <path d="M0,90 H100 L115,110 L100,130 H0 Z" fill="#fccf3e"></path>
+        <text x="50" y="115" text-anchor="middle" class="label-box">方案优化</text>
+    </g>
+  </g>
+
+  <!-- ==================== 6. 右侧内容列表 ==================== -->
+  <!-- 右上绿色组 -->
+  <g transform="translate(800, 290)">
+    <!-- 背景框 -->
+    <rect x="-10" y="0" width="70" height="130" fill="#e8f5e9" rx="5" ry="5"></rect>
+    <!-- 文字：横向排列 -->
+    <text x="25" y="45" class="label-block-text" fill="#5fb578">兴趣激发</text>
+    <text x="25" y="75" class="label-block-text" fill="#5fb578">拓展</text>
+    
+    <g transform="translate(70, 5)">
+        <path d="M115,0 H15 L0,20 L15,40 H115 Z" fill="#c8e6c9"></path>
+        <text x="65" y="25" text-anchor="middle" class="label-box">课外阅读</text>
+        <path d="M115,45 H15 L0,65 L15,85 H115 Z" fill="#81c784"></path>
+        <text x="65" y="70" text-anchor="middle" class="label-box">社团活动</text>
+        <path d="M115,90 H15 L0,110 L15,130 H115 Z" fill="#4caf50"></path>
+        <text x="65" y="115" text-anchor="middle" class="label-box" fill="white">科普志愿</text>
+    </g>
+  </g>
+
+  <!-- 右下黄色组 -->
+  <g transform="translate(800, 480)">
+    <!-- 背景框 -->
+    <rect x="-10" y="0" width="70" height="130" fill="#fffde7" rx="5" ry="5"></rect>
+    <!-- 文字：横向排列 -->
+    <text x="25" y="45" class="label-block-text" fill="#e6b000">核心素养</text>
+    <text x="25" y="75" class="label-block-text" fill="#e6b000">赋能</text>
+    
+    <g transform="translate(70, 5)">
+        <path d="M115,0 H15 L0,20 L15,40 H115 Z" fill="#ffe082"></path>
+        <text x="65" y="25" text-anchor="middle" class="label-box">逻辑思维</text>
+        <path d="M115,45 H15 L0,65 L15,85 H115 Z" fill="#ffd54f"></path>
+        <text x="65" y="70" text-anchor="middle" class="label-box">批判精神</text>
+        <path d="M115,90 H15 L0,110 L15,130 H115 Z" fill="#ffb74d"></path>
+        <text x="65" y="115" text-anchor="middle" class="label-box">审美情趣</text>
+    </g>
+  </g>
+
+  <!-- ==================== 7. 中间五角星核心区 ==================== -->
+  <g transform="translate(600, 460)">
+    <polygon points="0,-130 -120,-45 -75,120 75,120 120,-45" fill="none" stroke="#7a4696" stroke-width="1.5" stroke-dasharray="5,3"></polygon>
+    <g transform="translate(0, -130)">
+      <rect x="-45" y="-15" width="90" height="30" rx="15" fill="white" stroke="#7a4696" stroke-width="1.5"></rect>
+      <text x="0" y="6" text-anchor="middle" font-weight="bold" fill="#333">方法迭代</text>
+    </g>
+    <g transform="translate(-120, -45)">
+      <rect x="-35" y="-15" width="70" height="30" rx="15" fill="white" stroke="#7a4696" stroke-width="1.5"></rect>
+      <text x="0" y="6" text-anchor="middle" font-weight="bold" fill="#333">家校生</text>
+    </g>
+    <g transform="translate(120, -45)">
+      <rect x="-35" y="-15" width="70" height="30" rx="15" fill="white" stroke="#7a4696" stroke-width="1.5"></rect>
+      <text x="0" y="6" text-anchor="middle" font-weight="bold" fill="#333">开放性</text>
+    </g>
+    <g transform="translate(-75, 120)">
+      <rect x="-45" y="-15" width="90" height="30" rx="15" fill="white" stroke="#7a4696" stroke-width="1.5"></rect>
+      <text x="0" y="6" text-anchor="middle" font-weight="bold" fill="#333">深度思考</text>
+    </g>
+    <g transform="translate(75, 120)">
+      <rect x="-45" y="-15" width="90" height="30" rx="15" fill="white" stroke="#7a4696" stroke-width="1.5"></rect>
+      <text x="0" y="6" text-anchor="middle" font-weight="bold" fill="#333">同伴互评</text>
+    </g>
+    <line x1="-30" y1="120" x2="30" y2="120" stroke="#7a4696" stroke-width="1.5" stroke-dasharray="5,3"></line>
+    <g transform="scale(1.4)">
+      <path d="M0,-80 L23,-28 L80,-28 L38,12 L53,65 L0,35 L-53,65 L-38,12 L-80,-28 L-23,-28 Z" fill="#7a4696"></path>
+      <!-- 五角星内部文字修改 -->
+      <text x="0" y="-41" text-anchor="middle" class="star-text">探索</text>
+      <text x="-47" y="-10" text-anchor="middle" class="star-text selected">科学</text>
+      <text x="46" y="-10" text-anchor="middle" class="star-text">精神</text>
+      <text x="-29" y="43" text-anchor="middle" class="star-text">核心</text>
+      <text x="30" y="43" text-anchor="middle" class="star-text">素养</text>
+      <path d="M0,-30 L8,-10 L30,-10 L14,5 L20,25 L0,12 L-20,25 L-14,5 L-30,-10 L-8,-10 Z" fill="white"></path>
+    </g>
+  </g>
+
+  <!-- ==================== 8. 底部区域 ==================== -->
+  <g transform="translate(140, 700)">
+    <path d="M0,0 L380,0 L400,30 L380,60 L0,60 Z" fill="#dce6f2"></path>
+    <text x="200" y="37" text-anchor="middle" font-weight="bold" fill="#203864" font-size="18">追踪学生自主探究过程与实验记录</text>
+  </g>
+  <g transform="translate(660, 700)">
+    <path d="M20,0 L400,0 L400,60 L20,60 L0,30 Z" fill="#dce6f2"></path>
+    <text x="200" y="37" text-anchor="middle" font-weight="bold" fill="#203864" font-size="18">分析创新成果展示与综合评分</text>
+  </g>
+
+  <!-- 最外侧大连接线 (保持不变) -->
+  <path d="M120,55 L120,730 L135,730" fill="none" stroke="#5fb578" stroke-width="2.5"></path>
+  <path d="M135,730 L125,725 L125,735 Z" fill="#5fb578" transform="translate(5,0)"></path>
+  <path d="M1080,55 L1080,730 L1065,730" fill="none" stroke="#3b6bb2" stroke-width="2.5"></path>
+  <path d="M1065,730 L1075,725 L1075,735 Z" fill="#3b6bb2"></path>
+  <line x1="120" y1="55" x2="250" y2="55" stroke="#5fb578" stroke-width="2.5"></line>
+  <line x1="950" y1="55" x2="1080" y2="55" stroke="#3b6bb2" stroke-width="2.5"></line>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

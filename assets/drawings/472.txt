@@ -1,0 +1,264 @@
+<svg width="1200" height="1179" viewBox="0 0 1200 1179">
+  <!-- 字体定义 -->
+  <style>
+    .zh-title { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; }
+    .zh-text { font-family: "Microsoft YaHei", "SimHei", sans-serif; }
+    .en-text { font-family: Arial, Helvetica, sans-serif; }
+    
+    /* 样式类 */
+    .main-title-zh { font-size: 36px; text-anchor: middle; fill: #000; }
+    .main-title-en { font-size: 24px; text-anchor: middle; fill: #333; }
+    
+    .col-header-zh { font-size: 20px; text-anchor: middle; font-weight: bold; }
+    .col-header-en { font-size: 12px; text-anchor: middle; fill: #333; }
+    
+    .stage-label-zh { font-size: 18px; text-anchor: end; font-weight: bold; }
+    .stage-label-en { font-size: 12px; text-anchor: end; fill: #333; }
+    
+    .method-label-zh { font-size: 18px; text-anchor: middle; font-weight: bold; }
+    .method-label-en { font-size: 12px; text-anchor: middle; fill: #333; }
+    
+    .cell-title-zh { font-size: 18px; text-anchor: middle; font-weight: bold; }
+    .cell-title-en { font-size: 12px; text-anchor: middle; fill: #333; margin-bottom: 10px; }
+    
+    .cell-item-zh { font-size: 14px; text-anchor: middle; }
+    .cell-item-en { font-size: 10px; text-anchor: middle; fill: #444; }
+    .cell-item-en-small { font-size: 8.5px; text-anchor: middle; fill: #444; } /* 特殊处理长文本 */
+    
+    /* 线条样式 */
+    .dotted-box { fill: none; stroke: #000; stroke-width: 2; stroke-dasharray: 5,5; rx: 20; }
+    .solid-box { fill: none; stroke: #000; stroke-width: 2; rx: 40; }
+  </style>
+
+  <!-- 背景 -->
+  
+
+  <!-- 底部主标题 -->
+  <g transform="translate(600, 1180)">
+    <text y="-147" class="zh-title main-title-zh" x="0">“全人素养”成长体系</text>
+    <text y="-108" class="en-text main-title-en" x="0">Holistic Competency Growth System</text>
+  </g>
+
+  <!-- ==================== 结构网格 (骨架) ==================== -->
+  
+  <!-- 纵向实线框 (Columns) -->
+  <rect x="290" y="110" width="220" height="820" class="solid-box"></rect>
+  <rect x="550" y="110" width="220" height="820" class="solid-box"></rect>
+  <rect x="810" y="110" width="220" height="820" class="solid-box"></rect>
+
+  <!-- 横向虚线框 (Rows) -->
+  <!-- Row 1: Early Stage -->
+  <rect x="140" y="150" width="880" height="230" class="dotted-box"></rect>
+  <!-- Row 2: Mid Stage -->
+  <rect x="140" y="400" width="880" height="230" class="dotted-box"></rect>
+  <!-- Row 3: Late Stage -->
+  <rect x="140" y="650" width="880" height="260" class="dotted-box"></rect>
+
+  <!-- ==================== 顶部表头 (Column Headers) ==================== -->
+  
+  <g transform="translate(400, 80)">
+    <text y="0" class="zh-title col-header-zh">科学思维</text>
+    <text y="15" class="en-text col-header-en">Scientific Thinking</text>
+  </g>
+  
+  <g transform="translate(660, 80)">
+    <text y="0" class="zh-title col-header-zh">人文修养</text>
+    <text y="15" class="en-text col-header-en">Humanistic Literacy</text> 
+  </g>
+  
+  <g transform="translate(920, 80)">
+    <text y="0" class="zh-title col-header-zh">社会责任</text>
+    <text y="15" class="en-text col-header-en">Social Responsibility</text>
+  </g>
+
+  <!-- ==================== 第一阶段：启蒙期 (Early Stage) ==================== -->
+  
+  <g transform="translate(130, 250)">
+    <text y="0" class="zh-title stage-label-zh">启蒙期</text>
+    <text y="15" class="en-text stage-label-en">Initiation Stage</text>
+  </g>
+
+  <g transform="translate(215, 250)">
+    <text y="0" class="zh-title method-label-zh">兴趣与感知</text>
+    <text y="20" class="en-text method-label-en">Interest and Perception</text>
+  </g>
+
+  <!-- R1 C1 -->
+  <g transform="translate(400, 190)">
+    <text y="0" class="zh-title cell-title-zh">自然探索</text>
+    <text y="15" class="en-text cell-title-en">Nature Exploration</text>
+    <g transform="translate(0, 50)">
+      <text y="0" class="zh-text cell-item-zh">基础观察日记</text>
+      <text y="12" class="en-text cell-item-en">Basic Observation Diary</text>
+      <text y="22" class="en-text cell-item-en">of Nature</text>
+      <text y="45" class="zh-text cell-item-zh">生活中的数学</text>
+      <text y="57" class="en-text cell-item-en">Mathematics in Daily</text>
+      <text y="67" class="en-text cell-item-en">Life Context</text>
+    </g>
+  </g>
+
+  <!-- R1 C2 -->
+  <g transform="translate(660, 190)">
+    <text y="0" class="zh-title cell-title-zh">情感认知</text>
+    <text y="15" class="en-text cell-title-en">Emotional Cognition</text>
+    <g transform="translate(0, 55)">
+      <text y="0" class="zh-text cell-item-zh">自我情绪识别</text>
+      <text y="15" class="en-text cell-item-en">Self-Emotion Recognition</text>
+      <text y="40" class="zh-text cell-item-zh">阅读与表达</text>
+      <text y="55" class="en-text cell-item-en">Reading and Expression</text>
+    </g>
+  </g>
+
+  <!-- R1 C3 -->
+  <g transform="translate(920, 180)">
+    <text y="0" class="zh-title cell-title-zh">规则意识</text>
+    <text y="15" class="en-text cell-title-en">Rule Awareness</text>
+    <g transform="translate(0, 45)">
+      <text y="0" class="zh-text cell-item-zh">礼仪与规范</text>
+      <text y="12" class="en-text cell-item-en">Etiquette and Norms</text>
+      <text y="30" class="zh-text cell-item-zh">什么是分享与合作</text>
+      <text y="42" class="en-text cell-item-en">What is Sharing and Cooperation</text>
+      <text y="60" class="zh-text cell-item-zh">我是社区小帮手</text>
+      <text y="72" class="en-text cell-item-en">Community Little Helper</text>
+      <text y="90" class="zh-text cell-item-zh">安全常识认知</text>
+      <text y="102" class="en-text cell-item-en">Safety Awareness Basics</text>
+    </g>
+  </g>
+
+  <!-- ==================== 第二阶段：成长期 (Mid Stage) ==================== -->
+
+  <!-- 左侧标签 -->
+  <g transform="translate(130, 500)">
+    <text y="0" class="zh-title stage-label-zh">成长期</text>
+    <text y="15" class="en-text stage-label-en">Growth Stage</text>
+  </g>
+
+  <!-- 方法标签 -->
+  <g transform="translate(215, 500)">
+    <text y="0" class="zh-title method-label-zh">能力与构建</text>
+    <text y="20" class="en-text method-label-en">Capability Building</text>
+  </g>
+
+  <!-- R2 C1: 逻辑构建 -->
+  <g transform="translate(400, 440)">
+    <text y="0" class="zh-title cell-title-zh">逻辑构建</text>
+    <text y="15" class="en-text cell-title-en">Logic Construction</text>
+    <g transform="translate(0, 50)">
+      <text y="0" class="zh-text cell-item-zh">批判性思维训练</text>
+      <text y="12" class="en-text cell-item-en">Critical Thinking Training</text>
+      
+      <text y="30" class="zh-text cell-item-zh">信息检索与辨别</text>
+      <text y="42" class="en-text cell-item-en">Info Retrieval & Screening</text>
+      
+      <text y="60" class="zh-text cell-item-zh">结构化思考</text>
+      <text y="72" class="en-text cell-item-en">Structured Thinking</text>
+      
+      <text y="90" class="zh-text cell-item-zh">问题解决工作坊</text>
+      <text y="102" class="en-text cell-item-en">Problem Solving Workshop</text>
+    </g>
+  </g>
+
+  <!-- R2 C2: 审美提升 -->
+  <g transform="translate(660, 440)">
+    <text y="0" class="zh-title cell-title-zh">审美提升</text>
+    <text y="15" class="en-text cell-title-en">Aesthetic Elevation</text>
+    <g transform="translate(0, 50)">
+      <text y="0" class="zh-text cell-item-zh">艺术鉴赏基础</text>
+      <text y="12" class="en-text cell-item-en">Art Appreciation Basics</text>
+      
+      <text y="35" class="zh-text cell-item-zh">创意写作工坊</text>
+      <text y="47" class="en-text cell-item-en">Creative Writing Workshop</text>
+    </g>
+  </g>
+
+  <!-- R2 C3: 团队实践 -->
+  <g transform="translate(920, 440)">
+    <text y="0" class="zh-title cell-title-zh">团队实践</text>
+    <text y="15" class="en-text cell-title-en">Team Practice</text>
+    <g transform="translate(0, 50)">
+      <text y="0" class="zh-text cell-item-zh">演讲与辩论</text>
+      <text y="12" class="en-text cell-item-en">Speech and Debate</text>
+      
+      <text y="35" class="zh-text cell-item-zh">校园志愿服务</text>
+      <text y="47" class="en-text cell-item-en">Campus Volunteer Service</text>
+      
+      <text y="70" class="zh-text cell-item-zh">环保项目调研</text>
+      <text y="82" class="en-text cell-item-en">Eco-Project Research</text>
+    </g>
+  </g>
+
+  <!-- ==================== 第三阶段：成熟期 (Late Stage) ==================== -->
+
+  <!-- 左侧标签 -->
+  <g transform="translate(130, 770)">
+    <text y="0" class="zh-title stage-label-zh">成熟期</text>
+    <text y="15" class="en-text stage-label-en">Maturity Stage</text>
+  </g>
+
+  <!-- 方法标签 -->
+  <g transform="translate(215, 770)">
+    <text y="0" class="zh-title method-label-zh">视野与实现</text>
+    <text y="20" class="en-text method-label-en">Vision and Realization</text>
+  </g>
+
+  <!-- R3 C1: 全球视野 -->
+  <g transform="translate(400, 700)">
+    <text y="0" class="zh-title cell-title-zh">全球视野</text>
+    <text y="15" class="en-text cell-title-en">Global Perspective</text>
+    <g transform="translate(0, 50)">
+      <text y="0" class="zh-text cell-item-zh">跨文化交流</text>
+      <text y="12" class="en-text cell-item-en">Cross-Cultural Comm</text>
+      
+      <text y="30" class="zh-text cell-item-zh">科技前沿趋势</text>
+      <text y="42" class="en-text cell-item-en">Frontier Tech Trends</text>
+      
+      <text y="60" class="zh-text cell-item-zh">经典文献研读</text>
+      <text y="72" class="en-text cell-item-en">Classic Literature Study</text>
+      
+      <text y="90" class="zh-text cell-item-zh">宏观历史脉络</text>
+      <text y="102" class="en-text cell-item-en">Macro Historical Context</text>
+    </g>
+  </g>
+
+  <!-- R3 C2: 心理韧性 -->
+  <g transform="translate(660, 705)">
+    <text y="0" class="zh-title cell-title-zh">心理韧性</text>
+    <text y="15" class="en-text cell-title-en">Mental Resilience</text>
+    <g transform="translate(0, 50)">
+      <text y="0" class="zh-text cell-item-zh">目标与时间管理</text>
+      <text y="12" class="en-text cell-item-en">Goal & Time Management</text>
+      
+      <text y="30" class="zh-text cell-item-zh">抗挫折教育</text>
+      <text y="42" class="en-text cell-item-en">Adversity Quotient Edu</text>
+      
+      <text y="60" class="zh-text cell-item-zh">决策心理学</text>
+      <text y="72" class="en-text cell-item-en">Decision Psychology</text>
+      
+      <text y="90" class="zh-text cell-item-zh">同理心进阶</text>
+      <text y="102" class="en-text cell-item-en">Advanced Empathy</text>
+    </g>
+  </g>
+
+  <!-- R3 C3: 综合创变 -->
+  <g transform="translate(920, 710)">
+    <text y="0" class="zh-title cell-title-zh">综合创变</text>
+    <text y="15" class="en-text cell-title-en">Integrative Innovation</text>
+    <g transform="translate(0, 50)">
+      <text y="0" class="zh-text cell-item-zh">社会创新方案</text>
+      <text y="12" class="en-text cell-item-en">Social Innovation Plan</text>
+      
+      <text y="30" class="zh-text cell-item-zh">PBL项目式学习</text>
+      <text y="42" class="en-text cell-item-en-small">Project-Based Learning (PBL)</text>
+      
+      <text y="60" class="zh-text cell-item-zh">未来领袖素养</text>
+      <text y="72" class="en-text cell-item-en">Future Leader Literacy</text>
+      
+      <text y="90" class="zh-text cell-item-zh">职业生涯规划</text>
+      <text y="102" class="en-text cell-item-en">Career Planning</text>
+    </g>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

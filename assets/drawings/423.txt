@@ -1,0 +1,569 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 870" style="background: white;" width="790" height="870">
+  <defs>
+    <!-- 定义渐变和图案 -->
+    <linearGradient id="orangeGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFB366;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#FF8833;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <linearGradient id="blueGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#6BB6FF;stop-opacity:0.8"></stop>
+      <stop offset="100%" style="stop-color:#4A9FE8;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <!-- 分子链图案 -->
+    <pattern id="moleculePattern" x="0" y="0" width="790" height="870" patternUnits="userSpaceOnUse">
+      <path d="M0,10 Q10,5 20,10 Q30,15 40,10" stroke="#666" stroke-width="1.5" fill="none"></path>
+      <circle cx="0" cy="10" r="2" fill="#666"></circle>
+      <circle cx="20" cy="10" r="2" fill="#666"></circle>
+      <circle cx="40" cy="10" r="2" fill="#666"></circle>
+    </pattern>
+    
+    <!-- 阴影 -->
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3"></feGaussianBlur>
+      <feOffset dx="2" dy="2" result="offsetblur"></feOffset>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"></feFuncA>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- ========== 上部分 (a) ========== -->
+  
+  <!-- 标签 a -->
+  <text x="20" y="40" font-size="32" font-weight="bold" font-family="Arial">a</text>
+  
+  <!-- 左侧：Gas-Shearing 装置 -->
+  <!-- HA-SH溶液容器 -->
+  <ellipse cx="120" cy="50" rx="45" ry="15" fill="#E8D4C4" stroke="#C4A882" stroke-width="2"></ellipse>
+  <path d="M75,50 L75,65 Q75,70 80,70 L160,70 Q165,70 165,65 L165,50" fill="#E8D4C4" stroke="#C4A882" stroke-width="2"></path>
+  <ellipse cx="120" cy="70" rx="45" ry="15" fill="#D4C4B4" stroke="#C4A882" stroke-width="2"></ellipse>
+  
+  <!-- HA-SH 文字 -->
+  <text x="72" y="42" font-size="13" fill="#B8956A" font-family="Arial" font-weight="500">HA-SH solution</text>
+  
+  <!-- 橙色溶液 -->
+  <rect x="85" y="55" width="70" height="12" fill="url(#orangeGradient)" rx="2"></rect>
+  
+  <!-- N2 气瓶 -->
+  <rect x="25" y="75" width="20" height="50" fill="#4A9FE8" stroke="#2E7CBD" stroke-width="2" rx="3"></rect>
+  <rect x="20" y="70" width="30" height="8" fill="#6BB6FF" stroke="#2E7CBD" stroke-width="1.5" rx="2"></rect>
+  
+  <!-- N2 文字 -->
+  <text x="29" y="105" font-size="14" fill="white" font-family="Arial" font-weight="bold">N</text>
+  <text x="40" y="108" font-size="10" fill="white" font-family="Arial">2</text>
+  
+  <!-- N2 箭头 -->
+  <defs>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#4A9FE8"></path>
+    </marker>
+  </defs>
+  <path d="M45,90 L70,90" stroke="#4A9FE8" stroke-width="3" marker-end="url(#arrowBlue)"></path>
+  
+  <!-- Gas-Shearing 装置本体 -->
+  <rect x="95" y="75" width="50" height="45" fill="#5A8FC4" stroke="#2E5F8F" stroke-width="2" rx="3"></rect>
+  <rect x="85" y="85" width="70" height="25" fill="#7AAFDF" stroke="#2E5F8F" stroke-width="2" rx="2"></rect>
+  
+  <!-- 喷嘴 -->
+  <path d="M110,120 L110,135 L120,145 L120,135 Z" fill="#8B8B8B" stroke="#5A5A5A" stroke-width="1.5"></path>
+  
+  <!-- 连接管道 -->
+  <rect x="115" y="70" width="10" height="15" fill="#FF9955" stroke="#CC7733" stroke-width="1.5"></rect>
+  
+  <!-- Gas-Shearing 文字 -->
+  <text x="62" y="165" font-size="13" fill="#555" font-family="Arial" font-weight="500">Gas-Shearing</text>
+  
+  <!-- 喷出的液滴 -->
+  <circle cx="115" cy="155" r="4" fill="#FFB366" opacity="0.8"></circle>
+  <circle cx="120" cy="165" r="5" fill="#FF9944" opacity="0.8"></circle>
+  <circle cx="125" cy="158" r="3.5" fill="#FFAA55" opacity="0.8"></circle>
+  
+  <!-- 培养皿 -->
+  <ellipse cx="120" cy="195" rx="45" ry="8" fill="none" stroke="#999" stroke-width="2"></ellipse>
+  <path d="M75,195 L75,205 Q75,210 85,212 L155,212 Q165,210 165,205 L165,195" fill="none" stroke="#999" stroke-width="2"></path>
+  <ellipse cx="120" cy="195" rx="45" ry="8" fill="#FFF9E6" opacity="0.3"></ellipse>
+  
+  <!-- 培养皿中的溶液 -->
+  <ellipse cx="120" cy="200" rx="40" ry="6" fill="#FFF4D4" stroke="#E6D4A4" stroke-width="1"></ellipse>
+  
+  <!-- 培养皿中的粒子 -->
+  <circle cx="105" cy="200" r="3" fill="#FFB366"></circle>
+  <circle cx="120" cy="198" r="3.5" fill="#66B6FF"></circle>
+  <circle cx="135" cy="201" r="3" fill="#FFB366"></circle>
+  <circle cx="115" cy="203" r="2.5" fill="#FFAA55"></circle>
+  <circle cx="128" cy="202" r="3" fill="#FFB366"></circle>
+  <circle cx="110" cy="197" r="2.5" fill="#66B6FF"></circle>
+  <circle cx="132" cy="198" r="2.5" fill="#FFAA55"></circle>
+  
+  <!-- 离子标签 -->
+  <circle cx="95" cy="218" r="4" fill="#66B6FF"></circle>
+  <text x="102" y="222" font-size="11" fill="#333" font-family="Arial">Ag</text>
+  <text x="119" y="224" font-size="9" fill="#333" font-family="Arial">+</text>
+  
+  <circle cx="138" cy="218" r="4" fill="#90EE90"></circle>
+  <text x="145" y="222" font-size="11" fill="#333" font-family="Arial">Ca</text>
+  <text x="162" y="224" font-size="9" fill="#333" font-family="Arial">2+</text>
+  
+  <!-- ========== 中间圆圈：HA-SH 核心形成 ========== -->
+  
+  <!-- 大圆圈外框（虚线） -->
+  <circle cx="320" cy="140" r="75" fill="none" stroke="#BBB" stroke-width="2" stroke-dasharray="5,5"></circle>
+  
+  <!-- 圆圈内的分子链背景 -->
+  <g opacity="0.6">
+    <!-- 上方分子链 -->
+    <path d="M260,90 Q280,85 300,90 Q320,95 340,90 Q360,85 380,90" stroke="#888" stroke-width="2" fill="none"></path>
+    <circle cx="260" cy="90" r="3" fill="#888"></circle>
+    <circle cx="300" cy="90" r="3" fill="#888"></circle>
+    <circle cx="340" cy="90" r="3" fill="#888"></circle>
+    <circle cx="380" cy="90" r="3" fill="#888"></circle>
+    
+    <!-- 下方分子链 -->
+    <path d="M260,190 Q280,195 300,190 Q320,185 340,190 Q360,195 380,190" stroke="#888" stroke-width="2" fill="none"></path>
+    <circle cx="260" cy="190" r="3" fill="#888"></circle>
+    <circle cx="300" cy="190" r="3" fill="#888"></circle>
+    <circle cx="340" cy="190" r="3" fill="#888"></circle>
+    <circle cx="380" cy="190" r="3" fill="#888"></circle>
+    
+    <!-- 左侧分子链 -->
+    <path d="M250,110 Q245,130 250,150 Q255,170 250,190" stroke="#888" stroke-width="2" fill="none"></path>
+    <circle cx="250" cy="110" r="3" fill="#888"></circle>
+    <circle cx="250" cy="150" r="3" fill="#888"></circle>
+    
+    <!-- 右侧分子链 -->
+    <path d="M390,110 Q395,130 390,150 Q385,170 390,190" stroke="#888" stroke-width="2" fill="none"></path>
+    <circle cx="390" cy="110" r="3" fill="#888"></circle>
+    <circle cx="390" cy="150" r="3" fill="#888"></circle>
+  </g>
+  
+  <!-- 中心的 Ag+ 离子（蓝色圆圈带光圈） -->
+  <circle cx="320" cy="140" r="28" fill="#66B6FF" opacity="0.3"></circle>
+  <circle cx="320" cy="140" r="22" fill="#4A9FE8" filter="url(#shadow)"></circle>
+  <circle cx="320" cy="140" r="18" fill="#66B6FF"></circle>
+  <text x="306" y="146" font-size="15" fill="white" font-family="Arial" font-weight="bold">Ag</text>
+  
+  <!-- 周围的小橙色粒子（HA-SH） -->
+  <circle cx="280" cy="120" r="6" fill="#FFB366"></circle>
+  <circle cx="295" cy="145" r="5" fill="#FF9944"></circle>
+  <circle cx="285" cy="165" r="5.5" fill="#FFAA55"></circle>
+  <circle cx="345" cy="125" r="5.5" fill="#FFB366"></circle>
+  <circle cx="355" cy="150" r="6" fill="#FF9944"></circle>
+  <circle cx="350" cy="170" r="5" fill="#FFAA55"></circle>
+  <circle cx="310" cy="110" r="5" fill="#FFB366"></circle>
+  <circle cx="330" cy="108" r="4.5" fill="#FF9944"></circle>
+  <circle cx="315" cy="175" r="5.5" fill="#FFAA55"></circle>
+  <circle cx="335" cy="178" r="5" fill="#FFB366"></circle>
+  
+  <!-- HA-SH 文字标签 -->
+  <text x="358" y="148" font-size="16" fill="#555" font-family="Arial" font-weight="600">HA-SH</text>
+  
+  <!-- 向右的箭头 -->
+  <defs>
+    <marker id="arrowBlueThick" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto">
+      <path d="M0,0 L0,8 L10,4 z" fill="#4A9FE8"></path>
+    </marker>
+  </defs>
+  
+  
+  <!-- 下方标注：Core formation -->
+  <text x="265" y="235" font-size="14" fill="#555" font-family="Arial" font-weight="500">Core formation</text>
+  
+  <!-- 中下方的多色颗粒簇 -->
+  <g transform="translate(310, 255)">
+    <circle cx="0" cy="0" r="22" fill="#FFF4D4" stroke="#CCC" stroke-width="1.5"></circle>
+    <!-- 内部多个小球 -->
+    <circle cx="-8" cy="-5" r="5" fill="#FFB366"></circle>
+    <circle cx="5" cy="-7" r="5.5" fill="#66B6FF"></circle>
+    <circle cx="-5" cy="5" r="4.5" fill="#90EE90"></circle>
+    <circle cx="8" cy="3" r="5" fill="#FF9944"></circle>
+    <circle cx="0" cy="-2" r="4" fill="#FFAA55"></circle>
+    <circle cx="-10" cy="8" r="4.5" fill="#66B6FF"></circle>
+    <circle cx="10" cy="-2" r="4" fill="#FFB366"></circle>
+    <circle cx="3" cy="8" r="4.5" fill="#90EE90"></circle>
+  </g>
+  
+  <!-- Alginate polymer 文字 -->
+  <text x="365" y="265" font-size="13" fill="#555" font-family="Arial" font-weight="500">Alginate polymer</text>
+  
+  <!-- ========== 右侧圆圈：Shell formation ========== -->
+  
+  <!-- 大圆圈外框（虚线） -->
+  <circle cx="540" cy="140" r="75" fill="none" stroke="#BBB" stroke-width="2" stroke-dasharray="5,5"></circle>
+  
+  <!-- 圆圈内的藻酸盐分子链背景 -->
+  <g opacity="0.6">
+    <!-- 上方分子链 -->
+    <path d="M480,90 Q500,85 520,90 Q540,95 560,90 Q580,85 600,90" stroke="#888" stroke-width="2" fill="none"></path>
+    <circle cx="480" cy="90" r="3" fill="#888"></circle>
+    <circle cx="520" cy="90" r="3" fill="#888"></circle>
+    <circle cx="560" cy="90" r="3" fill="#888"></circle>
+    <circle cx="600" cy="90" r="3" fill="#888"></circle>
+    
+    <!-- 下方分子链 -->
+    <path d="M480,190 Q500,195 520,190 Q540,185 560,190 Q580,195 600,190" stroke="#888" stroke-width="2" fill="none"></path>
+    <circle cx="480" cy="190" r="3" fill="#888"></circle>
+    <circle cx="520" cy="190" r="3" fill="#888"></circle>
+    <circle cx="560" cy="190" r="3" fill="#888"></circle>
+    <circle cx="600" cy="190" r="3" fill="#888"></circle>
+    
+    <!-- 左侧分子链 -->
+    <path d="M470,110 Q465,130 470,150 Q475,170 470,190" stroke="#888" stroke-width="2" fill="none"></path>
+    <circle cx="470" cy="110" r="3" fill="#888"></circle>
+    <circle cx="470" cy="150" r="3" fill="#888"></circle>
+    
+    <!-- 右侧分子链 -->
+    <path d="M610,110 Q615,130 610,150 Q605,170 610,190" stroke="#888" stroke-width="2" fill="none"></path>
+    <circle cx="610" cy="110" r="3" fill="#888"></circle>
+    <circle cx="610" cy="150" r="3" fill="#888"></circle>
+  </g>
+  
+  <!-- 中心的 Ca2+ 离子（绿色圆圈） -->
+  <circle cx="540" cy="140" r="28" fill="#90EE90" opacity="0.3"></circle>
+  <circle cx="540" cy="140" r="22" fill="#76D876" filter="url(#shadow)"></circle>
+  <circle cx="540" cy="140" r="18" fill="#90EE90"></circle>
+  <text x="524" y="146" font-size="15" fill="white" font-family="Arial" font-weight="bold">Ca</text>
+  
+  <!-- 周围的绿色藻酸盐链条 -->
+  <g stroke="#76D876" stroke-width="2.5" fill="none" opacity="0.8">
+    <path d="M505,115 Q495,120 490,130"></path>
+    <path d="M515,108 Q510,112 508,118"></path>
+    <path d="M570,115 Q580,120 585,130"></path>
+    <path d="M565,108 Q570,112 572,118"></path>
+    <path d="M505,165 Q495,160 490,150"></path>
+    <path d="M515,172 Q510,168 508,162"></path>
+    <path d="M570,165 Q580,160 585,150"></path>
+    <path d="M565,172 Q570,168 572,162"></path>
+  </g>
+  
+  <!-- Alginate 文字标签 -->
+  <text x="570" y="148" font-size="16" fill="#555" font-family="Arial" font-weight="600">Alginate</text>
+  
+  <!-- 向右的箭头 -->
+  
+  
+  <!-- 下方标注：Shell formation -->
+  <text x="485" y="235" font-size="14" fill="#555" font-family="Arial" font-weight="500">Shell formation</text>
+  
+  <!-- 右下方的核壳结构颗粒 -->
+  <g transform="translate(540, 260)">
+    <!-- 外层壳（浅蓝色） -->
+    <circle cx="0" cy="0" r="30" fill="#B8E6F8" opacity="0.6" stroke="#6BB6FF" stroke-width="2"></circle>
+    
+    <!-- 内层核（橙色带多色粒子） -->
+    <circle cx="0" cy="0" r="18" fill="#FFE4B8"></circle>
+    <circle cx="-6" cy="-4" r="4" fill="#FFB366"></circle>
+    <circle cx="4" cy="-5" r="4.5" fill="#66B6FF"></circle>
+    <circle cx="-4" cy="4" r="3.5" fill="#90EE90"></circle>
+    <circle cx="6" cy="3" r="4" fill="#FF9944"></circle>
+    <circle cx="0" cy="-1" r="3.5" fill="#FFAA55"></circle>
+    <circle cx="-7" cy="6" r="3.5" fill="#66B6FF"></circle>
+    <circle cx="7" cy="-1" r="3.5" fill="#FFB366"></circle>
+  </g>
+  
+  <!-- 最右侧的单个核壳颗粒们 -->
+  <g transform="translate(720, 170)">
+    <circle cx="0" cy="0" r="12" fill="#B8E6F8" opacity="0.7" stroke="#6BB6FF" stroke-width="1.5"></circle>
+    <circle cx="0" cy="0" r="7" fill="#FFE4B8"></circle>
+    <circle cx="-2" cy="-1" r="2" fill="#FFB366"></circle>
+    <circle cx="2" cy="0" r="2" fill="#66B6FF"></circle>
+    <circle cx="0" cy="2" r="1.5" fill="#90EE90"></circle>
+  </g>
+  
+  <g transform="translate(750, 185)">
+    <circle cx="0" cy="0" r="10" fill="#B8E6F8" opacity="0.7" stroke="#6BB6FF" stroke-width="1.5"></circle>
+    <circle cx="0" cy="0" r="6" fill="#FFE4B8"></circle>
+    <circle cx="-1.5" cy="-1" r="1.8" fill="#FFB366"></circle>
+    <circle cx="1.5" cy="0" r="1.8" fill="#66B6FF"></circle>
+  </g>
+  
+  <g transform="translate(735, 200)">
+    <circle cx="0" cy="0" r="11" fill="#B8E6F8" opacity="0.7" stroke="#6BB6FF" stroke-width="1.5"></circle>
+    <circle cx="0" cy="0" r="6.5" fill="#FFE4B8"></circle>
+    <circle cx="-2" cy="-1" r="2" fill="#FFB366"></circle>
+    <circle cx="2" cy="1" r="2" fill="#66B6FF"></circle>
+    <circle cx="0" cy="1.5" r="1.5" fill="#90EE90"></circle>
+  </g>
+  
+  <!-- 虚线分隔 -->
+  <line x1="50" y1="310" x2="750" y2="310" stroke="#CCC" stroke-width="1.5" stroke-dasharray="8,4"></line>
+  
+  <!-- ========== 下部分 (b) ========== -->
+  
+  <!-- 标签 b -->
+  <text x="20" y="360" font-size="32" font-weight="bold" font-family="Arial">b</text>
+  
+  <!-- 左侧：人体消化系统示意图 -->
+  <g transform="translate(120, 450)">
+    <!-- 头部轮廓 -->
+    <ellipse cx="0" cy="-80" rx="35" ry="45" fill="#FFE8D8" stroke="#DDB8A8" stroke-width="2"></ellipse>
+    
+    <!-- 嘴巴 -->
+    <ellipse cx="0" cy="-65" rx="8" ry="5" fill="#E8B8A8"></ellipse>
+    
+    <!-- 食道 -->
+    <rect x="-8" y="-40" width="16" height="50" fill="#FFD8C8" stroke="#DDB8A8" stroke-width="1.5" rx="3"></rect>
+    
+    <!-- 胃 -->
+    <path d="M-8,10 Q-25,30 -20,55 L-20,85 Q-20,95 -10,95 L10,95 Q20,95 20,85 L20,55 Q25,30 8,10 Z" fill="#FFB8A8" stroke="#DDB8A8" stroke-width="2"></path>
+    
+    <!-- 胃内容物（橙黄色） -->
+    <ellipse cx="0" cy="60" rx="15" ry="20" fill="#FFD4A8" opacity="0.7"></ellipse>
+    
+    <!-- 小肠（粉红色） -->
+    <path d="M10,95 L15,105 Q20,115 15,125 Q10,135 15,145 Q20,155 15,165 Q10,175 15,185 L10,195" fill="none" stroke="#FFB8C8" stroke-width="12" stroke-linecap="round"></path>
+    <path d="M10,195 L5,205 Q0,215 5,225 Q10,235 5,245 Q0,255 5,265 L10,275" fill="none" stroke="#FFB8C8" stroke-width="12" stroke-linecap="round"></path>
+    
+    <!-- 大肠（深粉色） -->
+    <path d="M10,275 L15,285 Q25,295 20,305 Q15,315 10,320" fill="none" stroke="#E8A8B8" stroke-width="14" stroke-linecap="round"></path>
+    <path d="M10,320 L-5,330 Q-15,335 -20,340 L-20,360" fill="none" stroke="#E8A8B8" stroke-width="14" stroke-linecap="round"></path>
+    
+    <!-- 肠道标记点（红色） -->
+    <circle cx="10" cy="240" r="6" fill="#E84848"></circle>
+    
+    <!-- 箭头指向右侧 -->
+    <defs>
+      <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L9,3 z" fill="#E84848"></path>
+      </marker>
+    </defs>
+    <path d="M25,240 L80,240" stroke="#E84848" stroke-width="3" marker-end="url(#arrowRed)"></path>
+  </g>
+  
+  <!-- ========== 右上：肠道黏膜层的放大细节 ========== -->
+  
+  <!-- 背景矩形（浅粉色） -->
+  <rect x="280" y="340" width="360" height="180" fill="#FFE8E8" rx="8"></rect>
+  
+  <!-- 上方：颗粒降解过程 -->
+  <!-- pH变化的颗粒 -->
+  <g transform="translate(320, 380)">
+    <circle cx="0" cy="0" r="18" fill="#B8E6F8" opacity="0.7" stroke="#6BB6FF" stroke-width="1.5"></circle>
+    <circle cx="0" cy="0" r="11" fill="#FFE4B8"></circle>
+    <circle cx="-3" cy="-2" r="3" fill="#FFB366"></circle>
+    <circle cx="3" cy="0" r="3" fill="#66B6FF"></circle>
+    <circle cx="0" cy="3" r="2.5" fill="#90EE90"></circle>
+  </g>
+  
+  <!-- pH向下箭头 -->
+  <text x="347" y="375" font-size="14" fill="#4A9FE8" font-family="Arial" font-weight="bold">pH</text>
+  <text x="367" y="378" font-size="11" fill="#4A9FE8" font-family="Arial" font-weight="bold">↓</text>
+  <defs>
+    <marker id="arrowBlueSmall" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#4A9FE8"></path>
+    </marker>
+  </defs>
+  <path d="M342,387 L365,387" stroke="#4A9FE8" stroke-width="2.5" marker-end="url(#arrowBlueSmall)"></path>
+  
+  <!-- 降解后的颗粒 -->
+  <g transform="translate(385, 380)">
+    <circle cx="0" cy="0" r="16" fill="#FFD4A8" opacity="0.6"></circle>
+    <circle cx="-4" cy="-3" r="2.5" fill="#FFB366"></circle>
+    <circle cx="3" cy="-2" r="2.5" fill="#66B6FF"></circle>
+    <circle cx="-2" cy="3" r="2" fill="#90EE90"></circle>
+    <circle cx="4" cy="3" r="2.5" fill="#FF9944"></circle>
+  </g>
+  
+  <!-- Degradation 文字和分散粒子 -->
+  <text x="408" y="370" font-size="13" fill="#666" font-family="Arial" font-weight="500">Degradation</text>
+  <circle cx="445" cy="382" r="2" fill="#FFB366"></circle>
+  <circle cx="455" cy="378" r="2.5" fill="#66B6FF"></circle>
+  <circle cx="450" cy="388" r="2" fill="#90EE90"></circle>
+  <circle cx="460" cy="384" r="2.5" fill="#FF9944"></circle>
+  <circle cx="465" cy="377" r="2" fill="#FFAA55"></circle>
+  <circle cx="470" cy="385" r="2" fill="#66B6FF"></circle>
+  <circle cx="458" cy="391" r="1.8" fill="#FFB366"></circle>
+  <circle cx="463" cy="390" r="2" fill="#90EE90"></circle>
+  
+  <!-- 向右箭头到细菌裂解 -->
+  <path d="M478,383 Q508,383 528,383" stroke="#4A9FE8" stroke-width="3.5" marker-end="url(#arrowBlueSmall)" opacity="0.7"></path>
+  
+  <!-- Bacteria lysis -->
+  <text x="538" y="365" font-size="13" fill="#666" font-family="Arial" font-weight="500">Bacteria lysis</text>
+  
+  <!-- 细菌裂解图示（椭圆包含细菌） -->
+  <ellipse cx="575" cy="395" rx="35" ry="25" fill="white" stroke="#CCC" stroke-width="1.5" stroke-dasharray="3,2"></ellipse>
+  
+  <!-- 细菌形状（深红色） -->
+  <g transform="translate(560, 392)">
+    <ellipse cx="0" cy="0" rx="8" ry="12" fill="#A84848" opacity="0.8"></ellipse>
+    <ellipse cx="0" cy="-5" rx="5" ry="6" fill="#883838"></ellipse>
+    <ellipse cx="0" cy="5" rx="5" ry="6" fill="#883838"></ellipse>
+    <rect x="-1" y="-8" width="2" height="16" fill="#883838"></rect>
+  </g>
+  
+  <g transform="translate(585, 398)">
+    <ellipse cx="0" cy="0" rx="7" ry="10" fill="#A84848" opacity="0.8"></ellipse>
+    <ellipse cx="0" cy="-4" rx="4" ry="5" fill="#883838"></ellipse>
+    <ellipse cx="0" cy="4" rx="4" ry="5" fill="#883838"></ellipse>
+  </g>
+  
+  <!-- 蓝色星星效果（裂解） -->
+  <circle cx="555" cy="388" r="2" fill="#66B6FF"></circle>
+  <circle cx="568" cy="383" r="2.5" fill="#4A9FE8"></circle>
+  <circle cx="582" cy="390" r="2" fill="#66B6FF"></circle>
+  <circle cx="590" cy="396" r="2.5" fill="#4A9FE8"></circle>
+  <circle cx="572" cy="405" r="2" fill="#66B6FF"></circle>
+  
+  <!-- 中部：黏膜层和肠道上皮细胞 -->
+  <!-- Mucus 标签 -->
+  <text x="290" y="435" font-size="12" fill="#666" font-family="Arial" font-weight="500">Mucus</text>
+  
+  <!-- 黏液层（波浪线） -->
+  <path d="M315,442 Q325,438 335,442 Q345,446 355,442 Q365,438 375,442 Q385,446 395,442 Q405,438 415,442 Q425,446 435,442 Q445,438 455,442" stroke="#B8E8E8" stroke-width="3" fill="none" opacity="0.7"></path>
+  
+  <!-- 一些黏液中的物质 -->
+  <circle cx="325" cy="445" r="2.5" fill="#FFAA55" opacity="0.6"></circle>
+  <ellipse cx="340" cy="448" rx="4" ry="2.5" fill="#FFB366" opacity="0.6"></ellipse>
+  <circle cx="360" cy="446" r="2" fill="#66B6FF" opacity="0.6"></circle>
+  
+  <!-- HA-SH 颗粒在黏液中 -->
+  <circle cx="380" cy="450" r="4" fill="#FFB366" opacity="0.8"></circle>
+  <text x="388" y="454" font-size="10" fill="#666" font-family="Arial">HA-SH</text>
+  
+  <!-- 肠道上皮细胞层 -->
+  <!-- 细胞基底膜（红色波浪） -->
+  <path d="M290,465 L630,465" stroke="#E88888" stroke-width="2"></path>
+  <path d="M290,480 L630,480" stroke="#E88888" stroke-width="2"></path>
+  
+  <!-- 单个上皮细胞 -->
+  <g id="epithelialCell">
+    <rect width="30" height="40" fill="#FFB8A8" stroke="#E88888" stroke-width="1.5" rx="2"></rect>
+    <ellipse cx="15" cy="20" rx="8" ry="8" fill="#D89898" opacity="0.7"></ellipse>
+    <!-- 微绒毛 -->
+    <line x1="8" y1="0" x2="8" y2="-8" stroke="#E88888" stroke-width="2"></line>
+    <line x1="15" y1="0" x2="15" y2="-10" stroke="#E88888" stroke-width="2"></line>
+    <line x1="22" y1="0" x2="22" y2="-8" stroke="#E88888" stroke-width="2"></line>
+  </g>
+  
+  <!-- 排列多个上皮细胞 -->
+  <use href="#epithelialCell" x="295" y="465"></use>
+  <use href="#epithelialCell" x="330" y="465"></use>
+  
+  <!-- 中间受损细胞（颜色较深，无微绒毛） -->
+  <rect x="365" y="465" width="30" height="40" fill="#E89898" stroke="#C86868" stroke-width="2" rx="2"></rect>
+  <ellipse cx="380" cy="485" rx="8" ry="8" fill="#C87878" opacity="0.7"></ellipse>
+  <!-- 破损标记 -->
+  <path d="M368,468 L372,475" stroke="#A85858" stroke-width="2"></path>
+  <path d="M388,470 L384,477" stroke="#A85858" stroke-width="2"></path>
+  
+  <!-- 受损细胞旁的绿色杆状细菌 -->
+  <rect x="378" y="475" width="4" height="12" fill="#88D888" rx="2"></rect>
+  <rect x="384" y="478" width="4" height="10" fill="#68C868" rx="2"></rect>
+  
+  <use href="#epithelialCell" x="400" y="465"></use>
+  <use href="#epithelialCell" x="435" y="465"></use>
+  <use href="#epithelialCell" x="470" y="465"></use>
+  <use href="#epithelialCell" x="505" y="465"></use>
+  <use href="#epithelialCell" x="540" y="465"></use>
+  <use href="#epithelialCell" x="575" y="465"></use>
+  <use href="#epithelialCell" x="610" y="465"></use>
+  
+  <!-- 下方绿色杆状细菌（益生菌） -->
+  <rect x="315" y="490" width="4" height="12" fill="#88D888" rx="2"></rect>
+  <rect x="325" y="488" width="4" height="14" fill="#68C868" rx="2"></rect>
+  <rect x="340" y="492" width="4" height="10" fill="#88D888" rx="2"></rect>
+  <rect x="420" y="491" width="4" height="11" fill="#68C868" rx="2"></rect>
+  <rect x="435" y="489" width="4" height="13" fill="#88D888" rx="2"></rect>
+  <rect x="520" y="490" width="4" height="12" fill="#68C868" rx="2"></rect>
+  <rect x="535" y="492" width="4" height="10" fill="#88D888" rx="2"></rect>
+  
+  <!-- ========== 右下：巨噬细胞极化和免疫反应 ========== -->
+  
+  <!-- 浅蓝色背景 -->
+  <rect x="280" y="530" width="360" height="170" fill="#E8F4FF" rx="8"></rect>
+  
+  <!-- 左侧：巨噬细胞 -->
+  <g transform="translate(330, 600)">
+    <!-- 巨噬细胞本体（不规则形状，紫色） -->
+    <path d="M0,0 Q-15,-10 -20,0 Q-22,10 -15,18 Q-5,22 5,20 Q15,18 20,10 Q22,0 15,-8 Q5,-12 0,0 Z" fill="#B8A8D8" stroke="#9888B8" stroke-width="2" filter="url(#shadow)"></path>
+    
+    <!-- 细胞核 -->
+    <ellipse cx="0" cy="5" rx="8" ry="10" fill="#8868A8" opacity="0.7"></ellipse>
+    <ellipse cx="-2" cy="5" rx="3" ry="4" fill="#685888" opacity="0.5"></ellipse>
+  </g>
+  
+  <!-- 箭头指向M1和M2 -->
+  <path d="M360,600 L390,580" stroke="#888" stroke-width="2.5" marker-end="url(#arrowBlueSmall)"></path>
+  <path d="M360,600 L390,620" stroke="#888" stroke-width="2.5" marker-end="url(#arrowBlueSmall)"></path>
+  
+  <!-- Macrophage polarization 文字 -->
+  <text x="295" y="640" font-size="12" fill="#666" font-family="Arial" font-weight="500">Macrophage</text>
+  <text x="300" y="655" font-size="12" fill="#666" font-family="Arial" font-weight="500">polarization</text>
+  
+  <!-- M1 巨噬细胞（上方，粉红色） -->
+  <g transform="translate(420, 570)">
+    <path d="M0,0 Q-12,-8 -16,0 Q-18,8 -12,14 Q-3,18 4,16 Q12,14 16,8 Q18,0 12,-6 Q3,-10 0,0 Z" fill="#FFB8C8" stroke="#E88898" stroke-width="2"></path>
+    <ellipse cx="0" cy="4" rx="6" ry="8" fill="#E89898" opacity="0.6"></ellipse>
+    <text x="-8" y="8" font-size="13" fill="#A84848" font-family="Arial" font-weight="bold">M1</text>
+  </g>
+  
+  <!-- M2 巨噬细胞（下方，蓝色） -->
+  <g transform="translate(420, 630)">
+    <path d="M0,0 Q-12,-8 -16,0 Q-18,8 -12,14 Q-3,18 4,16 Q12,14 16,8 Q18,0 12,-6 Q3,-10 0,0 Z" fill="#B8D8FF" stroke="#88A8E8" stroke-width="2"></path>
+    <ellipse cx="0" cy="4" rx="6" ry="8" fill="#88B8E8" opacity="0.6"></ellipse>
+    <text x="-8" y="8" font-size="13" fill="#4868A8" font-family="Arial" font-weight="bold">M2</text>
+  </g>
+  
+  <!-- M1 向右上的箭头 -->
+  <path d="M445,565 Q470,555 495,555" stroke="#E88888" stroke-width="2.5" marker-end="url(#arrowRed)"></path>
+  
+  <!-- M2 向右的箭头 -->
+  <defs>
+    <marker id="arrowGreen" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#68C868"></path>
+    </marker>
+  </defs>
+  <path d="M445,630 Q470,630 495,630" stroke="#68C868" stroke-width="2.5" marker-end="url(#arrowGreen)"></path>
+  
+  <!-- 炎症因子（M1产生） -->
+  <g transform="translate(510, 555)">
+    <text x="0" y="0" font-size="12" fill="#E84848" font-family="Arial" font-weight="600">TNF-a</text>
+    <text x="0" y="15" font-size="12" fill="#E84848" font-family="Arial" font-weight="600">IL-1β</text>
+    <text x="0" y="30" font-size="12" fill="#E84848" font-family="Arial" font-weight="600">IL-6</text>
+  </g>
+  
+  <!-- 炎症因子图标（小星形标记） -->
+  <g transform="translate(570, 560)" fill="#FF8888">
+    <circle cx="0" cy="0" r="3"></circle>
+    <circle cx="8" cy="3" r="2.5"></circle>
+    <circle cx="15" cy="0" r="3"></circle>
+    <circle cx="5" cy="10" r="2.5"></circle>
+    <circle cx="12" cy="12" r="2.5"></circle>
+    <text x="20" y="8" font-size="11" fill="#666" font-family="Arial">Cytokines</text>
+  </g>
+  
+  <!-- ========== 图例部分（右下角） ========== -->
+  <g transform="translate(480, 645)">
+    <!-- HA-SH -->
+    <path d="M0,0 Q5,-2 10,0" stroke="#FF9944" stroke-width="2.5" fill="none"></path>
+    <circle cx="0" cy="0" r="2" fill="#FFB366"></circle>
+    <circle cx="10" cy="0" r="2" fill="#FFB366"></circle>
+    <text x="15" y="4" font-size="11" fill="#666" font-family="Arial">HA-SH</text>
+    
+    <!-- probiotics -->
+    <rect x="0" y="12" width="3" height="10" fill="#68C868" rx="1.5"></rect>
+    <rect x="5" y="12" width="3" height="10" fill="#88D888" rx="1.5"></rect>
+    <text x="15" y="20" font-size="11" fill="#666" font-family="Arial">probiotics</text>
+    
+    <!-- harmful bacteria -->
+    <g transform="translate(3, 32)">
+      <ellipse cx="0" cy="0" rx="3" ry="5" fill="#883838" opacity="0.8"></ellipse>
+      <ellipse cx="0" cy="-2" rx="2" ry="2.5" fill="#A84848"></ellipse>
+      <ellipse cx="0" cy="2" rx="2" ry="2.5" fill="#A84848"></ellipse>
+    </g>
+    <text x="15" y="36" font-size="11" fill="#666" font-family="Arial">harmful bacteria</text>
+  </g>
+  
+  <!-- Matrix水印（右下角，淡灰色） -->
+  <text x="565" y="695" font-size="9" fill="#CCC" font-family="Arial" opacity="0.5">ScienceMatrix</text>
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

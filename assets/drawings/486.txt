@@ -1,0 +1,307 @@
+<svg width="1000" height="600" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      text { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+      .label-text { font-size: 14px; fill: #333; font-weight: bold; }
+      .box-text { font-size: 14px; fill: #333; }
+      .btn-text { font-size: 13px; fill: #333; }
+      .white-text { fill: #fff; font-size: 12px; }
+      .small-text { font-size: 12px; fill: #333; }
+      .footer-title { font-size: 14px; fill: #333; font-weight: bold; }
+      
+      /* 颜色定义 */
+      .orange-box { fill: #F4B084; }
+      .teal-box { fill: #00A99D; }
+      .purple-header { fill: #BAA3D8; }
+      .flesh-body { fill: #FBCFB6; }
+      .dashed-border { fill: none; stroke: #3C5A99; stroke-width: 2; stroke-dasharray: 4, 3; }
+      
+      /* CTP内部样式 */
+      .ctp-border { fill: none; stroke: #00BFFF; stroke-width: 2; }
+      .app-btn { fill: #B4C7E7; stroke: #3C5A99; stroke-width: 0.5; } 
+      .engine-bg { fill: #FFF2CC; } 
+      .engine-btn { fill: #808080; } 
+      .runtime-bg { fill: #E2E2E2; } 
+      .runtime-line { stroke: #FFC000; stroke-width: 2; }
+      
+      /* 中间区域样式 */
+      .mid-area-bg { fill: #EBF1DE; opacity: 0.5; } /* 极浅的绿/米色背景 */
+      .gray-btn { fill: #808080; stroke: none; }
+      .section-label { font-size: 13px; fill: #333; font-weight: bold; writing-mode: tb; letter-spacing: 2px;}
+
+      /* 底部Footer样式 */
+      .footer-bg { fill: #B4C7E7; opacity: 0.8; }
+      .footer-btn { fill: #BAA3D8; stroke: #7030A0; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <rect width="1000" height="600" fill="#ffffff"></rect>
+
+  <!-- ==============================
+       Part 1: 交互层 (Top)
+       ============================= -->
+  <g transform="translate(10, 10)">
+    <rect x="0" y="0" width="870" height="50" fill="#E6E6E6"></rect>
+    <rect x="0" y="0" width="70" height="50" fill="#D0D0D0"></rect>
+    <text x="35" y="30" text-anchor="middle" class="label-text">交互层</text>
+    
+    <g transform="translate(80, 8)">
+      <rect width="130" height="34" class="orange-box"></rect>
+      <circle cx="20" cy="17" r="10" fill="#fff"></circle>
+      <circle cx="20" cy="17" r="4" fill="#1976D2"></circle>
+      <path d="M20,7 A10,10 0 0,1 28.6,12 L23,15 A4,4 0 0,0 20,11 Z" fill="#EA4335"></path>
+      <path d="M28.6,12 A10,10 0 0,1 25,25.6 L21,20 A4,4 0 0,0 24,16 Z" fill="#FBBC05"></path>
+      <path d="M25,25.6 A10,10 0 0,1 11.4,22 L16,18 A4,4 0 0,0 20,22 Z" fill="#34A853"></path>
+      <text x="75" y="22" text-anchor="middle" class="box-text">Web门户</text>
+    </g>
+    <g transform="translate(220, 8)">
+      <rect width="130" height="34" class="orange-box"></rect>
+      <circle cx="20" cy="17" r="10" fill="#2E7D32"></circle>
+      <path d="M16,15 C16,13 18,12 20,12 C22,12 24,13 24,15 C24,17 22,19 19,19 L18,20 L16,19 C15,19 14,18 14,17" fill="none" stroke="#fff" stroke-width="1.5"></path>
+      <text x="75" y="22" text-anchor="middle" class="box-text">移动APP</text>
+    </g>
+    <g transform="translate(360, 8)">
+      <rect width="130" height="34" class="orange-box"></rect>
+      <circle cx="20" cy="17" r="10" fill="#4285F4"></circle>
+      <path d="M15,22 L20,10 L25,22 M17,18 L23,18" stroke="#fff" stroke-width="2" fill="none"></path>
+      <text x="75" y="22" text-anchor="middle" class="box-text">工业大屏</text>
+    </g>
+    <g transform="translate(500, 8)">
+      <rect width="130" height="34" class="orange-box"></rect>
+      <rect x="12" y="10" width="16" height="10" fill="#333"></rect>
+      <rect x="12" y="10" width="14" height="8" fill="#fff"></rect>
+      <rect x="10" y="21" width="20" height="2" fill="#333"></rect>
+      <text x="75" y="22" text-anchor="middle" class="box-text">开放API</text>
+    </g>
+    <g transform="translate(640, 8)">
+      <rect width="130" height="34" class="orange-box"></rect>
+      <text x="65" y="20" text-anchor="middle" class="box-text">...</text>
+    </g>
+  </g>
+
+  <!-- ==============================
+       Part 2: 连接层
+       ============================= -->
+  <g transform="translate(10, 70)">
+    <rect x="0" y="0" width="870" height="80" fill="#BCC6D9"></rect>
+    <rect x="0" y="0" width="40" height="80" fill="#AAB5CB"></rect>
+    <text x="20" y="30" text-anchor="middle" class="label-text">连接</text>
+    <text x="20" y="55" text-anchor="middle" class="label-text">层</text>
+
+    <rect x="45" y="5" width="430" height="70" class="dashed-border" rx="2"></rect>
+    <g transform="translate(50, 10)">
+      <rect width="95" height="60" class="teal-box"></rect>
+      <text x="47.5" y="35" text-anchor="middle" class="box-text">MQTT</text>
+    </g>
+    <g transform="translate(150, 10)">
+      <rect width="70" height="60" class="teal-box"></rect>
+      <text x="35" y="35" text-anchor="middle" class="box-text">CoAP</text>
+    </g>
+    <g transform="translate(225, 10)">
+      <rect width="65" height="60" class="teal-box"></rect>
+      <text x="32.5" y="35" text-anchor="middle" class="box-text">AMQP</text>
+    </g>
+    <g transform="translate(295, 10)">
+      <rect width="90" height="60" class="teal-box"></rect>
+      <text x="45" y="35" text-anchor="middle" class="box-text">HTTP/2</text>
+    </g>
+    
+    <line x1="480" y1="5" x2="480" y2="75" stroke="#3C5A99" stroke-width="2" stroke-dasharray="4, 3"></line>
+    <rect x="485" y="5" width="375" height="70" class="dashed-border" rx="2"></rect>
+    <g transform="translate(505, 10)">
+      <rect width="55" height="60" class="teal-box"></rect>
+      <text x="27.5" y="35" text-anchor="middle" class="box-text">5G</text>
+    </g>
+    <g transform="translate(565, 10)">
+      <rect width="55" height="60" class="teal-box"></rect>
+      <text x="27.5" y="35" text-anchor="middle" class="box-text">LoRa</text>
+    </g>
+    <g transform="translate(625, 10)">
+      <rect width="55" height="60" class="teal-box"></rect>
+      <text x="27.5" y="35" text-anchor="middle" class="box-text">NB-IoT</text>
+    </g>
+    <g transform="translate(685, 10)">
+      <rect width="55" height="60" class="teal-box"></rect>
+      <text x="27.5" y="35" text-anchor="middle" class="box-text">ZigBee</text>
+    </g>
+  </g>
+
+  <!-- ==============================
+       Part 3: IoT中台 (Core)
+       ============================= -->
+  <g transform="translate(10, 160)">
+    <!-- 外部大框 -->
+    <rect width="870" height="320" class="ctp-border" fill="#E1F5FE" fill-opacity="0.2"></rect>
+    <rect width="40" height="320" fill="#B2EBF2"></rect>
+    <text x="20" y="145" text-anchor="middle" class="label-text" style="writing-mode: tb; letter-spacing: 5px;">IoT物联网中台</text>
+
+    <!-- 3.1 业务服务 (Top) -->
+    <g transform="translate(50, 5)">
+      <rect x="0" y="0" width="810" height="55" fill="#E1F5FE" stroke="#3C5A99" stroke-width="2" stroke-dasharray="4, 2"></rect>
+      <text x="405" y="15" text-anchor="middle" font-size="12" font-weight="bold" fill="#333">业务服务</text>
+      <g transform="translate(10, 20)">
+         <rect x="0" width="120" height="30" class="app-btn"></rect><text x="60" y="20" text-anchor="middle" class="btn-text">设备管理</text>
+         <rect x="130" width="120" height="30" class="app-btn"></rect><text x="190" y="20" text-anchor="middle" class="btn-text">规则引擎</text>
+         <rect x="260" width="120" height="30" class="app-btn"></rect><text x="320" y="20" text-anchor="middle" class="btn-text">数据监控</text>
+         <rect x="390" width="120" height="30" class="app-btn"></rect><text x="450" y="20" text-anchor="middle" class="btn-text">告警中心</text>
+         <rect x="520" width="120" height="30" class="app-btn"></rect><text x="580" y="20" text-anchor="middle" class="btn-text">远程指令</text>
+         <rect x="650" width="120" height="30" class="app-btn"></rect><text x="710" y="20" text-anchor="middle" class="btn-text">...</text>
+      </g>
+    </g>
+
+    <!-- 3.2 核心能力 (Left) -->
+    <g transform="translate(50, 65)">
+      <rect width="160" height="165" class="engine-bg" stroke="#dcdcdc" stroke-width="1"></rect>
+      <text x="20" y="55" class="section-label">核心能力</text>
+      <g transform="translate(45, 8)">
+        <rect y="0" width="110" height="20" class="engine-btn"></rect><text x="55" y="14" text-anchor="middle" class="white-text">设备接入</text>
+        <rect y="22" width="110" height="20" class="engine-btn"></rect><text x="55" y="36" text-anchor="middle" class="white-text">消息路由</text>
+        <rect y="44" width="110" height="20" class="engine-btn"></rect><text x="55" y="58" text-anchor="middle" class="white-text">数字孪生</text>
+        <rect y="66" width="110" height="20" class="engine-btn"></rect><text x="55" y="80" text-anchor="middle" class="white-text">时序存储</text>
+        <rect y="88" width="110" height="20" class="engine-btn"></rect><text x="55" y="102" text-anchor="middle" class="white-text">状态同步</text>
+        <rect y="110" width="110" height="20" class="engine-btn"></rect><text x="55" y="124" text-anchor="middle" class="white-text">OTA升级</text>
+        <rect y="132" width="110" height="20" class="engine-btn"></rect><text x="55" y="146" text-anchor="middle" class="white-text">边缘协同</text>
+      </g>
+    </g>
+
+    <!-- 3.3 数据管道 & 智能分析 & 接口 (Middle Complex Area) -->
+    <g transform="translate(215, 65)">
+      <!-- 浅色背景衬底 -->
+      <rect width="645" height="165" class="mid-area-bg" stroke="#dcdcdc" stroke-width="1"></rect>
+      
+      <!-- Group A: 数据处理 -->
+      <g transform="translate(5, 0)">
+        <text x="15" y="40" class="section-label">数据处理</text>
+        
+        <!-- Col 1 -->
+        <g transform="translate(30, 8)">
+            <rect y="0" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="16" text-anchor="middle" class="white-text">数据清洗</text>
+            <rect y="27" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="43" text-anchor="middle" class="white-text">协议解析</text>
+            <rect y="54" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="70" text-anchor="middle" class="white-text">聚合计算</text>
+            <rect y="81" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="97" text-anchor="middle" class="white-text">离线归档</text>
+        </g>
+        <!-- Col 2 -->
+        <g transform="translate(120, 8)">
+            <rect y="0" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="16" text-anchor="middle" class="white-text">流式计算</text>
+            <rect y="27" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="43" text-anchor="middle" class="white-text">实时分析</text>
+            <rect y="54" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="70" text-anchor="middle" class="white-text">特征提取</text>
+            <rect y="81" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="97" text-anchor="middle" class="white-text">数据回放</text>
+        </g>
+      </g>
+
+      <!-- Group B: 中间件 (无独立标签) -->
+      <g transform="translate(210, 8)">
+         <rect y="0" width="80" height="22" class="gray-btn"></rect><text x="40" y="16" text-anchor="middle" class="white-text">Redis</text>
+         <rect y="27" width="80" height="22" class="gray-btn"></rect><text x="40" y="43" text-anchor="middle" class="white-text">Kafka</text>
+         <rect y="54" width="80" height="22" class="gray-btn"></rect><text x="40" y="70" text-anchor="middle" class="white-text">Spark</text>
+         <rect y="81" width="80" height="22" class="gray-btn"></rect><text x="40" y="97" text-anchor="middle" class="white-text">...</text>
+      </g>
+
+      <!-- Group C: 智能分析 -->
+      <g transform="translate(300, 0)">
+         <text x="15" y="25" class="section-label">智能</text>
+         <text x="15" y="70" class="section-label">分析</text>
+         
+         <g transform="translate(30, 8)">
+            <rect y="0" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="16" text-anchor="middle" class="white-text">算法模型</text>
+            <rect y="27" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="43" text-anchor="middle" class="white-text">趋势预测</text>
+            <rect y="54" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="70" text-anchor="middle" class="white-text">异常检测</text>
+            <rect y="81" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="97" text-anchor="middle" class="white-text">能耗统计</text>
+         </g>
+      </g>
+
+      <!-- Group D: 接口服务 -->
+      <g transform="translate(425, 0)">
+         <text x="15" y="25" class="section-label">接口</text>
+         <text x="15" y="69" class="section-label">适配</text>
+         
+         <g transform="translate(30, 8)">
+            <rect y="0" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="16" text-anchor="middle" class="white-text">RestAPI</text>
+            <rect y="27" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="43" text-anchor="middle" class="white-text">RPC调用</text>
+            <rect y="54" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="70" text-anchor="middle" class="white-text">GraphQL</text>
+            <rect y="81" width="85" height="22" class="gray-btn"></rect><text x="42.5" y="97" text-anchor="middle" class="white-text">...</text>
+         </g>
+      </g>
+    </g>
+
+    <!-- 3.4 基础环境 (Bottom) -->
+    <g transform="translate(50, 235)">
+      <rect width="810" height="80" class="runtime-bg" stroke="#dcdcdc" stroke-width="1"></rect>
+      <text x="25" y="25" class="section-label">基础设施</text>
+      
+      <g transform="translate(50, 10)">
+        <rect width="115" height="20" fill="#BCC6D9"></rect><text x="57.5" y="14" text-anchor="middle" class="btn-text">容器/OS</text>
+        <text x="5" y="35" class="small-text">Docker</text><text x="5" y="50" class="small-text">K8s</text><text x="5" y="65" class="small-text">CentOS/Ubuntu</text>
+      </g>
+      <line x1="205" y1="5" x2="205" y2="75" class="runtime-line"></line>
+
+      <g transform="translate(175, 10)">
+        <rect width="130" height="20" fill="#BCC6D9" class="" x="68" y="0"></rect><text x="133" y="14" text-anchor="middle" class="btn-text">存储设施</text>
+        <text x="73" y="35" class="small-text">InfluxDB/TD</text><text x="73" y="50" class="small-text">MongoDB</text><text x="73" y="65" class="small-text">HBase/HDFS</text>
+      </g>
+      <line x1="408" y1="5" x2="408" y2="75" class="runtime-line"></line>
+
+      <g transform="translate(315, 10)">
+        <rect width="130" height="20" fill="#BCC6D9" class="" x="124" y="0"></rect><text x="189" y="14" text-anchor="middle" class="btn-text">计算引擎</text>
+        <text x="129" y="35" class="small-text">Flink</text><text x="129" y="50" class="small-text">Hadoop</text><text x="129" y="65" class="small-text">Storm</text>
+      </g>
+      <line x1="610" y1="5" x2="610" y2="75" class="runtime-line"></line>
+
+      <g transform="translate(455, 10)">
+        <rect width="145" height="20" fill="#BCC6D9" class="" x="193" y="0"></rect><text x="265.5" y="14" text-anchor="middle" class="btn-text">展示终端</text>
+        <text x="198" y="35" class="small-text">PC/Mac</text><text x="198" y="50" class="small-text">iOS/Android</text><text x="198" y="65" class="small-text">HMI/大屏</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- ==============================
+       Part 4: 运维体系 (Right)
+       ============================= -->
+  <g transform="translate(890, 10)">
+    <rect x="0" y="0" width="90" height="80" class="purple-header"></rect>
+    <text x="45" y="35" text-anchor="middle" class="label-text">平台运维</text>
+    <text x="45" y="55" text-anchor="middle" class="label-text">体系</text>
+    <rect x="0" y="80" width="90" height="400" class="flesh-body selected"></rect>
+    <g transform="translate(45, 130)" text-anchor="middle" class="label-text">
+      <text y="0">集群</text><text y="20">管理</text>
+      <text y="60">负载</text><text y="80">均衡</text>
+      <text y="120">链路</text><text y="140">追踪</text>
+      <text y="180">容灾</text><text y="200">备份</text>
+      <text y="240">...</text>
+    </g>
+  </g>
+
+  <!-- ==============================
+       Part 5: 底部Footer (DevOps)
+       ============================= -->
+  <g transform="translate(10, 490)">
+    <rect width="870" height="80" class="footer-bg" stroke="#3C5A99" stroke-width="1"></rect>
+    
+    <!-- 标题 -->
+    <text x="435" y="25" text-anchor="middle" class="footer-title">平台研发全生命周期支撑：需求、设计、开发、测试、持续部署等</text>
+    
+    <!-- 按钮组 -->
+    <g transform="translate(45, 40)">
+       <rect x="0" width="115" height="30" class="footer-btn"></rect>
+       <text x="57.5" y="20" text-anchor="middle" class="box-text">需求分析</text>
+       
+       <rect x="135" width="115" height="30" class="footer-btn"></rect>
+       <text x="192.5" y="20" text-anchor="middle" class="box-text">代码仓库</text>
+       
+       <rect x="270" width="115" height="30" class="footer-btn"></rect>
+       <text x="327.5" y="20" text-anchor="middle" class="box-text">持续集成</text>
+       
+       <rect x="405" width="115" height="30" class="footer-btn"></rect>
+       <text x="462.5" y="20" text-anchor="middle" class="box-text">自动化测试</text>
+       
+       <rect x="540" width="115" height="30" class="footer-btn"></rect>
+       <text x="597.5" y="20" text-anchor="middle" class="box-text">容器部署</text>
+       
+       <rect x="675" width="115" height="30" class="footer-btn"></rect>
+       <text x="732.5" y="20" text-anchor="middle" class="box-text">...</text>
+    </g>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

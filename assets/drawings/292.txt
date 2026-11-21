@@ -1,0 +1,171 @@
+<svg width="1200" height="1400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1400">
+  <!-- 定义箭头标记 -->
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#666"></path>
+    </marker>
+    
+    <marker id="bigArrow" markerWidth="20" markerHeight="20" refX="18" refY="10" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L0,20 L20,10 z" fill="#999"></path>
+    </marker>
+  </defs>
+  
+  <!-- 标题 -->
+  <rect x="450" y="20" width="300" height="55" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="600" y="55" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="20" font-weight="bold">研究框架与路径</text>
+  
+  <!-- 顶部虚线框 - 理论循环 -->
+  <rect x="200" y="110" width="800" height="320" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="10,5" rx="10"></rect>
+  
+  <text x="220" y="140" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="16" font-weight="bold" fill="#666">理论构建与验证循环</text>
+  
+  <!-- 循环结构 -->
+  <rect x="250" y="170" width="200" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="350" y="205" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="15">文献回顾</text>
+  
+  <rect x="550" y="170" width="200" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="650" y="205" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="15">理论假设</text>
+  
+  <rect x="750" y="280" width="200" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="850" y="315" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="15">实证检验</text>
+  
+  <rect x="250" y="280" width="200" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="350" y="315" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="15">理论修正</text>
+  
+  <!-- 循环连接线 -->
+  <line x1="450" y1="200" x2="550" y2="200" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  <line x1="750" y1="200" x2="850" y2="200" stroke="#333" stroke-width="2"></line>
+  <line x1="850" y1="200" x2="850" y2="280" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  <line x1="750" y1="310" x2="450" y2="310" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  
+  <line x1="250" y1="200" x2="250" y2="200" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  
+  
+  
+  <!-- 中间指示箭头 -->
+  
+  
+  
+  <!-- 左下虚线框 - 矩阵分析 -->
+  <rect x="80" y="520" width="480" height="620" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="10,5" rx="10" class=""></rect>
+  
+  <text x="100" y="600" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="16" font-weight="bold" fill="#666">研究维度矩阵</text>
+  
+  <!-- 矩阵结构 2x3 -->
+  <rect x="120" y="640" width="180" height="80" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="210" y="670" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">微观层面</text>
+  <text x="210" y="690" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">个体行为研究</text>
+  
+  <rect x="340" y="640" width="180" height="80" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="430" y="670" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">中观层面</text>
+  <text x="430" y="690" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">组织机制研究</text>
+  
+  <rect x="120" y="750" width="180" height="80" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="210" y="780" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">定量方法</text>
+  <text x="210" y="800" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">统计模型分析</text>
+  
+  <rect x="340" y="750" width="180" height="80" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="430" y="780" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">定性方法</text>
+  <text x="430" y="800" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">案例深度剖析</text>
+  
+  <rect x="120" y="860" width="180" height="80" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="210" y="890" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">短期效应</text>
+  <text x="210" y="910" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">即时影响评估</text>
+  
+  <rect x="340" y="860" width="180" height="80" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="430" y="890" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">长期效应</text>
+  <text x="430" y="910" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">持续追踪研究</text>
+  
+  <!-- 矩阵连接线 -->
+  <line x1="210" y1="720" x2="210" y2="750" stroke="#999" stroke-width="1" stroke-dasharray="5,3"></line>
+  <line x1="430" y1="720" x2="430" y2="750" stroke="#999" stroke-width="1" stroke-dasharray="5,3"></line>
+  <line x1="210" y1="830" x2="210" y2="860" stroke="#999" stroke-width="1" stroke-dasharray="5,3"></line>
+  <line x1="430" y1="830" x2="430" y2="860" stroke="#999" stroke-width="1" stroke-dasharray="5,3"></line>
+  
+  <!-- 综合分析框 -->
+  <rect x="160" y="980" width="300" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="310" y="1015" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="15">跨维度综合分析</text>
+  
+  <line x1="310" y1="940" x2="310" y2="980" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  
+  <!-- 右下虚线框 - 层次分解 -->
+  <rect x="640" y="522" width="480" height="620" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="10,5" rx="10" class="selected"></rect>
+  
+  <text x="660" y="600" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="16" font-weight="bold" fill="#666">实施路径分解</text>
+  
+  <!-- 层次结构 -->
+  <rect x="780" y="640" width="200" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="880" y="675" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="15">研究目标设定</text>
+  
+  <line x1="880" y1="700" x2="880" y2="740" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  
+  <!-- 第二层 - 三分支 -->
+  <rect x="680" y="750" width="130" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="745" y="775" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">数据</text>
+  <text x="745" y="793" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">收集</text>
+  
+  <rect x="835" y="750" width="130" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="900" y="775" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">变量</text>
+  <text x="900" y="793" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">测量</text>
+  
+  <rect x="990" y="750" width="130" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="1055" y="775" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">模型</text>
+  <text x="1055" y="793" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">构建</text>
+  
+  <line x1="880" y1="740" x2="745" y2="750" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  <line x1="880" y1="740" x2="900" y2="750" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  <line x1="880" y1="740" x2="1055" y2="750" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  
+  <!-- 第三层 - 汇聚 -->
+  <line x1="745" y1="810" x2="745" y2="850" stroke="#333" stroke-width="2"></line>
+  <line x1="900" y1="810" x2="900" y2="850" stroke="#333" stroke-width="2"></line>
+  <line x1="1055" y1="810" x2="1055" y2="850" stroke="#333" stroke-width="2"></line>
+  <line x1="745" y1="850" x2="1055" y2="850" stroke="#333" stroke-width="2"></line>
+  <line x1="900" y1="850" x2="900" y2="890" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  
+  <rect x="780" y="900" width="200" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="880" y="935" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="15">实证分析执行</text>
+  
+  <line x1="880" y1="960" x2="880" y2="1000" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  
+  <!-- 第四层 - 再分支 -->
+  <rect x="700" y="1010" width="140" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="770" y="1035" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">稳健性</text>
+  <text x="770" y="1053" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">检验</text>
+  
+  <rect x="860" y="1010" width="140" height="60" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="930" y="1035" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">机制</text>
+  <text x="930" y="1053" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="13">检验</text>
+  
+  <line x1="880" y1="1000" x2="770" y2="1010" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  <line x1="880" y1="1000" x2="930" y2="1010" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  
+  <!-- 汇聚到结论 -->
+  <line x1="770" y1="1070" x2="770" y2="1110" stroke="#333" stroke-width="2"></line>
+  <line x1="930" y1="1070" x2="930" y2="1110" stroke="#333" stroke-width="2"></line>
+  <line x1="770" y1="1110" x2="930" y2="1110" stroke="#333" stroke-width="2"></line>
+  <line x1="850" y1="1110" x2="850" y2="1140" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  
+  <!-- 底部结论区 -->
+  <rect x="200" y="1240" width="800" height="120" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="10,5" rx="10"></rect>
+  
+  <!-- 两侧汇聚线 -->
+  <line x1="310" y1="1040" x2="310" y2="1200" stroke="#333" stroke-width="2"></line>
+  <line x1="850" y1="1150" x2="850" y2="1200" stroke="#333" stroke-width="2"></line>
+  <line x1="310" y1="1200" x2="850" y2="1200" stroke="#333" stroke-width="2"></line>
+  <line x1="580" y1="1200" x2="580" y2="1240" stroke="#333" stroke-width="2" marker-end="url(#arrow)"></line>
+  
+  <rect x="340" y="1280" width="520" height="50" fill="white" stroke="#333" stroke-width="2" rx="10"></rect>
+  <text x="600" y="1310" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="16" font-weight="bold">研究结论与建议</text>
+  
+  <!-- 左侧引导箭头 -->
+  <polygon points="20,260 100,260 100,240 140,290 100,340 100,320 20,320" fill="white" stroke="#666" stroke-width="3" class="" transform="translate(39,-30)"></polygon>
+  <text x="111" y="264" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="14" class="">理论构建</text>
+  
+  <polygon points="20,880 100,880 100,860 140,910 100,960 100,940 20,940" fill="white" stroke="#666" stroke-width="3" class="" transform="translate(527,0)"></polygon>
+  <text x="599" y="914" text-anchor="middle" font-family="'Source Han Sans CN', 'Noto Sans CJK SC', sans-serif" font-size="14" class="">实证研究</text>
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

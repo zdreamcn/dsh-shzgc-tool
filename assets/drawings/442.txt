@@ -1,0 +1,187 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<!-- Generator: ResearchDiagramEngine v6.0 (Bowtie Flow Model). SVG Version: 1.1 -->
+<svg version="1.1" id="Research_Framework_Bowtie" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 841.9 595.3" style="enable-background:new 0 0 841.9 595.3;" xml:space="preserve" width="841.9" height="595.3">
+<style type="text/css">
+    /* 字体定义 */
+    .font-bold { font-family:'SourceHanSansSC-Bold-GBpc-EUC-H', 'Source Han Sans SC', sans-serif; font-weight: bold; }
+    .font-reg { font-family:'SourceHanSansSC-Regular-GBpc-EUC-H', 'Source Han Sans SC', sans-serif; }
+    
+    /* 颜色定义 */
+    .c-blue { fill: #5041D8; stroke: #5041D8; }
+    .c-blue-light { fill: #EEEDFC; }
+    .c-blue-dark { fill: #2D2275; }
+    .c-green { fill: #009944; stroke: #009944; }
+    .c-green-light { fill: #EAF7EF; }
+    .c-yellow { fill: #CEA03A; stroke: #CEA03A; }
+    .c-yellow-light { fill: #FEF8E8; }
+    .c-red { fill: #C30D23; stroke: #C30D23; }
+    .c-red-light { fill: #FCE8EA; }
+    .c-text { fill: #231815; }
+    .c-white { fill: #FFFFFF; }
+    .c-gray-stroke { stroke: #CCC; stroke-width: 1; stroke-dasharray: 4,2; }
+
+    /* 形状与线条 */
+    .shape-flow { stroke-width: 1.5; stroke-linejoin: round; }
+    .line-solid { fill: none; stroke-width: 2; stroke-linecap: round; }
+    .line-curve { fill: none; stroke-width: 1.5; stroke-dasharray: 5,3; stroke-opacity: 0.6; }
+    
+    /* 装饰 */
+    .shadow { -webkit-filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.15)); filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.15)); }
+    .txt-halo { stroke: #FFFFFF; stroke-width: 3.5px; stroke-linejoin: round; paint-order: stroke; }
+    
+    /* 文本大小 */
+    .t-title { font-size: 24px; }
+    .t-xl { font-size: 18px; }
+    .t-lg { font-size: 15px; }
+    .t-md { font-size: 12px; }
+    .t-sm { font-size: 10px; }
+</style>
+
+<!-- 箭头定义 -->
+<defs>
+    <marker id="arr-r-blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+        <path d="M0,0 L10,5 L0,10 L2,5 z" fill="#5041D8"></path>
+    </marker>
+    <marker id="arr-r-green" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+        <path d="M0,0 L10,5 L0,10 L2,5 z" fill="#009944"></path>
+    </marker>
+    <!-- 渐变定义 -->
+    <linearGradient id="grad-flow-left" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" style="stop-color:#EEEDFC;stop-opacity:1"></stop>
+        <stop offset="100%" style="stop-color:#FFFFFF;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="grad-flow-right" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:1"></stop>
+        <stop offset="100%" style="stop-color:#EAF7EF;stop-opacity:1"></stop>
+    </linearGradient>
+</defs>
+
+<!-- 背景 -->
+<rect width="100%" height="100%" fill="#FCFDFD" class="" x="-4" y="-10"></rect>
+<!-- 装饰性底纹 -->
+<line x1="420" y1="50" x2="420" y2="550" class="c-gray-stroke" opacity="0.3"></line>
+
+<!-- 标题 -->
+<g transform="translate(50, 45)">
+    <text x="0" y="-14" class="font-bold t-title c-text">多尺度降尺度与综合效应评估模型</text>
+    
+    <rect x="0" y="35" width="740" height="1" fill="#EEE"></rect>
+</g>
+
+<!-- ================== 1. 上下约束层 (Boundary Layers) ================== -->
+<!-- 顶部约束：政策情景 -->
+<g transform="translate(120, 100)">
+    <path d="M0,0 L600,0 L580,30 L20,30 Z" class="c-yellow-light" stroke="#CEA03A" stroke-width="1.5"></path>
+    <text x="299" y="21" class="font-bold t-lg c-yellow" text-anchor="middle">共享社会经济路径 (SSPs) 约束边界</text>
+    <!-- 向下的小箭头 -->
+    <line x1="150" y1="30" x2="150" y2="60" class="c-gray-stroke" marker-end="url(#arr-r-blue)"></line>
+    <line x1="450" y1="30" x2="450" y2="60" class="c-gray-stroke" marker-end="url(#arr-r-green)"></line>
+</g>
+
+<!-- 底部支撑：数据基础 -->
+<g transform="translate(120, 480)">
+    <path d="M20,0 L580,0 L600,30 L0,30 Z" class="c-blue-light" stroke="#5041D8" stroke-width="1.5"></path>
+    <text x="300" y="20" class="font-bold t-lg c-blue" text-anchor="middle">多源异构观测数据 (Earth Observation Data)</text>
+    <!-- 向上的小箭头 -->
+    <line x1="300" y1="0" x2="300" y2="-40" class="c-gray-stroke" marker-end="url(#arr-r-blue)"></line>
+</g>
+
+<!-- ================== 2. 核心领结结构 (The Bowtie) ================== -->
+
+<!-- A. 左翼：汇聚流 (Convergence / Inputs) -->
+<g transform="translate(50, 160)">
+    <!-- 流1：全球模式 -->
+    <path d="M0,0 L280,60 L280,100 L0,60 Z" fill="url(#grad-flow-left)" stroke="#5041D8" class="shape-flow shadow"></path>
+    <text x="30" y="45" class="font-bold t-md c-blue txt-halo">全球气候模式 (GCMs)</text>
+    <text x="30" y="60" class="font-reg t-sm c-text txt-halo">CMIP6 Ensemble</text>
+    
+    <!-- 流2：区域强迫 -->
+    <path d="M0,80 L280,110 L280,150 L0,140 Z" fill="url(#grad-flow-left)" stroke="#5041D8" class="shape-flow shadow"></path>
+    <text x="30" y="115" class="font-bold t-md c-blue txt-halo">区域环境强迫</text>
+    <text x="30" y="130" class="font-reg t-sm c-text txt-halo">Aerosol &amp; Land Use</text>
+    
+    <!-- 流3：社会经济 -->
+    <path d="M0,160 L280,160 L280,200 L0,220 Z" fill="url(#grad-flow-left)" stroke="#5041D8" class="shape-flow shadow"></path>
+    <text x="30" y="190" class="font-bold t-md c-blue txt-halo">人类活动强度</text>
+    <text x="30" y="205" class="font-reg t-sm c-text txt-halo">Population &amp; GDP</text>
+    
+    <!-- 汇聚箭头 -->
+    
+    
+</g>
+
+<!-- B. 核心：转换引擎 (The Core / Processing) -->
+<g transform="translate(420, 300)">
+    <!-- 外部光环 -->
+    <circle cx="0" cy="0" r="60" fill="none" stroke="#C30D23" stroke-width="1" stroke-dasharray="2,2" class=""></circle>
+    <circle cx="0" cy="0" r="55" fill="white" class="shadow"></circle>
+    
+    <!-- 内部齿轮结构 -->
+    <path d="M-40,-20 L-20,-40 L20,-40 L40,-20 L40,20 L20,40 L-20,40 L-40,20 Z" class="c-red-light" stroke="#C30D23" stroke-width="2"></path>
+    <circle cx="0" cy="0" r="33.75" fill="#C30D23" class="" data-original-r="25" data-original-stroke-width="1" stroke-width="1.35"></circle>
+    
+    <!-- 核心文字 -->
+    <text x="0" y="-5" class="font-bold t-md c-white" text-anchor="middle">动力-统计</text>
+    <text x="0" y="10" class="font-bold t-md c-white" text-anchor="middle">混合降尺度</text>
+    
+    <!-- 上下标注 -->
+    <text x="0" y="-65" class="font-bold t-sm c-red txt-halo" text-anchor="middle">偏差校正</text>
+    <text x="0" y="75" class="font-bold t-sm c-red txt-halo" text-anchor="middle">极值优化</text>
+</g>
+
+<!-- C. 右翼：发散流 (Divergence / Impacts) -->
+<g transform="translate(490, 160)">
+    <!-- 流1：水文响应 -->
+    <path d="M60,100 L320,20 L320,80 L60,110 Z" fill="url(#grad-flow-right)" stroke="#009944" class="shape-flow shadow"></path>
+    <text x="250" y="65" class="font-bold t-md c-green txt-halo" text-anchor="end">水资源风险</text>
+    <text x="250" y="80" class="font-reg t-sm c-text txt-halo" text-anchor="end">Flooding &amp; Drought</text>
+    
+    <!-- 流2：农业响应 -->
+    <path d="M60,120 L320,100 L320,160 L60,130 Z" fill="url(#grad-flow-right)" stroke="#009944" class="shape-flow shadow"></path>
+    <text x="250" y="135" class="font-bold t-md c-green txt-halo" text-anchor="end">农业产量</text>
+    <text x="250" y="150" class="font-reg t-sm c-text txt-halo" text-anchor="end">Crop Yield Loss</text>
+    
+    <!-- 流3：健康响应 -->
+    <path d="M60,140 L320,180 L320,240 L60,150 Z" fill="url(#grad-flow-right)" stroke="#009944" class="shape-flow shadow"></path>
+    <text x="250" y="205" class="font-bold t-md c-green txt-halo" text-anchor="end">公共健康</text>
+    <text x="250" y="220" class="font-reg t-sm c-text txt-halo" text-anchor="end">Heatwave Mortality</text>
+    
+    <!-- 发散箭头 -->
+    <line x1="10" y1="130" x2="40" y2="110" class="line-solid c-green" marker-end="url(#arr-r-green)"></line>
+    <line x1="10" y1="140" x2="40" y2="160" class="line-solid c-green" marker-end="url(#arr-r-green)"></line>
+</g>
+
+<!-- ================== 3. 反馈回路 (Feedback Loops) ================== -->
+<!-- 上方大反馈 -->
+<path d="M750,200 C750,50 500,50 420,80 C300,110 100,100 100,150" class="line-curve" stroke="#CEA03A" marker-end="url(#arr-r-blue)"></path>
+<rect x="380" y="60" width="80" height="20" rx="10" fill="#FEF8E8" stroke="#CEA03A" stroke-width="1"></rect>
+<text x="420" y="74" class="font-bold t-sm c-yellow" text-anchor="middle">政策适应性反馈</text>
+
+<!-- 下方大反馈 -->
+<path d="M750,400 C750,550 500,500 420,480 C300,460 100,500 100,400" class="line-curve" stroke="#CEA03A" marker-end="url(#arr-r-blue)"></path>
+<rect x="369" y="557" width="108" height="20" rx="10" fill="#FEF8E8" stroke="#CEA03A" stroke-width="1" class=""></rect>
+<text x="420" y="570" class="font-bold t-sm c-yellow" text-anchor="middle">自然系统响应反馈</text>
+
+<!-- ================== 4. 装饰与图例 ================== -->
+<!-- 左侧纵轴装饰：时间尺度 -->
+<g transform="translate(30, 250)">
+    <line x1="0" y1="0" x2="0" y2="100" stroke="#999" stroke-width="2" marker-end="url(#arr-r-blue)"></line>
+    <text x="-10" y="50" transform="rotate(-90, -10, 50)" class="font-reg t-sm c-text">时间演进 (Time)</text>
+</g>
+
+<!-- 图例 -->
+<g transform="translate(650, 550)">
+    <circle cx="0" cy="0" r="5" fill="#5041D8"></circle>
+    <text x="10" y="4" class="font-reg t-sm c-text">驱动因子</text>
+    
+    <circle cx="70" cy="0" r="5" fill="#C30D23"></circle>
+    <text x="80" y="4" class="font-reg t-sm c-text">转换核心</text>
+    
+    <circle cx="140" cy="0" r="5" fill="#009944"></circle>
+    <text x="150" y="4" class="font-reg t-sm c-text">影响产出</text>
+</g>
+
+<text x="31" y="53" class="font-reg t-md c-text" fill="#777">Multi-Scale Downscaling and Integrated Impact Assessment Model (MSD-IIAM)</text><line x1="340" y1="234" x2="370" y2="284" class="line-solid c-blue" marker-end="url(#arr-r-blue)"></line><line x1="339" y1="343" x2="369" y2="313" class="line-solid c-blue selected" marker-end="url(#arr-r-blue)"></line></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

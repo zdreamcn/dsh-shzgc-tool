@@ -1,0 +1,191 @@
+<svg width="800" height="1100" viewBox="0 0 800 1100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 箭头标记定义 -->
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#5B8CD3"></path>
+    </marker>
+    
+    <!-- 字体样式 -->
+    <style>
+      text { font-family: "SimHei", "Microsoft YaHei", sans-serif; text-anchor: middle; dominant-baseline: middle; }
+      .pillar-text { font-size: 28px; font-weight: bold; fill: #fff; writing-mode: tb; letter-spacing: 5px; }
+      .circle-text-main { font-size: 20px; font-weight: bold; fill: #fff; }
+      .circle-text-sub { font-size: 14px; font-weight: bold; fill: #fff; }
+      .box-text { font-size: 24px; font-weight: bold; fill: #5B8CD3; }
+      .box-text-white { font-size: 24px; font-weight: bold; fill: #fff; }
+      .bar-text { font-size: 22px; font-weight: bold; fill: #fff; writing-mode: tb; letter-spacing: 8px; }
+    </style>
+  </defs>
+
+  <!-- 背景色 -->
+  <rect width="100%" height="100%" fill="#f9fbfd"></rect>
+
+  <!-- ==================== 1. 外部框架 (左右支柱与虚线) ==================== -->
+  
+  <!-- 顶部虚线拱形 -->
+  <path d="M 110 250 Q 400 0 690 250" fill="none" stroke="#2B5F9E" stroke-width="6" stroke-dasharray="15,10"></path>
+
+  <!-- 左侧支柱：家 -->
+  <g transform="translate(50, 250)">
+    <rect x="0" y="0" width="120" height="700" rx="60" ry="60" fill="#9CCB6B"></rect>
+    <!-- 上圆：家 -->
+    <circle cx="60" cy="80" r="35" fill="none" stroke="#fff" stroke-width="3"></circle>
+    <text x="60" y="80" font-size="32" font-weight="bold" fill="#fff">家</text>
+    <!-- 下圆：庭 -->
+    <circle cx="60" cy="620" r="35" fill="none" stroke="#fff" stroke-width="3"></circle>
+    <text x="60" y="620" font-size="32" font-weight="bold" fill="#fff">庭</text>
+    <!-- 竖排文字 -->
+    <text x="60" y="350" class="pillar-text">良好家风润心田</text>
+  </g>
+
+  <!-- 右侧支柱：校 -->
+  <g transform="translate(630, 250)">
+    <rect x="0" y="0" width="120" height="700" rx="60" ry="60" fill="#9CCB6B"></rect>
+    <!-- 上圆：学 -->
+    <circle cx="60" cy="80" r="35" fill="none" stroke="#fff" stroke-width="3"></circle>
+    <text x="60" y="80" font-size="32" font-weight="bold" fill="#fff">学</text>
+    <!-- 下圆：校 -->
+    <circle cx="60" cy="620" r="35" fill="none" stroke="#fff" stroke-width="3"></circle>
+    <text x="60" y="620" font-size="32" font-weight="bold" fill="#fff">校</text>
+    <!-- 竖排文字 -->
+    <text x="60" y="350" class="pillar-text">优质师资领航程</text>
+  </g>
+
+  <!-- ==================== 2. 中轴线：从上到下 ==================== -->
+
+  <!-- A. 顶部群组：成长规划 -->
+  <g transform="translate(400, 190)">
+    <!-- 连接线 -->
+    <line x1="0" y1="0" x2="0" y2="-60" stroke="#8FB5E6" stroke-width="2" marker-end="url(#arrow-blue)"></line> 
+    <line x1="0" y1="0" x2="-60" y2="40" stroke="#8FB5E6" stroke-width="2" marker-end="url(#arrow-blue)"></line> 
+    <line x1="0" y1="0" x2="60" y2="40" stroke="#8FB5E6" stroke-width="2" marker-end="url(#arrow-blue)"></line> 
+    
+    <circle cx="0" cy="-60" r="25" fill="#5B8CD3"></circle>
+    <text x="0" y="-65" class="circle-text-sub">理想</text>
+    <text x="0" y="-50" class="circle-text-sub">信念</text>
+
+    <circle cx="-65" cy="40" r="25" fill="#5B8CD3"></circle>
+    <text x="-65" y="35" class="circle-text-sub">品德</text>
+    <text x="-65" y="50" class="circle-text-sub">修养</text>
+
+    <circle cx="65" cy="40" r="25" fill="#5B8CD3"></circle>
+    <text x="65" y="35" class="circle-text-sub">知识</text>
+    <text x="65" y="50" class="circle-text-sub">见识</text>
+
+    <circle cx="0" cy="0" r="35" fill="#2B5F9E"></circle>
+    <text x="0" y="-10" class="circle-text-main">成长</text>
+    <text x="0" y="10" class="circle-text-main">规划</text>
+  </g>
+
+  <!-- B. 青少年箭头框 -->
+  <g transform="translate(400, 275)">
+    <!-- 位置预留 -->
+  </g>
+
+  <!-- C. 中间垂直长条：协同共育 (加长连接到底部箭头) -->
+  <g transform="translate(400, 500)">
+    <!-- 绿色长条连接上下 -->
+    <rect x="-25" y="-184" width="50" height="599" fill="#9CCB6B" class=""></rect>
+    <text x="-3" y="-76" class="bar-text" style="opacity: 1;">协同共育</text>
+  </g>
+
+  <!-- D. 中部左侧群组：品格塑造 -->
+  <g transform="translate(250, 420)">
+    <circle cx="0" cy="0" r="70" fill="none" stroke="#8FB5E6" stroke-width="4" opacity="0.6"></circle>
+    
+    <line x1="0" y1="0" x2="0" y2="-55" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)"></line>
+    <line x1="0" y1="0" x2="0" y2="55" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)"></line>
+    <line x1="0" y1="0" x2="-55" y2="0" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)"></line>
+    <line x1="0" y1="0" x2="55" y2="0" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)"></line>
+
+    <circle cx="0" cy="0" r="32" fill="#5B8CD3"></circle>
+    <text x="0" y="-8" class="circle-text-main">品格</text>
+    <text x="0" y="12" class="circle-text-main">塑造</text>
+
+    <circle cx="0" cy="-55" r="22" fill="#5B8CD3"></circle>
+    <text x="0" y="-55" font-size="10" fill="#fff" font-weight="bold">知敬畏</text>
+    <circle cx="0" cy="55" r="22" fill="#5B8CD3"></circle>
+    <text x="0" y="55" font-size="10" fill="#fff" font-weight="bold">懂感恩</text>
+    <circle cx="-55" cy="0" r="22" fill="#5B8CD3"></circle>
+    <text x="-55" y="0" font-size="10" fill="#fff" font-weight="bold">守规矩</text>
+    <circle cx="55" cy="0" r="22" fill="#5B8CD3"></circle>
+    <text x="55" y="0" font-size="10" fill="#fff" font-weight="bold">有担当</text>
+  </g>
+
+  <!-- E. 中部右侧群组：潜能激发 -->
+  <g transform="translate(550, 420)">
+    <circle cx="0" cy="0" r="70" fill="none" stroke="#8FB5E6" stroke-width="4" opacity="0.6"></circle>
+
+    <line x1="0" y1="0" x2="0" y2="-55" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)"></line>
+    <line x1="0" y1="0" x2="-50" y2="40" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)"></line>
+    <line x1="0" y1="0" x2="50" y2="40" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)"></line>
+
+    <circle cx="0" cy="0" r="32" fill="#2B5F9E"></circle>
+    <text x="0" y="-8" class="circle-text-main">潜能</text>
+    <text x="0" y="12" class="circle-text-main">激发</text>
+
+    <circle cx="0" cy="-55" r="24" fill="#5B8CD3"></circle>
+    <text x="0" y="-60" font-size="10" fill="#fff" font-weight="bold">兴趣</text>
+    <text x="0" y="-48" font-size="10" fill="#fff" font-weight="bold">培养</text>
+    <circle cx="-50" cy="40" r="24" fill="#5B8CD3"></circle>
+    <text x="-50" y="35" font-size="10" fill="#fff" font-weight="bold">特长</text>
+    <text x="-50" y="47" font-size="10" fill="#fff" font-weight="bold">展示</text>
+    <circle cx="50" cy="40" r="24" fill="#5B8CD3"></circle>
+    <text x="50" y="35" font-size="10" fill="#fff" font-weight="bold">思维</text>
+    <text x="50" y="47" font-size="10" fill="#fff" font-weight="bold">训练</text>
+  </g>
+
+  <!-- F. 底部群组：全面发展 -->
+  <g transform="translate(400, 620)">
+    <circle cx="0" cy="86" r="100" fill="none" stroke="#8FB5E6" stroke-width="4" opacity="0.6" class=""></circle>
+
+    <circle cx="0" cy="86" r="40" fill="#2B5F9E" class=""></circle>
+    <text x="0" y="76" class="circle-text-main">全面</text>
+    <text x="0" y="96" class="circle-text-main">发展</text>
+
+    <!-- 六个方向 -->
+    <line x1="0" y1="46" x2="0" y2="-4" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)" class=""></line>
+    <circle cx="0" cy="-4" r="26" fill="#5B8CD3" class=""></circle>
+    <text x="0" y="-9" font-size="11" fill="#fff" font-weight="bold" class="">家校</text>
+    <text x="0" y="3" font-size="11" fill="#fff" font-weight="bold" class="">沟通</text>
+
+    <line x1="35" y1="66" x2="80" y2="41" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)" class=""></line>
+    <circle cx="80" cy="41" r="26" fill="#5B8CD3" class=""></circle>
+    <text x="80" y="36" font-size="11" fill="#fff" font-weight="bold" class="">亲子</text>
+    <text x="80" y="48" font-size="11" fill="#fff" font-weight="bold" class="">陪伴</text>
+
+    <line x1="35" y1="106" x2="80" y2="131" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)" class=""></line>
+    <circle cx="80" cy="131" r="26" fill="#5B8CD3" class=""></circle>
+    <text x="80" y="126" font-size="11" fill="#fff" font-weight="bold" class="">习惯</text>
+    <text x="80" y="138" font-size="11" fill="#fff" font-weight="bold" class="">养成</text>
+
+    <line x1="0" y1="126" x2="0" y2="176" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)" class=""></line>
+    <circle cx="0" cy="176" r="26" fill="#5B8CD3" class=""></circle>
+    <text x="0" y="171" font-size="11" fill="#fff" font-weight="bold" class="">心理</text>
+    <text x="0" y="183" font-size="11" fill="#fff" font-weight="bold" class="">疏导</text>
+
+    <line x1="-35" y1="106" x2="-80" y2="131" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)" class=""></line>
+    <circle cx="-80" cy="131" r="26" fill="#5B8CD3" class=""></circle>
+    <text x="-80" y="126" font-size="11" fill="#fff" font-weight="bold" class="">榜样</text>
+    <text x="-80" y="138" font-size="11" fill="#fff" font-weight="bold" class="">示范</text>
+
+    <line x1="-35" y1="66" x2="-80" y2="41" stroke="#5B8CD3" stroke-width="1.5" marker-end="url(#arrow-blue)" class=""></line>
+    <circle cx="-80" cy="41" r="26" fill="#5B8CD3" class=""></circle>
+    <text x="-80" y="36" font-size="11" fill="#fff" font-weight="bold" class="">经验</text>
+    <text x="-80" y="48" font-size="11" fill="#fff" font-weight="bold" class="">分享</text>
+  </g>
+
+  <!-- G. 底部箭头框：新时代英才 -->
+  <g transform="translate(400, 810)">
+     <!-- 形状：宽大的矩形上部 + 底部突出的三角形 -->
+    <polygon points="-100,0 100,0 100,50 40,50 0,90 -40,50 -100,50" fill="#5B8CD3" class="" transform="translate(0,60)"></polygon>
+    <text x="0" y="94" class="box-text-white">新时代英才</text>
+  </g>
+
+  <!-- 底部虚线闭环 -->
+  <path d="M 110 950 Q 400 1080 690 950" fill="none" stroke="#2B5F9E" stroke-width="6" stroke-dasharray="15,10"></path>
+
+<polygon points="-45,-25 105,-25 105,15 50,15 30,40 10,15 -45,15" fill="#DAE8F5" stroke="#5B8CD3" stroke-width="2" class="" transform="translate(370,303)"></polygon><text x="400" y="303" class="box-text">青少年</text></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

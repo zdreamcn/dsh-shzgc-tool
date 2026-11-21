@@ -1,0 +1,244 @@
+<svg width="1000" height="650" viewBox="0 0 1000 650" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 侧边栏阴影 -->
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feOffset result="offOut" in="SourceAlpha" dx="2" dy="2"></feOffset>
+      <feGaussianBlur result="blurOut" in="offOut" stdDeviation="2"></feGaussianBlur>
+      <feBlend in="SourceGraphic" in2="blurOut" mode="normal"></feBlend>
+    </filter>
+
+    <!-- 按钮渐变 -->
+    <linearGradient id="btn-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#EBF4FA;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#A9D0F5;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 数据库圆柱体渐变 -->
+    <linearGradient id="db-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#92D050;stop-opacity:1"></stop>
+      <stop offset="50%" style="stop-color:#C6E0B4;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#92D050;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 图标定义 -->
+    <!-- 电脑图标 -->
+    <g id="icon-laptop">
+       <path d="M4,4 L26,4 L26,18 L4,18 Z" fill="#9FC5E8" stroke="#3D85C6" stroke-width="1"></path>
+       <path d="M2,18 L28,18 L30,22 L0,22 Z" fill="#CFE2F3" stroke="#3D85C6" stroke-width="1"></path>
+    </g>
+    <!-- 手机图标 -->
+    <g id="icon-phone">
+       <rect x="5" y="0" width="14" height="24" rx="2" ry="2" fill="#333" stroke="#000"></rect>
+       <rect x="7" y="2" width="10" height="18" fill="#111"></rect>
+       <rect x="10" y="21" width="4" height="2" rx="1" fill="#555"></rect>
+    </g>
+    <!-- 黄色双向箭头 -->
+    <g id="icon-arrow-v">
+       <path d="M5,0 L10,5 L7,5 L7,15 L10,15 L5,20 L0,15 L3,15 L3,5 L0,5 Z" fill="#FFFF00" stroke="#B4A500" stroke-width="1"></path>
+    </g>
+    <!-- 数据库图标 (圆柱体) -->
+    <g id="icon-db">
+        <!-- 底部椭圆 (阴影/底座) -->
+        <ellipse cx="40" cy="50" rx="40" ry="10" fill="#70AD47"></ellipse>
+        <!-- 柱身 -->
+        <rect x="0" y="10" width="80" height="40" fill="url(#db-grad)"></rect>
+        <!-- 顶部椭圆 (盖子) -->
+        <ellipse cx="40" cy="10" rx="40" ry="10" fill="#D6ECC9" stroke="#92D050" stroke-width="1"></ellipse>
+        <!-- 内部线条装饰 -->
+        <path d="M0,30 Q40,45 80,30" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1"></path>
+    </g>
+  </defs>
+
+  <!-- 样式定义 -->
+  <style>
+    .sidebar-text { fill: white; font-family: 'SimHei', sans-serif; font-weight: bold; font-size: 24px; writing-mode: tb; letter-spacing: 5px; text-anchor: middle; }
+    .layer-label { fill: white; font-family: 'SimHei', sans-serif; font-size: 14px; text-anchor: middle; alignment-baseline: middle; }
+    .layer-bg { fill: #DDEBF7; stroke: none; }
+    .layer-header-bg { fill: #2DB3E6; }
+    .inner-dashed { fill: none; stroke: #5B9BD5; stroke-width: 1.5; stroke-dasharray: 4,2; }
+    .group-dashed { fill: none; stroke: #5B9BD5; stroke-width: 1; stroke-dasharray: 3,3; }
+    
+    .text-main { font-family: 'SimHei', sans-serif; font-size: 16px; font-weight: bold; fill: #333; }
+    .text-sub { font-family: 'SimHei', sans-serif; font-size: 20px; fill: #333; text-anchor: middle; }
+    
+    /* 按钮样式 */
+    .btn-rect { fill: url(#btn-grad); stroke: #7DAFE6; stroke-width: 1; rx: 3; ry: 3; }
+    .btn-text { font-family: 'SimHei', sans-serif; font-size: 15px; fill: #333; text-anchor: middle; alignment-baseline: middle; }
+    
+    /* 数据库文字 */
+    .db-text { font-family: 'SimHei', sans-serif; font-size: 14px; fill: #333; font-weight: bold; text-anchor: middle; }
+    
+    /* 基础设施文字 */
+    .infra-text { font-family: 'SimHei', sans-serif; font-size: 15px; fill: #333; text-anchor: middle; alignment-baseline: middle; }
+  </style>
+
+  <!-- 1. 左侧侧边栏 -->
+  <rect x="10" y="10" width="55" height="630" fill="#0060A0" filter="url(#shadow)"></rect>
+  <text x="37" y="325" class="sidebar-text">研发流程规范体系</text>
+
+  <!-- 2. 右侧侧边栏 -->
+  <rect x="935" y="10" width="55" height="630" fill="#0060A0" filter="url(#shadow)" class=""></rect>
+  <text x="962" y="325" class="sidebar-text">数字化运维保障体系</text>
+
+  <!-- === 主内容区域 (Left: 75, Width: 850) === -->
+
+  <!-- LAYER 1: 用户层 -->
+  <g transform="translate(75, 10)">
+    <rect x="0" y="0" width="850" height="110" class="layer-bg"></rect>
+    <rect x="10" y="30" width="30" height="60" class="layer-header-bg"></rect>
+    <text x="25" y="60" class="layer-label" style="writing-mode: tb;">用户层</text>
+    <rect x="50" y="30" width="790" height="60" class="inner-dashed"></rect>
+    <rect x="140" y="35" width="160" height="50" class="group-dashed" fill="#DDEBF7" opacity="0.5"></rect>
+    <use href="#icon-user" x="160" y="48" transform="scale(1.2)"></use>
+    <text x="190" y="65" class="text-main">产品经理</text>
+    <rect x="340" y="35" width="160" height="50" class="group-dashed" fill="#DDEBF7" opacity="0.5"></rect>
+    <use href="#icon-user" x="350" y="48" transform="scale(1.2)"></use>
+    <text x="393" y="65" class="text-main">研发人员</text>
+    <rect x="560" y="35" width="120" height="50" class="group-dashed" fill="#DDEBF7" opacity="0.5"></rect>
+    <use href="#icon-user" x="570" y="48" transform="scale(1.2)"></use>
+    <text x="592" y="65" class="text-main">测试人员</text>
+    <rect x="720" y="35" width="140" height="50" class="group-dashed" fill="#DDEBF7" opacity="0.5"></rect>
+    <use href="#icon-user" x="730" y="48" transform="scale(1.2)"></use>
+    <text x="733" y="65" class="text-main">运维管理员</text>
+  </g>
+
+  <!-- LAYER 2: 展示层 -->
+  <g transform="translate(75, 130)">
+    <rect x="0" y="0" width="850" height="60" class="layer-bg"></rect>
+    <rect x="10" y="5" width="30" height="50" class="layer-header-bg"></rect>
+    <text x="25" y="30" class="layer-label" style="writing-mode: tb;">交互层</text>
+    <rect x="50" y="5" width="790" height="50" class="inner-dashed"></rect>
+    <use href="#icon-laptop" x="220" y="15" transform="scale(1.2)"></use>
+    <text x="425" y="35" class="text-sub">综合管理工作台</text>
+    <use href="#icon-phone" x="650" y="15" transform="scale(1.2)"></use>
+    <use href="#icon-arrow-v" x="235" y="55"></use>
+    <use href="#icon-arrow-v" x="550" y="55"></use>
+  </g>
+
+  <!-- LAYER 3: 应用层 -->
+  <g transform="translate(75, 200)">
+    <rect x="0" y="0" width="850" height="120" class="layer-bg"></rect>
+    <rect x="10" y="30" width="30" height="60" class="layer-header-bg"></rect>
+    <text x="25" y="60" class="layer-label" style="writing-mode: tb;">应用层</text>
+    <rect x="50" y="10" width="790" height="100" class="inner-dashed"></rect>
+    <g transform="translate(60, 20)">
+        <rect x="0" y="0" width="110" height="35" class="btn-rect"></rect> <text x="55" y="17.5" class="btn-text">需求规划</text>
+        <rect x="125" y="0" width="110" height="35" class="btn-rect"></rect> <text x="180" y="17.5" class="btn-text">任务看板</text>
+        <rect x="250" y="0" width="110" height="35" class="btn-rect"></rect> <text x="305" y="17.5" class="btn-text">敏捷迭代</text>
+        <rect x="375" y="0" width="110" height="35" class="btn-rect"></rect> <text x="430" y="17.5" class="btn-text">缺陷追踪</text>
+        <rect x="500" y="0" width="110" height="35" class="btn-rect"></rect> <text x="555" y="17.5" class="btn-text">效能分析</text>
+        <rect x="625" y="0" width="110" height="35" class="btn-rect"></rect> <text x="680" y="17.5" class="btn-text">消息通知</text>
+    </g>
+    <g transform="translate(60, 65)">
+        <rect x="0" y="0" width="110" height="35" class="btn-rect"></rect> <text x="55" y="17.5" class="btn-text">知识图谱</text>
+        <rect x="125" y="0" width="110" height="35" class="btn-rect"></rect> <text x="180" y="17.5" class="btn-text">文档协作</text>
+        <rect x="250" y="0" width="110" height="35" class="btn-rect"></rect> <text x="305" y="17.5" class="btn-text">资源调度</text>
+        <rect x="375" y="0" width="110" height="35" class="btn-rect"></rect> <text x="430" y="17.5" class="btn-text">自动化构建</text>
+        <rect x="500" y="0" width="110" height="35" class="btn-rect"></rect> <text x="555" y="17.5" class="btn-text">代码审查</text>
+        <rect x="625" y="0" width="110" height="35" class="btn-rect"></rect> <text x="680" y="17.5" class="btn-text">版本发布</text>
+    </g>
+  </g>
+
+  <!-- LAYER 4: 应用支撑层 -->
+  <g transform="translate(75, 330)">
+    <rect x="0" y="0" width="850" height="110" class="layer-bg"></rect>
+    <rect x="10" y="15" width="30" height="80" class="layer-header-bg"></rect>
+    <text x="25" y="55" class="layer-label" style="writing-mode: tb;">支撑服务层</text>
+    <g transform="translate(70, 15)">
+        <rect x="0" y="0" width="130" height="35" class="btn-rect"></rect> <text x="65" y="17.5" class="btn-text">搜索引擎</text>
+        <rect x="150" y="0" width="130" height="35" class="btn-rect"></rect> <text x="215" y="17.5" class="btn-text">消息队列</text>
+        <rect x="300" y="0" width="130" height="35" class="btn-rect"></rect> <text x="365" y="17.5" class="btn-text">Redis缓存</text>
+        <rect x="450" y="0" width="130" height="35" class="btn-rect"></rect> <text x="515" y="17.5" class="btn-text">工作流引擎</text>
+        <rect x="600" y="0" width="130" height="35" class="btn-rect"></rect> <text x="665" y="17.5" class="btn-text">微服务组件</text>
+    </g>
+    <g transform="translate(70, 60)">
+        <rect x="0" y="0" width="130" height="35" class="btn-rect"></rect> <text x="65" y="17.5" class="btn-text">可视化引擎</text>
+        <rect x="150" y="0" width="130" height="35" class="btn-rect"></rect> <text x="215" y="17.5" class="btn-text">API网关</text>
+        <rect x="300" y="0" width="130" height="35" class="btn-rect"></rect> <text x="365" y="17.5" class="btn-text">对象存储</text>
+        <rect x="450" y="0" width="130" height="35" class="btn-rect"></rect> <text x="515" y="17.5" class="btn-text">统一认证</text>
+        <rect x="600" y="0" width="130" height="35" class="btn-rect"></rect> <text x="665" y="17.5" class="btn-text">日志服务</text>
+    </g>
+  </g>
+
+  <!-- ===============================
+       LAYER 5: 数据中心 (Data Center)
+       =============================== -->
+  <g transform="translate(75, 450)">
+    <!-- 背景 -->
+    <rect x="0" y="0" width="850" height="100" class="layer-bg"></rect>
+    
+    <!-- 标题 -->
+    <rect x="10" y="15" width="30" height="70" class="layer-header-bg"></rect>
+    <text x="25" y="50" class="layer-label" style="writing-mode: tb;">数据存储</text>
+    
+    <!-- 虚线框 -->
+    <rect x="50" y="10" width="790" height="80" class="inner-dashed"></rect>
+    
+    <!-- 内部深色背景条 -->
+    <rect x="60" y="15" width="770" height="70" fill="#728FCE" rx="5" ry="5"></rect>
+
+    <!-- 数据库图标组 -->
+    <g transform="translate(75, 20)">
+        <!-- 1 -->
+        <use href="#icon-db" x="0" y="0"></use>
+        <text x="40" y="35" class="db-text">需求库</text>
+
+        <!-- 2 -->
+        <use href="#icon-db" x="130" y="0"></use>
+        <text x="170" y="35" class="db-text">任务库</text>
+
+        <!-- 3 -->
+        <use href="#icon-db" x="260" y="0"></use>
+        <text x="300" y="35" class="db-text">代码仓</text>
+
+        <!-- 4 -->
+        <use href="#icon-db" x="390" y="0"></use>
+        <text x="430" y="35" class="db-text">镜像库</text>
+
+        <!-- 5 -->
+        <use href="#icon-db" x="520" y="0"></use>
+        <text x="560" y="35" class="db-text">文档库</text>
+
+        <!-- 6 -->
+        <use href="#icon-db" x="650" y="0"></use>
+        <text x="690" y="35" class="db-text">用户库</text>
+    </g>
+  </g>
+
+  <!-- ===============================
+       LAYER 6: 基础设施 (Infrastructure)
+       =============================== -->
+  <g transform="translate(75, 560)">
+    <!-- 背景 -->
+    <rect x="0" y="0" width="850" height="70" class="layer-bg"></rect>
+    
+    <!-- 标题 -->
+    <rect x="10" y="10" width="30" height="50" class="layer-header-bg"></rect>
+    <text x="25" y="35" class="layer-label" style="writing-mode: tb; font-size:13px;">基础设施</text>
+    
+    <!-- 虚线框 -->
+    <rect x="50" y="5" width="790" height="60" class="inner-dashed"></rect>
+
+    <!-- 按钮组 -->
+    <g transform="translate(60, 12)">
+        <rect x="0" y="0" width="130" height="45" class="btn-rect" fill="#BDD7EE"></rect>
+        <text x="65" y="22.5" class="infra-text">计算集群</text>
+
+        <rect x="150" y="0" width="130" height="45" class="btn-rect" fill="#BDD7EE"></rect>
+        <text x="215" y="22.5" class="infra-text">分布式存储</text>
+
+        <rect x="300" y="0" width="130" height="45" class="btn-rect" fill="#BDD7EE"></rect>
+        <text x="365" y="22.5" class="infra-text">负载均衡</text>
+
+        <rect x="450" y="0" width="130" height="45" class="btn-rect" fill="#BDD7EE"></rect>
+        <text x="515" y="22.5" class="infra-text">备份容灾</text>
+
+        <rect x="600" y="0" width="150" height="45" class="btn-rect" fill="#BDD7EE"></rect>
+        <text x="675" y="22.5" class="infra-text">容器虚拟化</text>
+    </g>
+  </g>
+
+<path d="M10,12 A6,6 0 1,0 10,0 A6,6 0 1,0 10,12 M2,20 C2,15 5,13 10,13 C15,13 18,15 18,20" fill="#E69138" stroke="#A65F19" stroke-width="1" class="" transform="translate(-36,0)"></path></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,219 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<!-- Generator: ResearchDiagramEngine v3.0 (Radial Hub Model). SVG Version: 1.1 -->
+<svg version="1.1" id="Research_Framework_Radial" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 841.9 595.3" style="enable-background:new 0 0 841.9 595.3;" xml:space="preserve" width="841.9" height="595.3">
+<style type="text/css">
+    /* 字体定义 */
+    .font-bold { font-family:'SourceHanSansSC-Bold-GBpc-EUC-H', 'Source Han Sans SC', sans-serif; font-weight: bold; }
+    .font-reg { font-family:'SourceHanSansSC-Regular-GBpc-EUC-H', 'Source Han Sans SC', sans-serif; }
+    
+    /* 颜色变量 */
+    .c-blue { fill: #5041D8; stroke: #5041D8; }
+    .c-blue-light { fill: #F0F2FC; }
+    .c-yellow { fill: #CEA03A; stroke: #CEA03A; }
+    .c-yellow-light { fill: #FDF9F0; }
+    .c-green { fill: #009944; stroke: #009944; }
+    .c-green-light { fill: #F0F9F4; }
+    .c-red { fill: #C30D23; stroke: #C30D23; }
+    .c-red-light { fill: #FCF0F1; }
+    .c-text { fill: #231815; }
+    .c-white { fill: #FFFFFF; }
+    .c-gray { stroke: #D1D1D1; }
+
+    /* 线条样式 */
+    .line-main { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .line-thin { fill: none; stroke-width: 1; stroke-linecap: round; }
+    .line-dash { fill: none; stroke-width: 1.5; stroke-dasharray: 4,3; }
+    .line-orbit { fill: none; stroke-width: 0.5; stroke-dasharray: 8,4; stroke: #999; }
+
+    /* 阴影与光晕 */
+    .shadow { -webkit-filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.1)); filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.1)); }
+    .halo { stroke: #FFFFFF; stroke-width: 3.5px; stroke-linejoin: round; paint-order: stroke; }
+    
+    /* 文本尺寸 */
+    .t-h1 { font-size: 20px; }
+    .t-h2 { font-size: 14px; }
+    .t-body { font-size: 11px; }
+    .t-tiny { font-size: 9px; }
+</style>
+
+<!-- 箭头定义 -->
+<defs>
+    <marker id="arr-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#5041D8"></path>
+    </marker>
+    <marker id="arr-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#009944"></path>
+    </marker>
+    <marker id="arr-red" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#C30D23"></path>
+    </marker>
+    <marker id="arr-yellow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#CEA03A"></path>
+    </marker>
+</defs>
+
+<!-- 背景纹理 -->
+<rect x="-5" y="-14" width="841.9" height="595.3" fill="#FCFCFC" class=""></rect>
+<!-- 淡淡的同心圆背景 -->
+<circle cx="421" cy="297" r="100" class="line-orbit" opacity="0.2"></circle>
+<circle cx="421" cy="297" r="180" class="line-orbit" opacity="0.2"></circle>
+<circle cx="421" cy="297" r="260" class="line-orbit" opacity="0.2"></circle>
+
+<!-- 顶部标题 -->
+<g transform="translate(421, 50)">
+    <text x="0" y="0" class="font-bold t-h1 c-text" text-anchor="middle">多维度地球系统模式集成框架</text>
+    <text x="0" y="20" class="font-reg t-body c-text" fill="#777" text-anchor="middle">Multi-Dimensional Earth System Model Integration Framework</text>
+    <line x1="-200" y1="35" x2="200" y2="35" stroke="#5041D8" stroke-width="2"></line>
+</g>
+
+<!-- ================== 核心中枢 (The Core Hub) ================== -->
+<g transform="translate(421, 297)">
+    <!-- 核心圆 -->
+    <circle cx="0" cy="0" r="55" fill="white" stroke="#231815" stroke-width="3" class="shadow"></circle>
+    <!-- 内部六边形 -->
+    <polygon points="0,-30 26,-15 26,15 0,30 -26,15 -26,-15" fill="#F0F0F0" stroke="#231815" stroke-width="1"></polygon>
+    <!-- 核心文字 -->
+    <text x="0" y="-5" class="font-bold t-h2 c-text halo" text-anchor="middle">耦合器</text>
+    <text x="0" y="10" class="font-reg t-tiny c-text halo" text-anchor="middle">Coupler v3.0</text>
+    <text x="0" y="22" class="font-reg t-tiny c-blue halo" text-anchor="middle">通量交换中心</text>
+</g>
+
+<!-- ================== 四大扇区 (The Four Sectors) ================== -->
+
+<!-- 1. 上方扇区 (蓝色：大气/物理) -->
+<g transform="translate(421, 297)">
+    <!-- 扇形路径: 内半径65, 外半径130, 角度 -45 to 45 (上方) -->
+    <!-- 简化为梯形块以便于SVG手写控制 -->
+    <path d="M-40,-65 L40,-65 L70,-140 L-70,-140 Z" class="c-blue-light shadow" stroke="#5041D8" stroke-width="1.5"></path>
+    
+    <!-- 扇区内容 -->
+    <text x="0" y="-115" class="font-bold t-h2 c-blue halo" text-anchor="middle">大气动力学</text>
+    <text x="0" y="-100" class="font-reg t-tiny c-text halo" text-anchor="middle">Atmospheric Dynamics</text>
+    <!-- 装饰线 -->
+    <line x1="-20" y1="-90" x2="20" y2="-90" stroke="#5041D8" stroke-width="1"></line>
+    <text x="0" y="-80" class="font-reg t-tiny c-text" text-anchor="middle">辐射传输 · 云微物理</text>
+</g>
+
+<!-- 2. 下方扇区 (黄色：陆面/水文) -->
+<g transform="translate(421, 297)">
+    <path d="M-40,65 L40,65 L70,140 L-70,140 Z" class="c-yellow-light shadow" stroke="#CEA03A" stroke-width="1.5"></path>
+    
+    <text x="0" y="95" class="font-bold t-h2 c-yellow halo" text-anchor="middle">陆面过程</text>
+    <text x="0" y="110" class="font-reg t-tiny c-text halo" text-anchor="middle">Land Surface Process</text>
+    <line x1="-20" y1="120" x2="20" y2="120" stroke="#CEA03A" stroke-width="1"></line>
+    <text x="0" y="130" class="font-reg t-tiny c-text" text-anchor="middle">土壤湿度 · 植被动态</text>
+</g>
+
+<!-- 3. 左侧扇区 (红色：扰动/风险) -->
+<g transform="translate(421, 297)">
+    <path d="M-65,-40 L-65,40 L-140,70 L-140,-70 Z" class="c-red-light shadow" stroke="#C30D23" stroke-width="1.5"></path>
+    
+    <text x="-100" y="-5" class="font-bold t-h2 c-red halo" text-anchor="middle">外部强迫</text>
+    <text x="-100" y="10" class="font-reg t-tiny c-text halo" text-anchor="middle">External Forcing</text>
+    <text x="-100" y="25" class="font-reg t-tiny c-text" text-anchor="middle">气溶胶 · 温室气体</text>
+</g>
+
+<!-- 4. 右侧扇区 (绿色：海洋/生态) -->
+<g transform="translate(421, 297)">
+    <path d="M65,-40 L65,40 L140,70 L140,-70 Z" class="c-green-light shadow" stroke="#009944" stroke-width="1.5"></path>
+    
+    <text x="100" y="-5" class="font-bold t-h2 c-green halo" text-anchor="middle">海洋生化</text>
+    <text x="100" y="10" class="font-reg t-tiny c-text halo" text-anchor="middle">Biogeochemistry</text>
+    <text x="100" y="25" class="font-reg t-tiny c-text" text-anchor="middle">碳循环 · 酸化</text>
+</g>
+
+<!-- ================== 四角卫星 (The Corner Satellites) ================== -->
+
+<!-- 左上角：观测数据输入 -->
+<g transform="translate(100, 150)">
+    <rect x="0" y="0" width="140" height="70" rx="5" fill="white" stroke="#5041D8" stroke-width="1" class="shadow"></rect>
+    <rect x="0" y="0" width="5" height="70" fill="#5041D8"></rect> <!-- 左侧色条 -->
+    
+    <text x="15" y="25" class="font-bold t-h2 c-text">多源观测数据</text>
+    <text x="15" y="45" class="font-reg t-body c-text">· 卫星遥感反演</text>
+    <text x="15" y="60" class="font-reg t-body c-text">· 地面站点同化</text>
+    
+    <!-- 连接线：折线指向蓝色扇区 -->
+    <path d="M140,35 L200,35 L200,80" class="line-main c-blue" marker-end="url(#arr-blue)"></path>
+</g>
+
+<!-- 右上角：计算平台 -->
+<g transform="translate(601, 150)">
+    <rect x="0" y="0" width="140" height="70" rx="5" fill="white" stroke="#009944" stroke-width="1" class="shadow"></rect>
+    <rect x="135" y="0" width="5" height="70" fill="#009944"></rect> <!-- 右侧色条 -->
+    
+    <text x="10" y="25" class="font-bold t-h2 c-text">高性能计算</text>
+    <text x="10" y="45" class="font-reg t-body c-text">· 并行算法优化</text>
+    <text x="10" y="60" class="font-reg t-body c-text">· 异构计算加速</text>
+    
+    <!-- 连接线：折线指向绿色扇区 -->
+    <path d="M0,35 L-60,35 L-60,80" class="line-main c-green" marker-end="url(#arr-green)"></path>
+</g>
+
+<!-- 左下角：情景模拟 -->
+<g transform="translate(100, 375)">
+    <rect x="0" y="0" width="140" height="70" rx="5" fill="white" stroke="#C30D23" stroke-width="1" class="shadow"></rect>
+    <rect x="0" y="0" width="5" height="70" fill="#C30D23"></rect>
+    
+    <text x="15" y="25" class="font-bold t-h2 c-text">情景预估</text>
+    <text x="15" y="45" class="font-reg t-body c-text">· SSPs 路径</text>
+    <text x="15" y="60" class="font-reg t-body c-text">· 临界点扫描</text>
+    
+    <!-- 连接线：折线指向红色扇区 -->
+    <path d="M140,35 L200,35 L200,-10" class="line-main c-red" marker-end="url(#arr-red)"></path>
+</g>
+
+<!-- 右下角：决策支持 -->
+<g transform="translate(601, 375)">
+    <rect x="0" y="0" width="140" height="70" rx="5" fill="white" stroke="#CEA03A" stroke-width="1" class="shadow"></rect>
+    <rect x="135" y="0" width="5" height="70" fill="#CEA03A"></rect>
+    
+    <text x="10" y="25" class="font-bold t-h2 c-text">决策支持</text>
+    <text x="10" y="45" class="font-reg t-body c-text">· 风险区划图谱</text>
+    <text x="10" y="60" class="font-reg t-body c-text">· 成本效益分析</text>
+    
+    <!-- 连接线：折线指向黄色扇区 -->
+    <path d="M0,35 L-60,35 L-60,-10" class="line-main c-yellow" marker-end="url(#arr-yellow)"></path>
+</g>
+
+<!-- ================== 内部连接与装饰 (Inner Flows) ================== -->
+
+<!-- 核心向四周的扩散线 -->
+<g transform="translate(421, 297)">
+    <line x1="0" y1="-55" x2="0" y2="-65" stroke="#5041D8" stroke-width="2"></line>
+    <line x1="0" y1="55" x2="0" y2="65" stroke="#CEA03A" stroke-width="2"></line>
+    <line x1="-55" y1="0" x2="-65" y2="0" stroke="#C30D23" stroke-width="2"></line>
+    <line x1="55" y1="0" x2="65" y2="0" stroke="#009944" stroke-width="2"></line>
+    
+    <!-- 循环箭头 (Orbit Arrows) -->
+    <path d="M-100,-100 A140,140 0 0,1 100,-100" class="line-dash c-blue" marker-end="url(#arr-blue)" fill="none"></path>
+    <text x="0" y="-150" class="font-reg t-tiny c-blue halo" text-anchor="middle">能量交换 (Energy Flux)</text>
+    
+    <path d="M-100,100 A140,140 0 0,0 100,100" class="line-dash c-yellow" marker-end="url(#arr-yellow)" fill="none"></path>
+    <text x="0" y="160" class="font-reg t-tiny c-yellow halo" text-anchor="middle">物质循环 (Matter Cycle)</text>
+</g>
+
+<!-- 额外信息标签 (Floating Labels) -->
+<!-- 位于空隙处，增加丰富度 -->
+<g transform="translate(280, 200)">
+    <rect x="0" y="0" width="70" height="20" rx="10" fill="#F0F0F0" stroke="#999" stroke-width="0.5"></rect>
+    <text x="35" y="14" class="font-reg t-tiny c-text" text-anchor="middle">非线性反馈</text>
+    <line x1="70" y1="10" x2="90" y2="40" stroke="#999" stroke-width="0.5" stroke-dasharray="2,2"></line>
+</g>
+
+<g transform="translate(500, 400)">
+    <rect x="0" y="0" width="70" height="20" rx="10" fill="#F0F0F0" stroke="#999" stroke-width="0.5"></rect>
+    <text x="35" y="14" class="font-reg t-tiny c-text" text-anchor="middle">不确定性量化</text>
+    <line x1="0" y1="10" x2="-20" y2="-30" stroke="#999" stroke-width="0.5" stroke-dasharray="2,2"></line>
+</g>
+
+<!-- 底部版权/说明 -->
+<g transform="translate(50, 560)">
+    <text x="300" y="-14" class="font-reg t-tiny c-text" fill="#AAA" style="opacity: 1;">图 1.9：集成地球系统模式架构图 </text>
+    
+</g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

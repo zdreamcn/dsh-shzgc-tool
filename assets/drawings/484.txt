@@ -1,0 +1,268 @@
+<svg width="1000" height="520" viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 按钮渐变色 (仿照原图的立体感蓝色) -->
+    <linearGradient id="btnGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#7daef0;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#4b8bd6;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <!-- 左侧栏背景渐变 -->
+    <linearGradient id="sidebarGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#7daef0;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#4b8bd6;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 阴影效果 -->
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>
+      <feOffset dx="1" dy="1" result="offsetblur"></feOffset>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"></feFuncA>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    .text-white { fill: white; font-family: "Microsoft YaHei", SimHei, sans-serif; font-weight: normal; }
+    .text-dark { fill: #000; font-family: "Microsoft YaHei", SimHei, sans-serif; font-weight: bold; font-size: 14px; }
+    .text-btn { fill: white; font-family: "Microsoft YaHei", SimHei, sans-serif; font-size: 11px; text-anchor: middle; dominant-baseline: middle; }
+    .main-border { fill: none; stroke: #0056b3; stroke-width: 2.5; }
+    .dashed-border { fill: none; stroke: #00b0f0; stroke-width: 1.5; stroke-dasharray: 6,4; }
+  </style>
+
+  <!-- ==================== 1. 左侧边栏 (Left Sidebar) ==================== -->
+  <rect x="20" y="25" width="60" height="250" fill="url(#sidebarGradient)" filter="url(#dropShadow)"></rect>
+  <text x="50" y="135" class="text-white" font-size="16" text-anchor="middle">
+    <tspan x="50" dy="-10">数</tspan>
+    <tspan x="50" dy="22">据</tspan>
+    <tspan x="50" dy="22">应</tspan>
+    <tspan x="47" dy="22" class="selected" y="167">用</tspan>
+  </text>
+
+  <rect x="20" y="285" width="60" height="110" fill="url(#sidebarGradient)" filter="url(#dropShadow)"></rect>
+  <text x="50" y="345" class="text-white" font-size="16" text-anchor="middle">中枢</text>
+
+  <rect x="20" y="405" width="60" height="90" fill="url(#sidebarGradient)" filter="url(#dropShadow)"></rect>
+  <text x="50" y="455" class="text-white" font-size="16" text-anchor="middle">底座</text>
+
+  <!-- ==================== 2. 右侧边栏 (Right Sidebar) ==================== -->
+  <rect x="940" y="25" width="40" height="470" fill="#ffab40" rx="0" ry="0"></rect>
+  <text x="960" y="260" class="text-white" font-size="16" text-anchor="middle" writing-mode="vertical-rl" text-orientation="upright" letter-spacing="4">
+    自动化运维与质量保障体系
+  </text>
+
+  <!-- ==================== 3. 顶部区域：数据应用 ==================== -->
+  <rect x="90" y="25" width="840" height="250" class="main-border"></rect>
+
+  <!-- 3.1 顶部左侧 -->
+  <!-- 分组1 -->
+  <g transform="translate(105, 55)">
+    <text x="175" y="-10" class="text-dark" text-anchor="middle">运营大屏</text>
+    <rect x="0" y="0" width="350" height="45" class="dashed-border"></rect>
+    <rect x="10" y="7" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="60" y="23" class="text-btn">流量概览</text>
+    <rect x="125" y="7" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="175" y="23" class="text-btn">实时热点</text>
+    <rect x="240" y="7" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="290" y="23" class="text-btn">用户分布</text>
+  </g>
+
+  <!-- 分组2 -->
+  <g transform="translate(105, 120)">
+    <text x="175" y="-5" class="text-dark multi-selected" text-anchor="middle">经营分析</text>
+    <rect x="0" y="0" width="350" height="45" class="dashed-border"></rect>
+    <rect x="10" y="7" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="60" y="23" class="text-btn">销售统计</text>
+    <rect x="125" y="7" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="175" y="23" class="text-btn">库存周转</text>
+    <rect x="240" y="7" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="290" y="23" class="text-btn">绩效报表</text>
+  </g>
+
+  <!-- 分组3 -->
+  <g transform="translate(105, 185)">
+    <text x="80" y="-5" class="text-dark multi-selected" text-anchor="middle">用户洞察</text>
+    <text x="260" y="-5" class="text-dark multi-selected" text-anchor="middle">移动端</text>
+    <rect x="0" y="0" width="350" height="80" class="dashed-border"></rect>
+    <line x1="175" y1="5" x2="175" y2="75" stroke="#00b0f0" stroke-width="1.5" stroke-dasharray="4,4"></line>
+    <rect x="10" y="10" width="70" height="25" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="45" y="23.5" class="text-btn">用户画像</text>
+    <rect x="90" y="10" width="70" height="25" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="125" y="23.5" class="text-btn">行为路径</text>
+    <rect x="10" y="45" width="70" height="25" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="45" y="58.5" class="text-btn">留存分析</text>
+    <rect x="90" y="45" width="70" height="25" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="125" y="58.5" class="text-btn">转化漏斗</text>
+    <rect x="190" y="10" width="70" height="25" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="225" y="23.5" class="text-btn">APP数据</text>
+    <rect x="270" y="10" width="70" height="25" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="305" y="23.5" class="text-btn">小程序</text>
+    <rect x="190" y="45" width="70" height="25" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="225" y="58.5" class="text-btn">H5活动</text>
+    <rect x="270" y="45" width="70" height="25" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="305" y="58.5" class="text-btn">消息推送</text>
+  </g>
+
+  <!-- 3.2 顶部右侧 -->
+  <g transform="translate(480, 55)">
+    <text x="220" y="-10" class="text-dark" text-anchor="middle">智能算法应用</text>
+    <rect x="0" y="0" width="440" height="210" class="dashed-border"></rect>
+    <!-- Row 1 -->
+    <rect x="15" y="10" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="75" y="27" class="text-btn">趋势预测</text>
+    <rect x="155" y="10" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="215" y="27" class="text-btn">智能推荐</text>
+    <rect x="295" y="10" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="355" y="27" class="text-btn">关联挖掘</text>
+    <!-- Row 2 -->
+    <rect x="15" y="50" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="75" y="67" class="text-btn">异常检测</text>
+    <rect x="155" y="50" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="215" y="67" class="text-btn">自然语言</text>
+    <rect x="295" y="50" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="355" y="67" class="text-btn">图像识别</text>
+    <!-- Row 3 -->
+    <rect x="15" y="90" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="75" y="107" class="text-btn">分类算法</text>
+    <rect x="155" y="90" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="215" y="107" class="text-btn">聚类分析</text>
+    <rect x="295" y="90" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="355" y="107" class="text-btn">回归分析</text>
+    <!-- Row 4 -->
+    <rect x="15" y="130" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="75" y="147" class="text-btn">归因分析</text>
+    <rect x="155" y="130" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="215" y="147" class="text-btn">决策树</text>
+    <rect x="295" y="130" width="120" height="32" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="355" y="147" class="text-btn">知识图谱</text>
+    <!-- 底部长条 -->
+    <rect x="15" y="172" width="400" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="215" y="188" class="text-btn">AI模型训练与管理平台</text>
+  </g>
+
+  <!-- ==================== 4. 中台区域 (Middle Section) ==================== -->
+  <rect x="90" y="285" width="840" height="110" class="main-border"></rect>
+
+  <!-- 4.1 中台左侧 -->
+  <g transform="translate(105, 295)">
+    <rect x="0" y="0" width="355" height="90" class="dashed-border"></rect>
+    <!-- Row 1 -->
+    <rect x="10" y="10" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="60" y="26" class="text-btn">离线计算</text>
+    <rect x="127" y="10" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="177" y="26" class="text-btn">实时流式</text>
+    <rect x="244" y="10" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="294" y="26" class="text-btn">图计算</text>
+    <!-- Row 2 -->
+    <rect x="10" y="50" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="60" y="66" class="text-btn">OLAP引擎</text>
+    <rect x="127" y="50" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="177" y="66" class="text-btn">任务调度</text>
+    <rect x="244" y="50" width="100" height="30" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="294" y="66" class="text-btn">资源管理</text>
+  </g>
+
+  <!-- 4.2 中台中间 -->
+  <g transform="translate(470, 295)">
+    <rect x="0" y="0" width="168" height="90" class="dashed-border"></rect>
+    <!-- Col 1 -->
+    <rect x="10" y="8" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="44" y="20" class="text-btn">数据集成</text>
+    <rect x="10" y="34" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="44" y="46" class="text-btn">数据清洗</text>
+    <rect x="10" y="60" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="44" y="72" class="text-btn">元数据</text>
+    <!-- Col 2 -->
+    <rect x="90" y="8" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="124" y="20" class="text-btn">质量检测</text>
+    <rect x="90" y="34" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="124" y="46" class="text-btn">血缘分析</text>
+    <rect x="90" y="60" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="124" y="72" class="text-btn">主数据</text>
+  </g>
+
+  <!-- 4.3 中台右侧 -->
+  <g transform="translate(645, 295)">
+    <rect x="0" y="0" width="168" height="90" class="dashed-border"></rect>
+    <!-- Col 1 -->
+    <rect x="10" y="8" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="44" y="20" class="text-btn">API网关</text>
+    <rect x="10" y="34" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="44" y="46" class="text-btn">数据脱敏</text>
+    <rect x="10" y="60" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="44" y="72" class="text-btn">访问控制</text>
+    <!-- Col 2 -->
+    <rect x="90" y="8" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="124" y="20" class="text-btn">日志采集</text>
+    <rect x="90" y="34" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="124" y="46" class="text-btn">消息队列</text>
+    <rect x="90" y="60" width="68" height="22" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="124" y="72" class="text-btn">服务注册</text>
+  </g>
+
+  <!-- 4.4 中台最右侧 -->
+  <g transform="translate(820, 295)">
+    <rect x="0" y="0" width="95" height="90" class="dashed-border"></rect>
+    <rect x="13" y="10" width="70" height="25" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="48" y="23.5" class="text-btn">开发工具</text>
+    
+    <!-- 中间留空 -->
+    
+    <rect x="13" y="55" width="70" height="25" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="48" y="68.5" class="text-btn">测试沙箱</text>
+  </g>
+
+  <!-- ==================== 5. 后台区域 (Bottom Section) ==================== -->
+  <rect x="90" y="405" width="840" height="90" class="main-border"></rect>
+  
+  <g transform="translate(110, 420)">
+    <!-- Row 1 -->
+    <rect x="0" y="0" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="54" y="15" class="text-btn">云服务器</text>
+
+    <rect x="138" y="0" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="192" y="15" class="text-btn">对象存储</text>
+
+    <rect x="276" y="0" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="330" y="15" class="text-btn">容器集群</text>
+
+    <rect x="414" y="0" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="468" y="15" class="text-btn">负载均衡</text>
+
+    <rect x="552" y="0" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="606" y="15" class="text-btn">操作系统</text>
+
+    <rect x="690" y="0" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="744" y="15" class="text-btn">分布式缓存</text>
+
+    <!-- Row 2 -->
+    <rect x="0" y="35" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="54" y="50" class="text-btn">专有网络</text>
+
+    <rect x="138" y="35" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="192" y="50" class="text-btn">块存储</text>
+
+    <rect x="276" y="35" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="330" y="50" class="text-btn">CDN加速</text>
+
+    <rect x="414" y="35" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="468" y="50" class="text-btn">防火墙</text>
+
+    <rect x="552" y="35" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="606" y="50" class="text-btn">虚拟化平台</text>
+
+    <rect x="690" y="35" width="108" height="28" rx="3" fill="url(#btnGradient)" filter="url(#dropShadow)"></rect>
+    <text x="744" y="50" class="text-btn">NoSQL库</text>
+  </g>
+
+  <!-- 辅助对齐网格线 -->
+  <line x1="475" y1="25" x2="475" y2="520" stroke="#ccc" stroke-width="1" stroke-dasharray="2,2" opacity="0.3"></line>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

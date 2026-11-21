@@ -1,0 +1,131 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 841.9 595.3" style="enable-background:new 0 0 841.9 595.3;" xml:space="preserve" width="841.9" height="595.3">
+<style type="text/css">
+  .st0{fill:#EFEDFC;stroke:#5041D8;stroke-width:2;stroke-miterlimit:10;}
+  .st1{fill:#FEF6E9;stroke:#CEA03A;stroke-width:2;stroke-miterlimit:10;}
+  .st2{fill:#E8F6EF;stroke:#009944;stroke-width:2;stroke-miterlimit:10;}
+  .st3{fill:#5041D8;}
+  .st4{fill:#CEA03A;}
+  .st5{fill:#009944;}
+  .st6{fill:#231815;}
+  .st7{fill:none;stroke:#C30D23;stroke-width:3;stroke-linecap:round;}
+  .st8{fill:none;stroke:#C30D23;stroke-width:2;stroke-linecap:round;stroke-dasharray:8,4;}
+  .st9{fill:#C30D23;}
+  .st10{fill:#FFFFFF;}
+  .st11{font-family:'SourceHanSansCN-Bold';}
+  .st12{font-size:24px;}
+  .st13{font-size:16px;}
+  .st14{font-size:12px;}
+  .st15{fill:none;stroke:#231815;stroke-width:0.5;stroke-dasharray:4,2;}
+</style>
+
+<!-- 主标题 -->
+<text x="420.95" y="50" class="st6 st11 st12" text-anchor="middle">气候适应循环体系</text>
+
+<!-- 中心核心圆 -->
+<circle class="st0" cx="420.95" cy="290" r="60"></circle>
+<text x="420.95" y="285" class="st10 st11 st13" text-anchor="middle">适应</text>
+<text x="420.95" y="305" class="st10 st11 st13" text-anchor="middle">评估</text>
+
+<!-- 环形节点 - 使用极坐标分布 -->
+<!-- 顶部节点 (0度) -->
+<ellipse class="st1" cx="420.95" cy="160" rx="70" ry="35"></ellipse>
+<text x="420.95" y="165" class="st6 st11 st14" text-anchor="middle">风险识别</text>
+
+<!-- 右上节点 (45度) -->
+<ellipse class="st2" cx="522" cy="199" rx="70" ry="35"></ellipse>
+
+
+<!-- 右节点 (90度) -->
+<ellipse class="st1" cx="570" cy="290" rx="70" ry="35"></ellipse>
+<text x="570" y="295" class="st6 st11 st14" text-anchor="middle">影响预测</text>
+
+<!-- 右下节点 (135度) -->
+<ellipse class="st2" cx="520" cy="380" rx="70" ry="35"></ellipse>
+
+
+<!-- 底部节点 (180度) -->
+<ellipse class="st1" cx="420.95" cy="420" rx="70" ry="35"></ellipse>
+<text x="420.95" y="425" class="st6 st11 st14" text-anchor="middle">成本分析</text>
+
+<!-- 左下节点 (225度) -->
+<ellipse class="st2" cx="320" cy="380" rx="70" ry="35"></ellipse>
+
+
+<!-- 左节点 (270度) -->
+<ellipse class="st1" cx="270" cy="290" rx="70" ry="35"></ellipse>
+<text x="270" y="295" class="st6 st11 st14" text-anchor="middle">监测反馈</text>
+
+<!-- 左上节点 (315度) -->
+<ellipse class="st2" cx="320" cy="200" rx="70" ry="35"></ellipse>
+<text x="319" y="205" class="st10 st11 st14" text-anchor="middle" style="opacity: 1;"></text>
+
+<!-- 环形流程箭头 (顺时针) -->
+<path class="st7 selected" d="M 460,170 A 130,130 0 0,1 510,230" marker-end="url(#arrowhead)" transform="translate(-14,-19)"></path>
+<path class="st7" d="M 540,230 A 130,130 0 0,1 560,270" marker-end="url(#arrowhead)"></path>
+<path class="st7" d="M 560,310 A 130,130 0 0,1 510,350" marker-end="url(#arrowhead)"></path>
+<path class="st7" d="M 490,380 A 130,130 0 0,1 440,410" marker-end="url(#arrowhead)"></path>
+<path class="st7" d="M 380,410 A 130,130 0 0,1 330,350" marker-end="url(#arrowhead)"></path>
+<path class="st7" d="M 300,350 A 130,130 0 0,1 280,310" marker-end="url(#arrowhead)"></path>
+<path class="st7" d="M 280,270 A 130,130 0 0,1 330,230" marker-end="url(#arrowhead)"></path>
+<path class="st7" d="M 350,200 A 130,130 0 0,1 400,170" marker-end="url(#arrowhead)"></path>
+
+<!-- 中心到各节点的虚线连接 -->
+<line class="st8" x1="420.95" y1="230" x2="420.95" y2="195"></line>
+<line class="st8" x1="465" y1="250" x2="485" y2="230"></line>
+<line class="st8" x1="480" y1="290" x2="510" y2="290"></line>
+<line class="st8" x1="465" y1="330" x2="485" y2="350"></line>
+<line class="st8" x1="420.95" y1="350" x2="420.95" y2="385"></line>
+<line class="st8" x1="375" y1="330" x2="355" y2="350"></line>
+<line class="st8" x1="360" y1="290" x2="330" y2="290"></line>
+<line class="st8" x1="375" y1="250" x2="355" y2="230"></line>
+
+<!-- 外围说明框 -->
+<!-- 左上角 -->
+<rect class="st15" x="80" y="120" width="120" height="60" rx="3"></rect>
+<text x="140" y="140" class="st6 st11 st14" text-anchor="middle">气候情景</text>
+<text x="140" y="160" class="st6 st11 st14" text-anchor="middle">RCP2.6-8.5</text>
+
+<!-- 右上角 -->
+<rect class="st15" x="641" y="120" width="120" height="60" rx="3"></rect>
+<text x="701" y="140" class="st6 st11 st14" text-anchor="middle">评估周期</text>
+<text x="701" y="160" class="st6 st11 st14" text-anchor="middle">5年更新</text>
+
+<!-- 左下角 -->
+<rect class="st15" x="80" y="400" width="120" height="60" rx="3"></rect>
+<text x="140" y="420" class="st6 st11 st14" text-anchor="middle">资金规模</text>
+<text x="140" y="440" class="st6 st11 st14" text-anchor="middle">$1000亿/年</text>
+
+<!-- 右下角 -->
+<rect class="st15" x="641" y="400" width="120" height="60" rx="3"></rect>
+<text x="701" y="420" class="st6 st11 st14" text-anchor="middle">覆盖范围</text>
+<text x="701" y="440" class="st6 st11 st14" text-anchor="middle">全球195国</text>
+
+<!-- 底部关键指标 -->
+<g id="indicators">
+  <rect class="st0" x="220" y="500" width="80" height="30" rx="3"></rect>
+  
+  
+  <rect class="st1" x="320" y="500" width="80" height="30" rx="3"></rect>
+  <text x="361" y="520" class="st6 st11 st14" text-anchor="middle">风险-32%</text>
+  
+  <rect class="st2" x="420" y="500" width="80" height="30" rx="3"></rect>
+  
+  
+  <rect class="st0" x="520" y="500" width="80" height="30" rx="3"></rect>
+  
+</g>
+
+<!-- 底部图号 -->
+<text x="420.95" y="560" class="st6 st11 st14" text-anchor="middle">图2.3 气候适应八步循环流程</text>
+
+<!-- 箭头定义 -->
+<defs>
+  <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+    <polygon points="0 0, 10 3.5, 0 7" fill="#C30D23"></polygon>
+  </marker>
+</defs>
+<text x="261" y="520" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">韧性+45%</text><text x="562" y="520" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">覆盖+91%</text><text x="459" y="520" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">效率+68%</text><text x="305" y="384" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">实施方案</text><text x="531" y="384" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">措施设计</text><text x="316.95" y="203" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">数据收集</text><text x="529.95" y="205" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">脆弱性分析</text></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

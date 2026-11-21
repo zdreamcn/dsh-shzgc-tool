@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" style="background-color: white;">
+  <defs>
+    <!-- 定义箭头标记 -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#000" />
+    </marker>
+    <marker id="arrowhead-red" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#c41e3a" />
+    </marker>
+    <marker id="arrowhead-purple" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#6B4C9A" />
+    </marker>
+    <marker id="arrowhead-blue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#4169E1" />
+    </marker>
+    
+    <!-- 定义抑制符号 -->
+    <marker id="inhibit" markerWidth="10" markerHeight="10" refX="1" refY="5" orient="auto">
+      <line x1="0" y1="0" x2="0" y2="10" stroke="#c41e3a" stroke-width="3"/>
+    </marker>
+  </defs>
+
+  <!-- 第一层：左上角 Enzalutamide 和小球 -->
+  <g id="enzalutamide-group">
+    <circle cx="180" cy="35" r="8" fill="#6B4C9A"/>
+    <circle cx="200" cy="35" r="8" fill="#6B4C9A"/>
+    <circle cx="220" cy="35" r="8" fill="#6B4C9A"/>
+    <circle cx="280" cy="25" r="10" fill="#6B4C9A"/>
+    <circle cx="300" cy="25" r="10" fill="#6B4C9A"/>
+    <circle cx="320" cy="45" r="10" fill="#6B4C9A"/>
+    <text x="75" y="55" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#000">Enzalutamide</text>
+  </g>
+
+  <!-- AR 蛋白和抑制连接 -->
+  <g id="ar-group">
+    <circle cx="310" cy="165" r="35" fill="#FF8C42" stroke="#000" stroke-width="2"/>
+    <text x="290" y="177" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#000">AR</text>
+    <!-- 抑制线 -->
+    <line x1="285" y1="75" x2="285" y2="130" stroke="#c41e3a" stroke-width="4" marker-end="url(#inhibit)"/>
+  </g>
+
+  <!-- 细胞外膜轮廓 -->
+  <g id="cell-membrane">
+    <rect x="120" y="135" width="880" height="650" rx="40" ry="40" fill="none" stroke="#8BA5C1" stroke-width="8"/>
+  </g>
+
+  <!-- 左侧 IL-6 和 IL-6R -->
+  <g id="il6-outside">
+    <circle cx="60" cy="390" r="8" fill="#6B4C9A"/>
+    <circle cx="80" cy="390" r="8" fill="#6B4C9A"/>
+    <circle cx="70" cy="410" r="8" fill="#6B4C9A"/>
+    <text x="40" y="455" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#000" style="font-style: italic;">IL-6</text>
+  </g>
+
+  <!-- IL-6 受体 -->
+  <g id="il6-receptor">
+    <!-- 受体外部 -->
+    <ellipse cx="115" cy="540" rx="12" ry="20" fill="#6B4C9A"/>
+    <rect x="103" y="560" width="24" height="80" fill="#6B4C9A" rx="5"/>
+    <!-- 受体内部 -->
+    <ellipse cx="115" cy="650" rx="12" ry="20" fill="#4B8B9B"/>
+    <rect x="103" y="670" width="24" height="50" fill="#4B8B9B" rx="5"/>
+    
+    <text x="75" y="865" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#000">IL-6R</text>
+    
+    <!-- IL-6 到受体的箭头 -->
+    <path d="M 85 430 Q 85 480, 105 530" stroke="#000" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
+  </g>
+
+  <!-- 细胞核轮廓 -->
+  <g id="nucleus">
+    <!-- 核膜 -->
+    <ellipse cx="480" cy="440" rx="280" ry="180" fill="none" stroke="#D8B8C8" stroke-width="6" stroke-dasharray="15,8"/>
+  </g>
+
+  <!-- 核内的基因和转录因子 -->
+  <!-- NF-kB 和 IL-6 基因 -->
+  <g id="nfkb-il6">
+    <!-- NF-kB -->
+    <circle cx="340" cy="310" r="28" fill="#FF8C42" stroke="#000" stroke-width="2"/>
+    <circle cx="350" cy="295" r="10" fill="#FFD700" stroke="#000" stroke-width="1.5"/>
+    <text x="352" y="300" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#000">P</text>
+    <text x="315" y="320" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#000">NF-kB</text>
+    
+    <!-- DNA 螺旋 -->
+    <path d="M 390 315 Q 410 305, 430 315 Q 450 325, 470 315 Q 490 305, 510 315" stroke="#6B4C9A" stroke-width="4" fill="none"/>
+    <path d="M 390 325 Q 410 335, 430 325 Q 450 315, 470 325 Q 490 335, 510 325" stroke="#6B4C9A" stroke-width="4" fill="none"/>
+    
+    <!-- 箭头到基因 -->
+    <line x1="365" y1="310" x2="385" y2="315" stroke="#6B4C9A" stroke-width="3" marker-end="url(#arrowhead-purple)"/>
+    
+    <!-- IL-6 基因名 -->
+    <text x="520" y="325" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#000" style="font-style: italic;">IL-6</text>
+    <line x1="560" y1="305" x2="560" y2="285" stroke="#c41e3a" stroke-width="4" marker-end="url(#arrowhead-red)"/>
+  </g>
+
+  <!-- STAT3 和 SLC4A4 基因 -->
+  <g id="stat3-slc4a4">
+    <!-- STAT3 外部 -->
+    <ellipse cx="240" cy="560" rx="45" ry="25" fill="#B8DDE1" stroke="#4B8B9B" stroke-width="2" rx="10"/>
+    <text x="205" y="570" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#000">STAT3</text>
+    
+    <!-- STAT3 内部带P -->
+    <ellipse cx="460" cy="445" rx="45" ry="25" fill="#B8DDE1" stroke="#4B8B9B" stroke-width="2"/>
+    <circle cx="440" cy="430" r="10" fill="#FFD700" stroke="#000" stroke-width="1.5"/>
+    <text x="442" y="435" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#000">P</text>
+    <text x="425" y="455" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#000">STAT3</text>
+    
+    <!-- DNA 螺旋 -->
+    <path d="M 520 460 Q 540 450, 560 460 Q 580 470, 600 460 Q 620 450, 640 460" stroke="#6B4C9A" stroke-width="4" fill="none"/>
+    <path d="M 520 470 Q 540 480, 560 470 Q 580 460, 600 470 Q 620 480, 640 470" stroke="#6B4C9A" stroke-width="4" fill="none"/>
+    
+    <!-- 箭头 -->
+    <line x1="505" y1="450" x2="515" y2="460" stroke="#6B4C9A" stroke-width="3" marker-end="url(#arrowhead-purple)"/>
+    
+    <!-- SLC4A4 基因名 -->
+    <text x="650" y="470" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#000">SLC4A4</text>
+    <line x1="720" y1="450" x2="720" y2="430" stroke="#c41e3a" stroke-width="4" marker-end="url(#arrowhead-red)"/>
+    
+    <!-- STAT3 外部到内部的箭头 -->
+    <path d="M 240 585 L 240 650 Q 240 680, 270 680 L 380 680 Q 410 680, 420 660 L 435 610" stroke="#000" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
+  </g>
+
+  <!-- p53 和调控区域 -->
+  <g id="p53-region">
+    <!-- p53 蛋白 -->
+    <ellipse cx="610" cy="565" rx="50" ry="30" fill="#4169E1" stroke="#000" stroke-width="2"/>
+    <text x="585" y="575" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#FFF">p53</text>
+    
+    <!-- La 标记 -->
+    <circle cx="560" cy="530" r="20" fill="#c41e3a" stroke="#000" stroke-width="2"/>
+    <text x="548" y="538" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#FFF">La</text>
+    <circle cx="610" cy="530" r="20" fill="#c41e3a" stroke="#000" stroke-width="2"/>
+    <text x="598" y="538" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#FFF">La</text>
+    
+    <!-- La 到 p53 的抑制 -->
+    <path d="M 585 545 Q 595 555, 595 560" stroke="#c41e3a" stroke-width="3" fill="none"/>
+    
+    <!-- DNA 螺旋 (p21, PUMA) -->
+    <path d="M 500 610 Q 520 600, 540 610 Q 560 620, 580 610 Q 600 600, 620 610" stroke="#6B4C9A" stroke-width="4" fill="none"/>
+    <path d="M 500 620 Q 520 630, 540 620 Q 560 610, 580 620 Q 600 630, 620 620" stroke="#6B4C9A" stroke-width="4" fill="none"/>
+    
+    <!-- 基因名 -->
+    <text x="640" y="605" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#000" style="font-style: italic;">p21</text>
+    <text x="640" y="630" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#000" style="font-style: italic;">PUMA</text>
+    
+    <!-- p53 到基因的箭头 -->
+    <path d="M 640 580 Q 660 595, 635 605" stroke="#4169E1" stroke-width="3" fill="none" marker-end="url(#arrowhead-blue)"/>
+    
+    <!-- 交叉抑制标记 -->
+    <line x1="628" y1="598" x2="638" y2="608" stroke="#c41e3a" stroke-width="3"/>
+    <line x1="638" y1="598" x2="628" y2="608" stroke="#c41e3a" stroke-width="3"/>
+    
+    <line x1="705" y1="610" x2="705" y2="590" stroke="#000" stroke-width="4" marker-end="url(#arrowhead)"/>
+  </g>
+
+  <!-- 从 IL-6R 到 STAT3 的信号 -->
+  <line x1="140" y1="690" x2="200" y2="580" stroke="#000" stroke-width="3" marker-end="url(#arrowhead)"/>
+
+  <!-- 从核到外部的 IL-6 分泌 -->
+  <path d="M 240 280 Q 200 250, 160 280 Q 120 320, 90 360" stroke="#000" stroke-width="2" stroke-dasharray="8,4" fill="none" marker-end="url(#arrowhead)"/>
+
+  <!-- AR 到核内的虚线 -->
+  <path d="M 310 200 Q 310 240, 320 280" stroke="#8BA5C1" stroke-width="3" stroke-dasharray="8,4" fill="none"/>
+
+  <!-- 右上角 SLC4A4 转运蛋白 -->
+  <g id="slc4a4-protein">
+    <!-- 膜蛋白 -->
+    <ellipse cx="920" cy="150" rx="30" ry="50" fill="#6B4C9A" stroke="#000" stroke-width="2"/>
+    <text x="950" y="115" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#000">SLC4A4</text>
+    <line x1="1020" y1="95" x2="1020" y2="75" stroke="#c41e3a" stroke-width="4" marker-end="url(#arrowhead-red)"/>
+    
+    <!-- 双向箭头 -->
+    <line x1="920" y1="205" x2="920" y2="245" stroke="#000" stroke-width="3" marker-end="url(#arrowhead)"/>
+    <line x1="910" y1="215" x2="910" y2="205" stroke="#000" stroke-width="3"/>
+    
+    <!-- HCO3- -->
+    <circle cx="870" cy="270" r="5" fill="#4169E1"/>
+    <circle cx="885" cy="270" r="5" fill="#4169E1"/>
+    <circle cx="900" cy="265" r="5" fill="#4169E1"/>
+    <circle cx="915" cy="275" r="5" fill="#4169E1"/>
+    <circle cx="930" cy="270" r="5" fill="#4169E1"/>
+    <circle cx="870" cy="285" r="5" fill="#A8C8E1"/>
+    <circle cx="890" cy="290" r="5" fill="#A8C8E1"/>
+    <circle cx="910" cy="285" r="5" fill="#A8C8E1"/>
+    <circle cx="930" cy="290" r="5" fill="#A8C8E1"/>
+    
+    <text x="840" y="325" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#000">HCO₃⁻</text>
+  </g>
+
+  <!-- 右侧代谢通路 -->
+  <g id="metabolism">
+    <!-- pH 箭头 -->
+    <text x="940" y="370" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#000">pH</text>
+    <line x1="965" y1="355" x2="965" y2="335" stroke="#c41e3a" stroke-width="4" marker-end="url(#arrowhead-red)"/>
+    
+    <!-- 向下箭头 -->
+    <line x1="920" y1="385" x2="920" y2="425" stroke="#000" stroke-width="4" marker-end="url(#arrowhead)"/>
+    
+    <!-- Glycolysis -->
+    <text x="835" y="470" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#000">Glycolysis</text>
+    <line x1="980" y1="455" x2="980" y2="435" stroke="#c41e3a" stroke-width="4" marker-end="url(#arrowhead-red)"/>
+    
+    <!-- 向下箭头 -->
+    <line x1="920" y1="485" x2="920" y2="525" stroke="#000" stroke-width="4" marker-end="url(#arrowhead)"/>
+    
+    <!-- Lactate 点 -->
+    <circle cx="860" cy="580" r="4" fill="#c41e3a"/>
+    <circle cx="875" cy="575" r="4" fill="#c41e3a"/>
+    <circle cx="890" cy="582" r="4" fill="#c41e3a"/>
+    <circle cx="905" cy="577" r="4" fill="#c41e3a"/>
+    <circle cx="920" cy="584" r="4" fill="#c41e3a"/>
+    <circle cx="935" cy="579" r="4" fill="#c41e3a"/>
+    <circle cx="950" cy="582" r="4" fill="#c41e3a"/>
+    <circle cx="870" cy="595" r="4" fill="#c41e3a"/>
+    <circle cx="890" cy="598" r="4" fill="#c41e3a"/>
+    <circle cx="910" cy="593" r="4" fill="#c41e3a"/>
+    <circle cx="930" cy="597" r="4" fill="#c41e3a"/>
+    
+    <text x="850" y="640" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#000">Lactate</text>
+    <line x1="960" y1="625" x2="960" y2="605" stroke="#c41e3a" stroke-width="4" marker-end="url(#arrowhead-red)"/>
+    
+    <!-- 从 Lactate 到 p53 的箭头 -->
+    <path d="M 850 615 Q 780 615, 720 600 L 665 575" stroke="#000" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
+  </g>
+
+  <!-- 底部标题 -->
+  <text x="720" y="870" font-family="Arial, sans-serif" font-size="32" font-weight="normal" fill="#000">Warburg effect</text>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,202 @@
+<svg width="1000" height="600" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg">
+  <!-- 
+    ==========================================
+    主题：生活化创意习作教学体系
+    备注：原样式、配色、路径完全未动，仅替换文案
+    ==========================================
+  -->
+  
+  <defs>
+    <!-- 箭头定义 (保持原样) -->
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#6BA4D0"></path>
+    </marker>
+    <marker id="arrow-purple" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#7C6BC2"></path>
+    </marker>
+    <marker id="arrow-teal" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#00A99D"></path>
+    </marker>
+    <marker id="arrow-grey-small" markerWidth="8" markerHeight="8" refX="7" refY="2.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,5 L7,2.5 z" fill="#999"></path>
+    </marker>
+    <marker id="arrow-teal-down" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#00A99D"></path>
+    </marker>
+  </defs>
+
+  <rect width="100%" height="100%" fill="white" class="" x="14" y="0"></rect>
+
+  <!-- 1. 左侧主轴 -->
+  <line x1="80" y1="148" x2="80" y2="218" stroke="#7C6BC2" stroke-width="3" marker-end="url(#arrow-purple)" class="selected"></line>
+  <line x1="80" y1="287" x2="80" y2="427" stroke="#00A99D" stroke-width="3" marker-end="url(#arrow-teal)" class=""></line>
+
+  <g transform="translate(80, 100)">
+    <circle r="55" fill="#6BA4D0"></circle>
+    <text x="0" y="-10" text-anchor="middle" fill="white" font-size="20" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">课程</text>
+    <text x="0" y="15" text-anchor="middle" fill="white" font-size="20" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">架构</text>
+  </g>
+
+  <g transform="translate(80, 270)">
+    <circle r="55" fill="#7C6BC2"></circle>
+    <text x="0" y="-10" text-anchor="middle" fill="white" font-size="20" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">推进</text>
+    <text x="0" y="15" text-anchor="middle" fill="white" font-size="20" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">策略</text>
+  </g>
+
+  <g transform="translate(80, 480)">
+    <circle r="55" fill="#00A99D"></circle>
+    <text x="0" y="-10" text-anchor="middle" fill="white" font-size="20" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">育人</text>
+    <text x="0" y="15" text-anchor="middle" fill="white" font-size="20" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">愿景</text>
+  </g>
+
+  <!-- 2. 右侧容器 -->
+  <rect x="150" y="40" width="830" height="400" rx="10" ry="10" fill="none" stroke="#B0C4DE" stroke-width="2" stroke-dasharray="8,5"></rect>
+  <rect x="150" y="450" width="830" height="100" rx="10" ry="10" fill="none" stroke="#B0C4DE" stroke-width="2" stroke-dasharray="8,5"></rect>
+
+  <line x1="149" y1="100" x2="174" y2="100" stroke="#6BA4D0" stroke-width="4" marker-end="url(#arrow-blue)" class=""></line>
+  <line x1="149" y1="270" x2="174" y2="270" stroke="#7C6BC2" stroke-width="4" marker-end="url(#arrow-purple)" class=""></line>
+  <line x1="149" y1="480" x2="174" y2="480" stroke="#00A99D" stroke-width="4" marker-end="url(#arrow-teal)" class=""></line>
+
+  <!-- 3. 顶部行 -->
+  <g transform="translate(170, 60)">
+    <rect width="210" height="80" fill="#E9F4FC"></rect>
+    <text x="105" y="30" text-anchor="middle" fill="#5A7090" font-size="18" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">基于感官体验</text>
+    <text x="105" y="60" text-anchor="middle" fill="#5A7090" font-size="18" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">拓宽“观察”视野</text>
+  </g>
+  <g transform="translate(390, 90)">
+     <polygon points="0,10 15,0 15,6 35,6 35,0 50,10 35,20 35,14 15,14 15,20" fill="#A3D1EF"></polygon>
+  </g>
+  <g transform="translate(450, 60)">
+    <rect width="210" height="80" fill="#E9F4FC"></rect>
+    <text x="105" y="30" text-anchor="middle" fill="#5A7090" font-size="18" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">基于思维进阶</text>
+    <text x="105" y="60" text-anchor="middle" fill="#5A7090" font-size="18" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">理清“表达”脉络</text>
+  </g>
+  <g transform="translate(670, 90)">
+     <polygon points="0,10 15,0 15,6 35,6 35,0 50,10 35,20 35,14 15,14 15,20" fill="#A3D1EF"></polygon>
+  </g>
+  <g transform="translate(730, 60)">
+    <rect width="210" height="80" fill="#E9F4FC"></rect>
+    <text x="105" y="30" text-anchor="middle" fill="#5A7090" font-size="18" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">基于素养落地</text>
+    <text x="105" y="60" text-anchor="middle" fill="#5A7090" font-size="18" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">构建“评价”体系</text>
+  </g>
+
+  <g transform="translate(265, 140)">
+     <polygon points="0,0 20,0 20,20 30,20 10,40 -10,20 0,20" fill="#C0C0E0" opacity="0.8"></polygon>
+  </g>
+  <g transform="translate(545, 140)">
+     <polygon points="0,0 20,0 20,20 30,20 10,40 -10,20 0,20" fill="#C0C0E0" opacity="0.8"></polygon>
+  </g>
+  <g transform="translate(825, 140)">
+     <polygon points="0,0 20,0 20,20 30,20 10,40 -10,20 0,20" fill="#C0C0E0" opacity="0.8"></polygon>
+  </g>
+
+  <!-- 4. 中间实施路径 -->
+  <g transform="translate(170, 180)">
+    <rect width="210" height="50" fill="#F3F2F9"></rect>
+    <text x="105" y="20" text-anchor="middle" fill="#444" font-size="14" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">立足生活，挖掘“素材库”</text>
+    <text x="105" y="40" text-anchor="middle" fill="#666" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif">· 捕捉生活瞬间 · 积累写作语料</text>
+  </g>
+  <g transform="translate(170, 260)">
+    <rect width="210" height="50" fill="#F3F2F9"></rect>
+    <text x="105" y="20" text-anchor="middle" fill="#444" font-size="14" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">立足支架，搭建“练笔台”</text>
+    <text x="105" y="40" text-anchor="middle" fill="#666" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif">· 设计仿写任务 · 降低写作门槛</text>
+  </g>
+  <g transform="translate(170, 340)">
+    <rect width="210" height="50" fill="#F3F2F9"></rect>
+    <text x="105" y="20" text-anchor="middle" fill="#444" font-size="14" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">立足常态，养成“日记本”</text>
+    <text x="105" y="40" text-anchor="middle" fill="#666" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif">· 记录真实感悟 · 形成书写习惯</text>
+  </g>
+
+  <g transform="translate(450, 180)">
+    <rect width="210" height="70" fill="#F9F9FC" rx="5"></rect>
+    <text x="105" y="20" text-anchor="middle" fill="#C0504D" font-size="14" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">开启全景感知之窗</text>
+    <text x="59" y="40" fill="#333" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif" class="">· 调动五感体验</text>
+    <text x="59" y="55" fill="#333" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif" class="">· 丰富表象储备</text>
+    <text x="59" y="70" fill="#333" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif" class="">· 还原真实场景</text>
+  </g>
+  <g transform="translate(450, 265)">
+    <rect width="210" height="70" fill="#F9F9FC" rx="5"></rect>
+    <text x="105" y="20" text-anchor="middle" fill="#C0504D" font-size="14" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">搭建思维可视化之桥</text>
+    <text x="59" y="40" fill="#333" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif" class="">· 运用思维导图</text>
+    <text x="59" y="55" fill="#333" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif" class="">· 梳理文章脉络</text>
+    <text x="59" y="70" fill="#333" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif" class="">· 优化语言组织</text>
+  </g>
+  <g transform="translate(450, 350)">
+    <rect width="210" height="70" fill="#F9F9FC" rx="5"></rect>
+    <text x="105" y="20" text-anchor="middle" fill="#C0504D" font-size="14" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">点燃创意表达之火</text>
+    <text x="59" y="40" fill="#333" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif" class="">· 抒发真情实感</text>
+    <text x="59" y="55" fill="#333" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif" class="">· 展现个性风格</text>
+    <text x="59" y="70" fill="#333" font-size="12" font-family="SimHei, 'Microsoft YaHei', sans-serif" class="">· 体验创作乐趣</text>
+  </g>
+
+  <line x1="380" y1="205" x2="440" y2="205" stroke="#999" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arrow-grey-small)"></line>
+  <line x1="380" y1="285" x2="440" y2="285" stroke="#999" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arrow-grey-small)"></line>
+  <line x1="380" y1="365" x2="440" y2="365" stroke="#999" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arrow-grey-small)"></line>
+
+  <!-- 
+    ===================================================
+    5. 右侧环形图
+    ===================================================
+  -->
+  <g transform="translate(835, 290)">
+    <!-- 灰色细环背景 -->
+    <circle r="95" fill="none" stroke="#E0E0EF" stroke-width="1"></circle>
+
+    <defs>
+      <!-- 放大后的路径 -->
+      <path id="path-top-right" d="M -15,-75 A 75,75 0 0,1 75,15"></path> 
+      <path id="path-bottom-fixed" d="M -70,35 A 75,75 0 0,0 70,35"></path>
+      <path id="path-top-left" d="M -75,15 A 75,75 0 0,1 -20,-75"></path>
+    </defs>
+
+    <!-- 1. Top Right -->
+    <path d="M -15,-75 A 75,75 0 0,1 75,15" stroke="#7C6BC2" stroke-width="36" fill="none" stroke-linecap="round"></path>
+    <text fill="white" font-size="16" font-weight="bold" font-family="SimHei, 'Microsoft YaHei', sans-serif" dy="6">
+      <textPath href="#path-top-right" startOffset="50%" text-anchor="middle">绘制“观察图”</textPath>
+    </text>
+
+    <!-- 2. Bottom -->
+    <path d="M -70,35 A 75,75 0 0,0 70,35" stroke="#7C6BC2" stroke-width="36" fill="none" stroke-linecap="round"></path>
+    <text fill="white" font-size="16" font-weight="bold" font-family="SimHei, 'Microsoft YaHei', sans-serif" dy="6">
+      <textPath href="#path-bottom-fixed" startOffset="50%" text-anchor="middle">构筑“思维网”</textPath>
+    </text>
+
+    <!-- 3. Left -->
+    <path d="M -75,15 A 75,75 0 0,1 -20,-75" stroke="#7C6BC2" stroke-width="36" fill="none" stroke-linecap="round"></path>
+    <text fill="white" font-size="16" font-weight="bold" font-family="SimHei, 'Microsoft YaHei', sans-serif" dy="6">
+      <textPath href="#path-top-left" startOffset="50%" text-anchor="middle">生成“作品集”</textPath>
+    </text>
+
+    <!-- 环形连接箭头 -->
+    <path d="M 80,20 L 85,27 L 75,27 Z" fill="#7C6BC2" transform="rotate(10)"></path>
+    <path d="M -75,40 L -80,47 L -70,47 Z" fill="#7C6BC2" transform="rotate(110)"></path>
+    
+  </g>
+
+  <!-- 6. 底部目标 -->
+  <line x1="275" y1="390" x2="275" y2="455" stroke="#00A99D" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-teal-down)"></line>
+  <line x1="555" y1="420" x2="555" y2="455" stroke="#00A99D" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-teal-down)"></line>
+  <line x1="835" y1="395" x2="835" y2="455" stroke="#00A99D" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-teal-down)"></line>
+
+  <g transform="translate(170, 460)">
+    <rect width="210" height="80" fill="#E0F2F1" rx="5"></rect>
+    <text x="105" y="30" text-anchor="middle" fill="#000" font-size="18" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">乐写：</text>
+    <text x="105" y="60" text-anchor="middle" fill="#000" font-size="16" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">重塑习作教学新样态</text>
+  </g>
+
+  <g transform="translate(450, 460)">
+    <rect width="210" height="80" fill="#E0F2F1" rx="5"></rect>
+    <text x="105" y="30" text-anchor="middle" fill="#000" font-size="18" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">善思：</text>
+    <text x="105" y="60" text-anchor="middle" fill="#000" font-size="16" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">探索读写结合新路径</text>
+  </g>
+
+  <g transform="translate(730, 460)">
+    <rect width="210" height="80" fill="#E0F2F1" rx="5"></rect>
+    <text x="105" y="30" text-anchor="middle" fill="#000" font-size="18" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">会评：</text>
+    <text x="105" y="60" text-anchor="middle" fill="#000" font-size="16" font-family="SimHei, 'Microsoft YaHei', sans-serif" font-weight="bold">提升语言运用新高度</text>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

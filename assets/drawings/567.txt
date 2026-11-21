@@ -1,0 +1,403 @@
+<svg width="1600" height="1200" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200">
+  <defs>
+    <!-- 核心字体样式与颜色规范 -->
+    <style>
+      .title-main { font-family: 'Microsoft YaHei', sans-serif; font-size: 26px; font-weight: bold; fill: #2C3E50; letter-spacing: 2px; }
+      .title-sub { font-family: 'Microsoft YaHei', sans-serif; font-size: 20px; font-weight: bold; fill: #FFFFFF; letter-spacing: 1px; }
+      .box-title { font-family: 'Microsoft YaHei', sans-serif; font-size: 16px; font-weight: bold; fill: #2C3E50; }
+      .box-text { font-family: 'Microsoft YaHei', sans-serif; font-size: 14px; fill: #34495E; }
+      .box-text-light { font-family: 'Microsoft YaHei', sans-serif; font-size: 14px; fill: #FFFFFF; }
+      .vert-title { font-family: 'Microsoft YaHei', sans-serif; font-size: 16px; font-weight: bold; fill: #FFFFFF; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 6px; }
+      .small-tag { font-family: 'Microsoft YaHei', sans-serif; font-size: 12px; fill: #7F8C8D; }
+      
+      /* 基础线条与边框样式 */
+      .border-main { fill: none; stroke: #2C3E50; stroke-width: 2; }
+      .border-dash { fill: none; stroke: #7F8C8D; stroke-width: 2; stroke-dasharray: 6,4; }
+      .border-dash-light { fill: none; stroke: #BDC3C7; stroke-width: 1.5; stroke-dasharray: 4,4; }
+      .line-solid { fill: none; stroke: #34495E; stroke-width: 2; }
+      .line-accent { fill: none; stroke: #C0392B; stroke-width: 2.5; }
+      .line-flow { fill: none; stroke: #2980B9; stroke-width: 2; }
+    </style>
+
+    <!-- 阴影滤镜 -->
+    <filter id="hard-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feOffset dx="3" dy="3" result="offset"></feOffset>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.8  0 0 0 0 0.8  0 0 0 0 0.8  0 0 0 1 0" in="offset" result="coloredShadow"></feColorMatrix>
+      <feMerge>
+        <feMergeNode in="coloredShadow"></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+
+    <!-- 箭头标记：无圆角，纯锐角多边形 -->
+    <marker id="arrow-dark" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <polygon points="0,0 10,5 0,10" fill="#2C3E50"></polygon>
+    </marker>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <polygon points="0,0 10,5 0,10" fill="#2980B9"></polygon>
+    </marker>
+    <marker id="arrow-red" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <polygon points="0,0 10,5 0,10" fill="#C0392B"></polygon>
+    </marker>
+    <marker id="arrow-green" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <polygon points="0,0 10,5 0,10" fill="#16A085"></polygon>
+    </marker>
+
+    <!-- 基础网格背景模式 -->
+    <pattern id="bg-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#F4F6F6" stroke-width="1"></path>
+    </pattern>
+  </defs>
+
+  <!-- 背景填充 -->
+  <rect width="100%" height="100%" fill="url(#bg-grid)" class=""></rect>
+  
+  <!-- 顶栏全局标题区 -->
+  <rect x="40" y="20" width="1520" height="70" fill="#ECF0F1" stroke="#2C3E50" stroke-width="3"></rect>
+  <rect x="50" y="30" width="1500" height="50" fill="#f10155" class="" style="fill: rgb(241, 1, 85);"></rect>
+  <text x="800" y="64" text-anchor="middle" class="title-main" fill="#ffffff" style="fill: rgb(255, 255, 255);">混合式教学模式创新与成效评价体系图谱</text>
+
+  <!-- ================= 左侧主体区块：顶层设计与核心重构 ================= -->
+  <g id="left-framework" transform="translate(40, 110)">
+    
+    <!-- === 左区块 1：教学需求感知 === -->
+    <rect x="0" y="0" width="680" height="180" class="border-dash" fill="#FAFAFA"></rect>
+    <rect x="15" y="15" width="650" height="40" fill="#2980B9" filter="url(#hard-shadow)"></rect>
+    <text x="340" y="42" text-anchor="middle" class="title-sub">教学前置感知与多维学情基线</text>
+
+    <!-- 基线模块 1 -->
+    <rect x="30" y="70" width="190" height="90" fill="#EAF2F8" stroke="#2980B9" stroke-width="2"></rect>
+    <rect x="30" y="70" width="190" height="30" fill="#D4E6F1"></rect>
+    <text x="125" y="91" text-anchor="middle" class="box-title">认知基线</text>
+    <text x="125" y="125" text-anchor="middle" class="box-text">前置知识图谱映射</text>
+    <text x="125" y="145" text-anchor="middle" class="box-text">技能缺口水平测试</text>
+
+    <!-- 基线模块 2 -->
+    <rect x="245" y="70" width="190" height="90" fill="#EAF2F8" stroke="#2980B9" stroke-width="2"></rect>
+    <rect x="245" y="70" width="190" height="30" fill="#D4E6F1"></rect>
+    <text x="340" y="91" text-anchor="middle" class="box-title">行为基线</text>
+    <text x="340" y="125" text-anchor="middle" class="box-text">历史平台交互频次</text>
+    <text x="340" y="145" text-anchor="middle" class="box-text">资源媒介偏好路径</text>
+
+    <!-- 基线模块 3 -->
+    <rect x="460" y="70" width="190" height="90" fill="#EAF2F8" stroke="#2980B9" stroke-width="2"></rect>
+    <rect x="460" y="70" width="190" height="30" fill="#D4E6F1"></rect>
+    <text x="555" y="91" text-anchor="middle" class="box-title">情感基线</text>
+    <text x="555" y="125" text-anchor="middle" class="box-text">学科专业认同度</text>
+    <text x="555" y="145" text-anchor="middle" class="box-text">内生学习自驱力</text>
+
+    <!-- 向下箭头 -->
+    <line x1="340" y1="180" x2="340" y2="210" class="line-flow" marker-end="url(#arrow-blue)"></line>
+
+    <!-- === 左区块 2：混合式教学生态空间 === -->
+    <rect x="0" y="220" width="680" height="480" class="border-dash" fill="#FAFAFA"></rect>
+    <rect x="15" y="235" width="650" height="40" fill="#C0392B" filter="url(#hard-shadow)"></rect>
+    <text x="340" y="262" text-anchor="middle" class="title-sub">混合式教学生态网络演替与重组</text>
+
+    <!-- 左侧垂直标题栏 -->
+    <rect x="15" y="290" width="45" height="395" fill="#34495E"></rect>
+    <text x="37" y="487" text-anchor="middle" class="vert-title">核心教学流转通道</text>
+
+    <!-- 三大空间列 -->
+    <!-- 列 1: 云端微课空间 -->
+    <rect x="80" y="290" width="180" height="395" fill="#FDEDEC" stroke="#E6B0AA" stroke-width="2"></rect>
+    <rect x="80" y="290" width="180" height="35" fill="#F5B7B1" stroke="#E6B0AA" stroke-width="2"></rect>
+    <text x="170" y="313" text-anchor="middle" class="box-title">云端微课空间</text>
+    
+    <rect x="90" y="340" width="160" height="40" fill="#FFFFFF" stroke="#C0392B" stroke-width="1.5"></rect>
+    <text x="170" y="365" text-anchor="middle" class="box-text">知识点微视频分发</text>
+    
+    <rect x="90" y="405" width="160" height="40" fill="#FFFFFF" stroke="#C0392B" stroke-width="1.5"></rect>
+    <text x="170" y="430" text-anchor="middle" class="box-text">自动化随堂测验</text>
+
+    <rect x="90" y="470" width="160" height="40" fill="#FFFFFF" stroke="#C0392B" stroke-width="1.5"></rect>
+    <text x="170" y="495" text-anchor="middle" class="box-text">自适应学习路径</text>
+
+    <rect x="90" y="535" width="160" height="40" fill="#FFFFFF" stroke="#C0392B" stroke-width="1.5"></rect>
+    <text x="170" y="560" text-anchor="middle" class="box-text">异步讨论互动社区</text>
+
+    <rect x="90" y="600" width="160" height="40" fill="#FFFFFF" stroke="#C0392B" stroke-width="1.5"></rect>
+    <text x="170" y="625" text-anchor="middle" class="box-text">学习进度仪表盘</text>
+
+    <!-- 列 2: 沉浸式实体课堂 -->
+    <rect x="280" y="290" width="180" height="395" fill="#FEF9E7" stroke="#F5CBA7" stroke-width="2"></rect>
+    <rect x="280" y="290" width="180" height="35" fill="#FAD7A1" stroke="#F5CBA7" stroke-width="2"></rect>
+    <text x="370" y="313" text-anchor="middle" class="box-title">沉浸式实体课堂</text>
+    
+    <rect x="290" y="340" width="160" height="40" fill="#FFFFFF" stroke="#E67E22" stroke-width="1.5"></rect>
+    <text x="370" y="365" text-anchor="middle" class="box-text">翻转问题探究答疑</text>
+
+    <rect x="290" y="405" width="160" height="40" fill="#FFFFFF" stroke="#E67E22" stroke-width="1.5"></rect>
+    <text x="370" y="430" text-anchor="middle" class="box-text">PBL项目制小组协作</text>
+
+    <rect x="290" y="470" width="160" height="40" fill="#FFFFFF" stroke="#E67E22" stroke-width="1.5"></rect>
+    <text x="370" y="495" text-anchor="middle" class="box-text">重难点靶向精讲</text>
+
+    <rect x="290" y="535" width="160" height="40" fill="#FFFFFF" stroke="#E67E22" stroke-width="1.5"></rect>
+    <text x="370" y="560" text-anchor="middle" class="box-text">实体教具交互认知</text>
+
+    <rect x="290" y="600" width="160" height="40" fill="#FFFFFF" stroke="#E67E22" stroke-width="1.5"></rect>
+    <text x="370" y="625" text-anchor="middle" class="box-text">实时群体情感捕获</text>
+
+    <!-- 列 3: 虚实融合实训场 -->
+    <rect x="480" y="290" width="180" height="395" fill="#E8F8F5" stroke="#A3E4D7" stroke-width="2"></rect>
+    <rect x="480" y="290" width="180" height="35" fill="#A3E4D7" stroke="#A3E4D7" stroke-width="2"></rect>
+    <text x="570" y="313" text-anchor="middle" class="box-title">虚实融合实训场</text>
+
+    <rect x="490" y="340" width="160" height="40" fill="#FFFFFF" stroke="#16A085" stroke-width="1.5"></rect>
+    <text x="570" y="365" text-anchor="middle" class="box-text">虚拟沙盘推演漫游</text>
+
+    <rect x="490" y="405" width="160" height="40" fill="#FFFFFF" stroke="#16A085" stroke-width="1.5"></rect>
+    <text x="570" y="430" text-anchor="middle" class="box-text">岗位技能逐级拆解</text>
+
+    <rect x="490" y="470" width="160" height="40" fill="#FFFFFF" stroke="#16A085" stroke-width="1.5"></rect>
+    <text x="570" y="495" text-anchor="middle" class="box-text">全周期实操考核点</text>
+
+    <rect x="490" y="535" width="160" height="40" fill="#FFFFFF" stroke="#16A085" stroke-width="1.5"></rect>
+    <text x="570" y="560" text-anchor="middle" class="box-text">行业前沿标准对接</text>
+
+    <rect x="490" y="600" width="160" height="40" fill="#FFFFFF" stroke="#16A085" stroke-width="1.5"></rect>
+    <text x="570" y="625" text-anchor="middle" class="box-text">产教融合联合评价</text>
+
+    <!-- 列间交互流转连接线 -->
+    <line x1="250" y1="360" x2="290" y2="360" class="line-solid" marker-end="url(#arrow-dark)"></line>
+    <line x1="450" y1="425" x2="490" y2="425" class="line-solid" marker-end="url(#arrow-dark)"></line>
+    <line x1="250" y1="490" x2="290" y2="490" class="line-solid" marker-end="url(#arrow-dark)"></line>
+    <line x1="450" y1="555" x2="490" y2="555" class="line-solid" marker-end="url(#arrow-dark)"></line>
+    <!-- 双向流转虚线 -->
+    <path d="M 270 425 L 250 425" class="border-dash-light"></path>
+    <path d="M 470 490 L 450 490" class="border-dash-light"></path>
+    <path d="M 270 555 L 250 555" class="border-dash-light"></path>
+
+    <!-- 向下箭头 -->
+    <line x1="340" y1="700" x2="340" y2="730" class="line-accent" marker-end="url(#arrow-red)"></line>
+
+    <!-- === 左区块 3：双轨驱动与协同机制 === -->
+    <rect x="0" y="740" width="680" height="150" class="border-dash" fill="#FAFAFA"></rect>
+    <rect x="15" y="755" width="650" height="40" fill="#F39C12" filter="url(#hard-shadow)"></rect>
+    <text x="340" y="782" text-anchor="middle" class="title-sub">演进动力：双轨驱动与持续改进</text>
+
+    <!-- 驱动框1 -->
+    <rect x="40" y="815" width="280" height="60" fill="#FEF5E7" stroke="#E67E22" stroke-width="2"></rect>
+    <rect x="40" y="815" width="20" height="60" fill="#E67E22"></rect>
+    <text x="170" y="840" text-anchor="middle" class="box-title">内源驱动</text>
+    <text x="170" y="860" text-anchor="middle" class="box-text">自我效能与学业成就感跃升</text>
+
+    <!-- 驱动框2 -->
+    <rect x="360" y="815" width="280" height="60" fill="#FEF5E7" stroke="#E67E22" stroke-width="2"></rect>
+    <rect x="360" y="815" width="20" height="60" fill="#E67E22"></rect>
+    <text x="490" y="840" text-anchor="middle" class="box-title">外源驱动</text>
+    <text x="490" y="860" text-anchor="middle" class="box-text">产业人才能力图谱精准对齐</text>
+
+    <!-- 闭环箭头 -->
+    <path d="M 180 815 L 180 795 L 340 795" class="line-accent"></path>
+    <path d="M 500 815 L 500 795 L 340 795" class="line-accent"></path>
+
+  </g>
+
+
+  <!-- ================= 右侧主体区块：方法、评估与干预矩阵 ================= -->
+  <g id="right-framework" transform="translate(750, 110)">
+    
+    <!-- === 右区块 1：数据流转与赋能树 === -->
+    <rect x="0" y="0" width="790" height="320" class="border-dash" fill="#FAFAFA"></rect>
+    <rect x="15" y="15" width="760" height="40" fill="#8E44AD" filter="url(#hard-shadow)"></rect>
+    <text x="395" y="42" text-anchor="middle" class="title-sub">教育多模态数据流转与重组赋能</text>
+
+    <!-- Root Box -->
+    <rect x="30" y="125" width="120" height="80" fill="#F4ECF7" stroke="#8E44AD" stroke-width="2"></rect>
+    <rect x="30" y="125" width="120" height="25" fill="#D2B4DE"></rect>
+    <text x="90" y="142" text-anchor="middle" class="box-title">源数据采集</text>
+    <text x="90" y="172" text-anchor="middle" class="box-text">全生命周期</text>
+    <text x="90" y="192" text-anchor="middle" class="box-text">多维异构数据</text>
+
+    <!-- Root Path -->
+    <line x1="150" y1="165" x2="210" y2="165" class="line-solid"></line>
+    <line x1="210" y1="95" x2="210" y2="235" class="line-solid"></line>
+
+    <!-- Node Col 1 (解析层) -->
+    <!-- Top -->
+    <line x1="210" y1="95" x2="250" y2="95" class="line-solid" marker-end="url(#arrow-dark)"></line>
+    <rect x="250" y="70" width="140" height="50" fill="#FFFFFF" stroke="#2C3E50" stroke-width="2"></rect>
+    <polygon points="250,70 260,70 260,120 250,120" fill="#8E44AD"></polygon>
+    <text x="325" y="100" text-anchor="middle" class="box-text">交互日志特征提取</text>
+    <!-- Mid -->
+    <line x1="210" y1="165" x2="250" y2="165" class="line-solid" marker-end="url(#arrow-dark)"></line>
+    <rect x="250" y="140" width="140" height="50" fill="#FFFFFF" stroke="#2C3E50" stroke-width="2"></rect>
+    <polygon points="250,140 260,140 260,190 250,190" fill="#8E44AD"></polygon>
+    <text x="325" y="170" text-anchor="middle" class="box-text">非结构化文本解析</text>
+    <!-- Bot -->
+    <line x1="210" y1="235" x2="250" y2="235" class="line-solid" marker-end="url(#arrow-dark)"></line>
+    <rect x="250" y="210" width="140" height="50" fill="#FFFFFF" stroke="#2C3E50" stroke-width="2"></rect>
+    <polygon points="250,210 260,210 260,260 250,260" fill="#8E44AD"></polygon>
+    <text x="325" y="240" text-anchor="middle" class="box-text">音视频微表情识别</text>
+
+    <!-- Processing Lines -->
+    <line x1="390" y1="95" x2="440" y2="95" class="line-flow" marker-end="url(#arrow-blue)"></line>
+    <line x1="390" y1="165" x2="440" y2="165" class="line-flow" marker-end="url(#arrow-blue)"></line>
+    <line x1="390" y1="235" x2="440" y2="235" class="line-flow" marker-end="url(#arrow-blue)"></line>
+
+    <!-- Node Col 2 (模型层) -->
+    <rect x="440" y="70" width="140" height="50" fill="#EAF2F8" stroke="#2980B9" stroke-width="2"></rect>
+    <text x="510" y="100" text-anchor="middle" class="box-text">协同过滤推荐算法</text>
+
+    <rect x="440" y="140" width="140" height="50" fill="#EAF2F8" stroke="#2980B9" stroke-width="2"></rect>
+    <text x="510" y="170" text-anchor="middle" class="box-text">知识状态空间模型</text>
+
+    <rect x="440" y="210" width="140" height="50" fill="#EAF2F8" stroke="#2980B9" stroke-width="2"></rect>
+    <text x="510" y="240" text-anchor="middle" class="box-text">隐马尔可夫演进</text>
+
+    <!-- Paths to Final Output -->
+    <line x1="580" y1="95" x2="620" y2="95" class="line-solid"></line>
+    <line x1="580" y1="165" x2="620" y2="165" class="line-solid"></line>
+    <line x1="580" y1="235" x2="620" y2="235" class="line-solid"></line>
+    <line x1="620" y1="95" x2="620" y2="235" class="line-solid"></line>
+    <line x1="620" y1="165" x2="660" y2="165" class="line-solid" marker-end="url(#arrow-dark)"></line>
+
+    <!-- Final Output Box -->
+    <rect x="660" y="70" width="90" height="190" fill="#FDEBD0" stroke="#F39C12" stroke-width="2"></rect>
+    <text x="705" y="115" text-anchor="middle" class="box-title">赋能靶点</text>
+    <polygon points="675,130 735,130 735,132 675,132" fill="#F39C12"></polygon>
+    <text x="705" y="160" text-anchor="middle" class="box-text">干预策略集</text>
+    <text x="705" y="190" text-anchor="middle" class="box-text">教学预警器</text>
+    <text x="705" y="220" text-anchor="middle" class="box-text">资源迭代池</text>
+
+    <!-- === 右区块 2：干预机制中枢 === -->
+    <rect x="0" y="340" width="790" height="310" class="border-dash" fill="#FAFAFA"></rect>
+    <rect x="15" y="355" width="760" height="40" fill="#16A085" filter="url(#hard-shadow)"></rect>
+    <text x="395" y="382" text-anchor="middle" class="title-sub">高阶认知靶向干预与路径寻优中枢</text>
+
+    <!-- 中央脊柱流 -->
+    <rect x="50" y="490" width="600" height="16" fill="#A3E4D7"></rect>
+    <line x1="50" y1="498" x2="650" y2="498" class="line-flow" stroke-width="4" marker-end="url(#arrow-green)"></line>
+
+    <!-- 顶部支点 (向下汇聚) -->
+    <!-- 点1 -->
+    <rect x="80" y="415" width="140" height="45" fill="#FFFFFF" stroke="#16A085" stroke-width="2"></rect>
+    <text x="150" y="443" text-anchor="middle" class="box-text">同伴互评互助网络</text>
+    <line x1="150" y1="460" x2="150" y2="490" class="line-solid" marker-end="url(#arrow-dark)"></line>
+    <!-- 点2 -->
+    <rect x="280" y="415" width="140" height="45" fill="#FFFFFF" stroke="#16A085" stroke-width="2"></rect>
+    <text x="350" y="443" text-anchor="middle" class="box-text">思维导图协同建构</text>
+    <line x1="350" y1="460" x2="350" y2="490" class="line-solid" marker-end="url(#arrow-dark)"></line>
+    <!-- 点3 -->
+    <rect x="480" y="415" width="140" height="45" fill="#FFFFFF" stroke="#16A085" stroke-width="2"></rect>
+    <text x="550" y="443" text-anchor="middle" class="box-text">师生动态提问探究</text>
+    <line x1="550" y1="460" x2="550" y2="490" class="line-solid" marker-end="url(#arrow-dark)"></line>
+
+    <!-- 底部支点 (向上汇聚) -->
+    <!-- 点4 -->
+    <rect x="180" y="540" width="140" height="45" fill="#FFFFFF" stroke="#16A085" stroke-width="2"></rect>
+    <text x="250" y="568" text-anchor="middle" class="box-text">学习心理路标引导</text>
+    <line x1="250" y1="540" x2="250" y2="506" class="line-solid" marker-end="url(#arrow-dark)"></line>
+    <!-- 点5 -->
+    <rect x="380" y="540" width="140" height="45" fill="#FFFFFF" stroke="#16A085" stroke-width="2"></rect>
+    <text x="450" y="568" text-anchor="middle" class="box-text">认知负荷动态调控</text>
+    <line x1="450" y1="540" x2="450" y2="506" class="line-solid" marker-end="url(#arrow-dark)"></line>
+    <!-- 点6 -->
+    <rect x="580" y="540" width="140" height="45" fill="#FFFFFF" stroke="#16A085" stroke-width="2"></rect>
+    <text x="650" y="568" text-anchor="middle" class="box-text">知识盲区靶向推送</text>
+    <line x1="650" y1="540" x2="650" y2="506" class="line-solid" marker-end="url(#arrow-dark)"></line>
+
+    <!-- 终点目标 -->
+    <rect x="682" y="412" width="80" height="112" fill="#117A65" stroke="#0B5345" stroke-width="2" class="selected"></rect>
+    <text x="722" y="469" text-anchor="middle" class="vert-title" style="opacity: 1;">流验与重构</text>
+
+
+    <!-- === 右区块 3：多维评价矩阵 === -->
+    <rect x="0" y="670" width="790" height="220" class="border-dash" fill="#FAFAFA"></rect>
+    <rect x="15" y="685" width="760" height="40" fill="#2C3E50" filter="url(#hard-shadow)"></rect>
+    <text x="395" y="712" text-anchor="middle" class="title-sub">四维成效评价矩阵 (CIPP拓展应用模型)</text>
+
+    <!-- 评价网格 -->
+    <g transform="translate(30, 745)">
+      <!-- Box 1 -->
+      <rect x="0" y="0" width="170" height="120" fill="#EBEDEF" stroke="#7F8C8D" stroke-width="2"></rect>
+      <rect x="0" y="0" width="170" height="30" fill="#BDC3C7"></rect>
+      <text x="85" y="21" text-anchor="middle" class="box-title">背景评价 (Context)</text>
+      <text x="85" y="55" text-anchor="middle" class="box-text">社会人才供需契合度</text>
+      <text x="85" y="80" text-anchor="middle" class="box-text">校企协同战略对标</text>
+      <text x="85" y="105" text-anchor="middle" class="box-text">政策导向响应效率</text>
+
+      <!-- Box 2 -->
+      <rect x="185" y="0" width="170" height="120" fill="#EBEDEF" stroke="#7F8C8D" stroke-width="2"></rect>
+      <rect x="185" y="0" width="170" height="30" fill="#BDC3C7"></rect>
+      <text x="270" y="21" text-anchor="middle" class="box-title">输入评价 (Input)</text>
+      <text x="270" y="55" text-anchor="middle" class="box-text">数字软硬件设施完备率</text>
+      <text x="270" y="80" text-anchor="middle" class="box-text">师资重构适配能力</text>
+      <text x="270" y="105" text-anchor="middle" class="box-text">生源知识基础方差</text>
+
+      <!-- Box 3 -->
+      <rect x="370" y="0" width="170" height="120" fill="#EBEDEF" stroke="#7F8C8D" stroke-width="2"></rect>
+      <rect x="370" y="0" width="170" height="30" fill="#BDC3C7"></rect>
+      <text x="455" y="21" text-anchor="middle" class="box-title">过程评价 (Process)</text>
+      <text x="455" y="55" text-anchor="middle" class="box-text">线上线下融合平滑度</text>
+      <text x="455" y="80" text-anchor="middle" class="box-text">课堂交互活跃指数</text>
+      <text x="455" y="105" text-anchor="middle" class="box-text">形成性考核有效性</text>
+
+      <!-- Box 4 -->
+      <rect x="555" y="0" width="170" height="120" fill="#EBEDEF" stroke="#7F8C8D" stroke-width="2"></rect>
+      <rect x="555" y="0" width="170" height="30" fill="#BDC3C7"></rect>
+      <text x="640" y="21" text-anchor="middle" class="box-title">成果评价 (Product)</text>
+      <text x="640" y="55" text-anchor="middle" class="box-text">高阶思维增值评测</text>
+      <text x="640" y="80" text-anchor="middle" class="box-text">技能迁移转化比率</text>
+      <text x="640" y="105" text-anchor="middle" class="box-text">长效职业发展跟踪</text>
+    </g>
+
+  </g>
+
+
+  <!-- ================= 底部横向区块：方法论与技术栈 ================= -->
+  <g id="bottom-methods" transform="translate(40, 1020)">
+    
+    <rect x="0" y="0" width="1500" height="140" fill="#567a9f" stroke="#567a9f" stroke-width="3" class="" style="fill: rgb(86, 122, 159); stroke: rgb(86, 122, 159);"></rect>
+    <rect x="0" y="0" width="1500" height="35" fill="#ff0059" class="" style="fill: rgb(255, 0, 89);"></rect>
+    <text x="750" y="24" text-anchor="middle" class="title-sub">支撑本体系的系统论与跨学科研究方法栈</text>
+
+    <!-- 方法集 1 -->
+    <rect x="30" y="50" width="315" height="70" fill="#455A64" stroke="#7F8C8D" stroke-width="1"></rect>
+    <polygon points="30,50 40,50 40,120 30,120" fill="#F39C12"></polygon>
+    <text x="187" y="75" text-anchor="middle" class="box-text-light" font-weight="bold">系统聚类分析 (K-Means / HC)</text>
+    <text x="187" y="105" text-anchor="middle" class="box-text-light">用于学生画像剥离与群体分层</text>
+
+    <line x1="360" y1="85" x2="395" y2="85" class="line-flow" stroke="#FFFFFF" marker-end="url(#arrow-blue)"></line>
+
+    <!-- 方法集 2 -->
+    <rect x="410" y="50" width="315" height="70" fill="#455A64" stroke="#7F8C8D" stroke-width="1"></rect>
+    <polygon points="410,50 420,50 420,120 410,120" fill="#16A085"></polygon>
+    <text x="567" y="75" text-anchor="middle" class="box-text-light" font-weight="bold">认知网络分析 (ENA &amp; LSA)</text>
+    <text x="567" y="105" text-anchor="middle" class="box-text-light">解构对话时序交互与认知连接规律</text>
+
+    <line x1="740" y1="85" x2="775" y2="85" class="line-flow" stroke="#FFFFFF" marker-end="url(#arrow-blue)"></line>
+
+    <!-- 方法集 3 -->
+    <rect x="790" y="50" width="315" height="70" fill="#455A64" stroke="#7F8C8D" stroke-width="1"></rect>
+    <polygon points="790,50 800,50 800,120 790,120" fill="#2980B9"></polygon>
+    <text x="947" y="75" text-anchor="middle" class="box-text-light" font-weight="bold">结构方程模型 (SEM / PLS)</text>
+    <text x="947" y="105" text-anchor="middle" class="box-text-light">验证潜变量机制及成效反馈因果</text>
+
+    <line x1="1120" y1="85" x2="1155" y2="85" class="line-flow" stroke="#FFFFFF" marker-end="url(#arrow-blue)"></line>
+
+    <!-- 方法集 4 -->
+    <rect x="1170" y="50" width="300" height="70" fill="#455A64" stroke="#7F8C8D" stroke-width="1"></rect>
+    <polygon points="1170,50 1180,50 1180,120 1170,120" fill="#C0392B"></polygon>
+    <text x="1320" y="75" text-anchor="middle" class="box-text-light" font-weight="bold">行动研究法 (Action Research)</text>
+    <text x="1320" y="105" text-anchor="middle" class="box-text-light">嵌入真实课堂进行多轮次干预迭代</text>
+
+  </g>
+
+  <!-- 全局连接跨区箭头 (左模块2 -> 右模块2) -->
+  <line x1="720" y1="560" x2="750" y2="560" class="line-accent" marker-end="url(#arrow-red)" stroke-dasharray="8,4"></line>
+  <!-- 左模块1 -> 右模块1 -->
+  <line x1="720" y1="180" x2="750" y2="180" class="line-accent" marker-end="url(#arrow-red)" stroke-dasharray="8,4"></line>
+  
+  <!-- 装饰性边界框元素（增加技术感） -->
+  
+  
+  
+  
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,172 @@
+<svg width="1000" height="600" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg">
+  <!-- 
+    设计主题：多模态深度学习转化机制
+    风格特征：青色系、高密度信息、几何拼接、X型向心结构
+  -->
+
+  <defs>
+    <!-- 定义箭头 (保持与原图一致的样式) -->
+    <marker id="arrow-start" markerWidth="10" markerHeight="10" refX="0" refY="3" orient="auto">
+      <path d="M9,0 L9,6 L0,3 z" fill="#333"></path>
+    </marker>
+    <marker id="arrow-end" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#333"></path>
+    </marker>
+    
+    <!-- 定义渐变 -->
+    <linearGradient id="coreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#2a7483;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#84c9d5;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="grayGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#f8f9fa;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#e9ecef;stop-opacity:1"></stop>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="1000" height="600" fill="#ffffff"></rect>
+
+  <!-- ==================== 1. 背景装饰层 (营造科研氛围) ==================== -->
+  
+  <!-- 巨大的X型虚线背景，暗示聚焦 -->
+  <line x1="50" y1="50" x2="950" y2="550" stroke="#e0e0e0" stroke-width="20" stroke-linecap="round" opacity="0.5"></line>
+  <line x1="50" y1="550" x2="950" y2="50" stroke="#e0e0e0" stroke-width="20" stroke-linecap="round" opacity="0.5"></line>
+  
+  <!-- 背景网格点阵 -->
+  <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="1" fill="#f0f0f0"></circle>
+  </pattern>
+  <rect x="0" y="0" width="1000" height="600" fill="url(#grid)"></rect>
+
+  <!-- 顶部标题 -->
+  <text x="500" y="50" font-family="Microsoft YaHei" font-size="24" font-weight="bold" text-anchor="middle" fill="#000">多模态深度学习转化机制模型</text>
+  <text x="500" y="75" font-family="Microsoft YaHei" font-size="14" fill="#666" text-anchor="middle">MULTIMODAL DEEP LEARNING TRANSFER MECHANISM</text>
+
+  <!-- ==================== 2. 左侧：输入漏斗 (资源聚合) ==================== -->
+  
+  <g transform="translate(50, 150)">
+    <!-- 梯形容器 -->
+    <path d="M0,0 L250,80 L250,220 L0,300 Z" fill="url(#grayGradient)" stroke="#999" stroke-width="1"></path>
+    
+    <!-- 内部模块 -->
+    <rect x="20" y="30" width="180" height="40" rx="5" fill="#fff" stroke="#2a7483" stroke-width="1"></rect>
+    <text x="110" y="55" font-family="Microsoft YaHei" font-size="14" text-anchor="middle" fill="#333">结构化知识图谱</text>
+    
+    <rect x="40" y="90" width="180" height="40" rx="5" fill="#fff" stroke="#2a7483" stroke-width="1"></rect>
+    <text x="130" y="115" font-family="Microsoft YaHei" font-size="14" text-anchor="middle" fill="#333">真实情境案例</text>
+    
+    <rect x="60" y="150" width="180" height="40" rx="5" fill="#fff" stroke="#2a7483" stroke-width="1"></rect>
+    <text x="150" y="175" font-family="Microsoft YaHei" font-size="14" text-anchor="middle" fill="#333">协作交互数据</text>
+    
+    <rect x="20" y="210" width="180" height="40" rx="5" fill="#fff" stroke="#2a7483" stroke-width="1"></rect>
+    <text x="110" y="235" font-family="Microsoft YaHei" font-size="14" text-anchor="middle" fill="#333">多维感知信号</text>
+
+    <!-- 侧边标注 -->
+    <text x="-20" y="150" font-family="Microsoft YaHei" font-size="18" font-weight="bold" fill="#333" writing-mode="tb" text-anchor="middle">多源教学输入</text>
+  </g>
+
+  <!-- ==================== 3. 右侧：发散漏斗 (能力生成) ==================== -->
+
+  <g transform="translate(700, 150)">
+    <!-- 梯形容器 (镜像) -->
+    <path d="M0,80 L250,0 L250,300 L0,220 Z" fill="url(#grayGradient)" stroke="#999" stroke-width="1"></path>
+    
+    <!-- 连接线 -->
+    <line x1="0" y1="110" x2="230" y2="40" stroke="#333" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-end)"></line>
+    <line x1="0" y1="150" x2="230" y2="150" stroke="#333" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-end)"></line>
+    <line x1="0" y1="190" x2="230" y2="260" stroke="#333" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-end)"></line>
+
+    <!-- 结果节点 -->
+    <circle cx="230" cy="40" r="25" fill="#46a8b7"></circle>
+    <text x="230" y="45" font-family="Microsoft YaHei" font-size="12" fill="#fff" text-anchor="middle">迁移</text>
+    
+    <circle cx="230" cy="150" r="25" fill="#46a8b7"></circle>
+    <text x="230" y="155" font-family="Microsoft YaHei" font-size="12" fill="#fff" text-anchor="middle">重构</text>
+    
+    <circle cx="230" cy="260" r="25" fill="#46a8b7"></circle>
+    <text x="230" y="265" font-family="Microsoft YaHei" font-size="12" fill="#fff" text-anchor="middle">创新</text>
+
+    <!-- 描述文字 -->
+    <text x="123" y="59" font-family="Microsoft YaHei" font-size="12" fill="#666" text-anchor="middle" transform="rotate(-15, 125, 50)" class="">跨学科解决能力</text>
+    <text x="125" y="140" font-family="Microsoft YaHei" font-size="12" fill="#666" text-anchor="middle">高阶思维模式</text>
+    <text x="121" y="249" font-family="Microsoft YaHei" font-size="12" fill="#666" text-anchor="middle" transform="rotate(15, 125, 240)" class="" style="opacity: 1;">价值高度内化</text>
+    
+    <!-- 侧边标注 -->
+    <text x="280" y="150" font-family="Microsoft YaHei" font-size="18" font-weight="bold" fill="#333" writing-mode="tb" text-anchor="middle">核心素养输出</text>
+  </g>
+
+  <!-- ==================== 4. 中间：认知加工核心 (复杂机械结构) ==================== -->
+
+  <g transform="translate(320, 130)">
+    <!-- 外部虚线框 -->
+    <rect x="0" y="0" width="360" height="340" rx="20" fill="none" stroke="#2a7483" stroke-width="2" stroke-dasharray="8,8"></rect>
+    
+    <!-- 核心标题 -->
+    <text x="174" y="322" font-family="Microsoft YaHei" font-size="16" font-weight="bold" fill="#2a7483" text-anchor="middle" class="">认知加工黑箱 (Cognitive Blackbox)</text>
+
+    <!-- 内部三个处理层级 (菱形堆叠) -->
+    
+    <!-- 底层：感知与注意 -->
+    <path d="M60,240 L180,290 L300,240 L180,190 Z" fill="#e9f3f5" stroke="#333" stroke-width="1"></path>
+    <text x="180" y="245" font-family="Microsoft YaHei" font-size="14" font-weight="bold" fill="#333" text-anchor="middle">I. 信息编码层</text>
+    <text x="100" y="270" font-family="Microsoft YaHei" font-size="10" fill="#666">注意力分配</text>
+    <text x="260" y="270" font-family="Microsoft YaHei" font-size="10" fill="#666">符号识别</text>
+
+    <!-- 中层：关联与整合 (稍微上浮) -->
+    <path d="M60,160 L180,210 L300,160 L180,110 Z" fill="#b0d4db" stroke="#333" stroke-width="1" opacity="0.9"></path>
+    <text x="180" y="165" font-family="Microsoft YaHei" font-size="14" font-weight="bold" fill="#333" text-anchor="middle">II. 逻辑建构层</text>
+    <text x="100" y="190" font-family="Microsoft YaHei" font-size="10" fill="#333">图式同化</text>
+    <text x="260" y="190" font-family="Microsoft YaHei" font-size="10" fill="#333">顺应调节</text>
+    
+    <!-- 顶层：反思与元认知 (最上层，高亮) -->
+    <path d="M60,80 L180,130 L300,80 L180,30 Z" fill="url(#coreGradient)" stroke="#fff" stroke-width="2"></path>
+    <text x="180" y="85" font-family="Microsoft YaHei" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">III. 元认知监控层</text>
+    <text x="180" y="105" font-family="Microsoft YaHei" font-size="11" fill="#e0e0e0" text-anchor="middle">自我调节与策略评估</text>
+
+    <!-- 垂直贯穿轴 (Axis) -->
+    <line x1="180" y1="30" x2="180" y2="290" stroke="#333" stroke-width="2" stroke-dasharray="2,2"></line>
+    
+    <!-- 左右连接点 -->
+    <circle cx="60" cy="160" r="5" fill="#333"></circle>
+    <circle cx="300" cy="160" r="5" fill="#333"></circle>
+  </g>
+
+  <!-- ==================== 5. 上下：循环与支架 (环绕结构) ==================== -->
+
+  <!-- 上方：教师支架 -->
+  <path d="M300,150 Q500,50 700,150" fill="none" stroke="#2a7483" stroke-width="3"></path>
+  <rect x="440" y="85" width="120" height="30" rx="15" fill="#fff" stroke="#2a7483" stroke-width="2"></rect>
+  <text x="500" y="105" font-family="Microsoft YaHei" font-size="14" fill="#2a7483" text-anchor="middle" font-weight="bold">教师脚手架</text>
+  
+  <!-- 下方：技术环境 -->
+  <path d="M300,450 Q500,550 700,450" fill="none" stroke="#2a7483" stroke-width="3"></path>
+  <rect x="440" y="485" width="120" height="30" rx="15" fill="#fff" stroke="#2a7483" stroke-width="2"></rect>
+  <text x="500" y="505" font-family="Microsoft YaHei" font-size="14" fill="#2a7483" text-anchor="middle" font-weight="bold">智能技术场域</text>
+  
+  <!-- 垂直辅助虚线 -->
+  <line x1="500" y1="115" x2="500" y2="150" stroke="#2a7483" stroke-width="1" stroke-dasharray="3,3"></line>
+  <line x1="500" y1="485" x2="500" y2="470" stroke="#2a7483" stroke-width="1" stroke-dasharray="3,3"></line>
+
+  <!-- ==================== 6. 底部数据图表装饰 (增加丰富度) ==================== -->
+
+  <g transform="translate(100, 500)">
+    <text x="0" y="0" font-family="Microsoft YaHei" font-size="12" font-weight="bold" fill="#333">认知负荷曲线</text>
+    <polyline points="0,50 30,50 50,20 80,40 120,30 150,50" fill="none" stroke="#666" stroke-width="2"></polyline>
+    <line x1="0" y1="50" x2="160" y2="50" stroke="#333" stroke-width="1"></line>
+    <line x1="0" y1="50" x2="0" y2="10" stroke="#333" stroke-width="1"></line>
+  </g>
+  
+  <g transform="translate(750, 500)">
+    <text x="0" y="0" font-family="Microsoft YaHei" font-size="12" font-weight="bold" fill="#333">交互频次热度</text>
+    <rect x="0" y="20" width="20" height="30" fill="#b0d4db"></rect>
+    <rect x="25" y="10" width="20" height="40" fill="#84c9d5"></rect>
+    <rect x="50" y="5" width="20" height="45" fill="#46a8b7"></rect>
+    <rect x="75" y="15" width="20" height="35" fill="#2a7483"></rect>
+    <line x1="-5" y1="50" x2="100" y2="50" stroke="#333" stroke-width="1"></line>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

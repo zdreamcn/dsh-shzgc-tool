@@ -1,0 +1,548 @@
+<svg viewBox="0 0 1600 1200" xmlns="http://www.w3.org/2000/svg">
+  <!-- 定义阴影和滤镜效果 -->
+  <defs>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.15"></feDropShadow>
+    </filter>
+    
+    <!-- 定义箭头标记 -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#4a5568"></polygon>
+    </marker>
+    
+    <marker id="arrowhead-primary" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#00b388"></polygon>
+    </marker>
+    
+    <marker id="arrowhead-critical" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#E82703"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- 背景 -->
+  <rect width="1600" height="1200" fill="#f7fafc"></rect>
+  
+  <!-- 网格线（辅助视觉） -->
+  <g opacity="0.03">
+    <path d="M 0 50 L 1600 50 M 0 100 L 1600 100 M 0 150 L 1600 150 M 0 200 L 1600 200 M 0 250 L 1600 250 M 0 300 L 1600 300 M 0 350 L 1600 350 M 0 400 L 1600 400 M 0 450 L 1600 450 M 0 500 L 1600 500 M 0 550 L 1600 550 M 0 600 L 1600 600 M 0 650 L 1600 650 M 0 700 L 1600 700 M 0 750 L 1600 750 M 0 800 L 1600 800 M 0 850 L 1600 850 M 0 900 L 1600 900 M 0 950 L 1600 950 M 0 1000 L 1600 1000 M 0 1050 L 1600 1050 M 0 1100 L 1600 1100 M 0 1150 L 1600 1150" stroke="#000" stroke-width="1"></path>
+    <path d="M 50 0 L 50 1200 M 100 0 L 100 1200 M 150 0 L 150 1200 M 200 0 L 200 1200 M 250 0 L 250 1200 M 300 0 L 300 1200 M 350 0 L 350 1200 M 400 0 L 400 1200 M 450 0 L 450 1200 M 500 0 L 500 1200 M 550 0 L 550 1200 M 600 0 L 600 1200 M 650 0 L 650 1200 M 700 0 L 700 1200 M 750 0 L 750 1200 M 800 0 L 800 1200 M 850 0 L 850 1200 M 900 0 L 900 1200 M 950 0 L 950 1200 M 1000 0 L 1000 1200 M 1050 0 L 1050 1200 M 1100 0 L 1100 1200 M 1150 0 L 1150 1200 M 1200 0 L 1200 1200 M 1250 0 L 1250 1200 M 1300 0 L 1300 1200 M 1350 0 L 1350 1200 M 1400 0 L 1400 1200 M 1450 0 L 1450 1200 M 1500 0 L 1500 1200 M 1550 0 L 1550 1200" stroke="#000" stroke-width="1"></path>
+  </g>
+  
+  <!-- 标题区域 -->
+  <text x="800" y="35" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#012547">Intelligent Cloud-Native Data Processing Platform</text>
+  <text x="800" y="55" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#4a5568">Multi-Layer Architecture with Real-Time Stream Processing and ML Pipeline</text>
+  
+  <!-- Layer 1: 数据源层 (最左侧) -->
+  <g id="data-sources">
+    <!-- IoT Devices -->
+    <rect x="50" y="120" width="120" height="50" rx="5" fill="#D4C5AE" filter="url(#shadow)"></rect>
+    <text x="110" y="150" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#012547">IoT Devices</text>
+    
+    <!-- Mobile Apps -->
+    <rect x="50" y="190" width="120" height="50" rx="5" fill="#D4C5AE" filter="url(#shadow)"></rect>
+    <text x="110" y="220" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#012547">Mobile Apps</text>
+    
+    <!-- Web Services -->
+    <rect x="50" y="260" width="120" height="50" rx="5" fill="#D4C5AE" filter="url(#shadow)"></rect>
+    <text x="110" y="290" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#012547">Web Services</text>
+    
+    <!-- Database Feeds -->
+    <rect x="50" y="330" width="120" height="50" rx="5" fill="#D4C5AE" filter="url(#shadow)"></rect>
+    <text x="110" y="360" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#012547">Database Feeds</text>
+    
+    <!-- File Systems -->
+    <rect x="50" y="400" width="120" height="50" rx="5" fill="#D4C5AE" filter="url(#shadow)"></rect>
+    <text x="110" y="430" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#012547">File Systems</text>
+  </g>
+  
+  <!-- Layer 2: 数据采集层 -->
+  <g id="ingestion-layer">
+    <!-- Kafka Cluster -->
+    <rect x="230" y="180" width="140" height="60" rx="5" fill="#00b388" filter="url(#shadow)"></rect>
+    <text x="300" y="200" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Kafka Cluster</text>
+    <text x="300" y="220" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Event Streaming</text>
+    
+    <!-- API Gateway -->
+    <rect x="230" y="270" width="140" height="60" rx="5" fill="#00b388" filter="url(#shadow)"></rect>
+    <text x="300" y="290" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">API Gateway</text>
+    <text x="300" y="310" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">REST/GraphQL</text>
+    
+    <!-- ETL Pipeline -->
+    <rect x="230" y="360" width="140" height="60" rx="5" fill="#00b388" filter="url(#shadow)"></rect>
+    <text x="300" y="380" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">ETL Pipeline</text>
+    <text x="300" y="400" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Batch Processing</text>
+  </g>
+  
+  <!-- 连接线: 数据源到采集层 -->
+  <g stroke="#4a5568" stroke-width="2" fill="none">
+    <path d="M 170 145 L 230 210" marker-end="url(#arrowhead)"></path>
+    <path d="M 170 215 L 230 210" marker-end="url(#arrowhead)"></path>
+    <path d="M 170 285 L 230 300" marker-end="url(#arrowhead)"></path>
+    <path d="M 170 355 L 230 390" marker-end="url(#arrowhead)"></path>
+    <path d="M 170 425 L 230 390" marker-end="url(#arrowhead)"></path>
+  </g>
+  
+  <!-- Layer 3: 流处理引擎 (核心) -->
+  <g id="stream-processing">
+    <!-- Apache Flink -->
+    <rect x="430" y="220" width="160" height="80" rx="5" fill="#012547" filter="url(#shadow)"></rect>
+    <text x="510" y="250" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="white">Apache Flink</text>
+    <text x="510" y="270" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">Stream Processing</text>
+    <text x="510" y="285" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">Stateful Computation</text>
+    
+    <!-- Spark Streaming -->
+    <rect x="430" y="330" width="160" height="80" rx="5" fill="#012547" filter="url(#shadow)"></rect>
+    <text x="510" y="360" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="white">Spark Streaming</text>
+    <text x="510" y="380" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">Micro-batch</text>
+    <text x="510" y="395" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">ML Pipeline</text>
+  </g>
+  
+  <!-- 连接线: 采集层到流处理 -->
+  <g stroke="#00b388" stroke-width="2" fill="none">
+    <path d="M 370 210 L 430 260" marker-end="url(#arrowhead-primary)"></path>
+    <path d="M 370 300 L 430 260" marker-end="url(#arrowhead-primary)"></path>
+    <path d="M 370 300 L 430 370" marker-end="url(#arrowhead-primary)"></path>
+    <path d="M 370 390 L 430 370" marker-end="url(#arrowhead-primary)"></path>
+  </g>
+  
+  <!-- Layer 4: 机器学习层 (右上角) -->
+  <g id="ml-layer">
+    <!-- Feature Store -->
+    <rect x="650" y="120" width="140" height="60" rx="5" fill="#7F5436" filter="url(#shadow)"></rect>
+    <text x="720" y="140" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Feature Store</text>
+    <text x="720" y="160" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Feature Engineering</text>
+    
+    <!-- Model Training -->
+    <rect x="820" y="120" width="140" height="60" rx="5" fill="#7F5436" filter="url(#shadow)"></rect>
+    <text x="890" y="140" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Model Training</text>
+    <text x="890" y="160" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">TensorFlow/PyTorch</text>
+    
+    <!-- Model Registry -->
+    <rect x="990" y="120" width="140" height="60" rx="5" fill="#7F5436" filter="url(#shadow)"></rect>
+    <text x="1060" y="140" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Model Registry</text>
+    <text x="1060" y="160" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">MLflow/Kubeflow</text>
+    
+    <!-- Model Serving -->
+    <rect x="820" y="210" width="140" height="60" rx="5" fill="#E82703" filter="url(#shadow)"></rect>
+    <text x="890" y="230" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Model Serving</text>
+    <text x="890" y="250" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Real-time Inference</text>
+  </g>
+  
+  <!-- 连接线: 流处理到ML层 -->
+  <g stroke="#4a5568" stroke-width="2" fill="none">
+    <path d="M 590 260 L 650 150" marker-end="url(#arrowhead)"></path>
+    <path d="M 790 150 L 820 150" marker-end="url(#arrowhead)"></path>
+    <path d="M 960 150 L 990 150" marker-end="url(#arrowhead)"></path>
+    <path d="M 890 180 L 890 210" marker-end="url(#arrowhead-critical)"></path>
+    <path d="M 1060 180 L 890 210" stroke-dasharray="5,5" marker-end="url(#arrowhead)"></path>
+  </g>
+  
+  <!-- Layer 5: 存储层 (中央) -->
+  <g id="storage-layer">
+    <!-- Data Lake -->
+    <rect x="650" y="320" width="140" height="70" rx="5" fill="#2c5282" filter="url(#shadow)"></rect>
+    <text x="720" y="345" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Data Lake</text>
+    <text x="720" y="365" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">S3/HDFS</text>
+    <text x="720" y="380" font-family="Arial, sans-serif" font-size="9" text-anchor="middle" fill="#cbd5e0">Raw &amp; Processed</text>
+    
+    <!-- Time Series DB -->
+    <rect x="820" y="320" width="140" height="70" rx="5" fill="#2c5282" filter="url(#shadow)"></rect>
+    <text x="890" y="345" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Time Series DB</text>
+    <text x="890" y="365" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">InfluxDB/TimescaleDB</text>
+    <text x="890" y="380" font-family="Arial, sans-serif" font-size="9" text-anchor="middle" fill="#cbd5e0">Metrics &amp; Events</text>
+    
+    <!-- Graph Database -->
+    <rect x="990" y="320" width="140" height="70" rx="5" fill="#2c5282" filter="url(#shadow)"></rect>
+    <text x="1060" y="345" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Graph Database</text>
+    <text x="1060" y="365" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Neo4j/Neptune</text>
+    <text x="1060" y="380" font-family="Arial, sans-serif" font-size="9" text-anchor="middle" fill="#cbd5e0">Relationships</text>
+  </g>
+  
+  <!-- 连接线: 流处理到存储 -->
+  <g stroke="#00b388" stroke-width="2" fill="none">
+    <path d="M 590 260 L 650 355" marker-end="url(#arrowhead-primary)"></path>
+    <path d="M 590 370 L 650 355" marker-end="url(#arrowhead-primary)"></path>
+    <path d="M 590 370 L 820 355" marker-end="url(#arrowhead-primary)"></path>
+    <path d="M 590 370 L 990 355" marker-end="url(#arrowhead-primary)"></path>
+  </g>
+  
+  <!-- Layer 6: 查询分析层 -->
+  <g id="query-layer">
+    <!-- OLAP Engine -->
+    <rect x="650" y="440" width="140" height="60" rx="5" fill="#00a676" filter="url(#shadow)"></rect>
+    <text x="720" y="460" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">OLAP Engine</text>
+    <text x="720" y="480" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">ClickHouse/Druid</text>
+    
+    <!-- SQL Engine -->
+    <rect x="820" y="440" width="140" height="60" rx="5" fill="#00a676" filter="url(#shadow)"></rect>
+    <text x="890" y="460" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">SQL Engine</text>
+    <text x="890" y="480" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Presto/Trino</text>
+    
+    <!-- Search Engine -->
+    <rect x="990" y="440" width="140" height="60" rx="5" fill="#00a676" filter="url(#shadow)"></rect>
+    <text x="1060" y="460" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Search Engine</text>
+    <text x="1060" y="480" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Elasticsearch</text>
+  </g>
+  
+  <!-- 连接线: 存储到查询 -->
+  <g stroke="#4a5568" stroke-width="2" fill="none">
+    <path d="M 720 390 L 720 440" marker-end="url(#arrowhead)"></path>
+    <path d="M 890 390 L 890 440" marker-end="url(#arrowhead)"></path>
+    <path d="M 1060 390 L 1060 440" marker-end="url(#arrowhead)"></path>
+  </g>
+  
+  <!-- Layer 7: 应用服务层 (右侧) -->
+  <g id="application-layer">
+    <!-- Analytics Dashboard -->
+    <rect x="1200" y="220" width="140" height="60" rx="5" fill="#718096" filter="url(#shadow)"></rect>
+    <text x="1270" y="240" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Analytics Dashboard</text>
+    <text x="1270" y="260" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Grafana/Tableau</text>
+    
+    <!-- Real-time Monitor -->
+    <rect x="1200" y="320" width="140" height="60" rx="5" fill="#718096" filter="url(#shadow)"></rect>
+    <text x="1270" y="340" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Real-time Monitor</text>
+    <text x="1270" y="360" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Alert System</text>
+    
+    <!-- API Services -->
+    <rect x="1200" y="420" width="140" height="60" rx="5" fill="#718096" filter="url(#shadow)"></rect>
+    <text x="1270" y="440" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">API Services</text>
+    <text x="1270" y="460" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">RESTful/gRPC</text>
+  </g>
+  
+  <!-- 连接线: 查询到应用 -->
+  <g stroke="#4a5568" stroke-width="2" fill="none">
+    <path d="M 960 240 L 1200 250" marker-end="url(#arrowhead)"></path>
+    <path d="M 1130 470 L 1200 450" marker-end="url(#arrowhead)"></path>
+    <path d="M 1130 355 L 1200 350" marker-end="url(#arrowhead)"></path>
+  </g>
+  
+  <!-- Layer 8: 编排与管理层 (底部) -->
+  <g id="orchestration-layer">
+    <!-- Kubernetes Cluster -->
+    <rect x="350" y="550" width="180" height="80" rx="5" fill="#425563" filter="url(#shadow)"></rect>
+    <text x="440" y="575" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="white">Kubernetes Cluster</text>
+    <text x="440" y="595" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">Container Orchestration</text>
+    <text x="440" y="610" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">Auto-scaling &amp; HA</text>
+    
+    <!-- Workflow Engine -->
+    <rect x="570" y="550" width="180" height="80" rx="5" fill="#425563" filter="url(#shadow)"></rect>
+    <text x="660" y="575" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="white">Workflow Engine</text>
+    <text x="660" y="595" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">Apache Airflow</text>
+    <text x="660" y="610" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">DAG Management</text>
+    
+    <!-- Service Mesh -->
+    <rect x="790" y="550" width="180" height="80" rx="5" fill="#425563" filter="url(#shadow)"></rect>
+    <text x="880" y="575" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="white">Service Mesh</text>
+    <text x="880" y="595" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">Istio/Linkerd</text>
+    <text x="880" y="610" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">Traffic Management</text>
+    
+    <!-- Config Management -->
+    <rect x="1010" y="550" width="180" height="80" rx="5" fill="#425563" filter="url(#shadow)"></rect>
+    <text x="1100" y="575" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="white">Config Management</text>
+    <text x="1100" y="595" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">Consul/etcd</text>
+    <text x="1100" y="610" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#cbd5e0">Service Discovery</text>
+  </g>
+  
+  <!-- 连接线: 核心组件到编排层 -->
+  <g stroke="#4a5568" stroke-width="1.5" fill="none" stroke-dasharray="5,5">
+    <path d="M 510 410 L 440 550"></path>
+    <path d="M 510 410 L 660 550"></path>
+    <path d="M 720 500 L 660 550"></path>
+    <path d="M 890 500 L 880 550"></path>
+    <path d="M 1060 500 L 1100 550"></path>
+  </g>
+  
+  <!-- Layer 9: 监控与安全层 (底部右侧) -->
+  <g id="monitoring-security">
+    <!-- Monitoring Stack -->
+    <rect x="350" y="680" width="160" height="70" rx="5" fill="#ff6b35" filter="url(#shadow)"></rect>
+    <text x="430" y="705" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Monitoring Stack</text>
+    <text x="430" y="725" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Prometheus/Grafana</text>
+    <text x="430" y="740" font-family="Arial, sans-serif" font-size="9" text-anchor="middle" fill="white">Metrics &amp; Alerts</text>
+    
+    <!-- Logging System -->
+    <rect x="540" y="680" width="160" height="70" rx="5" fill="#ff6b35" filter="url(#shadow)"></rect>
+    <text x="620" y="705" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Logging System</text>
+    <text x="620" y="725" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">ELK Stack</text>
+    <text x="620" y="740" font-family="Arial, sans-serif" font-size="9" text-anchor="middle" fill="white">Log Aggregation</text>
+    
+    <!-- Tracing System -->
+    <rect x="730" y="680" width="160" height="70" rx="5" fill="#ff6b35" filter="url(#shadow)"></rect>
+    <text x="810" y="705" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Tracing System</text>
+    <text x="810" y="725" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Jaeger/Zipkin</text>
+    <text x="810" y="740" font-family="Arial, sans-serif" font-size="9" text-anchor="middle" fill="white">Distributed Tracing</text>
+    
+    <!-- Security Gateway -->
+    <rect x="920" y="680" width="160" height="70" rx="5" fill="#E82703" filter="url(#shadow)"></rect>
+    <text x="1000" y="705" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Security Gateway</text>
+    <text x="1000" y="725" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">OAuth/RBAC</text>
+    <text x="1000" y="740" font-family="Arial, sans-serif" font-size="9" text-anchor="middle" fill="white">Access Control</text>
+    
+    <!-- Compliance Engine -->
+    <rect x="1110" y="680" width="160" height="70" rx="5" fill="#E82703" filter="url(#shadow)"></rect>
+    <text x="1190" y="705" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Compliance Engine</text>
+    <text x="1190" y="725" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Policy as Code</text>
+    <text x="1190" y="740" font-family="Arial, sans-serif" font-size="9" text-anchor="middle" fill="white">GDPR/HIPAA</text>
+  </g>
+  
+  <!-- 连接线: 编排层到监控层 -->
+  <g stroke="#ff6b35" stroke-width="2" fill="none">
+    <path d="M 440 630 L 430 680" marker-end="url(#arrowhead-critical)"></path>
+    <path d="M 660 630 L 620 680" marker-end="url(#arrowhead-critical)"></path>
+    <path d="M 880 630 L 810 680" marker-end="url(#arrowhead-critical)"></path>
+    <path d="M 1100 630 L 1000 680" marker-end="url(#arrowhead-critical)"></path>
+    <path d="M 1100 630 L 1190 680" marker-end="url(#arrowhead-critical)"></path>
+  </g>
+  
+  <!-- Layer 10: 缓存层 (附加) -->
+  <g id="cache-layer">
+    <!-- Redis Cluster -->
+    <rect x="430" y="470" width="130" height="50" rx="5" fill="#8b5a3c" filter="url(#shadow)"></rect>
+    <text x="495" y="490" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Redis Cluster</text>
+    <text x="495" y="505" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">In-Memory Cache</text>
+  </g>
+  
+  <!-- 连接线: 缓存层与其他组件 -->
+  <g stroke="#8b5a3c" stroke-width="1.5" fill="none">
+    <path d="M 510 410 L 495 470" marker-end="url(#arrowhead)"></path>
+    <path d="M 560 495 L 650 470" marker-end="url(#arrowhead)"></path>
+  </g>
+  
+  <!-- Layer 11: 数据治理 (右下角) -->
+  <g id="data-governance">
+    <!-- Data Catalog -->
+    <rect x="1200" y="550" width="140" height="60" rx="5" fill="#5e4b8c" filter="url(#shadow)"></rect>
+    <text x="1270" y="570" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Data Catalog</text>
+    <text x="1270" y="590" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Metadata Management</text>
+    
+    <!-- Data Quality -->
+    <rect x="1370" y="550" width="140" height="60" rx="5" fill="#5e4b8c" filter="url(#shadow)"></rect>
+    <text x="1440" y="570" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Data Quality</text>
+    <text x="1440" y="590" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Validation Rules</text>
+    
+    <!-- Data Lineage -->
+    <rect x="1370" y="640" width="140" height="60" rx="5" fill="#5e4b8c" filter="url(#shadow)"></rect>
+    <text x="1440" y="660" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Data Lineage</text>
+    <text x="1440" y="680" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Impact Analysis</text>
+  </g>
+  
+  <!-- 连接线: 数据治理与其他组件 -->
+  <g stroke="#5e4b8c" stroke-width="1.5" fill="none" stroke-dasharray="3,3">
+    <path d="M 1270 550 L 1270 480"></path>
+    <path d="M 1340 580 L 1370 580"></path>
+    <path d="M 1270 610 L 1370 670"></path>
+  </g>
+  
+  <!-- 决策点菱形 -->
+  <g id="decision-points">
+    <!-- Route Decision -->
+    <g transform="translate(380, 300)">
+      
+      <text x="0" y="5" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white" class="">Route</text>
+    </g>
+    
+    <!-- Process Decision -->
+    <g transform="translate(620, 260)">
+      
+      
+    </g>
+    
+    <!-- Store Decision -->
+    <g transform="translate(1160, 355)">
+      
+      
+    </g>
+  </g>
+  
+  <!-- Layer 12: 边缘计算层 (左下) -->
+  <g id="edge-computing">
+    <!-- Edge Gateway -->
+    <rect x="50" y="550" width="120" height="60" rx="5" fill="#2d6a4f" filter="url(#shadow)"></rect>
+    <text x="110" y="570" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Edge Gateway</text>
+    <text x="110" y="590" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">IoT Protocol</text>
+    
+    <!-- Edge Analytics -->
+    <rect x="50" y="640" width="120" height="60" rx="5" fill="#2d6a4f" filter="url(#shadow)"></rect>
+    <text x="110" y="660" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Edge Analytics</text>
+    <text x="110" y="680" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">Local Processing</text>
+    
+    <!-- Edge Cache -->
+    <rect x="50" y="730" width="120" height="60" rx="5" fill="#2d6a4f" filter="url(#shadow)"></rect>
+    <text x="110" y="750" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">Edge Cache</text>
+    <text x="110" y="770" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="white">CDN/Replication</text>
+  </g>
+  
+  <!-- 连接线: 边缘层与主架构 -->
+  <g stroke="#2d6a4f" stroke-width="2" fill="none">
+    <path d="M 170 580 L 350 590" marker-end="url(#arrowhead)"></path>
+    <path d="M 170 670 L 350 630" stroke-dasharray="5,5"></path>
+    <path d="M 170 760 L 430 630" stroke-dasharray="5,5"></path>
+    <path d="M 110 550 L 110 450" stroke-dasharray="3,3"></path>
+  </g>
+  
+  <!-- Layer 13: 用户接口层 (最右侧) -->
+  <g id="user-interface">
+    <!-- Web Portal -->
+    <rect x="1400" y="220" width="120" height="50" rx="5" fill="#4a5568" filter="url(#shadow)"></rect>
+    <text x="1460" y="250" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="white">Web Portal</text>
+    
+    <!-- Mobile App -->
+    <rect x="1400" y="290" width="120" height="50" rx="5" fill="#4a5568" filter="url(#shadow)"></rect>
+    <text x="1460" y="320" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="white">Mobile App</text>
+    
+    <!-- CLI Tool -->
+    <rect x="1400" y="360" width="120" height="50" rx="5" fill="#4a5568" filter="url(#shadow)"></rect>
+    <text x="1460" y="390" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="white">CLI Tool</text>
+    
+    <!-- SDK/Library -->
+    <rect x="1400" y="430" width="120" height="50" rx="5" fill="#4a5568" filter="url(#shadow)"></rect>
+    <text x="1460" y="460" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="white">SDK/Library</text>
+  </g>
+  
+  <!-- 连接线: 应用层到用户接口 -->
+  <g stroke="#4a5568" stroke-width="1.5" fill="none">
+    <path d="M 1340 250 L 1400 245"></path>
+    <path d="M 1340 350 L 1400 315"></path>
+    <path d="M 1340 350 L 1400 385"></path>
+    <path d="M 1340 450 L 1400 455"></path>
+  </g>
+  
+  <!-- Layer 14: 数据科学工作台 (中上) -->
+  <g id="data-science-workbench">
+    <!-- Jupyter Hub -->
+    <rect x="650" y="210" width="120" height="50" rx="5" fill="#8b4513" filter="url(#shadow)"></rect>
+    <text x="710" y="235" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="white">Jupyter Hub</text>
+    <text x="710" y="248" font-family="Arial, sans-serif" font-size="9" text-anchor="middle" fill="white">Notebooks</text>
+    
+    <!-- Experiment Tracking -->
+    <rect x="1000" y="210" width="120" height="50" rx="5" fill="#8b4513" filter="url(#shadow)"></rect>
+    <text x="1060" y="235" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="white">Experiments</text>
+    <text x="1060" y="248" font-family="Arial, sans-serif" font-size="9" text-anchor="middle" fill="white">A/B Testing</text>
+  </g>
+  
+  <!-- 连接线: 数据科学工作台 -->
+  <g stroke="#8b4513" stroke-width="1.5" fill="none">
+    <path d="M 710 210 L 720 180" marker-end="url(#arrowhead)"></path>
+    <path d="M 770 235 L 820 240" marker-end="url(#arrowhead)"></path>
+    <path d="M 1000 235 L 960 240" marker-end="url(#arrowhead)"></path>
+  </g>
+  
+  <!-- 性能指标框 (左上角) -->
+  <g id="performance-metrics">
+    <rect x="50" y="850" width="200" height="100" rx="5" fill="none" stroke="#4a5568" stroke-width="2" stroke-dasharray="5,5"></rect>
+    <text x="150" y="875" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#012547">Performance Metrics</text>
+    <text x="60" y="900" font-family="Arial, sans-serif" font-size="10" fill="#4a5568">• Throughput: 1M msg/sec</text>
+    <text x="60" y="920" font-family="Arial, sans-serif" font-size="10" fill="#4a5568">• Latency: &lt;100ms p99</text>
+    <text x="60" y="940" font-family="Arial, sans-serif" font-size="10" fill="#4a5568">• Availability: 99.99%</text>
+  </g>
+  
+  <!-- 技术栈标签 (右上角) -->
+  <g id="tech-stack-labels">
+    <rect x="1200" y="80" width="320" height="40" rx="5" fill="none" stroke="#718096" stroke-width="1"></rect>
+    <text x="1210" y="100" font-family="Arial, sans-serif" font-size="10" fill="#718096">Tech Stack:</text>
+    <text x="1280" y="100" font-family="Arial, sans-serif" font-size="10" fill="#00b388">Cloud-Native</text>
+    <text x="1360" y="100" font-family="Arial, sans-serif" font-size="10" fill="#012547">Kubernetes</text>
+    <text x="1430" y="100" font-family="Arial, sans-serif" font-size="10" fill="#E82703">ML/AI</text>
+    <text x="1470" y="100" font-family="Arial, sans-serif" font-size="10" fill="#7F5436">Big Data</text>
+  </g>
+  
+  <!-- 数据流动画路径指示 (使用虚线) -->
+  <g id="data-flow-indicators">
+    <!-- 主数据流 -->
+    <path d="M 170 285 Q 300 200 510 260 Q 700 300 890 350 Q 1100 400 1270 350" stroke="#00b388" stroke-width="3" fill="none" opacity="0.3" stroke-dasharray="10,5">
+      <animate attributeName="stroke-dashoffset" from="0" to="15" dur="2s" repeatCount="indefinite"></animate>
+    </path>
+    
+    <!-- ML流程 -->
+    <path d="M 510 260 Q 600 150 720 150 Q 890 150 1060 150 Q 970 200 890 240" stroke="#E82703" stroke-width="2" fill="none" opacity="0.3" stroke-dasharray="10,5">
+      <animate attributeName="stroke-dashoffset" from="0" to="15" dur="3s" repeatCount="indefinite"></animate>
+    </path>
+  </g>
+  
+  <!-- 集群边界标识 -->
+  <g id="cluster-boundaries">
+    <!-- Data Zone -->
+    <rect x="40" y="110" width="340" height="350" rx="10" fill="none" stroke="#D4C5AE" stroke-width="1" stroke-dasharray="10,5" opacity="0.3"></rect>
+    <text x="50" y="105" font-family="Arial, sans-serif" font-size="10" fill="#7F5436" opacity="0.6">Data Ingestion Zone</text>
+    
+    <!-- Processing Zone -->
+    <rect x="420" y="110" width="750" height="410" rx="10" fill="none" stroke="#012547" stroke-width="1" stroke-dasharray="10,5" opacity="0.3"></rect>
+    <text x="430" y="105" font-family="Arial, sans-serif" font-size="10" fill="#012547" opacity="0.6">Core Processing Zone</text>
+    
+    <!-- Application Zone -->
+    <rect x="1190" y="210" width="340" height="280" rx="10" fill="none" stroke="#718096" stroke-width="1" stroke-dasharray="10,5" opacity="0.3"></rect>
+    <text x="1200" y="205" font-family="Arial, sans-serif" font-size="10" fill="#718096" opacity="0.6">Application Zone</text>
+    
+    <!-- Infrastructure Zone -->
+    <rect x="340" y="540" width="860" height="250" rx="10" fill="none" stroke="#425563" stroke-width="1" stroke-dasharray="10,5" opacity="0.3"></rect>
+    <text x="350" y="535" font-family="Arial, sans-serif" font-size="10" fill="#425563" opacity="0.6">Infrastructure &amp; Operations Zone</text>
+  </g>
+  
+  <!-- 版本和时间戳 -->
+  <text x="1520" y="1180" font-family="Arial, sans-serif" font-size="10" text-anchor="end" fill="#718096" opacity="0.5">v2.1.0 | 2025</text>
+  
+  <!-- 图例 -->
+  <g id="legend" transform="translate(280, 850)">
+    <rect x="0" y="0" width="280" height="100" rx="5" fill="white" stroke="#cbd5e0" stroke-width="1"></rect>
+    <text x="10" y="20" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#012547">Legend</text>
+    
+    <rect x="10" y="30" width="30" height="15" fill="#D4C5AE"></rect>
+    <text x="45" y="40" font-family="Arial, sans-serif" font-size="10" fill="#4a5568">Data Sources</text>
+    
+    <rect x="10" y="50" width="30" height="15" fill="#00b388"></rect>
+    <text x="45" y="60" font-family="Arial, sans-serif" font-size="10" fill="#4a5568">Data Pipeline</text>
+    
+    <rect x="140" y="30" width="30" height="15" fill="#012547"></rect>
+    <text x="175" y="40" font-family="Arial, sans-serif" font-size="10" fill="#4a5568">Core Processing</text>
+    
+    <rect x="140" y="50" width="30" height="15" fill="#E82703"></rect>
+    <text x="175" y="60" font-family="Arial, sans-serif" font-size="10" fill="#4a5568">Critical Path</text>
+    
+    <rect x="10" y="70" width="30" height="15" fill="#425563"></rect>
+    <text x="45" y="80" font-family="Arial, sans-serif" font-size="10" fill="#4a5568">Infrastructure</text>
+    
+    <rect x="140" y="70" width="30" height="15" fill="#718096"></rect>
+    <text x="175" y="80" font-family="Arial, sans-serif" font-size="10" fill="#4a5568">Applications</text>
+  </g>
+  
+  <!-- 补充：额外的连接关系线以增加复杂度 -->
+  <g id="additional-connections" stroke-width="1" fill="none" opacity="0.4">
+    <!-- 交叉引用线 -->
+    <path d="M 620 740 L 720 500" stroke="#ff6b35" stroke-dasharray="3,3"></path>
+    <path d="M 810 740 L 890 500" stroke="#ff6b35" stroke-dasharray="3,3"></path>
+    <path d="M 1000 740 L 1060 500" stroke="#E82703" stroke-dasharray="3,3"></path>
+    <path d="M 1190 740 L 1270 610" stroke="#E82703" stroke-dasharray="3,3"></path>
+    
+    <!-- 反馈循环 -->
+    <path d="M 1270 480 Q 1350 530 1270 550" stroke="#5e4b8c" stroke-dasharray="5,5" marker-end="url(#arrowhead)"></path>
+    <path d="M 890 270 Q 950 290 890 320" stroke="#7F5436" stroke-dasharray="5,5" marker-end="url(#arrowhead)"></path>
+    
+    <!-- 备份路径 -->
+    <path d="M 720 390 Q 600 450 495 470" stroke="#2c5282" stroke-dasharray="3,3" opacity="0.3"></path>
+    <path d="M 890 390 Q 800 450 560 495" stroke="#2c5282" stroke-dasharray="3,3" opacity="0.3"></path>
+  </g>
+  
+  <!-- 安全边界标记 -->
+  <g id="security-boundaries">
+    <circle cx="1000" cy="715" r="35" fill="none" stroke="#E82703" stroke-width="2" stroke-dasharray="5,3" opacity="0.5"></circle>
+    <circle cx="1190" cy="715" r="35" fill="none" stroke="#E82703" stroke-width="2" stroke-dasharray="5,3" opacity="0.5"></circle>
+  </g>
+  
+  <!-- 关键度量指标标注 -->
+  <g id="metrics-annotations">
+    <g transform="translate(510, 310)">
+      <circle cx="0" cy="0" r="3" fill="#E82703"></circle>
+      <line x1="3" y1="0" x2="30" y2="-20" stroke="#E82703" stroke-width="1"></line>
+      <text x="35" y="-18" font-family="Arial, sans-serif" font-size="9" fill="#E82703">10TB/day</text>
+    </g>
+    
+    <g transform="translate(890, 400)">
+      <circle cx="0" cy="0" r="3" fill="#00b388"></circle>
+      <line x1="3" y1="0" x2="30" y2="20" stroke="#00b388" stroke-width="1"></line>
+      <text x="35" y="22" font-family="Arial, sans-serif" font-size="9" fill="#00b388">5ms latency</text>
+    </g>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

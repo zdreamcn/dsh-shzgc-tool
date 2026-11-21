@@ -1,0 +1,172 @@
+<svg viewBox="0 0 1000 550" xmlns="http://www.w3.org/2000/svg" font-family="SimHei, 'Microsoft YaHei', sans-serif">
+  <!-- 背景 -->
+  <rect width="1000" height="550" fill="#ffffff" />
+
+  <!-- 1. 左侧标题栏 -->
+  <g transform="translate(10, 30)">
+    <!-- 顶部小标签 -->
+    <rect x="0" y="0" width="80" height="40" fill="#767171" />
+    <text x="40" y="25" fill="#ffffff" font-size="13" text-anchor="middle">研究前沿</text>
+    
+    <!-- 国际视野 -->
+    <rect x="0" y="50" width="80" height="175" fill="#eeeeee" />
+    <text x="40" y="125" fill="#333333" font-size="15" text-anchor="middle" font-weight="bold">
+      <tspan x="40" dy="0">国际教育</tspan>
+      <tspan x="40" dy="1.4em">理论演进</tspan>
+    </text>
+    
+    <!-- 本土实践 -->
+    <rect x="0" y="240" width="80" height="175" fill="#eeeeee" />
+    <text x="40" y="315" fill="#333333" font-size="15" text-anchor="middle" font-weight="bold">
+      <tspan x="40" dy="0">本土教学</tspan>
+      <tspan x="40" dy="1.4em">模式创新</tspan>
+    </text>
+    
+    <!-- 底部小标签 -->
+    <rect x="0" y="425" width="80" height="40" fill="#767171" />
+    <text x="40" y="450" fill="#ffffff" font-size="13" text-anchor="middle">发展趋势</text>
+  </g>
+
+  <!-- 2. 顶部时间阶段条 -->
+  <g transform="translate(105, 30)">
+    <rect x="0" y="0" width="220" height="30" fill="#767171" />
+    <text x="110" y="20" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">早期：传统教育哲学</text>
+    
+    <rect x="220" y="0" width="410" height="30" fill="#afabab" />
+    <text x="425" y="20" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">中期：认知心理与视听教育</text>
+    
+    <rect x="630" y="0" width="255" height="30" fill="#d9d9d9" />
+    <text x="757" y="20" fill="#333333" font-size="13" font-weight="bold" text-anchor="middle">后期：智能化与个性化学习</text>
+  </g>
+
+  <!-- 3. 主时间轴横线 -->
+  <line x1="105" y1="230" x2="980" y2="230" stroke="#333333" stroke-width="1.2" />
+
+  <!-- 4. 国际研究脉络 (轴线上方) -->
+  <g font-size="11" fill="#000000">
+    <!-- 1916年 -->
+    <text x="145" y="250" text-anchor="middle">1916 年</text>
+    <line x1="145" y1="230" x2="145" y2="200" stroke="#333333" stroke-width="0.8" />
+    <circle cx="145" cy="200" r="2" fill="#000000" />
+    <text x="145" y="175" text-anchor="middle">杜威提出“教育</text>
+    <text x="145" y="190" text-anchor="middle">即生活”理论</text>
+
+    <!-- 1954年 -->
+    <text x="235" y="250" text-anchor="middle">1954 年</text>
+    <line x1="235" y1="230" x2="235" y2="140" stroke="#333333" stroke-width="0.8" />
+    <circle cx="235" cy="140" r="2" fill="#000000" />
+    <text x="235" y="95" text-anchor="middle">斯金纳发明程序</text>
+    <text x="235" y="110" text-anchor="middle">教学机，开启机</text>
+    <text x="235" y="125" text-anchor="middle">械化教学实验</text>
+
+    <!-- 20世纪60年代 -->
+    <text x="320" y="250" text-anchor="middle">20 世纪 60 年代</text>
+    <line x1="320" y1="230" x2="320" y2="185" stroke="#333333" stroke-width="0.8" />
+    <circle cx="320" cy="185" r="2" fill="#000000" />
+    <text x="320" y="155" text-anchor="middle">布鲁姆提出教育</text>
+    <text x="320" y="170" text-anchor="middle">目标分类学体系</text>
+
+    <!-- 20世纪70年代 -->
+    <text x="420" y="250" text-anchor="middle">20 世纪 70 年代</text>
+    <line x1="420" y1="230" x2="420" y2="165" stroke="#333333" stroke-width="0.8" />
+    <circle cx="420" cy="165" r="2" fill="#000000" />
+    <text x="420" y="120" text-anchor="middle">认知主义兴起</text>
+    <text x="420" y="135" text-anchor="middle">关注学习者内</text>
+    <text x="420" y="150" text-anchor="middle">部心理过程</text>
+
+    <!-- 1989年 -->
+    <text x="520" y="250" text-anchor="middle">1989 年</text>
+    <line x1="520" y1="230" x2="520" y2="185" stroke="#333333" stroke-width="0.8" />
+    <circle cx="520" cy="185" r="2" fill="#000000" />
+    <text x="520" y="145" text-anchor="middle">建构主义成为</text>
+    <text x="520" y="160" text-anchor="middle">教学设计的核</text>
+    <text x="520" y="175" text-anchor="middle">心指导思想</text>
+
+    <!-- 1990年 -->
+    <text x="620" y="250" text-anchor="middle">1990 年</text>
+    <line x1="620" y1="230" x2="620" y2="140" stroke="#333333" stroke-width="0.8" />
+    <circle cx="620" cy="140" r="2" fill="#000000" />
+    <text x="620" y="110" text-anchor="middle">万维网应用使</text>
+    <text x="620" y="125" text-anchor="middle">远程教育进入</text>
+    <text x="620" y="140" text-anchor="middle">数字化阶段</text>
+
+    <!-- 2012年 -->
+    <text x="730" y="250" text-anchor="middle">2012 年</text>
+    <line x1="730" y1="230" x2="730" y2="190" stroke="#333333" stroke-width="0.8" />
+    <circle cx="730" cy="190" r="2" fill="#000000" />
+    <text x="730" y="150" text-anchor="middle">MOOC（慕课）</text>
+    <text x="730" y="165" text-anchor="middle">爆发，推动高等</text>
+    <text x="730" y="180" text-anchor="middle">教育资源共享</text>
+
+    <!-- 2023年 -->
+    <text x="860" y="250" text-anchor="middle">2023 年</text>
+    <line x1="860" y1="230" x2="860" y2="185" stroke="#333333" stroke-width="0.8" />
+    <circle cx="860" cy="185" r="2" fill="#000000" />
+    <text x="860" y="130" text-anchor="middle">生成式人工智能</text>
+    <text x="860" y="145" text-anchor="middle">应用于自适应学</text>
+    <text x="860" y="160" text-anchor="middle">习与辅导系统</text>
+  </g>
+
+  <!-- 5. 本土研究脉络 (轴线下方) -->
+  <g font-size="11" fill="#000000">
+    <!-- 20世纪80年代 -->
+    <line x1="490" y1="230" x2="490" y2="280" stroke="#333333" stroke-width="0.8" />
+    <text x="490" y="275" text-anchor="middle">20 世纪 80 年代</text>
+    <circle cx="490" cy="280" r="2" fill="#000000" />
+    <text x="490" y="300" text-anchor="middle">电化教育在全国</text>
+    <text x="490" y="315" text-anchor="middle">范围内普及，推</text>
+    <text x="490" y="330" text-anchor="middle">动课堂视听实验</text>
+
+    <!-- 1998年 -->
+    <line x1="640" y1="230" x2="640" y2="280" stroke="#333333" stroke-width="0.8" />
+    <text x="640" y="275" text-anchor="middle">1998 年</text>
+    <circle cx="640" cy="280" r="2" fill="#000000" />
+    <text x="640" y="300" text-anchor="middle">启动现代远程教</text>
+    <text x="640" y="315" text-anchor="middle">育工程，探索校</text>
+    <text x="640" y="330" text-anchor="middle">园网建设规范</text>
+
+    <!-- 2010年 -->
+    <line x1="760" y1="230" x2="760" y2="280" stroke="#333333" stroke-width="0.8" />
+    <text x="760" y="275" text-anchor="middle">2010 年</text>
+    <circle cx="760" cy="280" r="2" fill="#000000" />
+    <text x="760" y="355" text-anchor="middle">提出教育信息化的系统性架构，</text>
+    <text x="760" y="370" text-anchor="middle">强调信息技术与学科教学深度融合</text>
+
+    <!-- 2018年 -->
+    <line x1="850" y1="230" x2="850" y2="280" stroke="#333333" stroke-width="0.8" />
+    <text x="850" y="275" text-anchor="middle">2018 年</text>
+    <circle cx="850" cy="280" r="2" fill="#000000" />
+    <text x="850" y="305" text-anchor="middle">教育信息化 2.0</text>
+    <text x="850" y="320" text-anchor="middle">由应用向素养、</text>
+    <text x="850" y="335" text-anchor="middle">融合向创新转变</text>
+
+    <!-- 2024年 -->
+    <line x1="940" y1="230" x2="940" y2="280" stroke="#333333" stroke-width="0.8" />
+    <text x="940" y="275" text-anchor="middle">2024 年</text>
+    <circle cx="940" cy="280" r="2" fill="#000000" />
+    <text x="940" y="315" text-anchor="middle">全面启动教学</text>
+    <text x="940" y="330" text-anchor="middle">数字化转型，</text>
+    <text x="940" y="345" text-anchor="middle">构建智慧教育</text>
+    <text x="940" y="360" text-anchor="middle">新生态体系</text>
+  </g>
+
+  <!-- 6. 底部时间阶段条 (调整了位置，使其与上方保持一致，逻辑更连贯) -->
+  <g transform="translate(480, 430)">
+    <rect x="0" y="0" width="160" height="30" fill="#767171" />
+    <text x="80" y="20" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">第一阶段：视听工具</text>
+    
+    <rect x="160" y="0" width="180" height="30" fill="#afabab" />
+    <text x="250" y="20" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">第二阶段：多媒体集成</text>
+    
+    <rect x="340" y="0" width="160" height="30" fill="#d9d9d9" />
+    <text x="420" y="20" fill="#333333" font-size="12" font-weight="bold" text-anchor="middle">第三阶段：数智驱动</text>
+  </g>
+
+  <!-- 7. 底部引文 (保持风格不变，内容替换为相关论文) -->
+  <text x="540" y="510" fill="#888888" font-size="13" text-anchor="middle">
+    王晓, 李明. 现代信息技术对课堂教学范式的重塑与思考[J]. 现代教育研究, 2024, (01): 12-20.
+  </text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

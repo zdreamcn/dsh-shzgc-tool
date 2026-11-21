@@ -1,0 +1,284 @@
+<svg viewBox="-50 -70 1700 1080" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="darkGreenGrad">
+      <stop offset="0%" style="stop-color:#2d7a5e;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#1e5a44;stop-opacity:1"></stop>
+    </radialGradient>
+    <radialGradient id="orangeGrad">
+      <stop offset="0%" style="stop-color:#d97041;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#b85530;stop-opacity:1"></stop>
+    </radialGradient>
+    <linearGradient id="lightOrange" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fce8dc;stop-opacity:0.4"></stop>
+      <stop offset="100%" style="stop-color:#f5d5c5;stop-opacity:0.3"></stop>
+    </linearGradient>
+    <radialGradient id="lightGreenBg">
+      <stop offset="0%" style="stop-color:#d4e8e0;stop-opacity:0.5"></stop>
+      <stop offset="100%" style="stop-color:#c0ddd1;stop-opacity:0.3"></stop>
+    </radialGradient>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#2d7a5e"></polygon>
+    </marker>
+    <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#d97041"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- 外围虚线大椭圆 -->
+  <ellipse cx="800" cy="450" rx="680" ry="390" fill="none" stroke="#b0b0b0" stroke-width="2" stroke-dasharray="8,4" opacity="0.5"></ellipse>
+  
+  <!-- ===== 顶部密集区域 ===== -->
+  <!-- 顶部背景大椭圆 -->
+  <ellipse cx="800" cy="80" rx="450" ry="75" fill="url(#lightOrange)" opacity="0.6"></ellipse>
+  
+  <!-- 顶部标题框 -->
+  <rect x="650" y="-50" width="300" height="48" fill="#2d7a5e"></rect>
+  <text x="800" y="-21" text-anchor="middle" font-size="25" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">工业互联网平台</text>
+  
+  <!-- 顶部左侧小圆组 -->
+  <circle cx="350" cy="50" r="28" fill="white" stroke="#d97041" stroke-width="2"></circle>
+  <text x="350" y="48" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">设备</text>
+  <text x="350" y="62" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">接入</text>
+  
+  <circle cx="450" cy="50" r="28" fill="white" stroke="#d97041" stroke-width="2"></circle>
+  <text x="450" y="48" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">协议</text>
+  <text x="450" y="62" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">转换</text>
+  
+  <circle cx="550" cy="50" r="28" fill="white" stroke="#d97041" stroke-width="2"></circle>
+  <text x="550" y="48" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">边缘</text>
+  <text x="550" y="62" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">网关</text>
+  
+  <!-- 顶部右侧小圆组 -->
+  <circle cx="1050" cy="50" r="28" fill="white" stroke="#d97041" stroke-width="2"></circle>
+  <text x="1050" y="48" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">API</text>
+  <text x="1050" y="62" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">接口</text>
+  
+  <circle cx="1150" cy="50" r="28" fill="white" stroke="#d97041" stroke-width="2"></circle>
+  <text x="1150" y="48" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">微服务</text>
+  <text x="1150" y="62" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">架构</text>
+  
+  <circle cx="1250" cy="50" r="28" fill="white" stroke="#d97041" stroke-width="2"></circle>
+  <text x="1250" y="48" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">容器</text>
+  <text x="1250" y="62" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">编排</text>
+  
+  <!-- 顶部中间椭圆组 -->
+  <ellipse cx="680" cy="100" rx="65" ry="30" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2"></ellipse>
+  <text x="680" y="105" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">物联接入</text>
+  
+  <ellipse cx="920" cy="100" rx="65" ry="30" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="920" y="105" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">云端部署</text>
+  
+  <!-- 连接线到下方 -->
+  <line x1="680" y1="130" x2="680" y2="165" stroke="#d97041" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowOrange)"></line>
+  <line x1="920" y1="130" x2="920" y2="165" stroke="#d97041" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowOrange)"></line>
+  
+  <!-- ===== 左侧密集区域 ===== -->
+  <!-- 左上椭圆组 -->
+  <ellipse cx="180" cy="200" rx="75" ry="38" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2"></ellipse>
+  <text x="180" y="197" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">生产线</text>
+  <text x="180" y="214" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">监控</text>
+  
+  <circle cx="120" cy="310" r="35" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="120" y="307" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">PLC</text>
+  <text x="120" y="323" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">采集</text>
+  
+  <circle cx="240" cy="310" r="35" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="240" y="307" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">SCADA</text>
+  <text x="240" y="323" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">系统</text>
+  
+  <!-- 左中深色块 -->
+  <rect x="85" y="385" width="190" height="50" fill="#5159a3"></rect>
+  <text x="180" y="416" text-anchor="middle" font-size="22" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">边缘计算层</text>
+  
+  <!-- 左下椭圆组 -->
+  <ellipse cx="180" cy="490" rx="75" ry="38" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2"></ellipse>
+  <text x="180" y="487" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">实时分析</text>
+  <text x="180" y="504" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">边缘AI</text>
+  
+  <circle cx="120" cy="590" r="35" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="120" y="587" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">预测性</text>
+  <text x="120" y="603" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">维护</text>
+  
+  <circle cx="240" cy="590" r="35" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="240" y="587" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">质量</text>
+  <text x="240" y="603" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">检测</text>
+  
+  <!-- 左侧连接线 -->
+  <line x1="180" y1="238" x2="180" y2="275" stroke="#8888aa" stroke-width="2" stroke-dasharray="5,3"></line>
+  
+  <line x1="180" y1="435" x2="180" y2="452" stroke="#8888aa" stroke-width="2" stroke-dasharray="5,3"></line>
+  
+  
+  <!-- ===== 右侧密集区域 ===== -->
+  <!-- 右上三角形 -->
+  <polygon points="1420,200 1350,270 1490,270" fill="#8b7355"></polygon>
+  <text x="1420" y="252" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">应用层</text>
+  
+  <!-- 右上小圆组 -->
+  <circle cx="1360" cy="320" r="32" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></circle>
+  <text x="1360" y="317" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">MES</text>
+  <text x="1360" y="332" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">制造</text>
+  
+  <circle cx="1480" cy="320" r="32" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></circle>
+  <text x="1480" y="317" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">ERP</text>
+  <text x="1480" y="332" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">资源</text>
+  
+  <!-- 右中大椭圆 -->
+  <ellipse cx="1420" cy="430" rx="85" ry="45" fill="none" stroke="#d4c4a5" stroke-width="2.5" stroke-dasharray="6,3"></ellipse>
+  <ellipse cx="1420" cy="410" rx="70" ry="28" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="1420" y="415" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">工业APP</text>
+  
+  <ellipse cx="1420" cy="460" rx="70" ry="28" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="1420" y="465" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">SaaS服务</text>
+  
+  <!-- 右下梯形 -->
+  <polygon points="1350,520 1490,520 1510,585 1330,585" fill="#8b7355"></polygon>
+  <text x="1420" y="558" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">可视化展示</text>
+  
+  <!-- 右下小圆组 -->
+  <circle cx="1360" cy="630" r="32" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></circle>
+  <text x="1360" y="627" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数字</text>
+  <text x="1360" y="642" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">孪生</text>
+  
+  <circle cx="1480" cy="630" r="32" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></circle>
+  <text x="1480" y="627" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">3D</text>
+  <text x="1480" y="642" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">可视</text>
+  
+  <!-- 右侧连接线 -->
+  <line x1="1420" y1="270" x2="1420" y2="288" stroke="#9d8b7a" stroke-width="2" stroke-dasharray="4,2"></line>
+  <line x1="1420" y1="352" x2="1420" y2="365" stroke="#9d8b7a" stroke-width="2" stroke-dasharray="4,2"></line>
+  <line x1="1420" y1="488" x2="1420" y2="520" stroke="#9d8b7a" stroke-width="2" stroke-dasharray="4,2"></line>
+  <line x1="1420" y1="585" x2="1420" y2="598" stroke="#9d8b7a" stroke-width="2" stroke-dasharray="4,2"></line>
+  
+  <!-- ===== 中心三层梯形结构 ===== -->
+  <!-- 最外层梯形背景 -->
+  <polygon points="550,170 1050,170 1100,360 500,360" fill="url(#lightGreenBg)" opacity="0.7"></polygon>
+  
+  <!-- 第一层梯形（最上） -->
+  <polygon points="600,190 1000,190 1040,280 560,280" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></polygon>
+  <text x="800" y="242" text-anchor="middle" font-size="24" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">平台服务层</text>
+  
+  <!-- 第一层周围小元素 -->
+  <circle cx="520" cy="235" r="25" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="520" y="240" text-anchor="middle" font-size="12" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">设备管理</text>
+  
+  <circle cx="1080" cy="235" r="25" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="1080" y="240" text-anchor="middle" font-size="12" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数据治理</text>
+  
+  <!-- 第二层梯形背景 -->
+  <polygon points="580,310 1020,310 1060,480 540,480" fill="url(#lightOrange)" opacity="0.6"></polygon>
+  
+  <!-- 第二层梯形 -->
+  <polygon points="620,330 980,330 1015,450 585,450" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></polygon>
+  <text x="800" y="397" text-anchor="middle" font-size="24" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数据处理层</text>
+  
+  <!-- 第二层周围小元素 -->
+  <circle cx="500" cy="390" r="25" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="500" y="395" text-anchor="middle" font-size="12" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">实时流</text>
+  
+  <circle cx="1100" cy="390" r="25" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="1100" y="395" text-anchor="middle" font-size="12" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">离线批</text>
+  
+  <ellipse cx="430" cy="390" rx="40" ry="22" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2"></ellipse>
+  <text x="430" y="395" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">ETL</text>
+  
+  <ellipse cx="1170" cy="390" rx="40" ry="22" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="1170" y="395" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">清洗</text>
+  
+  <!-- 第三层梯形背景 -->
+  <polygon points="610,510 990,510 1020,660 580,660" fill="url(#lightGreenBg)" opacity="0.7"></polygon>
+  
+  <!-- 第三层梯形 -->
+  <polygon points="650,530 950,530 975,630 625,630" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></polygon>
+  <text x="800" y="587" text-anchor="middle" font-size="24" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数据存储层</text>
+  
+  <!-- 第三层周围小元素 -->
+  <circle cx="540" cy="580" r="25" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="540" y="585" text-anchor="middle" font-size="12" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">时序库</text>
+  
+  <circle cx="1060" cy="580" r="25" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="1060" y="585" text-anchor="middle" font-size="12" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">关系型</text>
+  
+  <ellipse cx="460" cy="580" rx="40" ry="22" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2"></ellipse>
+  <text x="460" y="585" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">HDFS</text>
+  
+  <ellipse cx="1140" cy="580" rx="40" ry="22" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="1140" y="585" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">NoSQL</text>
+  
+  <!-- 中心核心圆 -->
+  <circle cx="800" cy="580" r="65" fill="url(#orangeGrad)" stroke="#a84020" stroke-width="2"></circle>
+  <text x="800" y="572" text-anchor="middle" font-size="25" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数据</text>
+  <text x="800" y="598" text-anchor="middle" font-size="25" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">中台</text>
+  
+  <!-- 梯形之间的连接箭头 -->
+  <line x1="800" y1="280" x2="800" y2="330" stroke="#2d7a5e" stroke-width="3" marker-end="url(#arrowGreen)"></line>
+  <line x1="800" y1="450" x2="800" y2="515" stroke="#2d7a5e" stroke-width="3" marker-end="url(#arrowGreen)"></line>
+  
+  <!-- 左侧到中心的连接 -->
+  <line x1="275" y1="410" x2="560" y2="390" stroke="#d97041" stroke-width="2" stroke-dasharray="8,4" marker-end="url(#arrowOrange)"></line>
+  
+  <!-- 右侧到中心的连接 -->
+  <line x1="1335" y1="430" x2="1040" y2="390" stroke="#d97041" stroke-width="2" stroke-dasharray="8,4" marker-end="url(#arrowOrange)"></line>
+  
+  <!-- ===== 底部密集区域 ===== -->
+  <!-- 底部背景大椭圆 -->
+  <ellipse cx="800" cy="790" rx="450" ry="75" fill="url(#lightOrange)" opacity="0.6"></ellipse>
+  
+  <!-- 底部标题框 -->
+  <rect x="620" y="900" width="360" height="48" fill="#2d7a5e"></rect>
+  <text x="800" y="929" text-anchor="middle" font-size="25" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">工业数字化转型基础设施</text>
+  
+  <!-- 底部左侧椭圆组 -->
+  <ellipse cx="350" cy="730" rx="65" ry="30" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2"></ellipse>
+  <text x="350" y="735" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">安全认证</text>
+  
+  <ellipse cx="500" cy="730" rx="65" ry="30" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2"></ellipse>
+  <text x="500" y="735" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">权限管理</text>
+  
+  <!-- 底部右侧椭圆组 -->
+  <ellipse cx="1100" cy="730" rx="65" ry="30" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="1100" y="735" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">运维监控</text>
+  
+  <ellipse cx="1250" cy="730" rx="65" ry="30" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="1250" y="735" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">日志审计</text>
+  
+  <!-- 底部小圆组 -->
+  <circle cx="350" cy="820" r="28" fill="white" stroke="#d97041" stroke-width="2"></circle>
+  <text x="350" y="818" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">加密</text>
+  <text x="350" y="832" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">传输</text>
+  
+  <circle cx="500" cy="820" r="28" fill="white" stroke="#d97041" stroke-width="2"></circle>
+  <text x="500" y="818" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">备份</text>
+  <text x="500" y="832" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">恢复</text>
+  
+  <circle cx="1100" cy="820" r="28" fill="white" stroke="#d97041" stroke-width="2"></circle>
+  <text x="1100" y="818" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">告警</text>
+  <text x="1100" y="832" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">推送</text>
+  
+  <circle cx="1250" cy="820" r="28" fill="white" stroke="#d97041" stroke-width="2"></circle>
+  <text x="1250" y="818" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">链路</text>
+  <text x="1250" y="832" text-anchor="middle" font-size="13" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">追踪</text>
+  
+  <!-- 底部到梯形的连接 -->
+  <line x1="680" y1="700" x2="680" y2="660" stroke="#d97041" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowOrange)"></line>
+  <line x1="920" y1="700" x2="920" y2="660" stroke="#d97041" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowOrange)"></line>
+  
+  <!-- 四角装饰椭圆 -->
+  <ellipse cx="220" cy="120" rx="60" ry="25" fill="white" stroke="#2d7a5e" stroke-width="2" stroke-dasharray="5,3"></ellipse>
+  <text x="220" y="126" text-anchor="middle" font-size="15" font-weight="bold" fill="#2d7a5e" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">工业协议</text>
+  
+  <ellipse cx="1380" cy="120" rx="60" ry="25" fill="white" stroke="#2d7a5e" stroke-width="2" stroke-dasharray="5,3"></ellipse>
+  <text x="1380" y="126" text-anchor="middle" font-size="15" font-weight="bold" fill="#2d7a5e" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">业务模型</text>
+  
+  <ellipse cx="220" cy="760" rx="60" ry="25" fill="white" stroke="#2d7a5e" stroke-width="2" stroke-dasharray="5,3"></ellipse>
+  <text x="220" y="766" text-anchor="middle" font-size="15" font-weight="bold" fill="#2d7a5e" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">标准规范</text>
+  
+  <ellipse cx="1380" cy="760" rx="60" ry="25" fill="white" stroke="#2d7a5e" stroke-width="2" stroke-dasharray="5,3"></ellipse>
+  <text x="1380" y="766" text-anchor="middle" font-size="15" font-weight="bold" fill="#2d7a5e" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">生态合作</text>
+  
+  <!-- 图表标题 -->
+  <text x="800" y="985" text-anchor="middle" font-size="20" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">图5.1 工业互联网平台技术架构与实施路径</text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

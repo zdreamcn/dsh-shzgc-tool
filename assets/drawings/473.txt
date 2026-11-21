@@ -1,0 +1,210 @@
+<svg width="1000" height="800" viewBox="0 0 1000 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 字体定义 -->
+    <style>
+      .main-text { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; fill: white; text-anchor: middle; dominant-baseline: middle; }
+      .center-text { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; fill: #A52A2A; text-anchor: middle; font-size: 24px; }
+      .center-sub-text { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; fill: #A52A2A; text-anchor: middle; font-size: 24px; }
+      .pill-text { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; fill: #333; text-anchor: middle; dominant-baseline: middle; font-size: 14px; }
+      .diag-text { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; fill: #2F4F4F; text-anchor: middle; font-size: 13px; }
+      .small-label { font-family: "Microsoft YaHei", "SimHei", sans-serif; fill: #333; text-anchor: middle; dominant-baseline: middle; font-size: 12px; }
+      .outer-node-text { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; fill: white; text-anchor: middle; font-size: 16px; }
+      .box-label { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; fill: #333; text-anchor: middle; font-size: 16px; }
+      .desc-text { font-family: "Microsoft YaHei", "SimHei", sans-serif; fill: #000; font-size: 13px; font-weight: bold; line-height: 1.2; }
+      .arc-text { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; font-size: 14px; fill: #A52A2A; }
+      .arc-text-blue { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; font-size: 14px; fill: #104E8B; }
+      .caption-text { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; font-size: 18px; fill: #000; text-anchor: middle; }
+    </style>
+    
+    <!-- 箭头定义 -->
+    <marker id="arrow-grey" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#999"></path>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#4682B4"></path>
+    </marker>
+    <marker id="arrow-red-small" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L6,3 z" fill="#CD5C5C"></path>
+    </marker>
+     <marker id="arrow-blue-small" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L6,3 z" fill="#4682B4"></path>
+    </marker>
+
+    <!-- 渐变定义 -->
+    <linearGradient id="grad-arrow-top" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#1B7F68;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#4DAA90;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="grad-arrow-bottom" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" style="stop-color:#1B7F68;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#4DAA90;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <!-- 左侧弧线渐变 -->
+    <linearGradient id="grad-arc-left" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" style="stop-color:#FFE4C4;stop-opacity:0.2"></stop>
+      <stop offset="100%" style="stop-color:#FF8C00;stop-opacity:0.5"></stop>
+    </linearGradient>
+    <!-- 右侧弧线渐变 -->
+    <linearGradient id="grad-arc-right" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#E0FFFF;stop-opacity:0.2"></stop>
+      <stop offset="100%" style="stop-color:#87CEEB;stop-opacity:0.5"></stop>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="100%" height="100%" fill="#ffffff" class="" x="1" y="0"></rect>
+
+  <!-- ==================== 1. 背景层 ==================== -->
+  <ellipse cx="300" cy="350" rx="160" ry="110" fill="#FFF5E5" opacity="0.8"></ellipse>
+  <ellipse cx="700" cy="350" rx="160" ry="110" fill="#F0F8FF" opacity="0.8"></ellipse>
+  
+  <!-- 外圈连接虚线圆环 -->
+  <path d="M 330 140 Q 500 80 670 140" fill="none" stroke="#999" stroke-width="1" stroke-dasharray="4,4"></path>
+  <path d="M 670 140 Q 750 350 670 560" fill="none" stroke="#999" stroke-width="1" stroke-dasharray="4,4"></path>
+  <path d="M 670 560 Q 500 620 330 560" fill="none" stroke="#999" stroke-width="1" stroke-dasharray="4,4"></path>
+  <path d="M 330 560 Q 250 350 330 140" fill="none" stroke="#999" stroke-width="1" stroke-dasharray="4,4"></path>
+
+  <!-- ==================== 2. 内层连线与网格 ==================== -->
+  <g stroke="#ddd" stroke-width="1.5" stroke-dasharray="4,4">
+    <line x1="500" y1="130" x2="500" y2="570"></line>
+    <line x1="200" y1="350" x2="800" y2="350"></line>
+  </g>
+  <g stroke="#8B4513" stroke-width="1" stroke-dasharray="3,3">
+    <line x1="260" y1="290" x2="320" y2="330"></line>
+    <line x1="260" y1="350" x2="305" y2="350"></line>
+    <line x1="260" y1="410" x2="320" y2="370"></line>
+  </g>
+  <g stroke="#4682B4" stroke-width="1">
+    <line x1="740" y1="290" x2="680" y2="330" stroke-dasharray="3,3"></line>
+    <line x1="740" y1="350" x2="695" y2="350"></line>
+    <line x1="740" y1="410" x2="680" y2="370" stroke-dasharray="3,3"></line>
+  </g>
+
+  <!-- ==================== 3. 外部装饰弧线 ==================== -->
+  
+  <!-- 左侧红色弧线 -->
+  <path id="path-left-arc" d="M 170 450 Q 120 350 170 250" fill="none"></path> 
+  <path d="M 180 440 Q 130 350 180 260 L 178 260 Q 120 350 178 440 Z" fill="url(#grad-arc-left)" stroke="#CD5C5C" stroke-width="0.5"></path>
+  <path d="M 180 260 L 182 250" stroke="#CD5C5C" stroke-width="1" marker-end="url(#arrow-red-small)"></path>
+  <path d="M 180 440 L 182 450" stroke="#CD5C5C" stroke-width="1" marker-end="url(#arrow-red-small)"></path>
+  <!-- 沿路径文字 -->
+  <text class="arc-text" text-anchor="middle">
+    <textPath href="#path-left-arc" startOffset="50%" side="right">教学模式探索</textPath>
+  </text>
+
+  <!-- 右侧蓝色弧线 -->
+  <path id="path-right-arc" d="M 830 250 Q 880 350 830 450" fill="none"></path>
+  <path d="M 820 260 Q 870 350 820 440 L 822 440 Q 880 350 822 260 Z" fill="url(#grad-arc-right)" stroke="#4682B4" stroke-width="0.5"></path>
+  <path d="M 820 260 L 818 250" stroke="#4682B4" stroke-width="1" marker-end="url(#arrow-blue-small)"></path>
+  <path d="M 820 440 L 818 450" stroke="#4682B4" stroke-width="1" marker-end="url(#arrow-blue-small)"></path>
+  <!-- 沿路径文字 -->
+  <text class="arc-text-blue" text-anchor="middle">
+    <textPath href="#path-right-arc" startOffset="50%" side="right">个性化学习路径</textPath>
+  </text>
+
+
+  <!-- ==================== 4. 粗壮导向箭头 ==================== -->
+  <path d="M 350 160 Q 380 200 440 220 L 435 230 L 465 220 L 440 205 L 445 215 Q 390 195 365 155 Z" fill="url(#grad-arrow-top)" opacity="0.9" class="" transform="translate(-16,0)"></path>
+  
+  <path d="M 350 540 Q 380 500 440 480 L 435 470 L 465 480 L 440 495 L 445 485 Q 390 505 365 545 Z" fill="url(#grad-arrow-bottom)" opacity="0.9"></path>
+  <path d="M 650 540 Q 620 500 560 480 L 565 470 L 535 480 L 560 495 L 555 485 Q 610 505 635 545 Z" fill="url(#grad-arrow-bottom)" opacity="0.9"></path>
+
+  <!-- ==================== 5. 中间层胶囊节点 ==================== -->
+  <g transform="translate(210, 290)"><rect x="-50" y="-15" width="100" height="30" rx="15" fill="white" stroke="#ccc" stroke-width="1.5" stroke-dasharray="3,1"></rect><text class="pill-text">头脑风暴</text></g>
+  <g transform="translate(210, 350)"><rect x="-50" y="-15" width="100" height="30" rx="15" fill="white" stroke="#ccc" stroke-width="1.5" stroke-dasharray="3,1"></rect><text class="pill-text">观点交互</text></g>
+  <g transform="translate(210, 410)"><rect x="-50" y="-15" width="100" height="30" rx="15" fill="white" stroke="#ccc" stroke-width="1.5" stroke-dasharray="3,1"></rect><text class="pill-text">即时反馈</text></g>
+  <g transform="translate(140, 350)"><circle r="18" fill="#FFE4C4" class="" cx="-50" cy="0"></circle><text class="small-label" font-size="11" x="-48" y="0">规划</text></g>
+
+  <g transform="translate(790, 290)"><rect x="-50" y="-15" width="100" height="30" rx="15" fill="white" stroke="#666" stroke-width="1" stroke-dasharray="3,1"></rect><text class="pill-text">思维跃迁</text></g>
+  <g transform="translate(790, 350)"><rect x="-50" y="-15" width="100" height="30" rx="15" fill="white" stroke="#666" stroke-width="1" stroke-dasharray="3,1"></rect><text class="pill-text">知识构建</text></g>
+  <g transform="translate(790, 410)"><rect x="-50" y="-15" width="100" height="30" rx="15" fill="white" stroke="#666" stroke-width="1" stroke-dasharray="3,1"></rect><text class="pill-text">元认知</text></g>
+  <text x="884" y="351" class="small-label" writing-mode="tb" letter-spacing="5">单元</text>
+  <path d="M 850 300 Q 845 350 850 400" fill="none" stroke="#999" stroke-width="1"></path>
+
+  <!-- ==================== 6. 内层四大核心节点 ==================== -->
+  <g transform="translate(500, 200)"><circle r="45" fill="#1B7F68" stroke="white" stroke-width="2"></circle><text x="0" y="-10" class="main-text" font-size="18">批判</text><text x="0" y="12" class="main-text" font-size="18">思维</text></g>
+  <g transform="translate(500, 500)"><circle r="45" fill="#1B7F68" stroke="white" stroke-width="2"></circle><text x="0" y="-10" class="main-text" font-size="18">学会</text><text x="0" y="12" class="main-text" font-size="18">学习</text></g>
+  <g transform="translate(350, 350)"><circle r="45" fill="#8B4513" stroke="white" stroke-width="2"></circle><text x="0" y="-10" class="main-text" font-size="18">沟通</text><text x="0" y="12" class="main-text" font-size="18">表达</text></g>
+  <g transform="translate(650, 350)"><circle r="45" fill="#104E8B" stroke="white" stroke-width="2"></circle><text x="0" y="-10" class="main-text" font-size="18">创新</text><text x="0" y="12" class="main-text" font-size="18">实践</text></g>
+
+  <!-- ==================== 7. 中心核心 ==================== -->
+  <g transform="translate(500, 350)">
+    <path d="M -40 -20 A 30 50 0 0 1 40 -20" fill="none" stroke="#ccc" stroke-width="8" marker-end="url(#arrow-grey)" class="" transform="translate(0,24)"></path>
+    
+    <text x="-1" y="-15" class="center-text">核心</text>
+    <text x="0" y="15" class="center-sub-text">素养</text>
+  </g>
+
+  <!-- ==================== 8. 内圈对角线文字 ==================== -->
+  <text x="400" y="270" class="diag-text" transform="rotate(-60, 400, 270)">沉浸式情境教学</text>
+  <text x="600" y="270" class="diag-text" transform="rotate(60, 600, 270)">项目化学习策略</text>
+  <text x="400" y="430" class="diag-text" transform="rotate(60, 400, 430)">探究性实践活动</text>
+  <text x="600" y="430" class="diag-text" transform="rotate(-60, 600, 430)">多元化成长激励</text>
+
+  <!-- ==================== 9. 外层结构 ==================== -->
+  <g transform="translate(500, 50)">
+    <rect x="-80" y="-20" width="160" height="40" fill="none" stroke="#1B7F68" stroke-width="1"></rect>
+    <text class="box-label">多元课程体系</text>
+  </g>
+  <g transform="translate(500, 110)">
+    <path d="M -40 0 L -40 30 Q 0 40 40 30 L 40 0" fill="#1B7F68"></path>
+    <ellipse cx="0" cy="0" rx="40" ry="10" fill="#2E8B57"></ellipse>
+    <text y="20" class="outer-node-text">课程导入</text>
+  </g>
+
+  <g transform="translate(500, 650)">
+    <rect x="-80" y="-20" width="160" height="40" fill="none" stroke="#1B7F68" stroke-width="1"></rect>
+    <text class="box-label">综合素质评价</text>
+  </g>
+  <g transform="translate(500, 590)">
+    <rect x="-50" y="-20" width="100" height="40" fill="#1B7F68"></rect>
+    <text y="5" class="outer-node-text">成长反馈</text>
+  </g>
+
+  <g transform="translate(320, 140)">
+    <circle r="35" fill="#1B7F68"></circle>
+    <text y="-5" class="outer-node-text" font-size="14">同伴</text>
+    <text y="12" class="outer-node-text" font-size="14">互助</text>
+  </g>
+  <g transform="translate(680, 140)">
+    <circle r="35" fill="#1B7F68"></circle>
+    <text y="-5" class="outer-node-text" font-size="14">师生</text>
+    <text y="12" class="outer-node-text" font-size="14">互动</text>
+  </g>
+  <g transform="translate(320, 560)">
+    <circle r="35" fill="#1B7F68"></circle>
+    <text y="-5" class="outer-node-text" font-size="14">跨界</text>
+    <text y="12" class="outer-node-text" font-size="14">融合</text>
+  </g>
+  <g transform="translate(680, 560)">
+    <circle r="35" fill="#1B7F68"></circle>
+    <text y="-5" class="outer-node-text" font-size="14">资源</text>
+    <text y="12" class="outer-node-text" font-size="14">整合</text>
+  </g>
+
+  <!-- ==================== 10. 外层描述文字 ==================== -->
+  <text x="250" y="120" text-anchor="end" class="desc-text">
+    <tspan x="270" dy="0">通过真实问题引导学生</tspan>
+    <tspan x="270" dy="16">进行深度思考</tspan>
+  </text>
+  <text x="730" y="120" text-anchor="start" class="desc-text">
+    <tspan x="730" dy="0">建立平等开放的课堂氛</tspan>
+    <tspan x="730" dy="16">围激发主动性</tspan>
+  </text>
+  <text x="250" y="560" text-anchor="end" class="desc-text">
+    <tspan x="270" dy="0">打破原有学科壁垒实现</tspan>
+    <tspan x="270" dy="16">知识综合运用</tspan>
+  </text>
+  <text x="730" y="560" text-anchor="start" class="desc-text">
+    <tspan x="730" dy="0">关注学生长远发展需求</tspan>
+    <tspan x="730" dy="16">提供持续支持</tspan>
+  </text>
+
+  <!-- ==================== 11. 底部标题 ==================== -->
+  <text x="500" y="728" class="caption-text selected">图1.8 现代教育理念下的深度学习与核心素养构建</text>
+
+<path d="M 650 160 Q 620 200 560 220 L 565 230 L 535 220 L 560 205 L 555 215 Q 610 195 635 155 Z" fill="url(#grad-arrow-top)" opacity="0.9" class="" transform="translate(14,0)"></path></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

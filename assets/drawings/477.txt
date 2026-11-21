@@ -1,0 +1,343 @@
+<svg width="1000" height="550" viewBox="0 0 1000 550" xmlns="http://www.w3.org/2000/svg" style="background-color: white;">
+  <defs>
+    <!-- 红色方块立体渐变 -->
+    <linearGradient id="redGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#e05a45;stop-opacity:1"></stop>
+      <stop offset="50%" style="stop-color:#c9291b;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#8f1610;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <!-- 红色方块高光 -->
+    <linearGradient id="gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:white;stop-opacity:0.4"></stop>
+      <stop offset="50%" style="stop-color:white;stop-opacity:0.1"></stop>
+      <stop offset="100%" style="stop-color:white;stop-opacity:0"></stop>
+    </linearGradient>
+
+    <!-- 蓝色条渐变 -->
+    <linearGradient id="blueBarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#365f91;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#244061;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 橙色文字/背景渐变 -->
+    <linearGradient id="orangeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#ff9a6e;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#e05a45;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 侧边浅蓝箭头渐变 -->
+    <linearGradient id="lightBlueArrow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#dce6f1;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#b8cce4;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 阴影滤镜 -->
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"></feGaussianBlur>
+      <feOffset dx="1" dy="2" result="offsetblur"></feOffset>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"></feFuncA>
+      </feComponentTransfer>
+      <feMerge> 
+        <feMergeNode></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode> 
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- ================= PART 1: 顶部标题与任务流 (Top) ================= -->
+  
+  <!-- 标题 -->
+  <g transform="translate(320, 10)">
+    <rect x="0" y="0" width="360" height="35" rx="3" fill="#365f91"></rect>
+    <text x="180" y="24" font-family="'Microsoft YaHei', SimHei, sans-serif" font-size="20" font-weight="bold" fill="white" text-anchor="middle" class="" style="opacity: 1;">陶艺沉浸式教学</text>
+  </g>
+
+  <!-- 任务组容器 -->
+  <g transform="translate(0, 50)">
+    <!-- 任务1 (赏) -->
+    <g transform="translate(100, 0)">
+      <rect x="0" y="0" width="80" height="25" rx="12" fill="#ffeae0"></rect>
+      <text x="40" y="17" font-family="'Microsoft YaHei'" font-size="12" font-weight="bold" text-anchor="middle">任务一</text>
+      <path d="M20,25 Q20,35 35,35" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <path d="M60,25 Q60,35 45,35" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <circle cx="20" cy="25" r="2" fill="#be2a22"></circle>
+      <circle cx="60" cy="25" r="2" fill="#be2a22"></circle>
+      <path d="M40,35 L40,42" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <g transform="translate(15, 42)" filter="url(#dropShadow)">
+        <rect x="0" y="0" width="50" height="40" rx="4" fill="url(#redGradient)" stroke="#fff" stroke-width="1"></rect>
+        <rect x="1" y="1" width="48" height="18" rx="3" fill="url(#gloss)"></rect>
+        <text x="25" y="28" font-family="'Microsoft YaHei'" font-size="24" font-weight="bold" fill="white" text-anchor="middle">赏</text>
+      </g>
+    </g>
+
+    <!-- 任务2 (练) -->
+    <g transform="translate(210, 0)">
+      <rect x="0" y="0" width="80" height="25" rx="12" fill="#ffeae0"></rect>
+      <text x="40" y="17" font-family="'Microsoft YaHei'" font-size="12" font-weight="bold" text-anchor="middle">任务二</text>
+      <path d="M20,25 Q20,35 35,35" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <path d="M60,25 Q60,35 45,35" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <circle cx="20" cy="25" r="2" fill="#be2a22"></circle>
+      <circle cx="60" cy="25" r="2" fill="#be2a22"></circle>
+      <path d="M40,35 L40,42" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <g transform="translate(15, 42)" filter="url(#dropShadow)">
+        <rect x="0" y="0" width="50" height="40" rx="4" fill="url(#redGradient)" stroke="#fff" stroke-width="1"></rect>
+        <text x="25" y="28" font-family="'Microsoft YaHei'" font-size="24" font-weight="bold" fill="white" text-anchor="middle">练</text>
+        <rect x="1" y="1" width="48" height="18" rx="3" fill="url(#gloss)"></rect>
+      </g>
+    </g>
+
+    <!-- 任务3-5 (塑) -->
+    <g transform="translate(320, 0)">
+      <rect x="0" y="0" width="80" height="25" rx="12" fill="#ffeae0"></rect>
+      <text x="40" y="17" font-family="'Microsoft YaHei'" font-size="12" font-weight="bold" text-anchor="middle">任务三</text>
+      <rect x="95" y="0" width="80" height="25" rx="12" fill="#ffeae0"></rect>
+      <text x="135" y="17" font-family="'Microsoft YaHei'" font-size="12" font-weight="bold" text-anchor="middle">任务四</text>
+      <rect x="190" y="0" width="80" height="25" rx="12" fill="#ffeae0"></rect>
+      <text x="230" y="17" font-family="'Microsoft YaHei'" font-size="12" font-weight="bold" text-anchor="middle">任务五</text>
+      
+      <path d="M60,25 Q60,38 110,38" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <path d="M210,25 Q210,38 160,38" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <path d="M135,25 L135,38" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <circle cx="60" cy="25" r="2" fill="#be2a22"></circle>
+      <circle cx="210" cy="25" r="2" fill="#be2a22"></circle>
+      <circle cx="115" cy="25" r="2" fill="#be2a22"></circle>
+      <circle cx="155" cy="25" r="2" fill="#be2a22"></circle>
+      <path d="M115,25 Q115,32 135,32" fill="none" stroke="#be2a22"></path>
+      <path d="M155,25 Q155,32 135,32" fill="none" stroke="#be2a22"></path>
+
+      <path d="M135,38 L135,42" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <g transform="translate(110, 42)" filter="url(#dropShadow)">
+        <rect x="0" y="0" width="50" height="40" rx="4" fill="url(#redGradient)" stroke="#fff" stroke-width="1"></rect>
+        <text x="25" y="28" font-family="'Microsoft YaHei'" font-size="24" font-weight="bold" fill="white" text-anchor="middle">塑</text>
+        <rect x="1" y="1" width="48" height="18" rx="3" fill="url(#gloss)"></rect>
+      </g>
+    </g>
+
+    <!-- 任务6 (烧) -->
+    <g transform="translate(620, 0)">
+      <rect x="0" y="0" width="80" height="25" rx="12" fill="#ffeae0"></rect>
+      <text x="40" y="17" font-family="'Microsoft YaHei'" font-size="12" font-weight="bold" text-anchor="middle">任务六</text>
+      <path d="M20,25 Q20,35 35,35" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <path d="M60,25 Q60,35 45,35" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <circle cx="20" cy="25" r="2" fill="#be2a22"></circle>
+      <circle cx="60" cy="25" r="2" fill="#be2a22"></circle>
+      <path d="M40,35 L40,42" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <g transform="translate(15, 42)" filter="url(#dropShadow)">
+        <rect x="0" y="0" width="50" height="40" rx="4" fill="url(#redGradient)" stroke="#fff" stroke-width="1"></rect>
+        <text x="25" y="28" font-family="'Microsoft YaHei'" font-size="24" font-weight="bold" fill="white" text-anchor="middle">烧</text>
+        <rect x="1" y="1" width="48" height="18" rx="3" fill="url(#gloss)"></rect>
+      </g>
+    </g>
+
+    <!-- 任务7-8 (创) -->
+    <g transform="translate(730, 0)">
+      <rect x="0" y="0" width="80" height="25" rx="12" fill="#ffeae0"></rect>
+      <text x="40" y="17" font-family="'Microsoft YaHei'" font-size="12" font-weight="bold" text-anchor="middle">任务七</text>
+      <rect x="95" y="0" width="80" height="25" rx="12" fill="#ffeae0"></rect>
+      <text x="135" y="17" font-family="'Microsoft YaHei'" font-size="12" font-weight="bold" text-anchor="middle">任务八</text>
+      
+      <path d="M60,25 Q60,38 87,38" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <path d="M115,25 Q115,38 87,38" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      <circle cx="60" cy="25" r="2" fill="#be2a22"></circle>
+      <circle cx="115" cy="25" r="2" fill="#be2a22"></circle>
+      <path d="M87,38 L87,42" fill="none" stroke="#be2a22" stroke-width="2"></path>
+      
+      <g transform="translate(62, 42)" filter="url(#dropShadow)">
+        <rect x="0" y="0" width="50" height="40" rx="4" fill="url(#redGradient)" stroke="#fff" stroke-width="1"></rect>
+        <text x="25" y="28" font-family="'Microsoft YaHei'" font-size="24" font-weight="bold" fill="white" text-anchor="middle">创</text>
+        <rect x="1" y="1" width="48" height="18" rx="3" fill="url(#gloss)"></rect>
+      </g>
+    </g>
+  </g>
+
+  <!-- ================= PART 2: 中间核心层 (Middle) ================= -->
+  
+  <g transform="translate(0, 145)">
+    <!-- 1. 三元共育 标题栏 -->
+    <g transform="translate(100, 0)">
+      <rect x="0" y="0" width="800" height="30" fill="url(#blueBarGrad)" rx="2"></rect>
+      <text x="400" y="21" font-family="'Microsoft YaHei'" font-size="16" font-weight="bold" fill="white" text-anchor="middle" letter-spacing="2">三元共育</text>
+      <!-- 虚线 -->
+      <line x1="100" y1="30" x2="100" y2="45" stroke="#aaa" stroke-width="1" stroke-dasharray="3,3"></line>
+      <line x1="300" y1="30" x2="300" y2="45" stroke="#aaa" stroke-width="1" stroke-dasharray="3,3"></line>
+      <line x1="500" y1="30" x2="500" y2="45" stroke="#aaa" stroke-width="1" stroke-dasharray="3,3"></line>
+      <line x1="700" y1="30" x2="700" y2="45" stroke="#aaa" stroke-width="1" stroke-dasharray="3,3"></line>
+    </g>
+
+    <!-- 2. 四列标题 (带波浪线) -->
+    <g transform="translate(100, 45)">
+      <g transform="translate(100, 0)">
+        <text x="0" y="15" font-family="'Microsoft YaHei'" font-size="14" font-weight="bold" text-anchor="middle">
+          <tspan fill="#365f91">导师讲授</tspan> <tspan fill="#be2a22">懂鉴赏</tspan>
+        </text>
+        <path d="M-60,25 Q0,40 60,25" fill="none" stroke="#365f91" stroke-width="2"></path>
+      </g>
+      <g transform="translate(300, 0)">
+        <text x="0" y="15" font-family="'Microsoft YaHei'" font-size="14" font-weight="bold" text-anchor="middle">
+          <tspan fill="#365f91">工匠示范</tspan> <tspan fill="#be2a22">练技法</tspan>
+        </text>
+        <path d="M-70,25 Q0,40 70,25" fill="none" stroke="#365f91" stroke-width="2"></path>
+      </g>
+      <g transform="translate(500, 0)">
+        <text x="0" y="15" font-family="'Microsoft YaHei'" font-size="14" font-weight="bold" text-anchor="middle">
+          <tspan fill="#365f91">大师点拨</tspan> <tspan fill="#be2a22">悟精髓</tspan>
+        </text>
+        <path d="M-80,25 Q0,40 80,25" fill="none" stroke="#365f91" stroke-width="2"></path>
+      </g>
+      <g transform="translate(700, 0)">
+        <text x="0" y="15" font-family="'Microsoft YaHei'" font-size="14" font-weight="bold" text-anchor="middle">
+          <tspan fill="#365f91">三元总结</tspan> <tspan fill="#be2a22">破难关</tspan>
+        </text>
+        <path d="M-60,25 Q0,40 60,25" fill="none" stroke="#365f91" stroke-width="2"></path>
+      </g>
+    </g>
+
+    <!-- 3. 主体流程区域 -->
+    <g transform="translate(0, 80)">
+      
+      <!-- 左侧边栏 (鱼头) -->
+      <g transform="translate(20, 20)">
+        <path d="M0,0 L65,0 Q85,60 65,120 L0,120 Q20,60 0,0 Z" fill="#365f91"></path>
+        <text x="13" y="20" font-family="'Microsoft YaHei'" font-size="11" fill="white" font-weight="bold" class="multi-selected">导师:</text>
+        <text x="13" y="35" font-family="'Microsoft YaHei'" font-size="10" fill="white" class="">线上发布</text>
+        <text x="13" y="47" font-family="'Microsoft YaHei'" font-size="10" fill="white" class="">陶艺鉴赏</text>
+        <text x="13" y="59" font-family="'Microsoft YaHei'" font-size="10" fill="white" class="">课前调研</text>
+        <text x="13" y="85" font-family="'Microsoft YaHei'" font-size="11" fill="white" font-weight="bold" class="">学生:</text>
+        <text x="12" y="100" font-family="'Microsoft YaHei'" font-size="10" fill="white" class="">搜集素材并</text>
+        <text x="11" y="112" font-family="'Microsoft YaHei'" font-size="10" fill="white" class="">自主构思</text>
+      </g>
+
+      <!-- 蓝色月牙分隔符 -->
+      <path d="M280,20 Q310,80 280,140 Q295,80 280,20" fill="#365f91" opacity="0.9"></path>
+      <path d="M480,20 Q510,80 480,140 Q495,80 480,20" fill="#365f91" opacity="0.9"></path>
+      <path d="M680,20 Q710,80 680,140 Q695,80 680,20" fill="#365f91" opacity="0.9"></path>
+
+      <!-- 右侧边栏 (鱼尾) -->
+      <g transform="translate(900, 20)">
+        <path d="M80,0 L15,0 Q-5,60 15,120 L80,120 Q60,60 80,0 Z" fill="#365f91"></path>
+        <text x="25" y="20" font-family="'Microsoft YaHei'" font-size="11" fill="white" font-weight="bold">导师:</text>
+        <text x="25" y="35" font-family="'Microsoft YaHei'" font-size="10" fill="white">发布展评</text>
+        <text x="25" y="47" font-family="'Microsoft YaHei'" font-size="10" fill="white">线上互评</text>
+        <text x="25" y="85" font-family="'Microsoft YaHei'" font-size="11" fill="white" font-weight="bold">学生:</text>
+        <text x="25" y="100" font-family="'Microsoft YaHei'" font-size="10" fill="white">线下布展</text>
+        <text x="25" y="112" font-family="'Microsoft YaHei'" font-size="10" fill="white">强素养</text>
+        <circle cx="15" cy="34" r="3" fill="white" class=""></circle>
+        <circle cx="17" cy="100" r="3" fill="white" class=""></circle>
+      </g>
+
+      <!-- 文字内容列 -->
+      <!-- 1: 课前 -->
+      <g transform="translate(110, 30)">
+        <circle cx="10" cy="12" r="3" fill="black"></circle>
+        <text x="20" y="16" font-family="'Microsoft YaHei'" font-size="11">导师讲解陶瓷历史文化、</text>
+        <text x="20" y="30" font-family="'Microsoft YaHei'" font-size="11">艺术风格与审美</text>
+        <text x="90" y="60" font-family="'Microsoft YaHei'" font-size="20" font-weight="bold" fill="url(#orangeGrad)" text-anchor="middle" class="">课前</text>
+        <circle cx="10" cy="90" r="3" fill="black"></circle>
+        <text x="20" y="94" font-family="'Microsoft YaHei'" font-size="11">学生通过预习领略陶艺</text>
+        <text x="20" y="108" font-family="'Microsoft YaHei'" font-size="11">之美，反馈灵感设想</text>
+      </g>
+
+      <!-- 2: 练技法 -->
+      <g transform="translate(310, 30)">
+        <circle cx="10" cy="12" r="3" fill="black"></circle>
+        <text x="20" y="16" font-family="'Microsoft YaHei'" font-size="11">工匠演示练泥拉坯技巧，</text>
+        <text x="20" y="30" font-family="'Microsoft YaHei'" font-size="11">强调手感与力度控制</text>
+        <circle cx="10" cy="90" r="3" fill="black"></circle>
+        <text x="20" y="94" font-family="'Microsoft YaHei'" font-size="11">学生根据演示尝试练泥，</text>
+        <text x="20" y="108" font-family="'Microsoft YaHei'" font-size="11">初步熟悉泥性与工具</text>
+        <text x="20" y="122" font-family="'Microsoft YaHei'" font-size="11" fill="#be2a22" font-weight="bold">匠心独运，技艺入门</text>
+      </g>
+
+      <!-- 3: 课中 -->
+      <g transform="translate(510, 30)">
+        <circle cx="10" cy="12" r="3" fill="black"></circle>
+        <text x="20" y="16" font-family="'Microsoft YaHei'" font-size="11">大师现场传授施釉烧制</text>
+        <text x="20" y="30" font-family="'Microsoft YaHei'" font-size="11">核心工艺与造型诀窍</text>
+        <text x="81" y="60" font-family="'Microsoft YaHei'" font-size="20" font-weight="bold" fill="url(#orangeGrad)" text-anchor="middle" class="" style="opacity: 1;">课中 艺苑传薪</text>
+        <circle cx="10" cy="90" r="3" fill="black"></circle>
+        <text x="20" y="94" font-family="'Microsoft YaHei'" font-size="11">学生进行拉坯造型，掌</text>
+        <text x="20" y="108" font-family="'Microsoft YaHei'" font-size="11">握成型技法并创新</text>
+      </g>
+
+      <!-- 4: 课后 -->
+      <g transform="translate(710, 30)">
+        <circle cx="10" cy="12" r="3" fill="black"></circle>
+        <text x="20" y="16" font-family="'Microsoft YaHei'" font-size="11">三方共同对成品进行点评</text>
+        <text x="20" y="30" font-family="'Microsoft YaHei'" font-size="11">并及时优化制作细节</text>
+        <text x="90" y="60" font-family="'Microsoft YaHei'" font-size="20" font-weight="bold" fill="url(#orangeGrad)" text-anchor="middle">课后</text>
+        <circle cx="10" cy="90" r="3" fill="black"></circle>
+        <text x="20" y="94" font-family="'Microsoft YaHei'" font-size="11">学生根据反馈进行作品</text>
+        <text x="20" y="108" font-family="'Microsoft YaHei'" font-size="11">精修，最终烧制成品</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- ================= PART 3: 底部引导与活动 (Bottom) ================= -->
+  
+  <g transform="translate(0, 390)">
+    <!-- 橙色括号引导组 -->
+    
+    <!-- 1 -->
+    <g transform="translate(190, 0)">
+      <path d="M-80,0 Q-80,15 -10,15 L10,15 Q80,15 80,0" fill="none" stroke="#e05a45" stroke-width="2"></path>
+      <path d="M0,15 L0,22" fill="none" stroke="#e05a45" stroke-width="2"></path>
+      <text x="0" y="40" font-family="'Microsoft YaHei'" font-size="14" text-anchor="middle">
+        <tspan fill="#365f91">学生</tspan> <tspan fill="#be2a22" font-weight="bold">赏艺术之美</tspan>
+      </text>
+    </g>
+
+    <!-- 2 -->
+    <g transform="translate(390, 0)">
+      <path d="M-80,0 Q-80,15 -10,15 L10,15 Q80,15 80,0" fill="none" stroke="#e05a45" stroke-width="2"></path>
+      <path d="M0,15 L0,22" fill="none" stroke="#e05a45" stroke-width="2"></path>
+      <text x="0" y="40" font-family="'Microsoft YaHei'" font-size="14" text-anchor="middle">
+        <tspan fill="#365f91">小组协作</tspan> <tspan fill="#be2a22" font-weight="bold">定创意</tspan>
+      </text>
+    </g>
+
+    <!-- 3 -->
+    <g transform="translate(590, 0)">
+      <path d="M-80,0 Q-80,15 -10,15 L10,15 Q80,15 80,0" fill="none" stroke="#e05a45" stroke-width="2"></path>
+      <path d="M0,15 L0,22" fill="none" stroke="#e05a45" stroke-width="2"></path>
+      <text x="0" y="40" font-family="'Microsoft YaHei'" font-size="14" text-anchor="middle">
+        <tspan fill="#365f91">专注实操</tspan> <tspan fill="#be2a22" font-weight="bold">磨手艺</tspan>
+      </text>
+    </g>
+
+    <!-- 4 -->
+    <g transform="translate(790, 0)">
+      <path d="M-80,0 Q-80,15 -10,15 L10,15 Q80,15 80,0" fill="none" stroke="#e05a45" stroke-width="2"></path>
+      <path d="M0,15 L0,22" fill="none" stroke="#e05a45" stroke-width="2"></path>
+      <text x="0" y="40" font-family="'Microsoft YaHei'" font-size="14" text-anchor="middle">
+        <tspan fill="#365f91">成果展示</tspan> <tspan fill="#be2a22" font-weight="bold">铸匠心</tspan>
+      </text>
+    </g>
+
+    <!-- 左侧垂直箭头 -->
+    <g transform="translate(60, -140)">
+      <path d="M0,120 L0,150 L-5,150 L5,165 L15,150 L10,150 L10,120 Z" fill="url(#lightBlueArrow)" class="" transform="translate(-9,0)"></path>
+      <text x="-15" y="185" font-family="'Microsoft YaHei'" font-size="11" font-weight="bold" class="">导师</text>
+      <text x="-31" y="200" font-family="'Microsoft YaHei'" font-size="10" class="">关注创作进度</text>
+      <text x="-22" y="215" font-family="'Microsoft YaHei'" font-size="10" class="">指导审美</text>
+    </g>
+
+    <!-- 右侧垂直箭头 -->
+    <g transform="translate(920, -140)">
+      <path d="M0,120 L0,150 L-5,150 L5,165 L15,150 L10,150 L10,120 Z" fill="url(#lightBlueArrow)" class="" transform="translate(19,0)"></path>
+      <text x="2" y="185" font-family="'Microsoft YaHei'" font-size="11" font-weight="bold" class="">优秀学员</text>
+      <text x="3" y="200" font-family="'Microsoft YaHei'" font-size="10" class="">协助示范</text>
+      <text x="4" y="215" font-family="'Microsoft YaHei'" font-size="10" class="">共同进步</text>
+    </g>
+
+    <!-- 底部横条 -->
+    <g transform="translate(100, 70)">
+      <rect x="0" y="0" width="800" height="30" fill="url(#orangeGrad)"></rect>
+      <text x="400" y="22" font-family="'Microsoft YaHei'" font-size="18" font-weight="bold" fill="white" text-anchor="middle" letter-spacing="2">学习成效</text>
+    </g>
+  </g>
+<text x="384" y="317" font-family="'Microsoft YaHei'" font-size="20" font-weight="bold" fill="url(#orangeGrad)" text-anchor="middle" class="" style="opacity: 1;">课中</text></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

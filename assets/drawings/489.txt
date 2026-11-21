@@ -1,0 +1,240 @@
+<svg width="1000" height="520" viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg">
+  <!-- 定义样式和标记 -->
+  <defs>
+    <style>
+      text { font-family: "Microsoft YaHei", "SimHei", sans-serif; text-anchor: middle; dominant-baseline: middle; }
+      .bold-text { font-weight: bold; }
+      .white-text { fill: white; }
+      .black-text { fill: #333; font-size: 14px; }
+      .small-text { fill: #333; font-size: 12px; }
+      
+      /* 颜色定义 */
+      .bg-red { fill: #c0392b; }
+      .bg-red-light { fill: #e74c3c; }
+      .bg-green-sidebar { fill: #548c71; }
+      .bg-blue-sidebar { fill: #4e73df; }
+      .bg-blue-bottom { fill: #3b5998; }
+      .bg-green-header { fill: #548c71; }
+      .bg-green-light { fill: #f0fdf7; stroke: #8bc3a6; stroke-width: 2; stroke-dasharray: 5,5; }
+      .bg-cyan-oval { fill: #eef9f6; stroke: #d1ebe3; stroke-width: 1; }
+      .bg-white-box { fill: white; stroke: #d1ebe3; stroke-width: 1; }
+      
+      /* 箭头样式 */
+      .arrow-fill { fill: #4a6fa5; }
+      .arrow-green { fill: #548c71; }
+      .arrow-orange { fill: #f39c12; }
+    </style>
+    
+    <!-- 箭头标记 -->
+    <marker id="arrowUp" markerWidth="10" markerHeight="10" refX="5" refY="0" orient="auto">
+      <path d="M0,10 L5,0 L10,10" fill="#4a6fa5"></path>
+    </marker>
+    <marker id="arrowRightSmall" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6" fill="#666"></path>
+    </marker>
+  </defs>
+
+  <!-- ==================== 1. 左侧导航栏 (Left Sidebar) ==================== -->
+  
+  <!-- 素质目标 (红) -->
+  <g transform="translate(20, 20)">
+    <rect x="0" y="0" width="120" height="45" rx="5" ry="5" class="bg-red" stroke="#fff" stroke-width="2"></rect>
+    <rect x="3" y="3" width="114" height="39" rx="3" ry="3" fill="none" stroke="#e88" stroke-width="1"></rect>
+    <text x="60" y="22.5" class="white-text bold-text" font-size="16">素质目标</text>
+  </g>
+
+  <!-- 向上大箭头 1 -->
+  <g transform="translate(80, 100)">
+    <path d="M-10,30 L0,0 L10,30 L4,30 L4,70 L-4,70 L-4,30 Z" fill="#548c71" opacity="0.8"></path>
+  </g>
+
+  <!-- 进阶路径 (绿) -->
+  <g transform="translate(20, 220)">
+    <rect x="0" y="0" width="120" height="45" rx="5" ry="5" class="bg-green-sidebar" stroke="#fff" stroke-width="2"></rect>
+    <rect x="3" y="3" width="114" height="39" rx="3" ry="3" fill="none" stroke="#8bc3a6" stroke-width="1"></rect>
+    <text x="60" y="22.5" class="white-text bold-text" font-size="16">进阶路径</text>
+  </g>
+
+  <!-- 向上大箭头 2 -->
+  <g transform="translate(80, 310)">
+    <path d="M-10,30 L0,0 L10,30 L4,30 L4,70 L-4,70 L-4,30 Z" fill="#4e73df" opacity="0.8"></path>
+  </g>
+
+  <!-- 职业能力 (蓝) -->
+  <g transform="translate(20, 420)">
+    <rect x="0" y="0" width="120" height="45" rx="5" ry="5" class="bg-blue-sidebar" stroke="#fff" stroke-width="2"></rect>
+    <rect x="3" y="3" width="114" height="39" rx="3" ry="3" fill="none" stroke="#8ab" stroke-width="1"></rect>
+    <text x="60" y="22.5" class="white-text bold-text" font-size="16">职业能力</text>
+  </g>
+
+
+  <!-- ==================== 2. 顶部与底部通栏 ==================== -->
+  
+  <!-- 顶部红色通栏 -->
+  <g transform="translate(160, 20)">
+    <rect x="0" y="0" width="820" height="50" rx="5" ry="5" class="bg-red"></rect>
+    <text x="410" y="25" class="white-text bold-text" font-size="18">懂审美、精软件、通创意、擅实战、能协作的数字媒体设计精英</text>
+  </g>
+
+  <!-- 底部蓝色通栏 -->
+  <g transform="translate(160, 420)">
+    <rect x="0" y="0" width="820" height="50" rx="5" ry="5" class="bg-blue-bottom"></rect>
+    <text x="410" y="25" class="white-text bold-text" font-size="16">双核驱动、五维协同、阶梯赋能：数字创意产业人才培养体系</text>
+  </g>
+
+
+  <!-- ==================== 3. 中间核心区域 (Central Area) ==================== -->
+  
+  <!-- 大背景框 -->
+  <g transform="translate(160, 90)">
+    <rect x="0" y="0" width="820" height="310" rx="10" ry="10" class="bg-green-light"></rect>
+    
+    <!-- 内部三列的布局坐标定义 -->
+    <!-- 列1 X=20, 列2 X=300, 列3 X=580 -->
+    
+    <!-- ===== 第一列：双核驱动 ===== -->
+    <g transform="translate(20, 20)">
+      <!-- 标题 -->
+      <path d="M0,0 L190,0 L210,20 L190,40 L0,40 L20,20 Z" class="bg-green-header"></path>
+      <text x="105" y="20" class="white-text bold-text" font-size="15">双核驱动</text>
+      
+      <!-- 内部白色容器 -->
+      <rect x="5" y="55" width="200" height="235" fill="white" stroke="#e0e0e0" rx="5"></rect>
+      
+      <!-- 三个椭圆 -->
+      <ellipse cx="105" cy="95" rx="70" ry="20" class="bg-cyan-oval"></ellipse>
+      <text x="105" y="95" class="black-text">艺术 + 技术</text>
+      
+      <ellipse cx="105" cy="145" rx="70" ry="20" class="bg-cyan-oval"></ellipse>
+      <text x="105" y="145" class="black-text">创意 + 规范</text>
+      
+      <ellipse cx="105" cy="195" rx="70" ry="20" class="bg-cyan-oval"></ellipse>
+      <text x="105" y="195" class="black-text">线上 + 线下</text>
+      
+      <!-- 左右循环箭头 (简化模拟) -->
+      <path d="M25,180 Q15,145 25,110 L22,108 M25,110 L28,113" fill="none" stroke="#548c71" stroke-width="2"></path>
+      <path d="M185,110 Q195,145 185,180 L188,182 M185,180 L182,177" fill="none" stroke="#548c71" stroke-width="2"></path>
+      
+      <!-- 底部矩形 -->
+      <rect x="15" y="240" width="180" height="35" fill="#eef9f6"></rect>
+      <text x="105" y="257.5" class="black-text bold-text">产学研创</text>
+    </g>
+
+    <!-- 分隔符 1 (>>>) -->
+    <g transform="translate(240, 40)">
+      <path d="M0,0 L10,10 L0,20 M10,0 L20,10 L10,20 M20,0 L30,10 L20,20" fill="none" stroke="#548c71" stroke-width="3" opacity="0.6"></path>
+    </g>
+
+    <!-- ===== 第二列：五维协同 ===== -->
+    <g transform="translate(290, 20)">
+      <!-- 标题 -->
+      <path d="M0,0 L190,0 L210,20 L190,40 L0,40 L20,20 Z" class="bg-green-header"></path>
+      <text x="105" y="20" class="white-text bold-text" font-size="15">五维协同</text>
+      
+      <!-- 内部内容区域 -->
+      <rect x="5" y="55" width="200" height="235" fill="none"></rect>
+      
+      <!-- 5个方块列表 -->
+      <g transform="translate(10, 55)">
+        <rect x="0" y="0" width="190" height="35" class="bg-white-box"></rect>
+        <text x="95" y="17.5" class="black-text">德育-美育融合</text>
+        
+        <rect x="0" y="45" width="190" height="35" class="bg-white-box"></rect>
+        <text x="95" y="63.5" class="black-text" font-size="13">创意思维-软件技术融合</text>
+        
+        <rect x="0" y="90" width="190" height="35" class="bg-white-box"></rect>
+        <text x="95" y="107.5" class="black-text">课堂-工坊融合</text>
+        
+        <rect x="0" y="135" width="190" height="35" class="bg-white-box"></rect>
+        <text x="95" y="155.5" class="black-text">赛-展-演-创融合</text>
+        
+        <rect x="0" y="180" width="190" height="35" class="bg-white-box"></rect>
+        <text x="95" y="201.5" class="black-text">校内导师-企业总监融合</text>
+      </g>
+      
+      <!-- 左侧橙色循环图标 -->
+      <g transform="translate(-40, 150)">
+        <circle cx="15" cy="15" r="15" fill="#f39c12"></circle>
+        
+        
+      </g>
+    </g>
+
+    <!-- 分隔符 2 (>>>) -->
+    <g transform="translate(515, 40)">
+      <path d="M0,0 L10,10 L0,20 M10,0 L20,10 L10,20 M20,0 L30,10 L20,20" fill="none" stroke="#548c71" stroke-width="3" opacity="0.6"></path>
+    </g>
+    
+    <!-- 右侧橙色循环图标 -->
+    <g transform="translate(530, 170)">
+        <circle cx="7" cy="15" r="15" fill="#f39c12" class=""></circle>
+        
+        
+    </g>
+
+    <!-- ===== 第三列：阶梯赋能 ===== -->
+    <g transform="translate(570, 20)">
+      <!-- 标题 -->
+      <path d="M0,0 L190,0 L210,20 L190,40 L0,40 L20,20 Z" class="bg-green-header"></path>
+      <text x="105" y="20" class="white-text bold-text" font-size="15">阶梯赋能</text>
+      
+      <!-- 内部白色容器 -->
+      <rect x="5" y="55" width="200" height="235" fill="white" stroke="#e0e0e0" rx="5"></rect>
+      
+      <!-- 矩阵内容 (Row by Row) -->
+      <g transform="translate(25, 75)" font-size="13" class="black-text">
+        <!-- Row 1 -->
+        <text x="26" y="0" text-anchor="start" class="">顶岗实习</text>
+        <path d="M60,0 L75,0" stroke="#666" marker-end="url(#arrowRightSmall)"></path>
+        <text x="90" y="0">企</text>
+        <path d="M105,0 L120,0" stroke="#666" marker-end="url(#arrowRightSmall)"></path>
+        <text x="135" y="0">用</text>
+
+        <!-- Row 2 -->
+        <text x="26" y="35" text-anchor="start" class="">全案设计</text>
+        <path d="M60,35 L75,35" stroke="#666" marker-end="url(#arrowRightSmall)"></path>
+        <text x="90" y="30" font-size="10">室</text>
+        <text x="90" y="40" font-size="10">企</text>
+        <path d="M105,35 L120,35" stroke="#666" marker-end="url(#arrowRightSmall)"></path>
+        <text x="135" y="30" font-size="10">创</text>
+        <text x="135" y="40" font-size="10">作</text>
+
+        <!-- Row 3 -->
+        <text x="26" y="70" text-anchor="start" class="">综合实训</text>
+        <path d="M60,70 L75,70" stroke="#666" marker-end="url(#arrowRightSmall)"></path>
+        <text x="90" y="70">校</text>
+        <path d="M105,70 L120,70" stroke="#666" marker-end="url(#arrowRightSmall)"></path>
+        <text x="135" y="65" font-size="10">练</text>
+        <text x="135" y="75" font-size="10">习</text>
+
+        <!-- Row 4 -->
+        <text x="26" y="105" text-anchor="start" class="">专项技法</text>
+        <path d="M60,105 L75,105" stroke="#666" marker-end="url(#arrowRightSmall)"></path>
+        <text x="90" y="105">课</text>
+        <path d="M105,105 L120,105" stroke="#666" marker-end="url(#arrowRightSmall)"></path>
+        <text x="135" y="100" font-size="10">学</text>
+        <text x="135" y="110" font-size="10">做</text>
+
+        <!-- Row 5 -->
+        <text x="26" y="140" text-anchor="start" class="">认知采风</text>
+        <path d="M60,140 L75,140" stroke="#666" marker-end="url(#arrowRightSmall)"></path>
+        <text x="90" y="140">外</text>
+        <path d="M105,140 L120,140" stroke="#666" marker-end="url(#arrowRightSmall)"></path>
+        <text x="135" y="140">观</text>
+      </g>
+      
+      <!-- 底部矩形 -->
+      <rect x="15" y="240" width="180" height="35" fill="#eef9f6"></rect>
+      <text x="105" y="257.5" class="black-text bold-text">工学结合 循序渐进</text>
+    </g>
+
+    <!-- 右侧边缘分隔符装饰 (>>>) -->
+    <g transform="translate(790, 140)">
+      
+    </g>
+
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

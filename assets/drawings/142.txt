@@ -1,0 +1,428 @@
+<svg viewBox="0 0 1600 1100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Define patterns and filters -->
+  <defs>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
+      <feOffset dx="1" dy="1" result="offsetblur"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.2"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Core Processing Engine (Center-left) -->
+  <g id="core-engine">
+    <!-- Main processing unit -->
+    <rect x="420" y="380" width="180" height="120" fill="#102c64" filter="url(#shadow)"/>
+    <text x="510" y="415" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="white" text-anchor="middle">Core Processing</text>
+    <text x="510" y="435" font-family="Arial, sans-serif" font-size="11" fill="#a3bcd6" text-anchor="middle">Engine</text>
+    
+    <!-- Sub-processors -->
+    <rect x="440" y="455" width="60" height="30" fill="#345475" opacity="0.8"/>
+    <text x="470" y="474" font-family="Arial, sans-serif" font-size="9" fill="white" text-anchor="middle">Parser</text>
+    
+    <rect x="520" y="455" width="60" height="30" fill="#345475" opacity="0.8"/>
+    <text x="550" y="474" font-family="Arial, sans-serif" font-size="9" fill="white" text-anchor="middle">Validator</text>
+  </g>
+
+  <!-- Data Ingestion Layer (Left) -->
+  <g id="data-ingestion">
+    <!-- Stream processor -->
+    <rect x="180" y="320" width="140" height="50" fill="#667a94" filter="url(#shadow)"/>
+    <text x="250" y="350" font-family="Arial, sans-serif" font-size="12" fill="white" text-anchor="middle">Stream Processor</text>
+    
+    <!-- Batch processor -->
+    <rect x="180" y="390" width="140" height="50" fill="#667a94" filter="url(#shadow)"/>
+    <text x="250" y="420" font-family="Arial, sans-serif" font-size="12" fill="white" text-anchor="middle">Batch Processor</text>
+    
+    <!-- Queue manager -->
+    <rect x="180" y="460" width="140" height="50" fill="#667a94" filter="url(#shadow)"/>
+    <text x="250" y="490" font-family="Arial, sans-serif" font-size="12" fill="white" text-anchor="middle">Queue Manager</text>
+    
+    <!-- Data sources -->
+    <rect x="40" y="340" width="100" height="40" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="90" y="365" font-family="Arial, sans-serif" font-size="11" fill="#4c342c" text-anchor="middle">API Gateway</text>
+    
+    <rect x="40" y="400" width="100" height="40" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="90" y="425" font-family="Arial, sans-serif" font-size="11" fill="#4c342c" text-anchor="middle">File System</text>
+    
+    <rect x="40" y="460" width="100" height="40" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="90" y="485" font-family="Arial, sans-serif" font-size="11" fill="#4c342c" text-anchor="middle">Event Stream</text>
+  </g>
+
+  <!-- Transformation Pipeline (Center) -->
+  <g id="transformation">
+    <!-- Transform stages -->
+    <rect x="640" y="340" width="120" height="45" fill="#345475" filter="url(#shadow)"/>
+    <text x="700" y="368" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Transform α</text>
+    
+    <rect x="640" y="405" width="120" height="45" fill="#345475" filter="url(#shadow)"/>
+    <text x="700" y="433" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Transform β</text>
+    
+    <rect x="640" y="470" width="120" height="45" fill="#345475" filter="url(#shadow)"/>
+    <text x="700" y="498" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Transform γ</text>
+  </g>
+
+  <!-- Decision Engine (Center-right) -->
+  <g id="decision">
+    <!-- Decision diamond -->
+    <path d="M 850 440 L 920 380 L 990 440 L 920 500 Z" fill="#ff6b35" filter="url(#shadow)"/>
+    <text x="920" y="435" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="white" text-anchor="middle">Decision</text>
+    <text x="920" y="450" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="white" text-anchor="middle">Matrix</text>
+    
+    <!-- Rule engine -->
+    <rect x="860" y="280" width="120" height="40" fill="#c65d00" filter="url(#shadow)"/>
+    <text x="920" y="305" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Rule Engine</text>
+    
+    <!-- ML model -->
+    <rect x="860" y="560" width="120" height="40" fill="#c65d00" filter="url(#shadow)"/>
+    <text x="920" y="585" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">ML Model</text>
+  </g>
+
+  <!-- Output Channels (Right) -->
+  <g id="output">
+    <!-- Primary output -->
+    <rect x="1080" y="360" width="140" height="50" fill="#102c64" filter="url(#shadow)"/>
+    <text x="1150" y="390" font-family="Arial, sans-serif" font-size="12" fill="white" text-anchor="middle">Primary Output</text>
+    
+    <!-- Secondary output -->
+    <rect x="1080" y="430" width="140" height="50" fill="#345475" filter="url(#shadow)"/>
+    <text x="1150" y="460" font-family="Arial, sans-serif" font-size="12" fill="white" text-anchor="middle">Cache Layer</text>
+    
+    <!-- Tertiary output -->
+    <rect x="1080" y="500" width="140" height="50" fill="#667a94" filter="url(#shadow)"/>
+    <text x="1150" y="530" font-family="Arial, sans-serif" font-size="12" fill="white" text-anchor="middle">Archive Store</text>
+  </g>
+
+  <!-- Monitoring Layer (Top) -->
+  <g id="monitoring">
+    <!-- Main monitor -->
+    <rect x="480" y="140" width="160" height="60" fill="#4c342c" filter="url(#shadow)"/>
+    <text x="560" y="165" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#c4bca4" text-anchor="middle">System Monitor</text>
+    <text x="560" y="185" font-family="Arial, sans-serif" font-size="10" fill="#a3bcd6" text-anchor="middle">Real-time Metrics</text>
+    
+    <!-- Alert system -->
+    <rect x="680" y="150" width="110" height="40" fill="#ff6b35" filter="url(#shadow)"/>
+    <text x="735" y="175" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Alert System</text>
+    
+    <!-- Performance tracker -->
+    <rect x="320" y="150" width="120" height="40" fill="#667a94" filter="url(#shadow)"/>
+    <text x="380" y="175" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Performance</text>
+  </g>
+
+  <!-- Feedback Loop System (Bottom) -->
+  <g id="feedback">
+    <!-- Analytics engine -->
+    <rect x="420" y="680" width="180" height="50" fill="#102c64" filter="url(#shadow)"/>
+    <text x="510" y="705" font-family="Arial, sans-serif" font-size="12" fill="white" text-anchor="middle">Analytics Engine</text>
+    
+    <!-- Optimization module -->
+    <rect x="640" y="680" width="160" height="50" fill="#345475" filter="url(#shadow)"/>
+    <text x="720" y="705" font-family="Arial, sans-serif" font-size="12" fill="white" text-anchor="middle">Optimizer</text>
+    
+    <!-- Feedback collector -->
+    <rect x="840" y="680" width="140" height="50" fill="#667a94" filter="url(#shadow)"/>
+    <text x="910" y="705" font-family="Arial, sans-serif" font-size="12" fill="white" text-anchor="middle">Feedback Collector</text>
+  </g>
+
+  <!-- Security Layer (Top-right) -->
+  <g id="security">
+    <!-- Auth gateway -->
+    <rect x="1040" y="180" width="130" height="45" fill="#4c342c" filter="url(#shadow)"/>
+    <text x="1105" y="208" font-family="Arial, sans-serif" font-size="11" fill="#c4bca4" text-anchor="middle">Auth Gateway</text>
+    
+    <!-- Encryption module -->
+    <rect x="1200" y="180" width="120" height="45" fill="#4c342c" filter="url(#shadow)"/>
+    <text x="1260" y="208" font-family="Arial, sans-serif" font-size="11" fill="#c4bca4" text-anchor="middle">Encryption</text>
+    
+    <!-- Audit log -->
+    <rect x="1350" y="180" width="100" height="45" fill="#667a94" filter="url(#shadow)"/>
+    <text x="1400" y="208" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Audit Log</text>
+  </g>
+
+  <!-- Configuration Management (Bottom-left) -->
+  <g id="config">
+    <!-- Config store -->
+    <rect x="120" y="680" width="140" height="50" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="190" y="705" font-family="Arial, sans-serif" font-size="12" fill="#4c342c" text-anchor="middle">Config Store</text>
+    
+    <!-- Version control -->
+    <rect x="120" y="760" width="140" height="40" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="190" y="785" font-family="Arial, sans-serif" font-size="11" fill="#102c64" text-anchor="middle">Version Control</text>
+  </g>
+
+  <!-- External Services (Far right) -->
+  <g id="external">
+    <!-- Cloud service 1 -->
+    <ellipse cx="1400" cy="380" rx="60" ry="35" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="1400" y="385" font-family="Arial, sans-serif" font-size="11" fill="#102c64" text-anchor="middle">Cloud API</text>
+    
+    <!-- Cloud service 2 -->
+    <ellipse cx="1400" cy="460" rx="60" ry="35" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="1400" y="465" font-family="Arial, sans-serif" font-size="11" fill="#102c64" text-anchor="middle">Storage</text>
+    
+    <!-- Cloud service 3 -->
+    <ellipse cx="1400" cy="540" rx="60" ry="35" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="1400" y="545" font-family="Arial, sans-serif" font-size="11" fill="#102c64" text-anchor="middle">CDN</text>
+  </g>
+
+  <!-- Orchestration Layer (Top-center) -->
+  <g id="orchestration">
+    <!-- Main orchestrator -->
+    <rect x="560" y="40" width="200" height="50" fill="#ff6b35" filter="url(#shadow)"/>
+    <text x="660" y="70" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="white" text-anchor="middle">Orchestration Controller</text>
+    
+    <!-- Scheduler -->
+    <rect x="380" y="50" width="120" height="35" fill="#c65d00" filter="url(#shadow)"/>
+    <text x="440" y="73" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Scheduler</text>
+    
+    <!-- Resource manager -->
+    <rect x="820" y="50" width="130" height="35" fill="#c65d00" filter="url(#shadow)"/>
+    <text x="885" y="73" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Resource Manager</text>
+  </g>
+
+  <!-- Data Lake (Bottom-right) -->
+  <g id="datalake">
+    <!-- Raw data -->
+    <rect x="1180" y="760" width="100" height="40" fill="#667a94" filter="url(#shadow)"/>
+    <text x="1230" y="785" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Raw Data</text>
+    
+    <!-- Processed data -->
+    <rect x="1300" y="760" width="100" height="40" fill="#345475" filter="url(#shadow)"/>
+    <text x="1350" y="785" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Processed</text>
+    
+    <!-- Data catalog -->
+    <rect x="1240" y="820" width="100" height="40" fill="#102c64" filter="url(#shadow)"/>
+    <text x="1290" y="845" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Catalog</text>
+  </g>
+
+  <!-- Cache Layer (Center-top) -->
+  <g id="cache">
+    <!-- Memory cache -->
+    <rect x="580" y="250" width="80" height="35" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="620" y="272" font-family="Arial, sans-serif" font-size="10" fill="#4c342c" text-anchor="middle">Memory</text>
+    
+    <!-- Disk cache -->
+    <rect x="680" y="250" width="80" height="35" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="720" y="272" font-family="Arial, sans-serif" font-size="10" fill="#4c342c" text-anchor="middle">Disk</text>
+    
+    <!-- Distributed cache -->
+    <rect x="780" y="250" width="100" height="35" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="830" y="272" font-family="Arial, sans-serif" font-size="10" fill="#4c342c" text-anchor="middle">Distributed</text>
+  </g>
+
+  <!-- Service Mesh (Middle-bottom) -->
+  <g id="mesh">
+    <!-- Service A -->
+    <circle cx="480" cy="580" r="25" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="480" y="585" font-family="Arial, sans-serif" font-size="10" fill="#102c64" text-anchor="middle">Svc A</text>
+    
+    <!-- Service B -->
+    <circle cx="560" cy="580" r="25" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="560" y="585" font-family="Arial, sans-serif" font-size="10" fill="#102c64" text-anchor="middle">Svc B</text>
+    
+    <!-- Service C -->
+    <circle cx="640" cy="580" r="25" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="640" y="585" font-family="Arial, sans-serif" font-size="10" fill="#102c64" text-anchor="middle">Svc C</text>
+    
+    <!-- Service D -->
+    <circle cx="720" cy="580" r="25" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="720" y="585" font-family="Arial, sans-serif" font-size="10" fill="#102c64" text-anchor="middle">Svc D</text>
+    
+    <!-- Service E -->
+    <circle cx="800" cy="580" r="25" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="800" y="585" font-family="Arial, sans-serif" font-size="10" fill="#102c64" text-anchor="middle">Svc E</text>
+  </g>
+
+  <!-- Event Bus (Middle-top) -->
+  <g id="eventbus">
+    <rect x="440" y="310" width="320" height="20" fill="#ff6b35" opacity="0.7" filter="url(#shadow)"/>
+    <text x="600" y="324" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="white" text-anchor="middle">Event Bus</text>
+  </g>
+
+  <!-- Connections and Data Flow -->
+  <g id="connections" stroke-width="2" fill="none">
+    <!-- Data ingestion to core -->
+    <path d="M 320 345 L 420 400" stroke="#667a94" stroke-dasharray="5,3"/>
+    <path d="M 320 415 L 420 440" stroke="#667a94" stroke-dasharray="5,3"/>
+    <path d="M 320 485 L 420 480" stroke="#667a94" stroke-dasharray="5,3"/>
+    
+    <!-- Sources to ingestion -->
+    <path d="M 140 360 L 180 345" stroke="#c4bca4"/>
+    <path d="M 140 420 L 180 415" stroke="#c4bca4"/>
+    <path d="M 140 480 L 180 485" stroke="#c4bca4"/>
+    
+    <!-- Core to transformation -->
+    <path d="M 600 440 L 640 362" stroke="#345475"/>
+    <path d="M 600 440 L 640 427" stroke="#345475"/>
+    <path d="M 600 440 L 640 492" stroke="#345475"/>
+    
+    <!-- Transformation to decision -->
+    <path d="M 760 362 L 850 420" stroke="#345475"/>
+    <path d="M 760 427 L 850 440" stroke="#345475"/>
+    <path d="M 760 492 L 850 460" stroke="#345475"/>
+    
+    <!-- Decision to outputs -->
+    <path d="M 990 420 L 1080 385" stroke="#ff6b35"/>
+    <path d="M 990 440 L 1080 455" stroke="#ff6b35"/>
+    <path d="M 990 460 L 1080 525" stroke="#ff6b35"/>
+    
+    <!-- Outputs to external -->
+    <path d="M 1220 385 L 1340 380" stroke="#a3bcd6" stroke-dasharray="3,2"/>
+    <path d="M 1220 455 L 1340 460" stroke="#a3bcd6" stroke-dasharray="3,2"/>
+    <path d="M 1220 525 L 1340 540" stroke="#a3bcd6" stroke-dasharray="3,2"/>
+    
+    <!-- Feedback loops -->
+    <path d="M 510 500 L 510 680" stroke="#102c64" stroke-dasharray="8,4" opacity="0.6"/>
+    <path d="M 720 515 L 720 680" stroke="#345475" stroke-dasharray="8,4" opacity="0.6"/>
+    <path d="M 910 500 L 910 680" stroke="#667a94" stroke-dasharray="8,4" opacity="0.6"/>
+    
+    <!-- Monitoring connections -->
+    <path d="M 510 380 L 560 200" stroke="#4c342c" stroke-dasharray="4,2" opacity="0.5"/>
+    <path d="M 700 340 L 680 200" stroke="#4c342c" stroke-dasharray="4,2" opacity="0.5"/>
+    <path d="M 920 380 L 735 190" stroke="#ff6b35" stroke-dasharray="4,2" opacity="0.5"/>
+    
+    <!-- Orchestration control lines -->
+    <path d="M 660 90 L 510 140" stroke="#ff6b35" stroke-width="1" opacity="0.7"/>
+    <path d="M 660 90 L 510 380" stroke="#ff6b35" stroke-width="1" opacity="0.4"/>
+    <path d="M 660 90 L 920 280" stroke="#ff6b35" stroke-width="1" opacity="0.4"/>
+    
+    <!-- Service mesh interconnections -->
+    <path d="M 480 555 L 560 555" stroke="#a3bcd6" stroke-width="1"/>
+    <path d="M 560 555 L 640 555" stroke="#a3bcd6" stroke-width="1"/>
+    <path d="M 640 555 L 720 555" stroke="#a3bcd6" stroke-width="1"/>
+    <path d="M 720 555 L 800 555" stroke="#a3bcd6" stroke-width="1"/>
+    
+    <!-- Security layer connections -->
+    <path d="M 1105 225 L 1150 360" stroke="#4c342c" stroke-dasharray="3,2" opacity="0.6"/>
+    <path d="M 1260 225 L 1150 360" stroke="#4c342c" stroke-dasharray="3,2" opacity="0.6"/>
+    
+    <!-- Cache layer connections -->
+    <path d="M 620 285 L 510 380" stroke="#c4bca4" stroke-width="1" opacity="0.6"/>
+    <path d="M 720 285 L 700 340" stroke="#c4bca4" stroke-width="1" opacity="0.6"/>
+    <path d="M 830 285 L 920 380" stroke="#c4bca4" stroke-width="1" opacity="0.6"/>
+    
+    <!-- Config to core -->
+    <path d="M 260 705 L 420 500" stroke="#c4bca4" stroke-dasharray="6,3" opacity="0.5"/>
+    
+    <!-- Analytics feedback -->
+    <path d="M 420 705 L 320 485" stroke="#102c64" stroke-dasharray="10,5" opacity="0.6" marker-end="url(#arrowhead)"/>
+    <path d="M 800 705 L 980 580" stroke="#667a94" stroke-dasharray="10,5" opacity="0.6" marker-end="url(#arrowhead)"/>
+  </g>
+
+  <!-- Arrow markers -->
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#667a94" opacity="0.6"/>
+    </marker>
+  </defs>
+
+  <!-- Labels and Annotations -->
+  <g id="labels">
+    <!-- Section labels -->
+    <text x="90" y="310" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#4c342c">INPUT</text>
+    <text x="250" y="290" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#667a94">INGESTION</text>
+    <text x="510" y="350" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#102c64">PROCESSING</text>
+    <text x="700" y="310" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#345475">TRANSFORM</text>
+    <text x="920" y="340" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#ff6b35">DECISION</text>
+    <text x="1150" y="330" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#102c64">OUTPUT</text>
+    <text x="1400" y="330" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#a3bcd6">EXTERNAL</text>
+    
+    <!-- Layer indicators -->
+    <text x="30" y="30" font-family="Arial, sans-serif" font-size="11" fill="#667a94" font-style="italic">Control Plane</text>
+    <text x="30" y="440" font-family="Arial, sans-serif" font-size="11" fill="#667a94" font-style="italic">Data Plane</text>
+    <text x="30" y="720" font-family="Arial, sans-serif" font-size="11" fill="#667a94" font-style="italic">Management Plane</text>
+    
+    <!-- Metrics indicators -->
+    <rect x="1480" y="40" width="80" height="25" fill="#102c64" opacity="0.8"/>
+    <text x="1520" y="57" font-family="Arial, sans-serif" font-size="10" fill="white" text-anchor="middle">99.9% SLA</text>
+    
+    <rect x="1480" y="75" width="80" height="25" fill="#345475" opacity="0.8"/>
+    <text x="1520" y="92" font-family="Arial, sans-serif" font-size="10" fill="white" text-anchor="middle">< 100ms</text>
+    
+    <rect x="1480" y="110" width="80" height="25" fill="#667a94" opacity="0.8"/>
+    <text x="1520" y="127" font-family="Arial, sans-serif" font-size="10" fill="white" text-anchor="middle">10K TPS</text>
+  </g>
+
+  <!-- Status Indicators -->
+  <g id="status">
+    <!-- Health indicators -->
+    <circle cx="510" cy="360" r="5" fill="#00ff00"/>
+    <circle cx="700" cy="320" r="5" fill="#00ff00"/>
+    <circle cx="920" cy="360" r="5" fill="#ffff00"/>
+    <circle cx="1150" cy="340" r="5" fill="#00ff00"/>
+  </g>
+
+  <!-- Additional Complex Elements -->
+  <g id="additional">
+    <!-- Load balancer -->
+    <rect x="350" y="240" width="100" height="30" fill="#ff6b35" opacity="0.7" filter="url(#shadow)"/>
+    <text x="400" y="259" font-family="Arial, sans-serif" font-size="10" fill="white" text-anchor="middle">Load Balancer</text>
+    
+    <!-- API Gateway detail -->
+    <rect x="1260" y="360" width="90" height="160" fill="none" stroke="#a3bcd6" stroke-width="1" stroke-dasharray="5,3" opacity="0.5"/>
+    <text x="1305" y="350" font-family="Arial, sans-serif" font-size="9" fill="#667a94" text-anchor="middle">API Zone</text>
+    
+    <!-- Disaster Recovery -->
+    <rect x="280" y="820" width="120" height="40" fill="#4c342c" filter="url(#shadow)"/>
+    <text x="340" y="845" font-family="Arial, sans-serif" font-size="11" fill="#c4bca4" text-anchor="middle">DR System</text>
+    
+    <!-- Backup System -->
+    <rect x="420" y="820" width="120" height="40" fill="#667a94" filter="url(#shadow)"/>
+    <text x="480" y="845" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Backup</text>
+    
+    <!-- Compliance Module -->
+    <rect x="1020" y="820" width="130" height="40" fill="#102c64" filter="url(#shadow)"/>
+    <text x="1085" y="845" font-family="Arial, sans-serif" font-size="11" fill="white" text-anchor="middle">Compliance</text>
+    
+    <!-- Rate Limiter -->
+    <rect x="900" y="240" width="100" height="30" fill="#c65d00" opacity="0.8" filter="url(#shadow)"/>
+    <text x="950" y="259" font-family="Arial, sans-serif" font-size="10" fill="white" text-anchor="middle">Rate Limiter</text>
+    
+    <!-- Circuit Breaker -->
+    <rect x="1020" y="280" width="100" height="30" fill="#ff6b35" opacity="0.8" filter="url(#shadow)"/>
+    <text x="1070" y="299" font-family="Arial, sans-serif" font-size="10" fill="white" text-anchor="middle">Circuit Breaker</text>
+    
+    <!-- Message Queue Detail -->
+    <rect x="340" y="540" width="80" height="80" fill="none" stroke="#667a94" stroke-width="1" stroke-dasharray="3,2" opacity="0.6"/>
+    <text x="380" y="530" font-family="Arial, sans-serif" font-size="9" fill="#667a94" text-anchor="middle">Queue</text>
+    <circle cx="360" cy="560" r="4" fill="#667a94"/>
+    <circle cx="380" cy="560" r="4" fill="#667a94"/>
+    <circle cx="400" cy="560" r="4" fill="#667a94"/>
+    <circle cx="360" cy="580" r="4" fill="#667a94"/>
+    <circle cx="380" cy="580" r="4" fill="#667a94"/>
+    <circle cx="400" cy="580" r="4" fill="#667a94"/>
+    <circle cx="360" cy="600" r="4" fill="#667a94"/>
+    <circle cx="380" cy="600" r="4" fill="#667a94"/>
+    <circle cx="400" cy="600" r="4" fill="#667a94"/>
+  </g>
+
+  <!-- Data Flow Indicators -->
+  <g id="flow-indicators">
+    <!-- Async flow -->
+    <text x="370" y="370" font-family="Arial, sans-serif" font-size="8" fill="#667a94" font-style="italic">async</text>
+    <text x="550" y="410" font-family="Arial, sans-serif" font-size="8" fill="#345475" font-style="italic">sync</text>
+    <text x="810" y="430" font-family="Arial, sans-serif" font-size="8" fill="#ff6b35" font-style="italic">batch</text>
+    <text x="1040" y="420" font-family="Arial, sans-serif" font-size="8" fill="#102c64" font-style="italic">stream</text>
+  </g>
+
+  <!-- Performance Zones -->
+  <g id="zones" opacity="0.15">
+    <!-- Hot path -->
+    <rect x="400" y="320" width="600" height="220" fill="#ff6b35" opacity="0.3"/>
+    <!-- Cold path -->
+    <rect x="100" y="650" width="900" height="180" fill="#667a94" opacity="0.3"/>
+  </g>
+
+  <!-- Title and Version -->
+  <text x="800" y="1030" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#102c64" text-anchor="middle">Multi-Layer Enterprise Architecture Framework</text>
+  <text x="800" y="1050" font-family="Arial, sans-serif" font-size="11" fill="#667a94" text-anchor="middle">Version 2.3.1 | Production Environment</text>
+  <text x="800" y="1070" font-family="Arial, sans-serif" font-size="9" fill="#a3bcd6" text-anchor="middle">Real-time Processing | Event-Driven | Cloud-Native | Microservices</text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

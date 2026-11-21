@@ -1,0 +1,562 @@
+<svg width="1200" height="1600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600">
+  <!-- 定义箭头标记 -->
+  <defs>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#4A6FA5"></polygon>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#5B8A72"></polygon>
+    </marker>
+    <marker id="arrowGray" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#666666"></polygon>
+    </marker>
+  </defs>
+
+  <!-- 最外层虚线框架 -->
+  
+
+  <!-- ========== 第1层：顶部标题层 ========== -->
+  <rect x="150" y="50" width="900" height="80" fill="#4A6FA5" stroke="#2C4A6B" stroke-width="2"></rect>
+  <text x="600" y="95" font-family="SimHei, sans-serif" font-size="26" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    数字经济驱动下的区域协同创新网络构建研究
+  </text>
+
+  <!-- 左侧阶段标识系统 -->
+  <!-- 理论奠基阶段 -->
+  <rect x="45" y="180" width="80" height="220" fill="#7FA98E" stroke="#5B8A72" stroke-width="2"></rect>
+  <text x="85" y="225" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    理
+  </text>
+  <text x="85" y="250" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    论
+  </text>
+  <text x="85" y="275" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    奠
+  </text>
+  <text x="85" y="300" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    基
+  </text>
+  <text x="85" y="325" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    阶
+  </text>
+  <text x="85" y="350" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    段
+  </text>
+
+  <!-- 实证探索阶段 -->
+  <rect x="45" y="450" width="80" height="340" fill="#9484A8" stroke="#7B6B8E" stroke-width="2"></rect>
+  <text x="85" y="555" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    实
+  </text>
+  <text x="85" y="585" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    证
+  </text>
+  <text x="85" y="615" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    探
+  </text>
+  <text x="85" y="645" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    索
+  </text>
+  <text x="85" y="675" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    阶
+  </text>
+  <text x="85" y="705" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    段
+  </text>
+
+  <!-- 战略优化阶段 -->
+  <rect x="45" y="840" width="80" height="280" fill="#6B8CAE" stroke="#4A6FA5" stroke-width="2"></rect>
+  <text x="85" y="915" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    战
+  </text>
+  <text x="85" y="945" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    略
+  </text>
+  <text x="85" y="975" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    优
+  </text>
+  <text x="85" y="1005" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    化
+  </text>
+  <text x="85" y="1035" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    阶
+  </text>
+  <text x="85" y="1065" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    段
+  </text>
+
+  <!-- ========== 第2层：问题识别层（左右对比结构）========== -->
+  <rect x="150" y="180" width="480" height="220" fill="none" stroke="#8B8B8B" stroke-width="2" stroke-dasharray="8,5"></rect>
+  
+  <!-- 左侧：研究背景 -->
+  <rect x="170" y="200" width="200" height="50" fill="#B3C9E0" stroke="#4A6FA5" stroke-width="2"></rect>
+  <text x="270" y="230" font-family="SimHei, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#2C4A6B">
+    研究背景
+  </text>
+
+  <!-- 背景要素1 -->
+  <rect x="170" y="265" width="200" height="40" fill="#E6DCC8" stroke="#8B8B8B" stroke-width="1.5"></rect>
+  <text x="270" y="290" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    数字经济快速发展
+  </text>
+
+  <!-- 背景要素2 -->
+  <rect x="170" y="315" width="200" height="40" fill="#E6DCC8" stroke="#8B8B8B" stroke-width="1.5"></rect>
+  <text x="270" y="340" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    区域创新不均衡
+  </text>
+
+  <!-- 右侧：核心问题 -->
+  <rect x="410" y="200" width="200" height="50" fill="#D4C8A8" stroke="#8B6F47" stroke-width="2"></rect>
+  <text x="510" y="230" font-family="SimHei, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#4A3C2A">
+    核心问题
+  </text>
+
+  <!-- 问题分解 -->
+  <rect x="410" y="265" width="90" height="90" fill="#C9B896" stroke="#8B6F47" stroke-width="1.5"></rect>
+  <text x="455" y="295" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    网络
+  </text>
+  <text x="455" y="315" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    结构
+  </text>
+  <text x="455" y="335" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    优化
+  </text>
+
+  <rect x="520" y="265" width="90" height="90" fill="#C9B896" stroke="#8B6F47" stroke-width="1.5"></rect>
+  <text x="565" y="295" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    协同
+  </text>
+  <text x="565" y="315" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    机制
+  </text>
+  <text x="565" y="335" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    创新
+  </text>
+
+  <!-- 连接箭头 -->
+  <line x1="370" y1="290" x2="390" y2="290" stroke="#666666" stroke-width="2" marker-end="url(#arrowGray)"></line>
+
+  <!-- 右侧独立板块 -->
+  <rect x="680" y="180" width="470" height="220" fill="none" stroke="#8B8B8B" stroke-width="2" stroke-dasharray="8,5"></rect>
+  
+  <rect x="700" y="200" width="430" height="50" fill="#A8C5B0" stroke="#5B8A72" stroke-width="2"></rect>
+  <text x="915" y="230" font-family="SimHei, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#2C4A2A">
+    研究意义与价值
+  </text>
+
+  <!-- 意义分栏 -->
+  <rect x="700" y="270" width="200" height="60" fill="#D4E8D8" stroke="#5B8A72" stroke-width="1.5"></rect>
+  <text x="800" y="295" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    理论意义：完善区域
+  </text>
+  <text x="800" y="315" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    协同创新理论体系
+  </text>
+
+  <rect x="930" y="270" width="200" height="60" fill="#D4E8D8" stroke="#5B8A72" stroke-width="1.5"></rect>
+  <text x="1030" y="295" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    实践意义：提供政策
+  </text>
+  <text x="1030" y="315" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    制定与决策依据
+  </text>
+
+  <rect x="815" y="345" width="200" height="40" fill="#D4E8D8" stroke="#5B8A72" stroke-width="1.5"></rect>
+  <text x="915" y="370" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    促进区域平衡发展
+  </text>
+
+  <!-- ========== 第3层：五列矩阵分析层 ========== -->
+  <rect x="150" y="450" width="1000" height="340" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="10,6"></rect>
+
+  <!-- 第1列：研究方法标识 -->
+  <rect x="170" y="470" width="130" height="50" fill="#7B6B8E" stroke="#5A4A6E" stroke-width="2"></rect>
+  <text x="235" y="500" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    研究方法
+  </text>
+
+  <rect x="170" y="535" width="130" height="65" fill="#B0A4C0" stroke="#7B6B8E" stroke-width="1.5"></rect>
+  <text x="235" y="560" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    社会网络
+  </text>
+  <text x="235" y="580" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    分析法
+  </text>
+
+  <rect x="170" y="615" width="130" height="65" fill="#B0A4C0" stroke="#7B6B8E" stroke-width="1.5"></rect>
+  <text x="235" y="640" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    计量经济
+  </text>
+  <text x="235" y="660" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    模型
+  </text>
+
+  <rect x="170" y="695" width="130" height="65" fill="#B0A4C0" stroke="#7B6B8E" stroke-width="1.5"></rect>
+  <text x="235" y="720" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    案例比较
+  </text>
+  <text x="235" y="740" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    研究
+  </text>
+
+  <!-- 第2列：理论框架 -->
+  <rect x="330" y="470" width="150" height="50" fill="#4A6FA5" stroke="#2C4A6B" stroke-width="2"></rect>
+  <text x="405" y="500" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    理论框架
+  </text>
+
+  <!-- 三层理论嵌套结构 -->
+  <rect x="330" y="535" width="150" height="225" fill="none" stroke="#4A6FA5" stroke-width="2" stroke-dasharray="6,3"></rect>
+  
+  <rect x="345" y="550" width="120" height="45" fill="#B3C9E0" stroke="#4A6FA5" stroke-width="1.5"></rect>
+  <text x="405" y="578" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    创新网络理论
+  </text>
+
+  <rect x="345" y="610" width="120" height="45" fill="#B3C9E0" stroke="#4A6FA5" stroke-width="1.5"></rect>
+  <text x="405" y="638" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    区域协同理论
+  </text>
+
+  <rect x="345" y="670" width="120" height="45" fill="#B3C9E0" stroke="#4A6FA5" stroke-width="1.5"></rect>
+  <text x="405" y="698" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    数字经济理论
+  </text>
+
+  <!-- 第3列：研究内容（核心主体） -->
+  <rect x="510" y="470" width="260" height="50" fill="#5B8A72" stroke="#3C5A4A" stroke-width="2"></rect>
+  <text x="640" y="500" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    核心研究内容
+  </text>
+
+  <!-- 三行内容 -->
+  <rect x="510" y="535" width="260" height="75" fill="#A8C5B0" stroke="#5B8A72" stroke-width="1.5"></rect>
+  <text x="640" y="560" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    数字经济背景下区域
+  </text>
+  <text x="640" y="582" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    创新网络特征识别
+  </text>
+
+  <rect x="510" y="625" width="260" height="75" fill="#A8C5B0" stroke="#5B8A72" stroke-width="1.5"></rect>
+  <text x="640" y="650" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    区域协同创新网络
+  </text>
+  <text x="640" y="672" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    演化机制研究
+  </text>
+
+  <rect x="510" y="715" width="260" height="45" fill="#A8C5B0" stroke="#5B8A72" stroke-width="1.5"></rect>
+  <text x="640" y="743" font-family="SimHei, sans-serif" font-size="14" text-anchor="middle" fill="#333333">
+    网络效能评价体系构建
+  </text>
+
+  <!-- 第4列：分析维度 -->
+  <rect x="800" y="470" width="160" height="50" fill="#8B6F47" stroke="#6A5437" stroke-width="2"></rect>
+  <text x="880" y="500" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    分析维度
+  </text>
+
+  <!-- 四个维度盒子 -->
+  <rect x="800" y="535" width="160" height="50" fill="#D4C8A8" stroke="#8B6F47" stroke-width="1.5"></rect>
+  <text x="880" y="565" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    网络结构维度
+  </text>
+
+  <rect x="800" y="600" width="160" height="50" fill="#D4C8A8" stroke="#8B6F47" stroke-width="1.5"></rect>
+  <text x="880" y="630" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    创新要素维度
+  </text>
+
+  <rect x="800" y="665" width="160" height="50" fill="#D4C8A8" stroke="#8B6F47" stroke-width="1.5"></rect>
+  <text x="880" y="695" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    制度环境维度
+  </text>
+
+  <rect x="800" y="730" width="160" height="30" fill="#D4C8A8" stroke="#8B6F47" stroke-width="1.5"></rect>
+  <text x="880" y="750" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    绩效产出维度
+  </text>
+
+  <!-- 第5列：学科支撑 -->
+  <rect x="990" y="470" width="140" height="50" fill="#6B8CAE" stroke="#4A6FA5" stroke-width="2"></rect>
+  <text x="1060" y="500" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    学科支撑
+  </text>
+
+  <rect x="990" y="535" width="140" height="60" fill="#C5D5E8" stroke="#6B8CAE" stroke-width="1.5"></rect>
+  <text x="1060" y="560" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    管理学
+  </text>
+  <text x="1060" y="580" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    +经济学
+  </text>
+
+  <rect x="990" y="610" width="140" height="60" fill="#C5D5E8" stroke="#6B8CAE" stroke-width="1.5"></rect>
+  <text x="1060" y="635" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    地理学
+  </text>
+  <text x="1060" y="655" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    +社会学
+  </text>
+
+  <rect x="990" y="685" width="140" height="75" fill="#C5D5E8" stroke="#6B8CAE" stroke-width="1.5"></rect>
+  <text x="1060" y="710" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    信息科学
+  </text>
+  <text x="1060" y="730" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    +统计学
+  </text>
+
+  <!-- 连接线：第2列到第3列 -->
+  <line x1="480" y1="612" x2="500" y2="612" stroke="#666666" stroke-width="2" marker-end="url(#arrowGray)"></line>
+
+  <!-- 连接线：第3列到第4列 -->
+  <line x1="770" y1="650" x2="790" y2="650" stroke="#666666" stroke-width="2" marker-end="url(#arrowGray)"></line>
+
+  <!-- ========== 第4层：三条并列路径分析层 ========== -->
+  <rect x="150" y="840" width="1000" height="280" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="10,6"></rect>
+
+  <!-- 路径1：技术路径 -->
+  <rect x="170" y="860" width="290" height="240" fill="none" stroke="#4A6FA5" stroke-width="2" stroke-dasharray="6,4"></rect>
+  
+  <rect x="190" y="880" width="250" height="40" fill="#4A6FA5" stroke="#2C4A6B" stroke-width="2"></rect>
+  <text x="315" y="905" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    技术驱动路径
+  </text>
+
+  <rect x="190" y="935" width="110" height="70" fill="#B3C9E0" stroke="#4A6FA5" stroke-width="1.5"></rect>
+  <text x="245" y="960" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    大数据
+  </text>
+  <text x="245" y="980" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    人工智能
+  </text>
+
+  <rect x="190" y="1020" width="110" height="60" fill="#B3C9E0" stroke="#4A6FA5" stroke-width="1.5"></rect>
+  <text x="245" y="1045" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    云计算平台
+  </text>
+  <text x="245" y="1065" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    搭建
+  </text>
+
+  <rect x="320" y="935" width="110" height="145" fill="#E6DCC8" stroke="#8B8B8B" stroke-width="1.5"></rect>
+  <text x="375" y="960" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    技术
+  </text>
+  <text x="375" y="980" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    赋能
+  </text>
+  <text x="375" y="1000" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    创新
+  </text>
+  <text x="375" y="1020" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    网络
+  </text>
+  <text x="375" y="1040" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    效率
+  </text>
+  <text x="375" y="1060" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    提升
+  </text>
+
+  <line x1="300" y1="970" x2="310" y2="970" stroke="#4A6FA5" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+  <line x1="300" y1="1050" x2="310" y2="1050" stroke="#4A6FA5" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+
+  <!-- 路径2：制度路径 -->
+  <rect x="490" y="860" width="290" height="240" fill="none" stroke="#5B8A72" stroke-width="2" stroke-dasharray="6,4"></rect>
+  
+  <rect x="510" y="880" width="250" height="40" fill="#5B8A72" stroke="#3C5A4A" stroke-width="2"></rect>
+  <text x="635" y="905" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    制度保障路径
+  </text>
+
+  <!-- 网格布局 -->
+  <rect x="510" y="935" width="115" height="55" fill="#A8C5B0" stroke="#5B8A72" stroke-width="1.5"></rect>
+  <text x="568" y="968" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    政策协同
+  </text>
+
+  <rect x="645" y="935" width="115" height="55" fill="#A8C5B0" stroke="#5B8A72" stroke-width="1.5"></rect>
+  <text x="703" y="968" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    资源配置
+  </text>
+
+  <rect x="510" y="1005" width="115" height="55" fill="#A8C5B0" stroke="#5B8A72" stroke-width="1.5"></rect>
+  <text x="568" y="1038" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    知识产权
+  </text>
+
+  <rect x="645" y="1005" width="115" height="55" fill="#A8C5B0" stroke="#5B8A72" stroke-width="1.5"></rect>
+  <text x="703" y="1038" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    激励机制
+  </text>
+
+  <!-- 中心整合框 -->
+  <ellipse cx="635" cy="1000" rx="55" ry="30" fill="#7FA98E" stroke="#5B8A72" stroke-width="2"></ellipse>
+  <text x="635" y="1005" font-family="SimHei, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    制度创新
+  </text>
+
+  <!-- 路径3：市场路径 -->
+  <rect x="810" y="860" width="320" height="240" fill="none" stroke="#8B6F47" stroke-width="2" stroke-dasharray="6,4"></rect>
+  
+  <rect x="830" y="880" width="280" height="40" fill="#8B6F47" stroke="#6A5437" stroke-width="2"></rect>
+  <text x="970" y="905" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    市场协同路径
+  </text>
+
+  <!-- 流程链 -->
+  <rect x="830" y="940" width="90" height="50" fill="#D4C8A8" stroke="#8B6F47" stroke-width="1.5"></rect>
+  <text x="875" y="970" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    需求识别
+  </text>
+
+  <line x1="920" y1="965" x2="940" y2="965" stroke="#8B6F47" stroke-width="2" marker-end="url(#arrowGray)"></line>
+
+  <rect x="940" y="940" width="90" height="50" fill="#D4C8A8" stroke="#8B6F47" stroke-width="1.5"></rect>
+  <text x="985" y="970" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    资源匹配
+  </text>
+
+  <line x1="1030" y1="965" x2="1050" y2="965" stroke="#8B6F47" stroke-width="2" marker-end="url(#arrowGray)"></line>
+
+  <rect x="1050" y="940" width="60" height="50" fill="#D4C8A8" stroke="#8B6F47" stroke-width="1.5"></rect>
+  <text x="1080" y="970" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    价值
+  </text>
+
+  <!-- 下层 -->
+  <rect x="880" y="1010" width="180" height="60" fill="#C9B896" stroke="#8B6F47" stroke-width="1.5"></rect>
+  <text x="970" y="1035" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    产学研用深度融合
+  </text>
+  <text x="970" y="1055" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    协同创新生态构建
+  </text>
+
+  <line x1="970" y1="990" x2="970" y2="1000" stroke="#8B6F47" stroke-width="2" marker-end="url(#arrowGray)"></line>
+
+  <!-- ========== 第5层：政策建议矩阵层 ========== -->
+  <rect x="150" y="1170" width="1000" height="360" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="10,6"></rect>
+
+  <!-- 顶部总结框 -->
+  <rect x="300" y="1190" width="700" height="50" fill="#6B8CAE" stroke="#4A6FA5" stroke-width="2"></rect>
+  <text x="650" y="1220" font-family="SimHei, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    区域协同创新网络优化策略与政策建议
+  </text>
+
+  <!-- 建议1 -->
+  <rect x="170" y="1270" width="300" height="240" fill="none" stroke="#7B6B8E" stroke-width="2" stroke-dasharray="5,3"></rect>
+  
+  <rect x="190" y="1290" width="260" height="40" fill="#9484A8" stroke="#7B6B8E" stroke-width="1.5"></rect>
+  <text x="320" y="1315" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    强化数字基础设施建设
+  </text>
+
+  <rect x="190" y="1345" width="260" height="50" fill="#B0A4C0" stroke="#7B6B8E" stroke-width="1"></rect>
+  <text x="320" y="1365" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    构建跨区域数字创新平台
+  </text>
+  <text x="320" y="1383" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    提升网络互联互通水平
+  </text>
+
+  <rect x="190" y="1410" width="260" height="80" fill="#B0A4C0" stroke="#7B6B8E" stroke-width="1"></rect>
+  <text x="320" y="1435" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    加大5G、工业互联网等
+  </text>
+  <text x="320" y="1453" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    新型基础设施投入，降低
+  </text>
+  <text x="320" y="1471" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    区域间技术协同成本
+  </text>
+
+  <!-- 建议2 -->
+  <rect x="500" y="1270" width="300" height="240" fill="none" stroke="#5B8A72" stroke-width="2" stroke-dasharray="5,3"></rect>
+  
+  <rect x="520" y="1290" width="260" height="40" fill="#7FA98E" stroke="#5B8A72" stroke-width="1.5"></rect>
+  <text x="650" y="1315" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    完善协同创新体制机制
+  </text>
+
+  <rect x="520" y="1345" width="120" height="145" fill="#A8C5B0" stroke="#5B8A72" stroke-width="1"></rect>
+  <text x="580" y="1370" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    建立跨
+  </text>
+  <text x="580" y="1388" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    区域协
+  </text>
+  <text x="580" y="1406" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    调委员
+  </text>
+  <text x="580" y="1424" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    会机制
+  </text>
+  <text x="580" y="1442" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    统筹协
+  </text>
+  <text x="580" y="1460" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    调发展
+  </text>
+
+  <rect x="660" y="1345" width="120" height="145" fill="#A8C5B0" stroke="#5B8A72" stroke-width="1"></rect>
+  <text x="720" y="1370" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    破除地
+  </text>
+  <text x="720" y="1388" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    区壁垒
+  </text>
+  <text x="720" y="1406" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    促进创
+  </text>
+  <text x="720" y="1424" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    新要素
+  </text>
+  <text x="720" y="1442" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    自由流
+  </text>
+  <text x="720" y="1460" font-family="SimHei, sans-serif" font-size="12" text-anchor="middle" fill="#333333">
+    动配置
+  </text>
+
+  <!-- 建议3 -->
+  <rect x="830" y="1270" width="300" height="240" fill="none" stroke="#4A6FA5" stroke-width="2" stroke-dasharray="5,3"></rect>
+  
+  <rect x="850" y="1290" width="260" height="40" fill="#6B8CAE" stroke="#4A6FA5" stroke-width="1.5"></rect>
+  <text x="980" y="1315" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    培育多元创新主体生态
+  </text>
+
+  <rect x="850" y="1345" width="260" height="40" fill="#B3C9E0" stroke="#4A6FA5" stroke-width="1"></rect>
+  <text x="980" y="1370" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    引导企业、高校、科研院所
+  </text>
+
+  <rect x="850" y="1400" width="260" height="40" fill="#B3C9E0" stroke="#4A6FA5" stroke-width="1"></rect>
+  <text x="980" y="1425" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    建立利益共享、风险共担机制
+  </text>
+
+  <rect x="850" y="1455" width="260" height="35" fill="#B3C9E0" stroke="#4A6FA5" stroke-width="1"></rect>
+  <text x="980" y="1477" font-family="SimHei, sans-serif" font-size="13" text-anchor="middle" fill="#333333">
+    形成协同创新合力
+  </text>
+
+  <!-- 底部总结箭头 -->
+  <line x1="320" y1="1510" x2="320" y2="1535" stroke="#666666" stroke-width="2" marker-end="url(#arrowGray)"></line>
+  <line x1="650" y1="1510" x2="650" y2="1535" stroke="#666666" stroke-width="2" marker-end="url(#arrowGray)"></line>
+  <line x1="980" y1="1510" x2="980" y2="1535" stroke="#666666" stroke-width="2" marker-end="url(#arrowGray)"></line>
+
+  <rect x="200" y="1545" width="800" height="45" fill="#7FA98E" stroke="#5B8A72" stroke-width="2"></rect>
+  <text x="600" y="1573" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#FFFFFF">
+    构建高效协同、开放共享的区域创新网络体系
+  </text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

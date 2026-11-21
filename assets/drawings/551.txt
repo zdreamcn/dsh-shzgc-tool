@@ -1,0 +1,148 @@
+<svg width="1000" height="700" viewBox="0 0 1000 700" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 渐变定义 -->
+    <linearGradient id="hexGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#4a5568;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#2d3748;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="accentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#718096;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#a0aec0;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <!-- 滤镜与标记 -->
+    <marker id="arrow-navy" markerWidth="8" markerHeight="6" refX="5" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#2d3748"></polygon>
+    </marker>
+    <marker id="dot" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto">
+      <circle cx="2" cy="2" r="2" fill="#718096"></circle>
+    </marker>
+  </defs>
+
+  <!-- 背景底色 -->
+  <rect width="1000" height="700" fill="#fcfcfc" class=""></rect>
+
+  <!-- 1. 背景装饰层：网格与辅助线 -->
+  <g stroke="#e2e8f0" stroke-width="1" stroke-dasharray="8,4">
+    <line x1="50" y1="371" x2="950" y2="371" class=""></line>
+    <line x1="500" y1="50" x2="500" y2="650"></line>
+    <circle cx="500" cy="350" r="300" fill="none"></circle>
+  </g>
+
+  <!-- 2. 左侧：输入维度 (垂直排版) -->
+  <g transform="translate(80, 150)">
+    <!-- 垂直背景条 -->
+    <path d="M0,0 L40,0 L40,400 L20,430 L0,400 Z" fill="#edf2f7" stroke="#cbd5e0" stroke-width="1.5" class="" transform="translate(45,-3)"></path>
+    <text x="65" y="207" font-family="Microsoft YaHei" font-size="22" font-weight="bold" fill="#2d3748" style="writing-mode: tb; letter-spacing: 6px;" text-anchor="middle" class="">多模态信息流</text>
+    
+    <!-- 侧边标注 -->
+    <g font-family="Microsoft YaHei" font-size="13" fill="#4a5568" text-anchor="end">
+      <text x="30" y="37" class="">视觉语义表征</text>
+      <text x="30" y="97" class="">听觉叙事逻辑</text>
+      <text x="30" y="157" class="">触觉反馈交互</text>
+      <text x="30" y="217" class="">空间方位感知</text>
+      <text x="30" y="277" class="">元数据编码</text>
+      <text x="30" y="337" class="">符号系统映射</text>
+    </g>
+    <!-- 连接线 -->
+    <line x1="69" y1="199" x2="209" y2="199" stroke="#2d3748" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrow-navy)" class="selected"></line>
+  </g>
+
+  <!-- 3. 中间核心：六边形认知矩阵 (Architecture) -->
+  <g transform="translate(500, 350)">
+    <!-- 中心大六边形 -->
+    <polygon points="0,-90 78,-45 78,45 0,90 -78,45 -78,-45" fill="url(#hexGradient)"></polygon>
+    <text x="0" y="8" font-family="Microsoft YaHei" font-size="18" font-weight="bold" fill="#fff" text-anchor="middle">认知中枢</text>
+    
+    <!-- 周围六个小六边形 -->
+    <g font-family="Microsoft YaHei" font-size="14" font-weight="bold">
+      <!-- 顶 -->
+      <g transform="translate(0, -150)">
+        <polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20" fill="#718096"></polygon>
+        <text x="0" y="5" fill="#fff" text-anchor="middle">逻辑</text>
+        <line x1="0" y1="40" x2="0" y2="60" stroke="#2d3748" stroke-width="1"></line>
+      </g>
+      <!-- 右上 -->
+      <g transform="translate(130, -75)">
+        <polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20" fill="#a0aec0"></polygon>
+        <text x="0" y="5" fill="#2d3748" text-anchor="middle">情感</text>
+      </g>
+      <!-- 右下 -->
+      <g transform="translate(130, 75)">
+        <polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20" fill="#718096"></polygon>
+        <text x="0" y="5" fill="#fff" text-anchor="middle">联结</text>
+      </g>
+      <!-- 底 -->
+      <g transform="translate(0, 150)">
+        <polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20" fill="#a0aec0"></polygon>
+        <text x="0" y="5" fill="#2d3748" text-anchor="middle">应用</text>
+        <line x1="0" y1="-40" x2="0" y2="-60" stroke="#2d3748" stroke-width="1"></line>
+      </g>
+      <!-- 左下 -->
+      <g transform="translate(-130, 75)">
+        <polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20" fill="#718096"></polygon>
+        <text x="0" y="5" fill="#fff" text-anchor="middle">批判</text>
+      </g>
+      <!-- 左上 -->
+      <g transform="translate(-130, -75)">
+        <polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20" fill="#a0aec0"></polygon>
+        <text x="0" y="5" fill="#2d3748" text-anchor="middle">建模</text>
+      </g>
+    </g>
+
+    <!-- 环绕轨道箭头 (类似图2的流转感) -->
+    <path d="M -200,0 A 200,200 0 0 1 0,-200" fill="none" stroke="#4a5568" stroke-width="2" stroke-dasharray="10,5" marker-end="url(#arrow-navy)"></path>
+    <path d="M 200,0 A 200,200 0 0 1 0,200" fill="none" stroke="#4a5568" stroke-width="2" stroke-dasharray="10,5" marker-end="url(#arrow-navy)"></path>
+    <text x="-150" y="-150" font-family="Microsoft YaHei" font-size="12" fill="#718096" transform="rotate(-45, -150, -150)">持续反馈循环</text>
+    <text x="150" y="150" font-family="Microsoft YaHei" font-size="12" fill="#718096" transform="rotate(-45, 150, 150)">知识内化路径</text>
+  </g>
+
+  <!-- 4. 右侧：输出与评估 (类似图1的3D块) -->
+  <g transform="translate(750, 150)">
+    <!-- 装饰底板 -->
+    <polygon points="0,0 180,-30 220,10 220,400 40,430 0,400" fill="#f7fafc" stroke="#cbd5e0"></polygon>
+    
+    <text x="110" y="30" font-family="Microsoft YaHei" font-size="18" font-weight="bold" text-anchor="middle" fill="#2d3748">能力合成矩阵</text>
+    
+    <!-- 评估指标卡片 -->
+    <g transform="translate(30, 70)">
+       <rect x="0" y="0" width="140" height="35" rx="5" fill="#2d3748"></rect>
+       <text x="70" y="23" font-family="Microsoft YaHei" font-size="14" fill="#fff" text-anchor="middle">深度迁移能力</text>
+       
+       <rect x="0" y="60" width="140" height="35" rx="5" fill="none" stroke="#2d3748" stroke-width="1.5"></rect>
+       <text x="70" y="83" font-family="Microsoft YaHei" font-size="14" fill="#2d3748" text-anchor="middle">协作解构素养</text>
+
+       <rect x="0" y="120" width="140" height="35" rx="5" fill="none" stroke="#2d3748" stroke-width="1.5"></rect>
+       <text x="70" y="143" font-family="Microsoft YaHei" font-size="14" fill="#2d3748" text-anchor="middle">多维叙事表达</text>
+
+       <rect x="0" y="180" width="140" height="35" rx="5" fill="#718096"></rect>
+       <text x="70" y="203" font-family="Microsoft YaHei" font-size="14" fill="#fff" text-anchor="middle">伦理审辩思维</text>
+    </g>
+
+    <!-- 底部连接线 -->
+    <path d="M-50,350 L50,350" stroke="#2d3748" stroke-width="2" marker-start="url(#dot)"></path>
+  </g>
+
+  <!-- 5. 底部：核心理念说明 (类似图3的底部轴线) -->
+  <g transform="translate(500, 620)">
+    <line x1="-400" y1="0" x2="400" y2="0" stroke="#2d3748" stroke-width="3"></line>
+    <polygon points="400,-5 415,0 400,5" fill="#2d3748"></polygon>
+    
+    <g font-family="Microsoft YaHei" font-size="16" font-weight="bold" fill="#2d3748">
+      <text x="-300" y="35">感官层级</text>
+      <text x="0" y="35">认知层级</text>
+      <text x="300" y="35">素养层级</text>
+    </g>
+    <circle cx="-300" cy="0" r="6" fill="#2d3748"></circle>
+    <circle cx="0" cy="0" r="6" fill="#2d3748"></circle>
+    <circle cx="300" cy="0" r="6" fill="#2d3748"></circle>
+  </g>
+
+  <!-- 顶部标题区 -->
+  <rect x="350" y="20" width="300" height="40" fill="#2d3748" rx="20"></rect>
+  <text x="500" y="47" font-family="Microsoft YaHei" font-size="20" font-weight="bold" fill="#ffffff" text-anchor="middle">全感官沉浸式教学范式模型</text>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

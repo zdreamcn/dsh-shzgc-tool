@@ -1,0 +1,437 @@
+<svg viewBox="0 0 1600 1000" xmlns="http://www.w3.org/2000/svg">
+  <!-- 定义样式 -->
+  <defs>
+    <!-- 阴影效果 -->
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
+      <feOffset dx="1" dy="1" result="offsetblur"/>
+      <feFlood flood-color="#323130" flood-opacity="0.1"/>
+      <feComposite in2="offsetblur" operator="in"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+    <!-- 箭头标记 -->
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#667a94"/>
+    </marker>
+    
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#0078d4"/>
+    </marker>
+    
+    <marker id="arrow-green" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#107c10"/>
+    </marker>
+  </defs>
+  
+  <!-- 背景网格 -->
+  <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+    <rect width="20" height="20" fill="none" stroke="#f0f0f0" stroke-width="0.5"/>
+  </pattern>
+  <rect width="1600" height="1000" fill="#fafafa"/>
+  <rect width="1600" height="1000" fill="url(#grid)"/>
+  
+  <!-- 核心数据处理引擎 - 最核心组件 -->
+  <g id="core-engine">
+    <!-- 主处理核心 -->
+    <rect x="680" y="420" width="160" height="100" rx="8" fill="#0078d4" filter="url(#shadow)"/>
+    <text x="760" y="465" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="14" font-weight="bold">Data Processing</text>
+    <text x="760" y="485" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12">Core Engine</text>
+    
+    <!-- 实时处理子模块 -->
+    <rect x="620" y="440" width="50" height="60" rx="4" fill="#4178be" filter="url(#shadow)"/>
+    <text x="645" y="465" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Stream</text>
+    <text x="645" y="478" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Process</text>
+    
+    <!-- 批处理子模块 -->
+    <rect x="850" y="440" width="50" height="60" rx="4" fill="#4178be" filter="url(#shadow)"/>
+    <text x="875" y="465" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Batch</text>
+    <text x="875" y="478" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Process</text>
+  </g>
+  
+  <!-- 数据存储层 - 围绕核心 -->
+  <g id="storage-layer">
+    <!-- 主数据库 -->
+    <rect x="720" y="550" width="80" height="50" rx="25" fill="#785ef0" filter="url(#shadow)"/>
+    <text x="760" y="580" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11">Main DB</text>
+    
+    <!-- 缓存系统 -->
+    <rect x="620" y="550" width="80" height="50" rx="25" fill="#648fff" filter="url(#shadow)"/>
+    <text x="660" y="580" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11">Cache</text>
+    
+    <!-- 数据湖 -->
+    <rect x="820" y="550" width="80" height="50" rx="25" fill="#785ef0" filter="url(#shadow)"/>
+    <text x="860" y="580" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11">Data Lake</text>
+    
+    <!-- 对象存储 -->
+    <rect x="570" y="380" width="70" height="40" rx="20" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="605" y="405" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="10">Object Store</text>
+    
+    <!-- 时序数据库 -->
+    <rect x="880" y="380" width="70" height="40" rx="20" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="915" y="405" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="10">Time Series</text>
+  </g>
+  
+  <!-- 数据转换层 -->
+  <g id="transform-layer">
+    <!-- ETL处理器 -->
+    <path d="M 540 470 L 580 450 L 580 490 Z" fill="#ffb900" filter="url(#shadow)"/>
+    <text x="550" y="473" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="9" font-weight="bold">ETL</text>
+    
+    <!-- 数据清洗 -->
+    <path d="M 960 470 L 920 450 L 920 490 Z" fill="#ffb900" filter="url(#shadow)"/>
+    <text x="940" y="473" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="9" font-weight="bold">Clean</text>
+    
+    <!-- 数据验证 -->
+    <circle cx="760" cy="380" r="30" fill="#107c10" filter="url(#shadow)"/>
+    <text x="760" y="385" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11">Validate</text>
+  </g>
+  
+  <!-- 服务层 - 第二层 -->
+  <g id="service-layer">
+    <!-- API网关 -->
+    <rect x="450" y="340" width="90" height="60" rx="6" fill="#dc267f" filter="url(#shadow)"/>
+    <text x="495" y="365" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">API</text>
+    <text x="495" y="380" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11">Gateway</text>
+    
+    <!-- 微服务1 -->
+    <rect x="350" y="420" width="80" height="50" rx="6" fill="#fe6100" filter="url(#shadow)"/>
+    <text x="390" y="450" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11">Service A</text>
+    
+    <!-- 微服务2 -->
+    <rect x="350" y="490" width="80" height="50" rx="6" fill="#fe6100" filter="url(#shadow)"/>
+    <text x="390" y="520" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11">Service B</text>
+    
+    <!-- 微服务3 -->
+    <rect x="1020" y="420" width="80" height="50" rx="6" fill="#fe6100" filter="url(#shadow)"/>
+    <text x="1060" y="450" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11">Service C</text>
+    
+    <!-- 微服务4 -->
+    <rect x="1020" y="490" width="80" height="50" rx="6" fill="#fe6100" filter="url(#shadow)"/>
+    <text x="1060" y="520" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11">Service D</text>
+    
+    <!-- 消息队列 -->
+    <rect x="980" y="340" width="90" height="60" rx="6" fill="#dc267f" filter="url(#shadow)"/>
+    <text x="1025" y="365" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Message</text>
+    <text x="1025" y="380" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11">Queue</text>
+  </g>
+  
+  <!-- 应用层 - 第三层 -->
+  <g id="application-layer">
+    <!-- Web应用 -->
+    <rect x="250" y="300" width="100" height="70" rx="8" fill="#667a94" filter="url(#shadow)"/>
+    <text x="300" y="330" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Web App</text>
+    <text x="300" y="348" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Dashboard</text>
+    
+    <!-- 移动应用 -->
+    <rect x="250" y="390" width="100" height="70" rx="8" fill="#667a94" filter="url(#shadow)"/>
+    <text x="300" y="420" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Mobile App</text>
+    <text x="300" y="438" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">iOS/Android</text>
+    
+    <!-- 桌面应用 -->
+    <rect x="250" y="480" width="100" height="70" rx="8" fill="#667a94" filter="url(#shadow)"/>
+    <text x="300" y="510" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Desktop</text>
+    <text x="300" y="528" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Client</text>
+    
+    <!-- 管理控制台 -->
+    <rect x="1170" y="300" width="100" height="70" rx="8" fill="#667a94" filter="url(#shadow)"/>
+    <text x="1220" y="330" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Admin</text>
+    <text x="1220" y="348" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Console</text>
+    
+    <!-- 分析平台 -->
+    <rect x="1170" y="390" width="100" height="70" rx="8" fill="#667a94" filter="url(#shadow)"/>
+    <text x="1220" y="420" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Analytics</text>
+    <text x="1220" y="438" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Platform</text>
+    
+    <!-- 报表系统 -->
+    <rect x="1170" y="480" width="100" height="70" rx="8" fill="#667a94" filter="url(#shadow)"/>
+    <text x="1220" y="510" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Reporting</text>
+    <text x="1220" y="528" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">System</text>
+  </g>
+  
+  <!-- 监控与安全层 - 顶层 -->
+  <g id="monitoring-security">
+    <!-- 监控中心 -->
+    <path d="M 650 250 L 750 250 L 770 280 L 630 280 Z" fill="#107c10" filter="url(#shadow)"/>
+    <text x="700" y="270" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Monitoring Center</text>
+    
+    <!-- 日志系统 -->
+    <rect x="500" y="200" width="90" height="40" rx="4" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="545" y="225" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="11">Log System</text>
+    
+    <!-- 告警系统 -->
+    <rect x="610" y="200" width="90" height="40" rx="4" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="655" y="225" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="11">Alert System</text>
+    
+    <!-- 性能监控 -->
+    <rect x="720" y="200" width="90" height="40" rx="4" fill="#a3bcd6" filter="url(#shadow)"/>
+    <text x="765" y="225" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="11">Performance</text>
+    
+    <!-- 安全网关 -->
+    <path d="M 880 250 L 980 250 L 1000 280 L 860 280 Z" fill="#dc267f" filter="url(#shadow)"/>
+    <text x="930" y="270" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Security Gateway</text>
+    
+    <!-- 认证服务 -->
+    <circle cx="850" cy="220" r="25" fill="#785ef0" filter="url(#shadow)"/>
+    <text x="850" y="225" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Auth</text>
+    
+    <!-- 加密服务 -->
+    <circle cx="950" cy="220" r="25" fill="#785ef0" filter="url(#shadow)"/>
+    <text x="950" y="225" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Crypto</text>
+  </g>
+  
+  <!-- 外部集成层 - 边缘 -->
+  <g id="external-integration">
+    <!-- 第三方API -->
+    <rect x="120" y="250" width="80" height="50" rx="6" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="160" y="280" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="11">3rd Party API</text>
+    
+    <!-- 数据源1 -->
+    <rect x="120" y="320" width="80" height="50" rx="6" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="160" y="350" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="11">Data Source A</text>
+    
+    <!-- 数据源2 -->
+    <rect x="120" y="390" width="80" height="50" rx="6" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="160" y="420" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="11">Data Source B</text>
+    
+    <!-- 云服务 -->
+    <rect x="1320" y="250" width="80" height="50" rx="6" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="1360" y="280" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="11">Cloud Service</text>
+    
+    <!-- 备份系统 -->
+    <rect x="1320" y="320" width="80" height="50" rx="6" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="1360" y="350" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="11">Backup</text>
+    
+    <!-- CDN -->
+    <rect x="1320" y="390" width="80" height="50" rx="6" fill="#c4bca4" filter="url(#shadow)"/>
+    <text x="1360" y="420" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="11">CDN</text>
+  </g>
+  
+  <!-- 数据流转换器 - 分布式组件 -->
+  <g id="data-transformers">
+    <!-- 左侧转换器组 -->
+    <circle cx="480" cy="550" r="20" fill="#ffb000" filter="url(#shadow)"/>
+    <text x="480" y="555" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="9">T1</text>
+    
+    <circle cx="520" cy="580" r="20" fill="#ffb000" filter="url(#shadow)"/>
+    <text x="520" y="585" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="9">T2</text>
+    
+    <circle cx="480" cy="610" r="20" fill="#ffb000" filter="url(#shadow)"/>
+    <text x="480" y="615" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="9">T3</text>
+    
+    <!-- 右侧转换器组 -->
+    <circle cx="1000" cy="550" r="20" fill="#ffb000" filter="url(#shadow)"/>
+    <text x="1000" y="555" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="9">T4</text>
+    
+    <circle cx="960" cy="580" r="20" fill="#ffb000" filter="url(#shadow)"/>
+    <text x="960" y="585" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="9">T5</text>
+    
+    <circle cx="1000" cy="610" r="20" fill="#ffb000" filter="url(#shadow)"/>
+    <text x="1000" y="615" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="9">T6</text>
+  </g>
+  
+  <!-- 分析引擎层 -->
+  <g id="analytics-engines">
+    <!-- ML引擎 -->
+    <path d="M 600 650 L 650 630 L 700 650 L 650 670 Z" fill="#648fff" filter="url(#shadow)"/>
+    <text x="650" y="655" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10" font-weight="bold">ML Engine</text>
+    
+    <!-- 实时分析 -->
+    <path d="M 750 650 L 800 630 L 850 650 L 800 670 Z" fill="#648fff" filter="url(#shadow)"/>
+    <text x="800" y="655" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10" font-weight="bold">Real-time</text>
+    
+    <!-- 预测分析 -->
+    <rect x="900" y="630" width="80" height="40" rx="20" fill="#785ef0" filter="url(#shadow)"/>
+    <text x="940" y="655" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Predictive</text>
+  </g>
+  
+  <!-- 底层基础设施 -->
+  <g id="infrastructure">
+    <!-- 计算集群 -->
+    <rect x="350" y="700" width="120" height="60" rx="4" fill="#323130" filter="url(#shadow)"/>
+    <text x="410" y="725" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11" font-weight="bold">Compute Cluster</text>
+    <text x="410" y="743" text-anchor="middle" fill="#a3bcd6" font-family="Arial, sans-serif" font-size="9">256 Nodes</text>
+    
+    <!-- 存储集群 -->
+    <rect x="500" y="700" width="120" height="60" rx="4" fill="#323130" filter="url(#shadow)"/>
+    <text x="560" y="725" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11" font-weight="bold">Storage Cluster</text>
+    <text x="560" y="743" text-anchor="middle" fill="#a3bcd6" font-family="Arial, sans-serif" font-size="9">10 PB</text>
+    
+    <!-- 网络层 -->
+    <rect x="650" y="700" width="120" height="60" rx="4" fill="#323130" filter="url(#shadow)"/>
+    <text x="710" y="725" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11" font-weight="bold">Network Layer</text>
+    <text x="710" y="743" text-anchor="middle" fill="#a3bcd6" font-family="Arial, sans-serif" font-size="9">100 Gbps</text>
+    
+    <!-- 容器编排 -->
+    <rect x="800" y="700" width="120" height="60" rx="4" fill="#323130" filter="url(#shadow)"/>
+    <text x="860" y="725" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11" font-weight="bold">Container Orchestration</text>
+    <text x="860" y="743" text-anchor="middle" fill="#a3bcd6" font-family="Arial, sans-serif" font-size="9">Kubernetes</text>
+    
+    <!-- 负载均衡 -->
+    <rect x="950" y="700" width="120" height="60" rx="4" fill="#323130" filter="url(#shadow)"/>
+    <text x="1010" y="725" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11" font-weight="bold">Load Balancer</text>
+    <text x="1010" y="743" text-anchor="middle" fill="#a3bcd6" font-family="Arial, sans-serif" font-size="9">Active-Active</text>
+  </g>
+  
+  <!-- 治理与合规层 -->
+  <g id="governance">
+    <!-- 数据治理 -->
+    <rect x="1100" y="600" width="100" height="50" rx="25" fill="#107c10" filter="url(#shadow)"/>
+    <text x="1150" y="625" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11" font-weight="bold">Data</text>
+    <text x="1150" y="640" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Governance</text>
+    
+    <!-- 合规检查 -->
+    <rect x="1220" y="600" width="100" height="50" rx="25" fill="#107c10" filter="url(#shadow)"/>
+    <text x="1270" y="625" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11" font-weight="bold">Compliance</text>
+    <text x="1270" y="640" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Check</text>
+    
+    <!-- 审计日志 -->
+    <rect x="1340" y="600" width="100" height="50" rx="25" fill="#107c10" filter="url(#shadow)"/>
+    <text x="1390" y="625" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="11" font-weight="bold">Audit</text>
+    <text x="1390" y="640" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10">Trail</text>
+  </g>
+  
+  <!-- 连接线 - 主要数据流 -->
+  <g id="connections" stroke-width="2" fill="none">
+    <!-- 核心到存储的连接 -->
+    <path d="M 760 520 L 760 550" stroke="#0078d4" marker-end="url(#arrow-blue)"/>
+    <path d="M 730 520 L 660 550" stroke="#0078d4" marker-end="url(#arrow-blue)"/>
+    <path d="M 790 520 L 860 550" stroke="#0078d4" marker-end="url(#arrow-blue)"/>
+    
+    <!-- ETL到核心的连接 -->
+    <path d="M 580 470 L 620 470" stroke="#ffb900" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M 920 470 L 850 470" stroke="#ffb900" stroke-width="2.5" marker-end="url(#arrow)"/>
+    
+    <!-- 验证到核心的连接 -->
+    <path d="M 760 410 L 760 420" stroke="#107c10" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+    
+    <!-- 服务层连接 -->
+    <path d="M 430 445 L 620 470" stroke="#667a94" stroke-dasharray="5,3"/>
+    <path d="M 430 515 L 620 490" stroke="#667a94" stroke-dasharray="5,3"/>
+    <path d="M 1020 445 L 900 470" stroke="#667a94" stroke-dasharray="5,3"/>
+    <path d="M 1020 515 L 900 490" stroke="#667a94" stroke-dasharray="5,3"/>
+    
+    <!-- API网关连接 -->
+    <path d="M 495 400 L 390 420" stroke="#dc267f" marker-end="url(#arrow)"/>
+    <path d="M 540 370 L 620 420" stroke="#dc267f" marker-end="url(#arrow)"/>
+    
+    <!-- 消息队列连接 -->
+    <path d="M 1025 400 L 1060 420" stroke="#dc267f" marker-end="url(#arrow)"/>
+    <path d="M 980 370 L 900 420" stroke="#dc267f" marker-end="url(#arrow)"/>
+    
+    <!-- 应用层到服务层连接 -->
+    <path d="M 350 335 L 450 360" stroke="#667a94" stroke-width="1.5"/>
+    <path d="M 350 425 L 390 440" stroke="#667a94" stroke-width="1.5"/>
+    <path d="M 350 515 L 390 500" stroke="#667a94" stroke-width="1.5"/>
+    
+    <path d="M 1170 335 L 1070 360" stroke="#667a94" stroke-width="1.5"/>
+    <path d="M 1170 425 L 1100 440" stroke="#667a94" stroke-width="1.5"/>
+    <path d="M 1170 515 L 1100 500" stroke="#667a94" stroke-width="1.5"/>
+    
+    <!-- 外部集成连接 -->
+    <path d="M 200 275 L 250 320" stroke="#c4bca4" stroke-width="1.5" stroke-dasharray="3,2"/>
+    <path d="M 200 345 L 250 380" stroke="#c4bca4" stroke-width="1.5" stroke-dasharray="3,2"/>
+    <path d="M 200 415 L 250 450" stroke="#c4bca4" stroke-width="1.5" stroke-dasharray="3,2"/>
+    
+    <path d="M 1320 275 L 1270 320" stroke="#c4bca4" stroke-width="1.5" stroke-dasharray="3,2"/>
+    <path d="M 1320 345 L 1270 380" stroke="#c4bca4" stroke-width="1.5" stroke-dasharray="3,2"/>
+    <path d="M 1320 415 L 1270 450" stroke="#c4bca4" stroke-width="1.5" stroke-dasharray="3,2"/>
+    
+    <!-- 监控层连接 -->
+    <path d="M 700 280 L 760 380" stroke="#107c10" stroke-width="1" stroke-dasharray="2,2" opacity="0.6"/>
+    <path d="M 650 280 L 495 340" stroke="#107c10" stroke-width="1" stroke-dasharray="2,2" opacity="0.6"/>
+    <path d="M 750 280 L 1025 340" stroke="#107c10" stroke-width="1" stroke-dasharray="2,2" opacity="0.6"/>
+    
+    <!-- 安全层连接 -->
+    <path d="M 930 280 L 860 380" stroke="#dc267f" stroke-width="1" stroke-dasharray="2,2" opacity="0.6"/>
+    <path d="M 880 280 L 540 340" stroke="#dc267f" stroke-width="1" stroke-dasharray="2,2" opacity="0.6"/>
+    <path d="M 980 280 L 1025 340" stroke="#dc267f" stroke-width="1" stroke-dasharray="2,2" opacity="0.6"/>
+    
+    <!-- 数据转换器连接 -->
+    <path d="M 500 560 L 620 575" stroke="#ffb000" stroke-width="1.5" opacity="0.8"/>
+    <path d="M 520 580 L 620 580" stroke="#ffb000" stroke-width="1.5" opacity="0.8"/>
+    <path d="M 500 600 L 620 590" stroke="#ffb000" stroke-width="1.5" opacity="0.8"/>
+    
+    <path d="M 980 560 L 900 575" stroke="#ffb000" stroke-width="1.5" opacity="0.8"/>
+    <path d="M 960 580 L 900 580" stroke="#ffb000" stroke-width="1.5" opacity="0.8"/>
+    <path d="M 980 600 L 900 590" stroke="#ffb000" stroke-width="1.5" opacity="0.8"/>
+    
+    <!-- 分析引擎连接 -->
+    <path d="M 700 600 L 650 630" stroke="#648fff" stroke-width="2"/>
+    <path d="M 760 600 L 800 630" stroke="#648fff" stroke-width="2"/>
+    <path d="M 860 600 L 900 650" stroke="#785ef0" stroke-width="2"/>
+    
+    <!-- 基础设施连接 -->
+    <path d="M 650 670 L 410 700" stroke="#323130" stroke-width="1" opacity="0.5"/>
+    <path d="M 700 670 L 560 700" stroke="#323130" stroke-width="1" opacity="0.5"/>
+    <path d="M 750 670 L 710 700" stroke="#323130" stroke-width="1" opacity="0.5"/>
+    <path d="M 800 670 L 860 700" stroke="#323130" stroke-width="1" opacity="0.5"/>
+    <path d="M 850 670 L 1010 700" stroke="#323130" stroke-width="1" opacity="0.5"/>
+    
+    <!-- 治理层连接 -->
+    <path d="M 1100 625 L 980 550" stroke="#107c10" stroke-width="1.5" stroke-dasharray="4,2"/>
+    <path d="M 1220 625 L 1100 500" stroke="#107c10" stroke-width="1.5" stroke-dasharray="4,2"/>
+    <path d="M 1340 625 L 1100 450" stroke="#107c10" stroke-width="1.5" stroke-dasharray="4,2"/>
+  </g>
+  
+  <!-- 标题和图例 -->
+  <g id="title-legend">
+    <!-- 主标题 -->
+    <text x="800" y="50" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="24" font-weight="bold">Enterprise Intelligent Data Architecture System</text>
+    <text x="800" y="75" text-anchor="middle" fill="#667a94" font-family="Arial, sans-serif" font-size="14">Real-time Processing & Analytics Platform v3.0</text>
+    
+    <!-- 图例 -->
+    <g id="legend" transform="translate(50, 850)">
+      <rect x="0" y="0" width="30" height="15" fill="#0078d4"/>
+      <text x="40" y="12" fill="#323130" font-family="Arial, sans-serif" font-size="11">Core Processing</text>
+      
+      <rect x="150" y="0" width="30" height="15" fill="#fe6100"/>
+      <text x="190" y="12" fill="#323130" font-family="Arial, sans-serif" font-size="11">Microservices</text>
+      
+      <rect x="300" y="0" width="30" height="15" fill="#785ef0"/>
+      <text x="340" y="12" fill="#323130" font-family="Arial, sans-serif" font-size="11">Data Storage</text>
+      
+      <rect x="450" y="0" width="30" height="15" fill="#107c10"/>
+      <text x="490" y="12" fill="#323130" font-family="Arial, sans-serif" font-size="11">Monitoring & Validation</text>
+      
+      <rect x="650" y="0" width="30" height="15" fill="#dc267f"/>
+      <text x="690" y="12" fill="#323130" font-family="Arial, sans-serif" font-size="11">Gateway & Security</text>
+      
+      <rect x="850" y="0" width="30" height="15" fill="#667a94"/>
+      <text x="890" y="12" fill="#323130" font-family="Arial, sans-serif" font-size="11">Applications</text>
+      
+      <rect x="1000" y="0" width="30" height="15" fill="#ffb900"/>
+      <text x="1040" y="12" fill="#323130" font-family="Arial, sans-serif" font-size="11">Data Transform</text>
+      
+      <rect x="1150" y="0" width="30" height="15" fill="#323130"/>
+      <text x="1190" y="12" fill="#323130" font-family="Arial, sans-serif" font-size="11">Infrastructure</text>
+    </g>
+    
+    <!-- 性能指标 -->
+    <g id="metrics" transform="translate(1100, 100)">
+      <rect x="0" y="0" width="180" height="120" rx="8" fill="#f8f8f8" stroke="#a3bcd6" stroke-width="1"/>
+      <text x="90" y="25" text-anchor="middle" fill="#323130" font-family="Arial, sans-serif" font-size="13" font-weight="bold">System Metrics</text>
+      
+      <text x="15" y="50" fill="#667a94" font-family="Arial, sans-serif" font-size="10">Throughput:</text>
+      <text x="130" y="50" fill="#0078d4" font-family="Arial, sans-serif" font-size="10" font-weight="bold">10M req/s</text>
+      
+      <text x="15" y="70" fill="#667a94" font-family="Arial, sans-serif" font-size="10">Latency:</text>
+      <text x="130" y="70" fill="#107c10" font-family="Arial, sans-serif" font-size="10" font-weight="bold">&lt;10ms p99</text>
+      
+      <text x="15" y="90" fill="#667a94" font-family="Arial, sans-serif" font-size="10">Availability:</text>
+      <text x="130" y="90" fill="#107c10" font-family="Arial, sans-serif" font-size="10" font-weight="bold">99.99%</text>
+      
+      <text x="15" y="110" fill="#667a94" font-family="Arial, sans-serif" font-size="10">Data Volume:</text>
+      <text x="130" y="110" fill="#785ef0" font-family="Arial, sans-serif" font-size="10" font-weight="bold">10 PB</text>
+    </g>
+    
+    <!-- 版本信息 -->
+    <text x="1480" y="980" fill="#a3bcd6" font-family="Arial, sans-serif" font-size="10">Architecture v3.0.1 | 2025</text>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

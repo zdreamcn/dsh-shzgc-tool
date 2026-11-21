@@ -1,0 +1,367 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1000" width="1400" height="1000">
+  <defs>
+    <!-- 定义渐变色 -->
+    <radialGradient id="redGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ff4444;stop-opacity:1"></stop>
+      <stop offset="50%" style="stop-color:#ff0000;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#cc0000;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <radialGradient id="yellowGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ffff99;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#ffee66;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <linearGradient id="pinkGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#ffdddd;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#ffcccc;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <!-- 定义箭头标记 -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333"></polygon>
+    </marker>
+    
+    <marker id="arrowheadRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#cc0000"></polygon>
+    </marker>
+    
+    <!-- 定义抑制符号 -->
+    <marker id="inhibitor" markerWidth="10" markerHeight="10" refX="1" refY="5" orient="auto">
+      <line x1="0" y1="0" x2="0" y2="10" stroke="#333" stroke-width="2"></line>
+    </marker>
+  </defs>
+  
+  <!-- 背景 -->
+  <rect width="1400" height="1000" fill="#f5f9fc" class=""></rect>
+  
+  <!-- 顶部蓝色背景区域 -->
+  <rect x="0" y="0" width="700" height="180" fill="#d4e6f1" opacity="0.5"></rect>
+  <rect x="700" y="0" width="700" height="180" fill="#f5d4d4" opacity="0.5"></rect>
+  
+  <!-- ========== 左侧：野生型ALDH2巨噬细胞 ========== -->
+  
+  <!-- 左上角细胞图 -->
+  <g id="leftCell">
+    <!-- 外层细胞膜 -->
+    <ellipse cx="80" cy="80" rx="60" ry="60" fill="none" stroke="#cc9999" stroke-width="3"></ellipse>
+    <ellipse cx="80" cy="80" rx="52" ry="52" fill="none" stroke="#cc9999" stroke-width="2"></ellipse>
+    
+    <!-- 红色核心 -->
+    <circle cx="80" cy="60" r="28" fill="url(#redGradient)"></circle>
+    <circle cx="80" cy="60" r="20" fill="#cc0000"></circle>
+    <circle cx="80" cy="60" r="12" fill="#990000"></circle>
+    
+    <!-- 黄色底部 -->
+    <ellipse cx="80" cy="100" rx="35" ry="20" fill="url(#yellowGradient)"></ellipse>
+  </g>
+  
+  <!-- 野生型ALDH2标签 -->
+  
+  
+  
+  <!-- 野生型ALDH2圆形标识 -->
+  <circle cx="380" cy="70" r="40" fill="#d4e6f1" stroke="#6699cc" stroke-width="2"></circle>
+  <circle cx="380" cy="70" r="25" fill="#a8c8e1"></circle>
+  
+  <!-- 从左侧细胞到ALDH2标识的连线 -->
+  <line x1="140" y1="80" x2="340" y2="70" stroke="#6699cc" stroke-width="2"></line>
+  
+  <!-- 从ALDH2标识到下方通路的连线 -->
+  <line x1="380" y1="110" x2="360" y2="195" stroke="#6699cc" stroke-width="2"></line>
+  
+  <!-- ========== 右侧：ALDH2突变体/敲除巨噬细胞 ========== -->
+  
+  <!-- 右上角细胞图 -->
+  <g id="rightCell">
+    <!-- 外层细胞膜 -->
+    <ellipse cx="1320" cy="80" rx="60" ry="60" fill="none" stroke="#cc9999" stroke-width="3"></ellipse>
+    <ellipse cx="1320" cy="80" rx="52" ry="52" fill="none" stroke="#cc9999" stroke-width="2"></ellipse>
+    
+    <!-- 红色核心 -->
+    <circle cx="1320" cy="60" r="28" fill="url(#redGradient)"></circle>
+    <circle cx="1320" cy="60" r="20" fill="#cc0000"></circle>
+    <circle cx="1320" cy="60" r="12" fill="#990000"></circle>
+    
+    <!-- 黄色底部 -->
+    <ellipse cx="1320" cy="100" rx="35" ry="20" fill="url(#yellowGradient)"></ellipse>
+  </g>
+  
+  <!-- ALDH2突变体标签 -->
+  <text x="1020" y="60" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333">ALDH2 mutant (rs671)/</text>
+  
+  <text x="1020" y="110" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333">macrophages</text>
+  
+  <!-- 突变体ALDH2圆形标识 -->
+  <circle cx="900" cy="75" r="40" fill="#f5d4d4" stroke="#cc9999" stroke-width="2"></circle>
+  <circle cx="900" cy="75" r="25" fill="#f0c0c0"></circle>
+  
+  <!-- 从右侧细胞到ALDH2标识的连线 -->
+  <line x1="1260" y1="80" x2="940" y2="75" stroke="#cc9999" stroke-width="2"></line>
+  
+  <!-- 从ALDH2标识到下方通路的连线 -->
+  <line x1="900" y1="115" x2="820" y2="195" stroke="#cc9999" stroke-width="2"></line>
+  
+  <!-- ========== 左侧通路 - 野生型 ========== -->
+  
+  <!-- 左侧红色虚线框 -->
+  <rect x="30" y="210" width="240" height="170" fill="none" stroke="#cc0000" stroke-width="2" stroke-dasharray="8,4"></rect>
+  <text x="50" y="235" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#cc0000">Interaction</text>
+  
+  <!-- cGAS-USP14相互作用框 -->
+  <g id="leftInteraction">
+    <!-- cGAS框 -->
+    <rect x="50" y="250" width="80" height="40" rx="5" fill="#ffcc99" stroke="#cc9966" stroke-width="2"></rect>
+    <text x="90" y="275" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#333">cGAS</text>
+    
+    <!-- USP14圆 -->
+    <circle cx="170" cy="270" r="25" fill="#6699cc" stroke="#336699" stroke-width="2"></circle>
+    <text x="170" y="275" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#fff">USP14</text>
+  </g>
+  
+  <!-- 向下箭头 -->
+  <line x1="140" y1="295" x2="140" y2="325" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- K28泛素化的cGAS -->
+  <g id="leftUbiquitin">
+    <rect x="60" y="330" width="160" height="60" rx="5" fill="url(#pinkGradient)" stroke="#cc9999" stroke-width="2"></rect>
+    
+    <!-- 中心红色K28 -->
+    <circle cx="140" cy="360" r="18" fill="#cc0000"></circle>
+    <text x="140" y="366" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#fff" class="">K28</text>
+    
+    <!-- 周围的泛素标记 -->
+    <circle cx="105" cy="345" r="10" fill="#cc99ff"></circle>
+    <circle cx="175" cy="345" r="10" fill="#ffff99"></circle>
+    <circle cx="95" cy="375" r="10" fill="#ff9966"></circle>
+    
+    <!-- K48泛素链 -->
+    <circle cx="120" cy="395" r="12" fill="#ff9933"></circle>
+    <text x="120" y="399" font-family="Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff">K48</text>
+    <circle cx="145" cy="395" r="12" fill="#ff9933"></circle>
+    <text x="145" y="399" font-family="Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff">K48</text>
+    
+    <!-- cGAS文本 -->
+    <text x="140" y="345" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#333">cGAS</text>
+  </g>
+  
+  <!-- 从左侧泛素化cGAS指向cGAS Stability区域的箭头 -->
+  <line x1="220" y1="360" x2="340" y2="410" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- ========== 右侧通路 - 突变体 ========== -->
+  
+  <!-- 右侧红色虚线框 -->
+  <rect x="1130" y="210" width="240" height="170" fill="none" stroke="#cc0000" stroke-width="2" stroke-dasharray="8,4"></rect>
+  <text x="1150" y="235" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#cc0000">Interaction</text>
+  
+  <!-- USP14-cGAS相互作用框（顺序相反）-->
+  <g id="rightInteraction">
+    <!-- USP14圆 -->
+    <circle cx="1230" cy="270" r="25" fill="#6699cc" stroke="#336699" stroke-width="2"></circle>
+    <text x="1230" y="275" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#fff">USP14</text>
+    
+    <!-- cGAS框 -->
+    <rect x="1270" y="250" width="80" height="40" rx="5" fill="#ffcc99" stroke="#cc9966" stroke-width="2"></rect>
+    <text x="1310" y="275" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#333">cGAS</text>
+  </g>
+  
+  <!-- 向下箭头 -->
+  <line x1="1260" y1="295" x2="1260" y2="325" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- K282泛素化的cGAS -->
+  <g id="rightUbiquitin">
+    <rect x="1160" y="330" width="160" height="60" rx="5" fill="url(#pinkGradient)" stroke="#cc9999" stroke-width="2"></rect>
+    
+    <!-- 中心红色K282 -->
+    <circle cx="1240" cy="360" r="18" fill="#cc0000"></circle>
+    <text x="1240" y="366" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">K282</text>
+    
+    <!-- 周围的泛素标记 -->
+    <circle cx="1205" cy="345" r="10" fill="#ffff99"></circle>
+    <circle cx="1275" cy="345" r="10" fill="#cc99ff"></circle>
+    <circle cx="1295" cy="375" r="10" fill="#ff9966"></circle>
+    
+    <!-- K48泛素链 -->
+    <circle cx="1220" cy="395" r="12" fill="#ff9933"></circle>
+    <text x="1220" y="399" font-family="Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff">K48</text>
+    <circle cx="1245" cy="395" r="12" fill="#ff9933"></circle>
+    <text x="1245" y="399" font-family="Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff">K48</text>
+    
+    <!-- cGAS文本 -->
+    <text x="1240" y="345" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#333">cGAS</text>
+  </g>
+  
+  <!-- 从右侧泛素化cGAS指向cGAS Stability区域的箭头 -->
+  <line x1="1160" y1="360" x2="1060" y2="410" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- ========== 中间区域：ALDH2调控和ROS/4-HNE ========== -->
+  
+  <!-- 中央分隔虚线 -->
+  <line x1="700" y1="180" x2="700" y2="700" stroke="#999" stroke-width="2" stroke-dasharray="10,5"></line>
+  
+  <!-- 左侧ALDH2标签 -->
+  <rect x="320" y="195" width="80" height="30" rx="15" fill="#e6e6e6" stroke="#999" stroke-width="2"></rect>
+  <text x="360" y="215" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#333">ALDH2</text>
+  
+  <!-- 左侧抑制符号到4-HNE -->
+  <line x1="360" y1="230" x2="360" y2="260" stroke="#333" stroke-width="3"></line>
+  <line x1="355" y1="260" x2="365" y2="260" stroke="#333" stroke-width="3"></line>
+  <line x1="360" y1="262" x2="400" y2="290" stroke="#333" stroke-width="2.5"></line>
+  
+  <!-- 左侧抑制符号到ROS（带箭头尖端）-->
+  <line x1="360" y1="230" x2="375" y2="260" stroke="#333" stroke-width="2.5"></line>
+  <line x1="370" y1="260" x2="380" y2="260" stroke="#333" stroke-width="3"></line>
+  <path d="M 378 260 L 430 285 L 425 283 L 430 285 L 425 287 Z" fill="#333" stroke="#333" stroke-width="2"></path>
+  
+  <!-- 4-HNE -->
+  <circle cx="410" cy="300" r="12" fill="#ff9933"></circle>
+  <circle cx="425" cy="300" r="12" fill="#ff9933"></circle>
+  <text x="417" y="325" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">4-HNE</text>
+  
+  <!-- ROS -->
+  <circle cx="470" cy="295" r="10" fill="#66cccc"></circle>
+  <circle cx="485" cy="300" r="10" fill="#66cccc"></circle>
+  <circle cx="478" cy="310" r="10" fill="#66cccc"></circle>
+  <text x="477" y="330" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">ROS</text>
+  
+  <!-- 左侧：从4-HNE和ROS指向cGAS Stability的箭头 -->
+  <line x1="410" y1="315" x2="380" y2="400" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="477" y1="320" x2="420" y2="400" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- 左侧 cGAS Stability标题 -->
+  <text x="400" y="425" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#cc0000">cGAS Stability</text>
+  
+  <!-- 左侧稳定的cGAS框 -->
+  <g id="leftStableCGAS">
+    <rect x="340" y="440" width="70" height="45" rx="5" fill="#ffcc99" stroke="#cc9966" stroke-width="2"></rect>
+    <text x="375" y="467" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">cGAS</text>
+    
+    <rect x="420" y="455" width="70" height="45" rx="5" fill="#ffcc99" stroke="#cc9966" stroke-width="2"></rect>
+    <text x="455" y="482" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">cGAS</text>
+  </g>
+  
+  <!-- ========== 右侧：ALDH2突变体的调控 ========== -->
+  
+  <!-- 右侧ALDH2标签（带红叉）-->
+  <rect x="780" y="195" width="80" height="30" rx="15" fill="#e6e6e6" stroke="#999" stroke-width="2"></rect>
+  <text x="820" y="215" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#333">ALDH2</text>
+  
+  <!-- 红色X标记 -->
+  <line x1="765" y1="195" x2="785" y2="225" stroke="#cc0000" stroke-width="4"></line>
+  <line x1="785" y1="195" x2="765" y2="225" stroke="#cc0000" stroke-width="4"></line>
+  
+  <!-- 红色星号标记 -->
+  <text x="870" y="218" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#cc0000">*</text>
+  
+  <!-- 右侧ROS到4-HNE的箭头 -->
+  <circle cx="920" cy="295" r="10" fill="#66cccc"></circle>
+  <circle cx="935" cy="300" r="10" fill="#66cccc"></circle>
+  <circle cx="928" cy="310" r="10" fill="#66cccc"></circle>
+  <text x="927" y="330" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">ROS</text>
+  
+  <line x1="940" y1="305" x2="975" y2="300" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- 4-HNE -->
+  <circle cx="990" cy="295" r="12" fill="#ff9933"></circle>
+  <circle cx="1005" cy="295" r="12" fill="#ff9933"></circle>
+  <circle cx="997" cy="310" r="12" fill="#ff9933"></circle>
+  <text x="997" y="335" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">4-HNE</text>
+  
+  <!-- 右侧：从4-HNE指向cGAS Stability的箭头 -->
+  <line x1="997" y1="325" x2="1020" y2="400" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- 右侧 cGAS Stability标题 -->
+  <text x="1000" y="425" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#cc0000">cGAS Stability</text>
+  
+  <!-- 右侧不稳定的cGAS框 -->
+  <g id="rightStableCGAS">
+    <rect x="940" y="440" width="70" height="45" rx="5" fill="#ffcc99" stroke="#cc9966" stroke-width="2"></rect>
+    <text x="975" y="467" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">cGAS</text>
+    
+    <rect x="876" y="455" width="70" height="45" rx="5" fill="#ffcc99" stroke="#cc9966" stroke-width="2" class=""></rect>
+    <text x="913" y="482" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333" class="">cGAS</text>
+  </g>
+  
+  <!-- ========== 底部：TBK1和IRF3通路 ========== -->
+  
+  <!-- 左侧：从cGAS到TBK1的箭头 -->
+  <line x1="375" y1="490" x2="320" y2="540" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="455" y1="485" x2="390" y2="540" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- 左侧TBK1 -->
+  <ellipse cx="350" cy="570" rx="45" ry="25" fill="#99cc66" stroke="#669933" stroke-width="2"></ellipse>
+  <text x="350" y="575" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">TBK1</text>
+  <circle cx="330" cy="555" r="10" fill="#ffee00" stroke="#ccbb00" stroke-width="1.5"></circle>
+  <text x="330" y="560" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#333">P</text>
+  
+  <!-- 右侧：从cGAS到TBK1的箭头 -->
+  <line x1="975" y1="490" x2="1020" y2="540" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="945" y1="485" x2="1000" y2="540" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- 右侧TBK1 -->
+  <ellipse cx="1020" cy="570" rx="45" ry="25" fill="#99cc66" stroke="#669933" stroke-width="2"></ellipse>
+  <text x="1020" y="575" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">TBK1</text>
+  <circle cx="1050" cy="555" r="10" fill="#ffee00" stroke="#ccbb00" stroke-width="1.5"></circle>
+  <text x="1050" y="560" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#333">P</text>
+  
+  <!-- 左侧：从TBK1到IRF3的虚线箭头 -->
+  <line x1="350" y1="595" x2="420" y2="650" stroke="#999" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowhead)"></line>
+  
+  <!-- 右侧：从TBK1到IRF3的实线箭头 -->
+  <line x1="1020" y1="595" x2="950" y2="650" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- 底部半圆形核区域 -->
+  <path d="M 250 700 Q 250 830, 550 850 L 550 900 L 250 900 Z" fill="#e6ddd4" opacity="0.6" class="" transform="translate(0,-28)"></path>
+  <path d="M 850 700 Q 850 830, 1150 850 L 1150 900 L 850 900 Z" fill="#e6ddd4" opacity="0.6" class="" transform="translate(0,-19)"></path>
+  
+  <!-- DNA双螺旋 -->
+  <g id="leftDNA">
+    <path d="M 280 730 Q 290 735, 300 730 Q 310 725, 320 730 Q 330 735, 340 730 Q 350 725, 360 730 Q 370 735, 380 730 Q 390 725, 400 730 Q 410 735, 420 730 Q 430 725, 440 730 Q 450 735, 460 730 Q 470 725, 480 730 Q 490 735, 500 730" fill="none" stroke="#9966cc" stroke-width="3"></path>
+    <path d="M 280 735 Q 290 730, 300 735 Q 310 740, 320 735 Q 330 730, 340 735 Q 350 740, 360 735 Q 370 730, 380 735 Q 390 740, 400 735 Q 410 730, 420 735 Q 430 740, 440 735 Q 450 730, 460 735 Q 470 740, 480 735 Q 490 730, 500 735" fill="none" stroke="#9966cc" stroke-width="3"></path>
+  </g>
+  
+  <g id="rightDNA">
+    <path d="M 880 730 Q 890 735, 900 730 Q 910 725, 920 730 Q 930 735, 940 730 Q 950 725, 960 730 Q 970 735, 980 730 Q 990 725, 1000 730 Q 1010 735, 1020 730 Q 1030 725, 1040 730 Q 1050 735, 1060 730 Q 1070 725, 1080 730 Q 1090 735, 1100 730" fill="none" stroke="#9966cc" stroke-width="3"></path>
+    <path d="M 880 735 Q 890 730, 900 735 Q 910 740, 920 735 Q 930 730, 940 735 Q 950 740, 960 735 Q 970 730, 980 735 Q 990 740, 1000 735 Q 1010 730, 1020 735 Q 1030 740, 1040 735 Q 1050 730, 1060 735 Q 1070 740, 1080 735 Q 1090 730, 1100 735" fill="none" stroke="#9966cc" stroke-width="3"></path>
+  </g>
+  
+  <!-- 左侧IRF3 -->
+  <rect x="395" y="665" width="65" height="28" rx="5" fill="#f0f0f0" stroke="#999" stroke-width="2"></rect>
+  <text x="427" y="683" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">IRF3</text>
+  <circle cx="450" cy="668" r="8" fill="#ffee00" stroke="#ccbb00" stroke-width="1.5"></circle>
+  <text x="450" y="672" font-family="Arial, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#333">P</text>
+  
+  <!-- 右侧IRF3 -->
+  <rect x="915" y="665" width="65" height="28" rx="5" fill="#f0f0f0" stroke="#999" stroke-width="2"></rect>
+  <text x="947" y="683" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">IRF3</text>
+  <circle cx="970" cy="668" r="8" fill="#ffee00" stroke="#ccbb00" stroke-width="1.5"></circle>
+  <text x="970" y="672" font-family="Arial, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#333">P</text>
+  
+  <!-- 从IRF3到DNA的红色箭头 -->
+  <line x1="427" y1="693" x2="390" y2="720" stroke="#cc0000" stroke-width="3" marker-end="url(#arrowheadRed)"></line>
+  <line x1="947" y1="693" x2="980" y2="720" stroke="#cc0000" stroke-width="3" marker-end="url(#arrowheadRed)"></line>
+  
+  <!-- ========== 底部文字标签 ========== -->
+  
+  <!-- 左侧向下的红色箭头 -->
+  <line x1="120" y1="830" x2="120" y2="920" stroke="#cc0000" stroke-width="4" marker-end="url(#arrowheadRed)"></line>
+  
+  <!-- 左侧文字 -->
+  <text x="190" y="895" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333">Pro-inflammatory macrophages</text>
+  
+  <!-- 从右侧指向左侧文字的红色箭头 -->
+  
+  
+  <!-- 右侧文字 -->
+  <text x="858" y="899" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" class="selected">Pro-inflammatory macrophages</text>
+  
+  <!-- 从右侧文字指向右边的红色箭头 -->
+  <line x1="840" y1="909" x2="1160" y2="909" stroke="#cc0000" stroke-width="3" marker-end="url(#arrowheadRed)" class=""></line>
+  
+  <!-- 右侧向上的红色箭头 -->
+  <line x1="1280" y1="920" x2="1280" y2="830" stroke="#cc0000" stroke-width="4" marker-end="url(#arrowheadRed)"></line>
+  
+<line x1="176" y1="909" x2="496" y2="909" stroke="#cc0000" stroke-width="3" marker-end="url(#arrowheadRed)" class=""></line><text x="1023" y="85" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" class="">ALDH2 Knockout</text><text x="181" y="60" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" class="">Wild type ALDH2</text><text x="196" y="85" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" class="">macrophages</text></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

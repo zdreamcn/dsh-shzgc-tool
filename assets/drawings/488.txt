@@ -1,0 +1,167 @@
+<svg width="800" height="480" viewBox="0 0 800 480" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- ==================== 滤镜与渐变定义 (完全保持原样) ==================== -->
+    
+    <!-- 1. 极致拟真的球体渐变 -->
+    <radialGradient id="realSphere" cx="35%" cy="35%" r="60%" fx="30%" fy="30%">
+      <stop offset="0%" style="stop-color:#F08080; stop-opacity:1"></stop> 
+      <stop offset="40%" style="stop-color:#BE4B48; stop-opacity:1"></stop> 
+      <stop offset="100%" style="stop-color:#802020; stop-opacity:1"></stop> 
+    </radialGradient>
+
+    <!-- 2. 玻璃容器前壁 -->
+    <linearGradient id="glassSheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFF5F5; stop-opacity:0.2"></stop>  
+      <stop offset="40%" style="stop-color:#FFFFFF; stop-opacity:0.05"></stop> 
+      <stop offset="100%" style="stop-color:#EBF5FF; stop-opacity:0.7"></stop> 
+    </linearGradient>
+
+    <!-- 3. 背景光晕 -->
+    <filter id="glowFilter" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="15"></feGaussianBlur>
+    </filter>
+
+    <!-- 4. 投影 -->
+    <filter id="shadowFilter" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"></feGaussianBlur>
+      <feOffset dx="0" dy="2" result="offsetblur"></feOffset>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"></feFuncA>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- ========================================================= -->
+  <!-- 0. 环境氛围层 -->
+  <!-- ========================================================= -->
+  
+  <ellipse cx="400" cy="100" rx="300" ry="80" fill="#FFE0E0" opacity="0.6" filter="url(#glowFilter)"></ellipse>
+
+
+  <!-- ========================================================= -->
+  <!-- 1. 容器后壁层 -->
+  <!-- ========================================================= -->
+  
+  <path d="M 50,135 Q 40,260 130,380 L 670,380 Q 760,260 750,135" fill="#F8FAFC" stroke="none" opacity="0.9"></path>
+
+
+  <!-- ========================================================= -->
+  <!-- 2. 内部内容层 (文案已替换) -->
+  <!-- ========================================================= -->
+
+  <!-- 左侧：思维拓展工坊 -->
+  <g transform="translate(145, 275)">
+    <rect x="0" y="0" width="245" height="90" fill="white" filter="url(#shadowFilter)" opacity="0.6"></rect>
+    <rect x="0" y="0" width="245" height="28" fill="#DDE6F0" stroke="#C8D6E6" stroke-width="1"></rect>
+    <rect x="0" y="28" width="245" height="62" fill="white" stroke="#C8D6E6" stroke-width="1"></rect>
+    
+    <!-- 标题替换 -->
+    <text x="122" y="19" font-family="'SimHei', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#333" text-anchor="middle">思维拓展工坊</text>
+    
+    <!-- 内容替换 -->
+    <text x="10" y="48" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" fill="#222" leading-trim="both">
+      <tspan x="12" dy="0">• 奇思妙想记录</tspan>
+      <tspan x="12" dy="18">• 逻辑推理训练</tspan>
+      <tspan x="12" dy="18">• 方案设计与复盘研讨</tspan>
+    </text>
+  </g>
+
+  <!-- 右侧：生活能力实训 -->
+  <g transform="translate(410, 275)">
+    <rect x="0" y="0" width="245" height="90" fill="white" filter="url(#shadowFilter)" opacity="0.6"></rect>
+    <rect x="0" y="0" width="245" height="28" fill="#DDE6F0" stroke="#C8D6E6" stroke-width="1"></rect>
+    <rect x="0" y="28" width="245" height="62" fill="white" stroke="#C8D6E6" stroke-width="1"></rect>
+    
+    <!-- 标题替换 -->
+    <text x="122" y="19" font-family="'SimHei', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#333" text-anchor="middle">生活能力实训</text>
+    
+    <!-- 内容替换 -->
+    <text x="10" y="48" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" fill="#222">
+      <tspan x="12" dy="0">• 时间管理规划</tspan>
+      <tspan x="12" dy="18">• 情绪调节与疏导</tspan>
+      <tspan x="12" dy="18">• 沟通表达与演讲演练</tspan>
+    </text>
+  </g>
+
+
+  <!-- ========================================================= -->
+  <!-- 3. 容器前壁与杯口 -->
+  <!-- ========================================================= -->
+
+  <path d="M 50,135 Q 40,260 130,380 L 670,380 Q 760,260 750,135" fill="url(#glassSheen)" stroke="#B0C4DE" stroke-width="1.5" stroke-opacity="0.8"></path>
+  
+  <ellipse cx="400" cy="135" rx="350" ry="55" fill="none" stroke="#D0D0D0" stroke-width="1"></ellipse>
+  <ellipse cx="400" cy="135" rx="350" ry="55" fill="white" fill-opacity="0.3" stroke="none"></ellipse>
+  
+  <path d="M 180,105 Q 400,170 620,105" fill="none" stroke="#CD5C5C" stroke-width="3" opacity="0.7" stroke-linecap="round"></path>
+
+
+  <!-- ========================================================= -->
+  <!-- 4. 顶部核心信息 (文案已替换) -->
+  <!-- ========================================================= -->
+
+  <!-- 顶部胶囊文案替换 -->
+  <g filter="url(#shadowFilter)">
+    <rect x="290" y="30" width="220" height="46" rx="12" ry="12" fill="#BE4B48" stroke="#A03030" stroke-width="1"></rect>
+    <path d="M 305,35 H 495" stroke="white" stroke-opacity="0.3" stroke-width="2" stroke-linecap="round"></path>
+    <text x="400" y="62" font-family="'SimHei', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="900" fill="white" text-anchor="middle" letter-spacing="2">未来启航</text>
+  </g>
+
+  <!-- Slogan替换 -->
+  <text x="400" y="108" font-family="'SimHei', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="bold" fill="#A83030" text-anchor="middle" letter-spacing="1">赋能每一个独特的梦想</text>
+
+  <!-- 中间标题替换 -->
+  <text x="400" y="164" font-family="'SimHei', 'Microsoft YaHei', sans-serif" font-size="19" font-weight="900" fill="#902020" text-anchor="middle" letter-spacing="3" filter="url(#shadowFilter)" class="selected">多元素养</text>
+
+
+  <!-- ========================================================= -->
+  <!-- 5. 核心课程项链 (文案已替换为核心能力) -->
+  <!-- ========================================================= -->
+
+  <path d="M 60,155 Q 400,295 740,155" fill="none" stroke="#BE4B48" stroke-width="3" stroke-linecap="round"></path>
+
+  <g font-family="'Microsoft YaHei', sans-serif" text-anchor="middle" font-weight="bold" fill="white" font-size="13" filter="url(#shadowFilter)">
+    
+    <!-- 左侧能力 -->
+    <g transform="translate(60, 155)"><circle r="30" fill="url(#realSphere)"></circle><text dy="5">洞察</text></g>
+    <g transform="translate(170, 198)"><circle r="30" fill="url(#realSphere)"></circle><text dy="5">协作</text></g>
+    <g transform="translate(275, 228)"><circle r="30" fill="url(#realSphere)"></circle><text dy="5">健体</text></g>
+    
+    <!-- 中间 (最大 - 核心驱动) -->
+    <g transform="translate(400, 238)">
+        <circle r="38" fill="url(#realSphere)" stroke="white" stroke-width="2.5"></circle>
+        <text dy="-6">自主</text>
+        <text dy="12">探究</text>
+    </g>
+    
+    <!-- 右侧能力 -->
+    <g transform="translate(525, 228)"><circle r="30" fill="url(#realSphere)"></circle><text dy="5">审美</text></g>
+    <g transform="translate(630, 198)"><circle r="30" fill="url(#realSphere)"></circle><text dy="5">数理</text></g>
+    <g transform="translate(740, 155)">
+        <circle r="32" fill="url(#realSphere)"></circle>
+        <text dy="-6">国际</text>
+        <text dy="12">视野</text>
+    </g>
+  </g>
+
+
+  <!-- ========================================================= -->
+  <!-- 6. 底部底座 (文案已替换) -->
+  <!-- ========================================================= -->
+
+  <g transform="translate(0, 5)">
+    <path d="M 130,380 L 670,380 L 670,415 L 130,415 Z" fill="#4A6E9C" stroke="#305080" stroke-width="1"></path>
+    <line x1="130" y1="381" x2="670" y2="381" stroke="#80A0C0" stroke-width="2" stroke-opacity="0.6"></line>
+    
+    <!-- 底部文字替换 -->
+    <text x="400" y="405" font-family="'SimHei', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="bold" fill="white" text-anchor="middle" letter-spacing="2">全人教育成长基石</text>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

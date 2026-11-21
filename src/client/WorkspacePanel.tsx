@@ -11,6 +11,7 @@ import { CertificateView } from './CertificateView.tsx'
 import { CampusQaView } from './CampusQaView.tsx'
 import { ContinueEduView } from './ContinueEduView.tsx'
 import { TelecomView } from './TelecomView.tsx'
+import { ResearchDrawingView } from './ResearchDrawingView.tsx'
 import { DormitoryView } from './DormitoryView.tsx'
 import { StudentProfileView } from './StudentProfileView.tsx'
 import { LessonDesignView } from './LessonDesignView.tsx'
@@ -281,9 +282,9 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
   if (tab.id === 'telecom') {
     return <TelecomView t={t} />
   }
-  /* 科研绘图：占位，显示「功能建设中」 */
+  /* 科研绘图：模板列表（点开某张进入编辑器） */
   if (tab.id === 'research-drawing') {
-    return <UnderConstructionView t={t} tabId={tab.id} labelKey={tab.labelKey} />
+    return <ResearchDrawingView t={t} />
   }
   if (tab.id === 'account-admin') {
     return <AccountAdminView t={t} />

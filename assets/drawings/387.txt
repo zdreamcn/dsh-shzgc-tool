@@ -1,0 +1,384 @@
+<svg width="1200" height="2000" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 2000">
+  <!-- 定义箭头标记 -->
+  <defs>
+    <!-- 标准箭头 -->
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0,0 10,3 0,6" fill="#666666"></polygon>
+    </marker>
+    
+    <!-- 粗箭头 -->
+    <marker id="arrow-thick" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto">
+      <polygon points="0,0 12,4 0,8" fill="#4A4A4A"></polygon>
+    </marker>
+    
+    <!-- 蓝色箭头 -->
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0,0 10,3 0,6" fill="#5A7BA8"></polygon>
+    </marker>
+    
+    <!-- 绿色箭头 -->
+    <marker id="arrow-green" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0,0 10,3 0,6" fill="#6B8E6B"></polygon>
+    </marker>
+  </defs>
+
+  <!-- ========== 左侧阶段标识系统 ========== -->
+  <g id="left-labels">
+    <!-- 理论构建阶段 -->
+    <rect x="10" y="280" width="85" height="200" fill="#C8E6C9" stroke="#6B8E6B" stroke-width="2"></rect>
+    <text x="52" y="320" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#2C5F2D">理</text>
+    <text x="52" y="345" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#2C5F2D">论</text>
+    <text x="52" y="370" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#2C5F2D">构</text>
+    <text x="52" y="395" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#2C5F2D">建</text>
+    <text x="52" y="420" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#2C5F2D">阶</text>
+    <text x="52" y="445" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#2C5F2D">段</text>
+
+    <!-- 机制分析阶段 -->
+    <rect x="10" y="760" width="85" height="280" fill="#BBDEFB" stroke="#5A7BA8" stroke-width="2"></rect>
+    <text x="52" y="810" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#1E3A5F">机</text>
+    <text x="52" y="835" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#1E3A5F">制</text>
+    <text x="52" y="860" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#1E3A5F">分</text>
+    <text x="52" y="885" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#1E3A5F">析</text>
+    <text x="52" y="910" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#1E3A5F">阶</text>
+    <text x="52" y="935" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#1E3A5F">段</text>
+
+    <!-- 实证检验阶段 -->
+    <rect x="10" y="1100" width="85" height="320" fill="#F5E6D3" stroke="#C9A86A" stroke-width="2"></rect>
+    <text x="52" y="1155" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#6B5D3F">实</text>
+    <text x="52" y="1180" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#6B5D3F">证</text>
+    <text x="52" y="1205" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#6B5D3F">检</text>
+    <text x="52" y="1230" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#6B5D3F">验</text>
+    <text x="52" y="1255" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#6B5D3F">阶</text>
+    <text x="52" y="1280" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#6B5D3F">段</text>
+
+    <!-- 政策建议阶段 -->
+    <rect x="10" y="1480" width="85" height="200" fill="#E1BEE7" stroke="#8E6B9E" stroke-width="2"></rect>
+    <text x="52" y="1520" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#5D3A6B">政</text>
+    <text x="52" y="1545" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#5D3A6B">策</text>
+    <text x="52" y="1570" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#5D3A6B">建</text>
+    <text x="52" y="1595" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#5D3A6B">议</text>
+    <text x="52" y="1620" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#5D3A6B">阶</text>
+    <text x="52" y="1645" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#5D3A6B">段</text>
+  </g>
+
+  <!-- ========== 第1层：顶部标题层（图5风格） ========== -->
+  <g id="layer1-title">
+    <!-- 最外层虚线边框 -->
+    <rect x="120" y="30" width="1050" height="180" fill="none" stroke="#7E57C2" stroke-width="3" stroke-dasharray="10,5"></rect>
+    
+    <!-- 主标题背景 -->
+    <rect x="160" y="50" width="970" height="55" fill="#90CAF9" stroke="#5A7BA8" stroke-width="2"></rect>
+    <text x="645" y="85" text-anchor="middle" font-family="SimHei, sans-serif" font-size="24" font-weight="bold" fill="#1E3A5F">
+      智能制造背景下的产业数字化转型路径研究
+    </text>
+    
+    <!-- 副标题行 -->
+    <rect x="220" y="125" width="280" height="65" fill="#E8F5E9" stroke="#6B8E6B" stroke-width="2"></rect>
+    <text x="360" y="150" text-anchor="middle" font-family="SimHei, sans-serif" font-size="14" fill="#2C5F2D">研究背景</text>
+    <text x="360" y="173" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#2C5F2D">Industry 4.0 浪潮</text>
+    
+    <rect x="540" y="125" width="280" height="65" fill="#FFF9C4" stroke="#C9A86A" stroke-width="2"></rect>
+    <text x="680" y="150" text-anchor="middle" font-family="SimHei, sans-serif" font-size="14" fill="#6B5D3F">核心问题</text>
+    <text x="680" y="173" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#6B5D3F">转型路径不明确</text>
+    
+    <rect x="860" y="125" width="280" height="65" fill="#FFCCBC" stroke="#B8634D" stroke-width="2"></rect>
+    <text x="1000" y="150" text-anchor="middle" font-family="SimHei, sans-serif" font-size="14" fill="#6B3A2C">研究意义</text>
+    <text x="1000" y="173" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#6B3A2C">理论创新与实践指导</text>
+  </g>
+
+  <!-- ========== 第2层：问题识别层（图1风格 - 三列并列） ========== -->
+  <g id="layer2-problems">
+    <!-- 整体虚线框 -->
+    <rect x="120" y="250" width="1050" height="250" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="8,4"></rect>
+    
+    <!-- 第一列：转型背景 -->
+    <g id="col1-background">
+      <rect x="150" y="270" width="300" height="45" fill="#B39DDB" stroke="#7E57C2" stroke-width="2"></rect>
+      <text x="300" y="297" text-anchor="middle" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" fill="#4A148C">转型背景</text>
+      
+      <rect x="150" y="330" width="300" height="38" fill="#E1BEE7" stroke="#9575CD" stroke-width="1"></rect>
+      <text x="300" y="353" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#4A148C">技术变革加速</text>
+      
+      <rect x="150" y="380" width="300" height="38" fill="#E1BEE7" stroke="#9575CD" stroke-width="1"></rect>
+      <text x="300" y="403" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#4A148C">市场竞争激化</text>
+      
+      <rect x="150" y="430" width="300" height="38" fill="#E1BEE7" stroke="#9575CD" stroke-width="1"></rect>
+      <text x="300" y="453" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#4A148C">政策驱动强化</text>
+    </g>
+    
+    <!-- 第二列：核心挑战 -->
+    <g id="col2-challenges">
+      <rect x="490" y="270" width="300" height="45" fill="#81C784" stroke="#4CAF50" stroke-width="2"></rect>
+      <text x="640" y="297" text-anchor="middle" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" fill="#1B5E20">核心挑战</text>
+      
+      <rect x="490" y="330" width="300" height="38" fill="#C8E6C9" stroke="#66BB6A" stroke-width="1"></rect>
+      <text x="640" y="353" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#1B5E20">数据孤岛问题</text>
+      
+      <rect x="490" y="380" width="300" height="38" fill="#C8E6C9" stroke="#66BB6A" stroke-width="1"></rect>
+      <text x="640" y="403" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#1B5E20">技术融合障碍</text>
+      
+      <rect x="490" y="430" width="300" height="38" fill="#C8E6C9" stroke="#66BB6A" stroke-width="1"></rect>
+      <text x="640" y="453" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#1B5E20">组织变革阻力</text>
+    </g>
+    
+    <!-- 第三列：战略目标 -->
+    <g id="col3-goals">
+      <rect x="830" y="270" width="300" height="45" fill="#FFB74D" stroke="#FB8C00" stroke-width="2"></rect>
+      <text x="980" y="297" text-anchor="middle" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" fill="#E65100">战略目标</text>
+      
+      <rect x="830" y="330" width="300" height="38" fill="#FFE0B2" stroke="#FFB74D" stroke-width="1"></rect>
+      <text x="980" y="353" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#E65100">提升生产效率</text>
+      
+      <rect x="830" y="380" width="300" height="38" fill="#FFE0B2" stroke="#FFB74D" stroke-width="1"></rect>
+      <text x="980" y="403" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#E65100">优化资源配置</text>
+      
+      <rect x="830" y="430" width="300" height="38" fill="#FFE0B2" stroke="#FFB74D" stroke-width="1"></rect>
+      <text x="980" y="453" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#E65100">增强创新能力</text>
+    </g>
+    
+    <!-- 列间连接箭头 -->
+    <line x1="450" y1="385" x2="490" y2="385" stroke="#666666" stroke-width="2" marker-end="url(#arrow)"></line>
+    <line x1="790" y1="385" x2="830" y2="385" stroke="#666666" stroke-width="2" marker-end="url(#arrow)"></line>
+  </g>
+
+  <!-- ========== 第3层：理论框架层（图2风格 - 左右对称嵌套） ========== -->
+  <g id="layer3-theory">
+    <!-- 左侧：理论基础 -->
+    <rect x="140" y="550" width="480" height="180" fill="none" stroke="#5A7BA8" stroke-width="2" stroke-dasharray="6,3"></rect>
+    
+    <rect x="160" y="565" width="440" height="40" fill="#90CAF9" stroke="#5A7BA8" stroke-width="2"></rect>
+    <text x="380" y="590" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#1E3A5F">理论基础</text>
+    
+    <!-- 左侧嵌套小框 -->
+    <rect x="170" y="620" width="200" height="35" fill="#BBDEFB" stroke="#5A7BA8" stroke-width="1"></rect>
+    <text x="270" y="642" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#1E3A5F">价值链理论</text>
+    
+    <rect x="170" y="665" width="200" height="35" fill="#BBDEFB" stroke="#5A7BA8" stroke-width="1"></rect>
+    <text x="270" y="687" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#1E3A5F">创新扩散理论</text>
+    
+    <rect x="390" y="620" width="200" height="35" fill="#BBDEFB" stroke="#5A7BA8" stroke-width="1"></rect>
+    <text x="490" y="642" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#1E3A5F">资源基础观</text>
+    
+    <rect x="390" y="665" width="200" height="35" fill="#BBDEFB" stroke="#5A7BA8" stroke-width="1"></rect>
+    <text x="490" y="687" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#1E3A5F">组织学习理论</text>
+    
+    <!-- 右侧：分析维度 -->
+    <rect x="670" y="550" width="480" height="180" fill="none" stroke="#6B8E6B" stroke-width="2" stroke-dasharray="6,3"></rect>
+    
+    <rect x="690" y="565" width="440" height="40" fill="#A5D6A7" stroke="#6B8E6B" stroke-width="2"></rect>
+    <text x="910" y="590" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#2C5F2D">分析维度</text>
+    
+    <!-- 右侧嵌套小框 -->
+    <rect x="700" y="620" width="200" height="35" fill="#C8E6C9" stroke="#6B8E6B" stroke-width="1"></rect>
+    <text x="800" y="642" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">技术维度</text>
+    
+    <rect x="700" y="665" width="200" height="35" fill="#C8E6C9" stroke="#6B8E6B" stroke-width="1"></rect>
+    <text x="800" y="687" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">组织维度</text>
+    
+    <rect x="920" y="620" width="200" height="35" fill="#C8E6C9" stroke="#6B8E6B" stroke-width="1"></rect>
+    <text x="1020" y="642" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">流程维度</text>
+    
+    <rect x="920" y="665" width="200" height="35" fill="#C8E6C9" stroke="#6B8E6B" stroke-width="1"></rect>
+    <text x="1020" y="687" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">生态维度</text>
+    
+    <!-- 左右连接 -->
+    <line x1="620" y1="640" x2="670" y2="640" stroke="#666666" stroke-width="2" marker-end="url(#arrow)"></line>
+  </g>
+
+  <!-- ========== 第4层：分析路径层（图3风格 - 流程机制） ========== -->
+  <g id="layer4-mechanism">
+    <!-- 最外层边框 -->
+    <rect x="120" y="760" width="1050" height="280" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="10,5"></rect>
+    
+    <!-- 左侧：影响因素 -->
+    <g id="factors">
+      <rect x="150" y="785" width="240" height="230" fill="none" stroke="#999999" stroke-width="2" stroke-dasharray="5,3"></rect>
+      
+      <rect x="165" y="800" width="210" height="38" fill="#D1C4E9" stroke="#9575CD" stroke-width="1"></rect>
+      <text x="270" y="823" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#4A148C">技术成熟度</text>
+      
+      <rect x="165" y="850" width="210" height="38" fill="#D1C4E9" stroke="#9575CD" stroke-width="1"></rect>
+      <text x="270" y="873" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#4A148C">组织准备度</text>
+      
+      <rect x="165" y="900" width="210" height="38" fill="#D1C4E9" stroke="#9575CD" stroke-width="1"></rect>
+      <text x="270" y="923" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#4A148C">资源投入度</text>
+      
+      <rect x="165" y="950" width="210" height="38" fill="#D1C4E9" stroke="#9575CD" stroke-width="1"></rect>
+      <text x="270" y="973" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#4A148C">外部环境</text>
+    </g>
+    
+    <!-- 中央：核心机制 -->
+    <g id="core-mechanism">
+      <rect x="440" y="810" width="280" height="180" fill="#E3F2FD" stroke="#5A7BA8" stroke-width="3"></rect>
+      <text x="580" y="845" text-anchor="middle" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" fill="#1E3A5F">数字化转型</text>
+      <text x="580" y="875" text-anchor="middle" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" fill="#1E3A5F">核心机制</text>
+      <line x1="460" y1="895" x2="700" y2="895" stroke="#5A7BA8" stroke-width="2"></line>
+      <text x="580" y="920" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#1E3A5F">技术赋能</text>
+      <text x="580" y="943" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#1E3A5F">流程再造</text>
+      <text x="580" y="966" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#1E3A5F">价值创造</text>
+    </g>
+    
+    <!-- 右侧：实施路径 -->
+    <g id="paths">
+      <rect x="780" y="785" width="350" height="230" fill="none" stroke="#999999" stroke-width="2" stroke-dasharray="5,3"></rect>
+      
+      <rect x="800" y="800" width="150" height="38" fill="#FFF9C4" stroke="#C9A86A" stroke-width="1"></rect>
+      <text x="875" y="823" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#6B5D3F">战略规划</text>
+      
+      <rect x="960" y="800" width="150" height="38" fill="#FFECB3" stroke="#C9A86A" stroke-width="1"></rect>
+      <text x="1035" y="823" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#6B5D3F">顶层设计</text>
+      
+      <rect x="800" y="850" width="150" height="38" fill="#FFF9C4" stroke="#C9A86A" stroke-width="1"></rect>
+      <text x="875" y="873" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#6B5D3F">试点应用</text>
+      
+      <rect x="960" y="850" width="150" height="38" fill="#FFECB3" stroke="#C9A86A" stroke-width="1"></rect>
+      <text x="1035" y="873" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#6B5D3F">技术实施</text>
+      
+      <rect x="800" y="900" width="150" height="38" fill="#FFF9C4" stroke="#C9A86A" stroke-width="1"></rect>
+      <text x="875" y="923" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#6B5D3F">全面推广</text>
+      
+      <rect x="960" y="900" width="150" height="38" fill="#FFECB3" stroke="#C9A86A" stroke-width="1"></rect>
+      <text x="1035" y="923" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#6B5D3F">规模应用</text>
+      
+      <rect x="800" y="950" width="150" height="38" fill="#FFF9C4" stroke="#C9A86A" stroke-width="1"></rect>
+      <text x="875" y="973" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#6B5D3F">持续优化</text>
+      
+      <rect x="960" y="950" width="150" height="38" fill="#FFECB3" stroke="#C9A86A" stroke-width="1"></rect>
+      <text x="1035" y="973" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#6B5D3F">迭代升级</text>
+    </g>
+    
+    <!-- 流程连接 -->
+    <line x1="390" y1="900" x2="440" y2="900" stroke="#4A4A4A" stroke-width="3" marker-end="url(#arrow-thick)"></line>
+    <line x1="720" y1="900" x2="780" y2="900" stroke="#4A4A4A" stroke-width="3" marker-end="url(#arrow-thick)"></line>
+  </g>
+
+  <!-- ========== 第5层：实证研究层（图4风格 - 矩阵展开） ========== -->
+  <g id="layer5-empirical">
+    <!-- 整体边框 -->
+    <rect x="120" y="1100" width="1050" height="320" fill="none" stroke="#C9A86A" stroke-width="2" stroke-dasharray="8,4"></rect>
+    
+    <!-- 左侧：研究方法 -->
+    <g id="methods">
+      <rect x="150" y="1130" width="280" height="50" fill="#BCAAA4" stroke="#8D6E63" stroke-width="2"></rect>
+      <text x="290" y="1160" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#3E2723">研究方法</text>
+      
+      <rect x="150" y="1200" width="280" height="45" fill="#D7CCC8" stroke="#A1887F" stroke-width="1"></rect>
+      <text x="290" y="1227" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#3E2723">问卷调查法</text>
+      
+      <rect x="150" y="1260" width="280" height="45" fill="#D7CCC8" stroke="#A1887F" stroke-width="1"></rect>
+      <text x="290" y="1287" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#3E2723">案例研究法</text>
+      
+      <rect x="150" y="1320" width="280" height="45" fill="#D7CCC8" stroke="#A1887F" stroke-width="1"></rect>
+      <text x="290" y="1347" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#3E2723">实证分析法</text>
+    </g>
+    
+    <!-- 右侧：案例与效果矩阵 -->
+    <g id="cases-matrix">
+      <rect x="480" y="1130" width="640" height="50" fill="#9FA8DA" stroke="#5C6BC0" stroke-width="2"></rect>
+      <text x="800" y="1160" text-anchor="middle" font-family="SimHei, sans-serif" font-size="15" font-weight="bold" fill="#1A237E">案例分析与效果评估</text>
+      
+      <!-- 第一行 -->
+      <rect x="490" y="1200" width="300" height="50" fill="#C5CAE9" stroke="#7986CB" stroke-width="1"></rect>
+      <text x="640" y="1230" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#1A237E">制造企业A：智能工厂建设</text>
+      
+      <rect x="810" y="1200" width="300" height="50" fill="#E8EAF6" stroke="#9FA8DA" stroke-width="1"></rect>
+      <text x="960" y="1223" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#1A237E">生产效率提升35%</text>
+      <text x="960" y="1240" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#1A237E">成本降低28%</text>
+      
+      <!-- 第二行 -->
+      <rect x="490" y="1265" width="300" height="50" fill="#C5CAE9" stroke="#7986CB" stroke-width="1"></rect>
+      <text x="640" y="1295" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#1A237E">装备企业B：数字孪生应用</text>
+      
+      <rect x="810" y="1265" width="300" height="50" fill="#E8EAF6" stroke="#9FA8DA" stroke-width="1"></rect>
+      <text x="960" y="1288" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#1A237E">研发周期缩短40%</text>
+      <text x="960" y="1305" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#1A237E">故障率下降45%</text>
+      
+      <!-- 第三行 -->
+      <rect x="490" y="1330" width="300" height="50" fill="#C5CAE9" stroke="#7986CB" stroke-width="1"></rect>
+      <text x="640" y="1360" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" fill="#1A237E">电子企业C：供应链数字化</text>
+      
+      <rect x="810" y="1330" width="300" height="50" fill="#E8EAF6" stroke="#9FA8DA" stroke-width="1"></rect>
+      <text x="960" y="1353" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#1A237E">库存周转率提升52%</text>
+      <text x="960" y="1370" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#1A237E">交付准时率提升30%</text>
+    </g>
+    
+    <!-- 连接箭头 -->
+    <line x1="430" y1="1270" x2="480" y2="1270" stroke="#5C6BC0" stroke-width="2" marker-end="url(#arrow-blue)"></line>
+  </g>
+
+  <!-- ========== 第6层：结论层（图5风格 - 流程箭头） ========== -->
+  <g id="layer6-conclusion">
+    <!-- 外框 -->
+    <rect x="120" y="1480" width="1050" height="200" fill="none" stroke="#6B8E6B" stroke-width="3" stroke-dasharray="12,6"></rect>
+    
+    <!-- 第一个结论框 -->
+    <rect x="150" y="1510" width="280" height="140" fill="#E8F5E9" stroke="#66BB6A" stroke-width="2"></rect>
+    <text x="290" y="1540" text-anchor="middle" font-family="SimHei, sans-serif" font-size="14" font-weight="bold" fill="#2C5F2D">研究结论一</text>
+    <text x="290" y="1565" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">技术-组织-环境框架</text>
+    <text x="290" y="1588" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">是数字化转型的</text>
+    <text x="290" y="1611" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">关键影响因素体系</text>
+    
+    <!-- 立体箭头1 -->
+    <g transform="translate(445, 1565)">
+      <polygon points="0,0 30,0 45,15 30,30 0,30 15,15" fill="#8BC34A" stroke="#689F38" stroke-width="1"></polygon>
+    </g>
+    
+    <!-- 第二个结论框 -->
+    <rect x="520" y="1510" width="280" height="140" fill="#F1F8E9" stroke="#8BC34A" stroke-width="2"></rect>
+    <text x="660" y="1540" text-anchor="middle" font-family="SimHei, sans-serif" font-size="14" font-weight="bold" fill="#2C5F2D">研究结论二</text>
+    <text x="660" y="1565" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">转型路径呈现</text>
+    <text x="660" y="1588" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">"战略-试点-推广-</text>
+    <text x="660" y="1611" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">优化"的阶段特征</text>
+    
+    <!-- 立体箭头2 -->
+    <g transform="translate(815, 1565)">
+      <polygon points="0,0 30,0 45,15 30,30 0,30 15,15" fill="#8BC34A" stroke="#689F38" stroke-width="1"></polygon>
+    </g>
+    
+    <!-- 第三个结论框 -->
+    <rect x="890" y="1510" width="280" height="140" fill="#DCEDC8" stroke="#9CCC65" stroke-width="2"></rect>
+    <text x="1030" y="1540" text-anchor="middle" font-family="SimHei, sans-serif" font-size="14" font-weight="bold" fill="#2C5F2D">研究结论三</text>
+    <text x="1030" y="1565" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">企业应构建动态能力</text>
+    <text x="1030" y="1588" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">持续推进数字化</text>
+    <text x="1030" y="1611" text-anchor="middle" font-family="SimHei, sans-serif" font-size="12" fill="#2C5F2D">转型深化与升级</text>
+  </g>
+
+  <!-- ========== 第7层：政策建议 ========== -->
+  <g id="layer7-recommendations">
+    <rect x="120" y="1730" width="1050" height="210" fill="none" stroke="#9575CD" stroke-width="2" stroke-dasharray="10,5"></rect>
+    
+    <rect x="200" y="1750" width="890" height="45" fill="#CE93D8" stroke="#AB47BC" stroke-width="2"></rect>
+    <text x="645" y="1778" text-anchor="middle" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" fill="#4A148C">政策建议与实践启示</text>
+    
+    <!-- 四个建议框 -->
+    <rect x="150" y="1820" width="240" height="95" fill="#F3E5F5" stroke="#BA68C8" stroke-width="1"></rect>
+    <text x="270" y="1845" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" font-weight="bold" fill="#4A148C">政府层面</text>
+    <text x="270" y="1867" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C">完善政策体系</text>
+    <text x="270" y="1885" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C">加强资金支持</text>
+    <text x="270" y="1903" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C">优化营商环境</text>
+    
+    <rect x="420" y="1820" width="240" height="95" fill="#F3E5F5" stroke="#BA68C8" stroke-width="1"></rect>
+    <text x="540" y="1845" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" font-weight="bold" fill="#4A148C">企业层面</text>
+    <text x="540" y="1867" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C">明确转型战略</text>
+    <text x="540" y="1885" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C">强化人才培养</text>
+    <text x="540" y="1903" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C">推进技术融合</text>
+    
+    <rect x="690" y="1820" width="240" height="95" fill="#F3E5F5" stroke="#BA68C8" stroke-width="1"></rect>
+    <text x="810" y="1845" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" font-weight="bold" fill="#4A148C">平台层面</text>
+    <text x="810" y="1867" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C">构建服务体系</text>
+    <text x="810" y="1885" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C">促进资源共享</text>
+    <text x="810" y="1903" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C">推动协同创新</text>
+    
+    <rect x="960" y="1820" width="184" height="95" fill="#F3E5F5" stroke="#BA68C8" stroke-width="1" class=""></rect>
+    <text x="1049" y="1845" text-anchor="middle" font-family="SimHei, sans-serif" font-size="13" font-weight="bold" fill="#4A148C" class="">社会层面</text>
+    <text x="1053" y="1867" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C" class="">培育数字文化</text>
+    <text x="1053" y="1885" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C" class="">提升数字素养</text>
+    <text x="1054" y="1903" text-anchor="middle" font-family="SimHei, sans-serif" font-size="11" fill="#4A148C" class="selected">营造创新氛围</text>
+  </g>
+
+  <!-- 整体大框 -->
+  <rect x="105" y="15" width="1080" height="1945" fill="none" stroke="#333333" stroke-width="4" stroke-dasharray="15,8"></rect>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

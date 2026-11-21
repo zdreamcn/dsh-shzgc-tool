@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 880" style="background-color:#fff;" width="1000" height="880">
+  <!-- 定义样式 -->
+  <style>
+    .node { fill: #000; }
+    .label-year { font-family: 'Microsoft YaHei', sans-serif; font-size: 11px; font-weight: bold; fill: #333; text-anchor: middle; }
+    .label-text { font-family: 'Microsoft YaHei', sans-serif; font-size: 11px; fill: #333; text-anchor: middle; }
+    .ref-num { font-size: 8px; baseline-shift: super; fill: #5b9bd5; }
+    .v-line { stroke: #000; stroke-width: 0.8; }
+    .v-dash { stroke: #2b5797; stroke-width: 1.5; stroke-dasharray: 5,5; }
+    .citation { font-family: 'SimSun', serif; font-size: 22px; fill: #333; }
+    .italic { font-style: italic; }
+  </style>
+
+  <!-- 1. 背景主体：蓝色大箭头 -->
+  <path d="M 23 241 C 150 350 500 580 825 450 L 825 555 L 972 435 L 825 315 L 825 415 C 500 540 150 320 23 241 Z" fill="#cfe2f3" stroke="#2b5797" stroke-width="2"></path>
+  
+  <!-- 中央虚线参考轴 -->
+  <path d="M 32 265 C 155 375 500 565 825 435 L 940 435" fill="none" stroke="#2b5797" stroke-width="0.5" stroke-dasharray="2,2" opacity="0.3"></path>
+
+  <!-- 2. 1997-2008 阶段：信息化起步 -->
+  <!-- 1997 -->
+  <circle cx="38" cy="275" r="2.5" class="node"></circle>
+  <line x1="38" y1="275" x2="38" y2="335" class="v-line"></line>
+  <text x="38" y="350" class="label-year">1997</text>
+  <text x="38" y="365" class="label-text">数字化资源</text>
+  <text x="38" y="380" class="label-text">与网络</text>
+  <text x="38" y="395" class="label-text">图书馆<tspan class="ref-num">01,02</tspan></text>
+
+  <!-- 1998 -->
+  <circle cx="72" cy="308" r="2.5" class="node"></circle>
+  <line x1="72" y1="308" x2="72" y2="250" class="v-line"></line>
+  <text x="72" y="215" class="label-year">1998</text>
+  <text x="72" y="230" class="label-text">多媒体</text>
+  <text x="72" y="243" class="label-text">教学课件<tspan class="ref-num">03</tspan></text>
+
+  <!-- 2003 -->
+  <circle cx="104" cy="338" r="2.5" class="node"></circle>
+  <line x1="104" y1="338" x2="104" y2="385" class="v-line"></line>
+  <text x="104" y="400" class="label-year">2003</text>
+  <text x="104" y="415" class="label-text">学习管理</text>
+  <text x="104" y="428" class="label-text">系统平台<tspan class="ref-num">05</tspan></text>
+
+  <!-- 2004 -->
+  <circle cx="138" cy="368" r="2.5" class="node"></circle>
+  <line x1="138" y1="368" x2="138" y2="300" class="v-line"></line>
+  <text x="138" y="235" class="label-year">2004</text>
+  <text x="138" y="250" class="label-text">交互式</text>
+  <text x="138" y="263" class="label-text">虚拟教室</text>
+  <text x="138" y="276" class="label-text">应用<tspan class="ref-num">06</tspan></text>
+
+  <!-- 2005 -->
+  <circle cx="171" cy="400" r="2.5" class="node"></circle>
+  <line x1="171" y1="400" x2="171" y2="445" class="v-line"></line>
+  <text x="171" y="460" class="label-year">2005</text>
+  <text x="171" y="475" class="label-text">协作式</text>
+  <text x="171" y="488" class="label-text">知识共享<tspan class="ref-num">08</tspan></text>
+
+  <!-- 2008 -->
+  <circle cx="208" cy="430" r="2.5" class="node"></circle>
+  <line x1="208" y1="430" x2="208" y2="350" class="v-line"></line>
+  <text x="208" y="240" class="label-year">2008</text>
+  <text x="208" y="255" class="label-text">开放</text>
+  <text x="208" y="268" class="label-text">教学资源<tspan class="ref-num">10</tspan></text>
+  <line x1="208" y1="430" x2="208" y2="600" class="v-dash"></line>
+  <text x="208" y="620" class="label-year">年份</text>
+  <text x="208" y="635" class="label-year">2008</text>
+
+  <!-- 3. 2010-2018 阶段：移动互联 -->
+  <!-- 2010 -->
+  <circle cx="243" cy="455" r="2.5" class="node"></circle>
+  <line x1="243" y1="455" x2="243" y2="510" class="v-line"></line>
+  <text x="243" y="525" class="label-year">2010</text>
+  <text x="243" y="540" class="label-text">移动教学</text>
+  <text x="243" y="553" class="label-text">模式探索</text>
+  <text x="243" y="566" class="label-text">应用<tspan class="ref-num">17</tspan></text>
+
+  <!-- 2013 -->
+  <circle cx="283" cy="485" r="2.5" class="node"></circle>
+  <line x1="283" y1="485" x2="283" y2="355" class="v-line"></line>
+  <text x="283" y="270" class="label-year">2013</text>
+  <text x="283" y="285" class="label-text">大规模</text>
+  <text x="283" y="298" class="label-text">在线课程</text>
+  <text x="283" y="311" class="label-text">(MOOC)<tspan class="ref-num">21</tspan></text>
+
+  <!-- 2015 -->
+  <circle cx="323" cy="505" r="2.5" class="node"></circle>
+  <line x1="323" y1="505" x2="323" y2="540" class="v-line"></line>
+  <text x="323" y="555" class="label-year">2015</text>
+  <text x="323" y="570" class="label-text">游戏化学习</text>
+  <text x="323" y="583" class="label-text">翻转课堂</text>
+  <text x="323" y="596" class="label-text">模式普及<tspan class="ref-num">25,26</tspan></text>
+
+  <!-- 2016 -->
+  <circle cx="363" cy="518" r="2.5" class="node"></circle>
+  <line x1="363" y1="518" x2="363" y2="245" class="v-line"></line>
+  <text x="363" y="180" class="label-year">2016</text>
+  <text x="363" y="195" class="label-text">沉浸式</text>
+  <text x="363" y="208" class="label-text">虚拟现实</text>
+  <text x="363" y="221" class="label-text">实验室<tspan class="ref-num">28</tspan></text>
+  <text x="363" y="285" class="label-year">2016</text>
+  <text x="363" y="300" class="label-text">微课内容</text>
+  <text x="363" y="313" class="label-text">设计标准<tspan class="ref-num">29</tspan></text>
+
+  <!-- 2017 -->
+  <circle cx="408" cy="530" r="2.5" class="node"></circle>
+  <line x1="408" y1="530" x2="408" y2="560" class="v-line"></line>
+  <text x="408" y="575" class="label-year">2017</text>
+  <text x="408" y="590" class="label-text">数据驱动</text>
+  <text x="408" y="603" class="label-text">教学测评</text>
+  <text x="408" y="616" class="label-text">工具<tspan class="ref-num">34</tspan></text>
+
+  <!-- 2018 -->
+  <circle cx="460" cy="538" r="2.5" class="node"></circle>
+  <line x1="460" y1="538" x2="460" y2="320" class="v-line"></line>
+  <text x="460" y="230" class="label-year">2018</text>
+  <text x="460" y="245" class="label-text">个性化</text>
+  <text x="460" y="258" class="label-text">自适应路径</text>
+  <text x="460" y="271" class="label-text">推荐<tspan class="ref-num">40</tspan></text>
+  <text x="460" y="345" class="label-year">2018</text>
+  <text x="460" y="360" class="label-text">自动</text>
+  <text x="460" y="373" class="label-text">辅导系统<tspan class="ref-num">42</tspan></text>
+  <line x1="460" y1="538" x2="460" y2="700" class="v-dash"></line>
+  <text x="460" y="715" class="label-year">年份</text>
+  <text x="460" y="730" class="label-year">2018</text>
+
+  <!-- 4. 2019-2021 阶段：智慧转型 -->
+  <!-- 2019 -->
+  <circle cx="538" cy="548" r="2.5" class="node"></circle>
+  <line x1="538" y1="548" x2="538" y2="280" class="v-line"></line>
+  <text x="538" y="215" class="label-year">2019</text>
+  <text x="538" y="230" class="label-text">混合式</text>
+  <text x="538" y="243" class="label-text">教学框架<tspan class="ref-num">53</tspan></text>
+  <text x="538" y="325" class="label-year">2019</text>
+  <text x="538" y="340" class="label-text">认知模型</text>
+  <text x="538" y="353" class="label-text">分析系统<tspan class="ref-num">51</tspan></text>
+  <line x1="538" y1="548" x2="538" y2="610" class="v-line"></line>
+  <text x="538" y="525" class="label-year">2019</text>
+  <text x="538" y="540" class="label-text">远程同步</text>
+  <text x="538" y="553" class="label-text">互动课堂<tspan class="ref-num">58</tspan></text>
+  <text x="538" y="625" class="label-year">2019</text>
+  <text x="538" y="640" class="label-text">区块链</text>
+  <text x="538" y="653" class="label-text">学分认证<tspan class="ref-num">55</tspan></text>
+
+  <!-- 2020 -->
+  <circle cx="617" cy="552" r="2.5" class="node"></circle>
+  <line x1="617" y1="552" x2="617" y2="310" class="v-line"></line>
+  <text x="617" y="235" class="label-year">2020</text>
+  <text x="617" y="250" class="label-text">全过程</text>
+  <text x="617" y="263" class="label-text">教学行为</text>
+  <text x="617" y="276" class="label-text">分析<tspan class="ref-num">66</tspan></text>
+  <text x="617" y="335" class="label-year">2020</text>
+  <text x="617" y="350" class="label-text">云端</text>
+  <text x="617" y="363" class="label-text">教研协作<tspan class="ref-num">69</tspan></text>
+  <line x1="617" y1="552" x2="617" y2="610" class="v-line"></line>
+  <text x="617" y="535" class="label-year">2020</text>
+  <text x="617" y="550" class="label-text">全球数字</text>
+  <text x="617" y="563" class="label-text">校园倡议<tspan class="ref-num">61</tspan></text>
+  <text x="617" y="620" class="label-year">2020</text>
+  <text x="617" y="635" class="label-text">泛在</text>
+  <text x="617" y="648" class="label-text">学习空间<tspan class="ref-num">67</tspan></text>
+
+  <!-- 2021 -->
+  <circle cx="696" cy="550" r="2.5" class="node"></circle>
+  <line x1="696" y1="550" x2="696" y2="250" class="v-line"></line>
+  <text x="696" y="205" class="label-year">2021</text>
+  <text x="696" y="220" class="label-text">AI辅助</text>
+  <text x="696" y="233" class="label-text">作业批改系统<tspan class="ref-num">77</tspan></text>
+  <text x="696" y="295" class="label-year">2021</text>
+  <text x="696" y="310" class="label-text">共情式</text>
+  <text x="696" y="323" class="label-text">智能反馈<tspan class="ref-num">79</tspan></text>
+
+  <!-- 5. 2022-2024 阶段：通用智能 -->
+  <!-- 2022 -->
+  <circle cx="761" cy="542" r="2.5" class="node"></circle>
+  <line x1="761" y1="542" x2="761" y2="345" class="v-line"></line>
+  <text x="761" y="300" class="label-year">2022</text>
+  <text x="761" y="315" class="label-text">生成式</text>
+  <text x="761" y="328" class="label-text">知识图谱</text>
+  <text x="761" y="341" class="label-text">构建<tspan class="ref-num">81</tspan></text>
+  <line x1="761" y1="542" x2="761" y2="615" class="v-line"></line>
+  <text x="761" y="545" class="label-year">2022</text>
+  <text x="761" y="560" class="label-text">学习行为</text>
+  <text x="761" y="573" class="label-text">神经网络</text>
+  <text x="761" y="586" class="label-text">预测模型<tspan class="ref-num">82</tspan></text>
+  <text x="761" y="635" class="label-year">2022</text>
+  <text x="761" y="650" class="label-text">教育</text>
+  <text x="761" y="663" class="label-text">元宇宙</text>
+  <text x="761" y="676" class="label-text">场景应用<tspan class="ref-num">85</tspan></text>
+
+  <!-- 2023 -->
+  <circle cx="851" cy="515" r="2.5" class="node"></circle>
+  <line x1="851" y1="515" x2="851" y2="285" class="v-line"></line>
+  <text x="851" y="215" class="label-year">2023</text>
+  <text x="851" y="230" class="label-text">大语言模型</text>
+  <text x="851" y="243" class="label-text">(LLM)</text>
+  <text x="851" y="256" class="label-text">智能导师<tspan class="ref-num">93</tspan></text>
+  <text x="851" y="305" class="label-year">2023</text>
+  <text x="851" y="320" class="label-text">情景化</text>
+  <text x="851" y="333" class="label-text">教学设计</text>
+  <text x="851" y="346" class="label-text">自动化<tspan class="ref-num">97</tspan></text>
+  <line x1="851" y1="515" x2="851" y2="585" class="v-line"></line>
+  <text x="851" y="605" class="label-year">2023</text>
+  <text x="851" y="620" class="label-text">教育AI</text>
+  <text x="851" y="633" class="label-text">伦理准则<tspan class="ref-num">98</tspan></text>
+
+  <!-- 2024 -->
+  <circle cx="922" cy="475" r="2.5" class="node"></circle>
+  <line x1="922" y1="475" x2="922" y2="295" class="v-line"></line>
+  <text x="922" y="210" class="label-year">2024</text>
+  <text x="922" y="225" class="label-text">个性化</text>
+  <text x="922" y="238" class="label-text">课程体系</text>
+  <text x="922" y="251" class="label-text">生成<tspan class="ref-num">105</tspan></text>
+  <text x="922" y="315" class="label-year">2024</text>
+  <text x="922" y="330" class="label-text">通用</text>
+  <text x="922" y="343" class="label-text">教育智能</text>
+  <text x="922" y="356" class="label-text">演进<tspan class="ref-num">108</tspan></text>
+  <line x1="922" y1="475" x2="922" y2="520" class="v-line"></line>
+  <text x="922" y="535" class="label-year">2024</text>
+  <text x="922" y="550" class="label-text">多模态</text>
+  <text x="922" y="563" class="label-text">交互式</text>
+  <text x="922" y="576" class="label-text">教学反馈<tspan class="ref-num">110</tspan></text>
+
+  <!-- 6. 底部分类说明框 -->
+  <rect x="163" y="705" width="270" height="35" fill="#c5e0b4" rx="2" ry="2"></rect>
+  <text x="298" y="728" style="font-family:'Microsoft YaHei'; font-size:10px; fill:#333; text-anchor:middle;">多媒体整合、Web 2.0 教学法等</text>
+
+  <rect x="490" y="705" width="320" height="35" fill="#deebf7" rx="2" ry="2"></rect>
+  <text x="650" y="728" style="font-family:'Microsoft YaHei'; font-size:10px; fill:#333; text-anchor:middle;">自适应算法与生成式人工智能</text>
+
+  <!-- 7. 底部引用文献文字 -->
+  <text x="282" y="827" class="citation selected" style="opacity: 1;">未来数字教学与智慧学习系统的演进路线图</text>
+  <text x="36" y="830" class="citation" style="opacity: 1;"></text>
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

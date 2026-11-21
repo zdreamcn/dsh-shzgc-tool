@@ -1,0 +1,201 @@
+<svg width="900" height="800" viewBox="0 0 900 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 定义细箭头 (用于内部流程) -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#333" class=""></polygon>
+    </marker>
+    <!-- 定义实心圆点 -->
+    <marker id="dot" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
+      <circle cx="5" cy="5" r="3" fill="black" class=""></circle>
+    </marker>
+    <!-- 定义灰色大箭头 (用于层级连接) -->
+    <marker id="arrowGray" markerWidth="15" markerHeight="15" refX="7.5" refY="7.5" orient="auto">
+        <polygon points="0,0 15,7.5 0,15" fill="#ccc" class=""></polygon>
+    </marker>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="900" height="800" fill="white" class="" x="-173" y="0"></rect>
+
+  <!-- ############################################################ -->
+  <!-- 第一部分：顶部核心架构 -->
+  <!-- ############################################################ -->
+  
+  <!-- 顶部标题栏 -->
+  <rect x="50" y="30" width="800" height="45" fill="black" class=""></rect>
+  <text x="450" y="60" font-family="'SimHei', 'Heiti SC', sans-serif" font-size="22" font-weight="bold" fill="white" text-anchor="middle" class="">未来智慧教育协同育人机制</text>
+
+  <!-- 主外框 -->
+  <rect x="50" y="75" width="800" height="350" fill="none" stroke="black" stroke-width="2" class=""></rect>
+
+  <!-- 顶部连接线与分类标签 -->
+  <line x1="145" y1="95" x2="145" y2="115" stroke="#888" stroke-width="1" class=""></line>
+  <line x1="145" y1="95" x2="325" y2="95" stroke="#888" stroke-width="1" class=""></line>
+  <line x1="325" y1="95" x2="325" y2="115" stroke="#888" stroke-width="1" class=""></line>
+  <line x1="540" y1="95" x2="540" y2="115" stroke="#888" stroke-width="1" class=""></line>
+  <line x1="740" y1="95" x2="740" y2="115" stroke="#888" stroke-width="1" class=""></line>
+  
+  <line x1="235" y1="75" x2="235" y2="95" stroke="#888" stroke-width="1" class=""></line>
+  <line x1="540" y1="75" x2="540" y2="95" stroke="#888" stroke-width="1" class=""></line>
+  <line x1="740" y1="75" x2="740" y2="95" stroke="#888" stroke-width="1" class=""></line>
+
+  <text x="235" y="108" font-family="sans-serif" font-size="12" fill="#666" text-anchor="middle" class="">智慧教学服务载体</text>
+  <text x="582" y="108" font-family="sans-serif" font-size="12" fill="#666" text-anchor="middle" class="">智慧校园载体</text>
+  <text x="780" y="108" font-family="sans-serif" font-size="12" fill="#666" text-anchor="middle" class="">知识共享内容</text>
+
+  <!-- 第一列：智能终端 (原智能组件) -->
+  <g transform="translate(70, 120)" class="">
+    <rect x="0" y="0" width="160" height="290" fill="none" stroke="black" stroke-width="2" class=""></rect>
+    <text x="80" y="30" font-family="'SimHei', sans-serif" font-size="20" font-weight="bold" text-anchor="middle" class="">教学终端</text>
+    <text x="80" y="48" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" class="">Teaching Terminals</text>
+    <line x1="0" y1="60" x2="160" y2="60" stroke="black" stroke-width="1" class=""></line>
+    <text x="80" y="80" font-family="'SimHei', sans-serif" font-size="12" fill="#666" text-anchor="middle" class="">交互触点、学习工具</text>
+    <rect x="15" y="140" width="130" height="35" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+    <text x="80" y="163" font-family="'SimHei', sans-serif" font-size="14" text-anchor="middle" class="">数字资源层</text>
+    <rect x="15" y="215" width="130" height="35" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+    <text x="80" y="238" font-family="'SimHei', sans-serif" font-size="14" text-anchor="middle" class="">硬件设施层</text>
+  </g>
+
+  <!-- 第二列：智化系统 (原智化系统) -->
+  <g transform="translate(260, 120)" class="">
+    <rect x="0" y="0" width="150" height="290" fill="none" stroke="black" stroke-width="2" class=""></rect>
+    <text x="75" y="30" font-family="'SimHei', sans-serif" font-size="20" font-weight="bold" text-anchor="middle" class="">教务系统</text>
+    <text x="75" y="48" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" class="">Academic System</text>
+    <line x1="0" y1="60" x2="150" y2="60" stroke="black" stroke-width="1" class=""></line>
+    <text x="75" y="80" font-family="'SimHei', sans-serif" font-size="12" fill="#666" text-anchor="middle" class="">教学管理、数据流转</text>
+    <rect x="15" y="140" width="120" height="35" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+    <text x="78" y="163" font-family="'SimHei', sans-serif" font-size="14" text-anchor="middle" class="">学习需求层</text>
+    
+    <rect x="15" y="215" width="120" height="35" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+    <text x="79" y="238" font-family="'SimHei', sans-serif" font-size="14" text-anchor="middle" class="selected">学情数据层</text>
+    
+  </g>
+
+  <!-- 中间连接箭头 -->
+  <g transform="translate(410, 120)" class="">
+     <text x="20" y="145" font-family="'SimHei', sans-serif" font-size="12" fill="#333" text-anchor="middle" writing-mode="tb" class="">授课</text>
+     <text x="20" y="175" font-family="'SimHei', sans-serif" font-size="12" fill="#333" text-anchor="middle" writing-mode="tb" class="">反馈</text>
+     <line x1="0" y1="157.5" x2="40" y2="157.5" stroke="black" stroke-width="1" marker-end="url(#arrowhead)" class=""></line>
+     <text x="20" y="220" font-family="'SimHei', sans-serif" font-size="12" fill="#333" text-anchor="middle" writing-mode="tb" class="">分析</text>
+     <text x="20" y="250" font-family="'SimHei', sans-serif" font-size="12" fill="#333" text-anchor="middle" writing-mode="tb" class="">支撑</text>
+     <line x1="0" y1="232.5" x2="40" y2="232.5" stroke="black" stroke-width="1" marker-end="url(#arrowhead)" class=""></line>
+  </g>
+
+  <!-- 第三列：智慧环境 (原智慧环境) -->
+  <g transform="translate(460, 120)" class="">
+    <rect x="0" y="0" width="160" height="290" fill="none" stroke="black" stroke-width="2" class=""></rect>
+    <text x="80" y="30" font-family="'SimHei', sans-serif" font-size="20" font-weight="bold" text-anchor="middle" class="">智慧环境</text>
+    <text x="80" y="48" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" class="">Smart Environment</text>
+    <line x1="0" y1="60" x2="160" y2="60" stroke="black" stroke-width="1" class=""></line>
+    <text x="80" y="80" font-family="'SimHei', sans-serif" font-size="12" fill="#666" text-anchor="middle" class="">沉浸体验、空间赋能</text>
+    <rect x="15" y="105" width="130" height="30" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+    <text x="80" y="125" font-family="'SimHei', sans-serif" font-size="13" text-anchor="middle" class="">沉浸教学环境</text>
+    <rect x="15" y="145" width="130" height="30" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+    <text x="80" y="165" font-family="'SimHei', sans-serif" font-size="13" text-anchor="middle" class="">开放互动环境</text>
+    <rect x="15" y="185" width="130" height="30" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+    <text x="80" y="205" font-family="'SimHei', sans-serif" font-size="13" text-anchor="middle" class="">智能感知环境</text>
+    <rect x="15" y="225" width="130" height="30" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+    <text x="80" y="245" font-family="'SimHei', sans-serif" font-size="13" text-anchor="middle" class="">绿色育人环境</text>
+  </g>
+
+  <!-- 第四列：智性共享 (原智性共享) -->
+  <g transform="translate(660, 120)" class="">
+    <rect x="0" y="0" width="160" height="290" fill="none" stroke="black" stroke-width="2" class=""></rect>
+    <text x="80" y="30" font-family="'SimHei', sans-serif" font-size="20" font-weight="bold" text-anchor="middle" class="">智力共享</text>
+    <text x="80" y="48" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" class="">Intellect Sharing</text>
+    <line x1="0" y1="60" x2="160" y2="60" stroke="black" stroke-width="1" class=""></line>
+    <text x="80" y="80" font-family="'SimHei', sans-serif" font-size="12" fill="#666" text-anchor="middle" class="">知识传递机制</text>
+    <rect x="15" y="140" width="130" height="35" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+    <text x="80" y="163" font-family="'SimHei', sans-serif" font-size="14" text-anchor="middle" class="">师生共创</text>
+    <rect x="15" y="215" width="130" height="35" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+    <text x="80" y="238" font-family="'SimHei', sans-serif" font-size="14" text-anchor="middle" class="">资源普惠</text>
+  </g>
+
+  <!-- ############################################################ -->
+  <!-- 灰色连接箭头 -->
+  <!-- ############################################################ -->
+  
+  <!-- 中间向上的灰色三角箭头 (原则 -> 系统) -->
+  <polygon points="450,435 460,455 440,455" fill="#ccc" class="" transform="translate(-148,0)"></polygon>
+  <line x1="302" y1="455" x2="302" y2="480" stroke="#ccc" stroke-width="5" class=""></line>
+
+  <!-- 中间向上的灰色三角箭头 (3H -> 原则) -->
+  <polygon points="450,595 460,615 440,615" fill="#ccc" class="" transform="translate(-148,0)"></polygon>
+  <line x1="302" y1="615" x2="302" y2="640" stroke="#ccc" stroke-width="5" class=""></line>
+
+  <!-- 左侧大弯曲箭头 -->
+  <path d="M 100 450 Q 80 550 140 620" stroke="#ddd" stroke-width="3" fill="none" marker-end="url(#arrowGray)" class="" transform="translate(0,-7) scale(1) rotate(0)"></path>
+  
+  <!-- 右侧大弯曲箭头 -->
+  <path d="M 800 450 Q 820 550 760 620" stroke="#ddd" stroke-width="3" fill="none" marker-end="url(#arrowGray)" class="" transform="translate(5,-9) scale(1) rotate(0)"></path>
+
+
+  <!-- ############################################################ -->
+  <!-- 第二部分：中间过渡层 (原老年设计原则 - 左侧模块) -->
+  <!-- ############################################################ -->
+  
+  <rect x="172" y="480" width="260" height="110" fill="white" stroke="black" stroke-width="2" class=""></rect>
+  
+  <text x="302" y="520" font-family="'SimHei', sans-serif" font-size="22" font-weight="bold" text-anchor="middle" class="">教学交互策略</text>
+  
+  <!-- 左侧按钮 -->
+  <rect x="227" y="540" width="70" height="35" rx="8" fill="white" stroke="black" stroke-width="1" class=""></rect>
+  <text x="262" y="563" font-family="'SimHei', sans-serif" font-size="14" text-anchor="middle" class="">探究式</text>
+  
+  <!-- 右侧按钮 -->
+  <rect x="307" y="540" width="90" height="35" rx="8" fill="white" stroke="black" stroke-width="1" class=""></rect>
+  <text x="351" y="563" font-family="'SimHei', sans-serif" font-size="14" text-anchor="middle" class="">情境感知</text>
+
+
+  <!-- ############################################################ -->
+  <!-- 第三部分：底部基础 (原3H需求) -->
+  <!-- ############################################################ -->
+  
+  <rect x="50" y="640" width="800" height="100" fill="white" stroke="black" stroke-width="2" class=""></rect>
+  
+  <text x="450" y="675" font-family="'SimHei', sans-serif" font-size="22" font-weight="bold" text-anchor="middle" class="">3C人才培养</text>
+  
+  <!-- 认知能力 -->
+  <rect x="63" y="695" width="250" height="35" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+  <text x="188" y="718" font-family="'SimHei', sans-serif" font-size="16" font-weight="bold" text-anchor="middle" class="">
+    认知能力 <tspan font-family="Arial" font-weight="normal" font-size="14">Cognitive Ability</tspan>
+  </text>
+  
+  <!-- 合作能力 -->
+  <rect x="326" y="695" width="248" height="35" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+  <text x="450" y="718" font-family="'SimHei', sans-serif" font-size="16" font-weight="bold" text-anchor="middle" class="">
+    合作能力 <tspan font-family="Arial" font-weight="normal" font-size="14">Cooperation</tspan>
+  </text>
+  
+  <!-- 创新能力 -->
+  <rect x="587" y="695" width="250" height="35" rx="5" fill="none" stroke="#333" stroke-width="1" class=""></rect>
+  <text x="712" y="718" font-family="'SimHei', sans-serif" font-size="16" font-weight="bold" text-anchor="middle" class="">
+    创新能力 <tspan font-family="Arial" font-weight="normal" font-size="14">Creativity</tspan>
+  </text>
+
+  <!-- ############################################################ -->
+  <!-- 第四部分：中间过渡层 (原右侧重复模块 - 现改为新内容) -->
+  <!-- ############################################################ -->
+
+  <!-- 右侧模块外框 -->
+  <rect x="469" y="480" width="260" height="110" fill="white" stroke="black" stroke-width="2" class=""></rect>
+  
+  <!-- 右侧模块按钮 -->
+  <rect x="519" y="540" width="70" height="35" rx="8" fill="white" stroke="black" stroke-width="1" class=""></rect>
+  <rect x="601" y="540" width="90" height="35" rx="8" fill="white" stroke="black" stroke-width="1" class=""></rect>
+  
+  <!-- 右侧模块文字 (与左侧区分开，解决重复问题) -->
+  <text x="597" y="520" font-family="'SimHei', sans-serif" font-size="22" font-weight="bold" text-anchor="middle" class="">核心素养导向</text>
+  <text x="556" y="563" font-family="'SimHei', sans-serif" font-size="14" text-anchor="middle" class="">自主性</text>
+  <text x="646" y="563" font-family="'SimHei', sans-serif" font-size="14" text-anchor="middle" class="">创新性</text>
+  
+  <!-- 右侧连接线 (保持原样) -->
+  <polygon points="480,435 490,455 470,455" fill="#ccc" class="" transform="translate(115,0)"></polygon>
+  <line x1="595" y1="455" x2="595" y2="480" stroke="#ccc" stroke-width="5" class=""></line>
+  <polygon points="480,595 490,615 470,615" fill="#ccc" class="" transform="translate(115,0)"></polygon>
+  <line x1="595" y1="615" x2="595" y2="640" stroke="#ccc" stroke-width="5" class=""></line>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,319 @@
+<svg viewBox="0 0 1400 900" xmlns="http://www.w3.org/2000/svg">
+  <!-- 定义样式 -->
+  <defs>
+    <style>
+      .text-primary { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px; fill: #2C3E50; font-weight: 500; }
+      .text-secondary { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10px; fill: #7F8C8D; }
+      .text-white { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px; fill: white; font-weight: 500; }
+      .text-title { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; fill: #2C3E50; font-weight: 600; }
+    </style>
+    <!-- 箭头标记 -->
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#7F8C8D"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#2980B9"/>
+    </marker>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="1400" height="900" fill="#F8F9FA"/>
+  
+  <!-- 标题区域 -->
+  <text x="700" y="30" text-anchor="middle" class="text-title" style="font-size: 16px; font-weight: 700;">Digital Twin Manufacturing Platform Architecture</text>
+  <text x="700" y="50" text-anchor="middle" class="text-secondary" style="font-size: 12px;">Real-time Synchronization & Predictive Analytics Pipeline</text>
+
+  <!-- 核心处理引擎集群 (最重要) -->
+  <g id="core-engine">
+    <!-- Digital Twin Core -->
+    <rect x="520" y="380" width="160" height="50" fill="#2C3E50" rx="3"/>
+    <text x="600" y="410" text-anchor="middle" class="text-white">Digital Twin Core</text>
+    
+    <!-- Simulation Engine -->
+    <rect x="520" y="440" width="160" height="50" fill="#34495E" rx="3"/>
+    <text x="600" y="470" text-anchor="middle" class="text-white">Simulation Engine</text>
+    
+    <!-- Real-time Sync -->
+    <rect x="520" y="500" width="160" height="50" fill="#2C3E50" rx="3"/>
+    <text x="600" y="530" text-anchor="middle" class="text-white">Real-time Sync</text>
+  </g>
+
+  <!-- 数据采集层 (次重要 - 左侧) -->
+  <g id="data-collection">
+    <!-- IoT Gateway -->
+    <rect x="80" y="320" width="140" height="45" fill="#16A085" rx="3"/>
+    <text x="150" y="348" text-anchor="middle" class="text-white">IoT Gateway</text>
+    
+    <!-- Sensor Network -->
+    <rect x="80" y="380" width="140" height="45" fill="#1ABC9C" rx="3"/>
+    <text x="150" y="408" text-anchor="middle" class="text-white">Sensor Network</text>
+    
+    <!-- SCADA Interface -->
+    <rect x="80" y="440" width="140" height="45" fill="#16A085" rx="3"/>
+    <text x="150" y="468" text-anchor="middle" class="text-white">SCADA Interface</text>
+    
+    <!-- PLC Connector -->
+    <rect x="80" y="500" width="140" height="45" fill="#1ABC9C" rx="3"/>
+    <text x="150" y="528" text-anchor="middle" class="text-white">PLC Connector</text>
+    
+    <!-- Edge Computing -->
+    <rect x="80" y="560" width="140" height="45" fill="#16A085" rx="3"/>
+    <text x="150" y="588" text-anchor="middle" class="text-white">Edge Computing</text>
+  </g>
+
+  <!-- 数据预处理模块 (在数据采集和核心之间) -->
+  <g id="preprocessing">
+    <!-- Stream Processor -->
+    <rect x="280" y="350" width="130" height="40" fill="#3498DB" rx="3"/>
+    <text x="345" y="375" text-anchor="middle" class="text-white">Stream Processor</text>
+    
+    <!-- Data Validation -->
+    <rect x="280" y="400" width="130" height="40" fill="#2980B9" rx="3"/>
+    <text x="345" y="425" text-anchor="middle" class="text-white">Data Validation</text>
+    
+    <!-- Normalization -->
+    <rect x="280" y="450" width="130" height="40" fill="#3498DB" rx="3"/>
+    <text x="345" y="475" text-anchor="middle" class="text-white">Normalization</text>
+    
+    <!-- Buffer Queue -->
+    <rect x="280" y="500" width="130" height="40" fill="#2980B9" rx="3"/>
+    <text x="345" y="525" text-anchor="middle" class="text-white">Buffer Queue</text>
+  </g>
+
+  <!-- 分析层 (右上方) -->
+  <g id="analytics">
+    <!-- ML Pipeline -->
+    <rect x="760" y="280" width="150" height="45" fill="#E74C3C" rx="3"/>
+    <text x="835" y="308" text-anchor="middle" class="text-white">ML Pipeline</text>
+    
+    <!-- Predictive Analytics -->
+    <rect x="930" y="280" width="150" height="45" fill="#C0392B" rx="3"/>
+    <text x="1005" y="308" text-anchor="middle" class="text-white">Predictive Analytics</text>
+    
+    <!-- Anomaly Detection -->
+    <rect x="760" y="340" width="150" height="45" fill="#E74C3C" rx="3"/>
+    <text x="835" y="368" text-anchor="middle" class="text-white">Anomaly Detection</text>
+    
+    <!-- Pattern Recognition -->
+    <rect x="930" y="340" width="150" height="45" fill="#C0392B" rx="3"/>
+    <text x="1005" y="368" text-anchor="middle" class="text-white">Pattern Recognition</text>
+  </g>
+
+  <!-- 决策支持系统 (右侧菱形) -->
+  <g id="decision">
+    <path d="M 835 430 L 885 460 L 835 490 L 785 460 Z" fill="#F39C12"/>
+    <text x="835" y="465" text-anchor="middle" class="text-white" style="font-size: 10px;">Decision</text>
+    
+    <path d="M 1005 430 L 1055 460 L 1005 490 L 955 460 Z" fill="#E67E22"/>
+    <text x="1005" y="465" text-anchor="middle" class="text-white" style="font-size: 10px;">Optimizer</text>
+  </g>
+
+  <!-- 控制反馈层 (右下) -->
+  <g id="control">
+    <!-- Control Commands -->
+    <rect x="760" y="540" width="150" height="45" fill="#8E44AD" rx="3"/>
+    <text x="835" y="568" text-anchor="middle" class="text-white">Control Commands</text>
+    
+    <!-- Actuator Interface -->
+    <rect x="930" y="540" width="150" height="45" fill="#9B59B6" rx="3"/>
+    <text x="1005" y="568" text-anchor="middle" class="text-white">Actuator Interface</text>
+  </g>
+
+  <!-- 数据存储层 (底部) -->
+  <g id="storage">
+    <!-- Time Series DB -->
+    <rect x="280" y="680" width="120" height="40" fill="#34495E" rx="3"/>
+    <text x="340" y="705" text-anchor="middle" class="text-white">Time Series DB</text>
+    
+    <!-- Model Repository -->
+    <rect x="420" y="680" width="120" height="40" fill="#2C3E50" rx="3"/>
+    <text x="480" y="705" text-anchor="middle" class="text-white">Model Repository</text>
+    
+    <!-- Knowledge Graph -->
+    <rect x="560" y="680" width="120" height="40" fill="#34495E" rx="3"/>
+    <text x="620" y="705" text-anchor="middle" class="text-white">Knowledge Graph</text>
+    
+    <!-- Data Lake -->
+    <rect x="700" y="680" width="120" height="40" fill="#2C3E50" rx="3"/>
+    <text x="760" y="705" text-anchor="middle" class="text-white">Data Lake</text>
+  </g>
+
+  <!-- 可视化层 (顶部) -->
+  <g id="visualization">
+    <!-- 3D Visualization -->
+    <rect x="380" y="120" width="140" height="40" fill="#95A5A6" rx="3"/>
+    <text x="450" y="145" text-anchor="middle" class="text-white">3D Visualization</text>
+    
+    <!-- Dashboard -->
+    <rect x="540" y="120" width="140" height="40" fill="#7F8C8D" rx="3"/>
+    <text x="610" y="145" text-anchor="middle" class="text-white">Dashboard</text>
+    
+    <!-- AR/VR Interface -->
+    <rect x="700" y="120" width="140" height="40" fill="#95A5A6" rx="3"/>
+    <text x="770" y="145" text-anchor="middle" class="text-white">AR/VR Interface</text>
+    
+    <!-- Mobile App -->
+    <rect x="860" y="120" width="140" height="40" fill="#7F8C8D" rx="3"/>
+    <text x="930" y="145" text-anchor="middle" class="text-white">Mobile App</text>
+  </g>
+
+  <!-- API Gateway (左上角) -->
+  <g id="api">
+    <rect x="120" y="180" width="130" height="40" fill="#E67E22" rx="3"/>
+    <text x="185" y="205" text-anchor="middle" class="text-white">API Gateway</text>
+    
+    <rect x="120" y="230" width="130" height="40" fill="#D35400" rx="3"/>
+    <text x="185" y="255" text-anchor="middle" class="text-white">Service Mesh</text>
+  </g>
+
+  <!-- 安全层 (右上角) -->
+  <g id="security">
+    <rect x="1150" y="180" width="130" height="40" fill="#C0392B" rx="3"/>
+    <text x="1215" y="205" text-anchor="middle" class="text-white">Security Layer</text>
+    
+    <rect x="1150" y="230" width="130" height="40" fill="#E74C3C" rx="3"/>
+    <text x="1215" y="255" text-anchor="middle" class="text-white">Auth Service</text>
+  </g>
+
+  <!-- 事件总线 (中间横条) -->
+  <rect x="280" y="600" width="540" height="35" fill="#9B59B6" rx="3"/>
+  <text x="550" y="622" text-anchor="middle" class="text-white">Event Bus / Message Queue</text>
+
+  <!-- 监控系统 (右侧竖条) -->
+  <g id="monitoring">
+    <rect x="1150" y="350" width="110" height="35" fill="#16A085" rx="3"/>
+    <text x="1205" y="372" text-anchor="middle" class="text-white">Monitoring</text>
+    
+    <rect x="1150" y="400" width="110" height="35" fill="#1ABC9C" rx="3"/>
+    <text x="1205" y="422" text-anchor="middle" class="text-white">Logging</text>
+    
+    <rect x="1150" y="450" width="110" height="35" fill="#16A085" rx="3"/>
+    <text x="1205" y="472" text-anchor="middle" class="text-white">Alerting</text>
+    
+    <rect x="1150" y="500" width="110" height="35" fill="#1ABC9C" rx="3"/>
+    <text x="1205" y="522" text-anchor="middle" class="text-white">Metrics</text>
+  </g>
+
+  <!-- 连接线 - 主要数据流 -->
+  <!-- 从数据采集到预处理 -->
+  <path d="M 220 342 L 280 370" stroke="#2980B9" stroke-width="2" fill="none" marker-end="url(#arrow-blue)"/>
+  <path d="M 220 402 L 280 420" stroke="#2980B9" stroke-width="2" fill="none" marker-end="url(#arrow-blue)"/>
+  <path d="M 220 462 L 280 470" stroke="#2980B9" stroke-width="2" fill="none" marker-end="url(#arrow-blue)"/>
+  <path d="M 220 522 L 280 520" stroke="#2980B9" stroke-width="2" fill="none" marker-end="url(#arrow-blue)"/>
+  
+  <!-- 从预处理到核心引擎 -->
+  <path d="M 410 370 L 520 405" stroke="#2980B9" stroke-width="2" fill="none" marker-end="url(#arrow-blue)"/>
+  <path d="M 410 420 L 520 440" stroke="#2980B9" stroke-width="2" fill="none" marker-end="url(#arrow-blue)"/>
+  <path d="M 410 470 L 520 480" stroke="#2980B9" stroke-width="2" fill="none" marker-end="url(#arrow-blue)"/>
+  <path d="M 410 520 L 520 515" stroke="#2980B9" stroke-width="2" fill="none" marker-end="url(#arrow-blue)"/>
+  
+  <!-- 从核心引擎到分析层 -->
+  <path d="M 680 405 Q 720 360, 760 302" stroke="#E74C3C" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 680 465 Q 720 400, 760 362" stroke="#E74C3C" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  
+  <!-- 从分析层到决策 -->
+  <path d="M 835 325 L 835 430" stroke="#F39C12" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 1005 325 L 1005 430" stroke="#F39C12" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  
+  <!-- 从决策到控制 -->
+  <path d="M 835 490 L 835 540" stroke="#8E44AD" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 1005 490 L 1005 540" stroke="#8E44AD" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  
+  <!-- 反馈回路 -->
+  <path d="M 760 562 Q 400 650, 150 560" stroke="#7F8C8D" stroke-width="1.5" stroke-dasharray="5,5" fill="none" marker-end="url(#arrow)"/>
+  
+  <!-- 到存储层的连接 -->
+  <path d="M 600 550 L 480 680" stroke="#7F8C8D" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 600 550 L 620 680" stroke="#7F8C8D" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  
+  <!-- 从核心到可视化 -->
+  <path d="M 600 380 Q 450 250, 450 160" stroke="#95A5A6" stroke-width="1.5" stroke-dasharray="3,3" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 600 380 Q 610 250, 610 160" stroke="#95A5A6" stroke-width="1.5" stroke-dasharray="3,3" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 600 380 Q 770 250, 770 160" stroke="#95A5A6" stroke-width="1.5" stroke-dasharray="3,3" fill="none" marker-end="url(#arrow)"/>
+  
+  <!-- 事件总线连接 -->
+  <path d="M 340 540 L 340 600" stroke="#9B59B6" stroke-width="1.5" fill="none"/>
+  <path d="M 600 550 L 550 600" stroke="#9B59B6" stroke-width="1.5" fill="none"/>
+  <path d="M 760 562 L 700 600" stroke="#9B59B6" stroke-width="1.5" fill="none"/>
+  
+  <!-- API Gateway 连接 -->
+  <path d="M 250 200 L 380 140" stroke="#E67E22" stroke-width="1.5" stroke-dasharray="3,3" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 250 250 Q 300 300, 280 350" stroke="#E67E22" stroke-width="1.5" stroke-dasharray="3,3" fill="none" marker-end="url(#arrow)"/>
+  
+  <!-- 监控系统连接 -->
+  <path d="M 1150 367 Q 1100 400, 1055 460" stroke="#16A085" stroke-width="1" stroke-dasharray="2,2" fill="none"/>
+  <path d="M 1150 417 L 1080 440" stroke="#16A085" stroke-width="1" stroke-dasharray="2,2" fill="none"/>
+  <path d="M 1150 467 L 1080 480" stroke="#16A085" stroke-width="1" stroke-dasharray="2,2" fill="none"/>
+  <path d="M 1150 517 L 1080 540" stroke="#16A085" stroke-width="1" stroke-dasharray="2,2" fill="none"/>
+  
+  <!-- 标签和注释 -->
+  <g id="labels">
+    <!-- 数据流标签 -->
+    <text x="250" y="330" class="text-secondary" style="font-size: 9px;">raw data</text>
+    <text x="450" y="390" class="text-secondary" style="font-size: 9px;">processed</text>
+    <text x="720" y="330" class="text-secondary" style="font-size: 9px;">analytics</text>
+    <text x="900" y="510" class="text-secondary" style="font-size: 9px;">control</text>
+    <text x="450" y="640" class="text-secondary" style="font-size: 9px;">feedback loop</text>
+    
+    <!-- 区域标签 -->
+    <rect x="70" y="290" width="160" height="25" fill="#E8F6F3" rx="2"/>
+    <text x="150" y="307" text-anchor="middle" class="text-primary" style="font-weight: 600;">Data Ingestion</text>
+    
+    <rect x="270" y="320" width="150" height="25" fill="#EBF5FB" rx="2"/>
+    <text x="345" y="337" text-anchor="middle" class="text-primary" style="font-weight: 600;">Pre-Processing</text>
+    
+    <rect x="510" y="350" width="180" height="25" fill="#EAEDED" rx="2"/>
+    <text x="600" y="367" text-anchor="middle" class="text-primary" style="font-weight: 600;">Digital Twin Engine</text>
+    
+    <rect x="750" y="250" width="340" height="25" fill="#FDEDEC" rx="2"/>
+    <text x="920" y="267" text-anchor="middle" class="text-primary" style="font-weight: 600;">Intelligence & Analytics</text>
+    
+    <rect x="750" y="510" width="340" height="25" fill="#F4ECF7" rx="2"/>
+    <text x="920" y="527" text-anchor="middle" class="text-primary" style="font-weight: 600;">Control & Actuation</text>
+    
+    <rect x="270" y="650" width="560" height="25" fill="#EAEDED" rx="2"/>
+    <text x="550" y="667" text-anchor="middle" class="text-primary" style="font-weight: 600;">Data Persistence Layer</text>
+  </g>
+
+  <!-- 性能指标 (左下角) -->
+  <g id="metrics">
+    <rect x="80" y="750" width="300" height="80" fill="none" stroke="#BDC3C7" stroke-width="1" rx="3"/>
+    <text x="90" y="770" class="text-primary" style="font-weight: 600;">Performance Metrics</text>
+    <text x="90" y="790" class="text-secondary" style="font-size: 9px;">• Latency: &lt;100ms end-to-end</text>
+    <text x="90" y="805" class="text-secondary" style="font-size: 9px;">• Throughput: 100K msg/sec</text>
+    <text x="90" y="820" class="text-secondary" style="font-size: 9px;">• Availability: 99.99% SLA</text>
+  </g>
+
+  <!-- 技术栈 (右下角) -->
+  <g id="tech-stack">
+    <rect x="1000" y="750" width="300" height="80" fill="none" stroke="#BDC3C7" stroke-width="1" rx="3"/>
+    <text x="1010" y="770" class="text-primary" style="font-weight: 600;">Technology Stack</text>
+    <text x="1010" y="790" class="text-secondary" style="font-size: 9px;">• Kubernetes, Docker, Istio</text>
+    <text x="1010" y="805" class="text-secondary" style="font-size: 9px;">• Apache Kafka, Redis, TimescaleDB</text>
+    <text x="1010" y="820" class="text-secondary" style="font-size: 9px;">• TensorFlow, PyTorch, Unity 3D</text>
+  </g>
+
+  <!-- 图例 -->
+  <g id="legend">
+    <rect x="450" y="780" width="500" height="50" fill="none" stroke="#BDC3C7" stroke-width="1" rx="3"/>
+    <text x="460" y="798" class="text-primary" style="font-weight: 600;">Legend</text>
+    
+    <rect x="470" y="805" width="15" height="10" fill="#16A085"/>
+    <text x="490" y="813" class="text-secondary" style="font-size: 9px;">Data Collection</text>
+    
+    <rect x="570" y="805" width="15" height="10" fill="#3498DB"/>
+    <text x="590" y="813" class="text-secondary" style="font-size: 9px;">Processing</text>
+    
+    <rect x="660" y="805" width="15" height="10" fill="#E74C3C"/>
+    <text x="680" y="813" class="text-secondary" style="font-size: 9px;">Analytics</text>
+    
+    <rect x="750" y="805" width="15" height="10" fill="#8E44AD"/>
+    <text x="770" y="813" class="text-secondary" style="font-size: 9px;">Control</text>
+    
+    <path d="M 850 810 L 870 810" stroke="#2980B9" stroke-width="2" marker-end="url(#arrow-blue)"/>
+    <text x="875" y="813" class="text-secondary" style="font-size: 9px;">Data Flow</text>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

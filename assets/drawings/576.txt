@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 620" width="100%" height="100%">
+    <defs>
+        <linearGradient id="grad-p1-p2" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#f8c8da"/>
+            <stop offset="100%" stop-color="#fce494"/>
+        </linearGradient>
+        
+        <linearGradient id="grad-p2-p3" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#fce494"/>
+            <stop offset="100%" stop-color="#b3d49f"/>
+        </linearGradient>
+
+        <g id="arrow-down">
+            <polygon points="-6,0 6,0 6,14 12,14 0,26 -12,14 -6,14" fill="#fbc02d" stroke="#d49e1e" stroke-width="1"/>
+        </g>
+    </defs>
+
+    <style>
+        /* 全局文本和线条样式 */
+        .text-title { font-family: 'Microsoft YaHei', sans-serif; font-size: 20px; font-weight: bold; fill: #111; text-anchor: middle; }
+        .text-label { font-family: 'Microsoft YaHei', sans-serif; font-size: 15px; font-weight: bold; fill: #111; text-anchor: middle; }
+        .text-normal { font-family: 'Microsoft YaHei', sans-serif; font-size: 14px; fill: #222; text-anchor: middle; }
+        .text-value { font-family: 'Microsoft YaHei', sans-serif; font-size: 14px; fill: #111; text-anchor: middle; }
+        
+        /* 框架虚线 */
+        .grid-dashed { fill: none; stroke: #41566b; stroke-width: 1.5; stroke-dasharray: 5,4; }
+        .box-dashed { fill: none; stroke: #41566b; stroke-width: 1.5; stroke-dasharray: 5,4; rx: 4; }
+        
+        /* 内部区块样式 */
+        .box-problem { fill: #e6eff7; stroke: #99b0d6; stroke-width: 1.5; stroke-dasharray: 4,3; rx: 6; }
+        .box-solution { fill: #b8c9e8; stroke: #809ad2; stroke-width: 2; rx: 6; }
+        .box-path { fill: #b8c9e8; stroke: #809ad2; stroke-width: 1.5; stroke-dasharray: 4,3; rx: 6; }
+        .box-value { fill: #5c7bc5; rx: 12; }
+    </style>
+
+    <rect width="100%" height="100%" fill="#ffffff" />
+
+    <g id="framework-grid">
+        <rect x="20" y="20" width="1060" height="580" class="grid-dashed"/>
+        <line x1="20" y1="70" x2="1080" y2="70" class="grid-dashed"/>
+        <line x1="20" y1="520" x2="1080" y2="520" class="grid-dashed"/>
+        <line x1="120" y1="20" x2="120" y2="600" class="grid-dashed"/>
+        <rect x="135" y="130" width="295" height="375" class="box-dashed"/>
+        <rect x="445" y="130" width="295" height="375" class="box-dashed"/>
+        <rect x="755" y="130" width="295" height="375" class="box-dashed"/>
+    </g>
+
+    <g id="global-texts">
+        <text x="600" y="52" class="text-title">探·研·创：跨学科视角下的“校园生态瓶”微项目探究实践</text>
+        <text x="70" y="52" class="text-label">研究维度</text>
+        <text x="70" y="180" class="text-label">学情分析</text>
+        <text x="70" y="265" class="text-label">探究策略</text>
+        <text x="70" y="360" class="text-label">实施路径</text>
+        <text x="70" y="465" class="text-label">素养达成</text>
+        <text x="70" y="565" class="text-label">研究愿景</text>
+        <text x="600" y="555" class="text-normal">1. 整合学科知识，构建“真探究”学习范式</text>
+        <text x="600" y="580" class="text-normal">2. 关注思维迭代，提升学生跨学科解决问题能力</text>
+    </g>
+
+    <g id="phase-headers">
+        <rect x="210" y="80" width="150" height="40" rx="20" fill="#f8c8da"/>
+        <text x="285" y="106" class="text-label">方案驱动期</text>
+        <path d="M 380 90 L 460 90 L 460 80 L 500 100 L 460 120 L 460 110 L 380 110 Z" fill="url(#grad-p1-p2)" stroke="#e1c890" stroke-width="1"/>
+        <rect x="520" y="80" width="150" height="40" rx="20" fill="#fce494"/>
+        <text x="595" y="106" class="text-label">深度研学期</text>
+        <path d="M 690 90 L 770 90 L 770 80 L 810 100 L 770 120 L 770 110 L 690 110 Z" fill="url(#grad-p2-p3)" stroke="#d3ce98" stroke-width="1"/>
+        <rect x="830" y="80" width="150" height="40" rx="20" fill="#b3d49f"/>
+        <text x="905" y="106" class="text-label">成果物化期</text>
+    </g>
+
+    <g id="phase-1">
+        <rect x="215" y="145" width="140" height="60" class="box-problem"/>
+        <text x="285" y="170" class="text-normal">学科壁垒深，</text>
+        <text x="285" y="190" class="text-normal">学习被动化</text>
+        <use href="#arrow-down" x="285" y="208"/>
+        <rect x="215" y="240" width="140" height="40" class="box-solution"/>
+        <text x="285" y="265" class="text-label" fill="#222">三位一体 “助探”</text>
+        <use href="#arrow-down" x="285" y="283"/>
+        <rect x="150" y="315" width="270" height="80" class="box-path"/>
+        <text x="215" y="340" class="text-normal">情境式导入，</text>
+        <text x="215" y="360" class="text-normal">头脑风暴会，</text>
+        <text x="215" y="380" class="text-normal">任务单初构，</text>
+        <text x="355" y="340" class="text-normal">“定”研究主题</text>
+        <text x="355" y="360" class="text-normal">“破”思维局限</text>
+        <text x="355" y="380" class="text-normal">“理”逻辑框架</text>
+        <use href="#arrow-down" x="285" y="398"/>
+        <rect x="185" y="435" width="200" height="55" class="box-value"/>
+        <text x="285" y="458" class="text-value">激发学生原始好奇心，</text>
+        <text x="285" y="478" class="text-value">确立自主研究坐标</text>
+    </g>
+
+    <g id="phase-2">
+        <rect x="525" y="145" width="140" height="60" class="box-problem"/>
+        <text x="595" y="170" class="text-normal">缺乏方法论，</text>
+        <text x="595" y="190" class="text-normal">实践流于面</text>
+        <use href="#arrow-down" x="595" y="208"/>
+        <rect x="525" y="240" width="140" height="40" class="box-solution"/>
+        <text x="595" y="265" class="text-label" fill="#222">多维互动 “导研”</text>
+        <use href="#arrow-down" x="595" y="283"/>
+        <rect x="460" y="315" width="270" height="80" class="box-path"/>
+        <text x="525" y="340" class="text-normal">实验室模拟，</text>
+        <text x="525" y="360" class="text-normal">数据流跟踪，</text>
+        <text x="525" y="380" class="text-normal">跨学科对话，</text>
+        <text x="665" y="340" class="text-normal">“测”生态平衡</text>
+        <text x="665" y="360" class="text-normal">“析”变化因果</text>
+        <text x="665" y="380" class="text-normal">“联”知识节点</text>
+        <use href="#arrow-down" x="595" y="398"/>
+        <rect x="495" y="435" width="200" height="55" class="box-value"/>
+        <text x="595" y="458" class="text-value">强化科学实证意识，</text>
+        <text x="595" y="478" class="text-value">实现深度认知重塑</text>
+    </g>
+
+    <g id="phase-3">
+        <rect x="835" y="145" width="140" height="60" class="box-problem"/>
+        <text x="905" y="170" class="text-normal">评价单一化，</text>
+        <text x="905" y="190" class="text-normal">反思欠深度</text>
+        <use href="#arrow-down" x="905" y="208"/>
+        <rect x="835" y="240" width="140" height="40" class="box-solution"/>
+        <text x="905" y="265" class="text-label" fill="#222">多元主体 “激励”</text>
+        <use href="#arrow-down" x="905" y="283"/>
+        <rect x="770" y="315" width="270" height="80" class="box-path"/>
+        <text x="905" y="340" class="text-normal">基于“作品展示”的开放式互评</text>
+        <text x="905" y="360" class="text-normal">基于“成长档案”的过程性评价</text>
+        <text x="905" y="380" class="text-normal">基于“素养雷达”的总结性反馈</text>
+        <use href="#arrow-down" x="905" y="398"/>
+        <rect x="805" y="435" width="200" height="55" class="box-value"/>
+        <text x="905" y="458" class="text-value">转化静态知识为素养，</text>
+        <text x="905" y="478" class="text-value">促进高阶思维迁移</text>
+    </g>
+</svg>
+
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

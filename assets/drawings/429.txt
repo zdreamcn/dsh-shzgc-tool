@@ -1,0 +1,169 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 841.9 595.3" style="enable-background:new 0 0 841.9 595.3;" xml:space="preserve" width="841.9" height="595.3">
+<style type="text/css">
+  .st0{fill:#FFFFFF;stroke:#CEA03A;stroke-width:1.5;stroke-miterlimit:10;}
+  .st1{fill:#F2B140;}
+  .st2{fill:#EB9B0B;}
+  .st3{fill:#EBE9F5;stroke:#5041D8;stroke-width:1.5;stroke-miterlimit:10;}
+  .st4{fill:#685DC4;}
+  .st5{fill:#FFFFFF;stroke:#5041D8;stroke-width:1.5;stroke-miterlimit:10;}
+  .st6{fill:#E8F6EF;stroke:#009944;stroke-width:1.5;stroke-miterlimit:10;}
+  .st7{fill:#30A281;}
+  .st8{fill:#F9E5E6;stroke:#C30D23;stroke-width:1.5;stroke-miterlimit:10;}
+  .st9{fill:#C30D23;}
+  .st10{fill:#FFFFFF;}
+  .st11{fill:#231815;}
+  .st12{fill:#CEA03A;}
+  .st13{fill:#5041D8;}
+  .st14{fill:#009944;}
+  .st15{fill:none;stroke:#C30D23;stroke-width:2;stroke-miterlimit:10;}
+  .st16{fill:none;stroke:#C30D23;stroke-width:1.2;stroke-dasharray:4,4;}
+  .st17{font-family:'SourceHanSansSC-Bold-GBpc-EUC-H';}
+  .st18{font-size:18px;}
+  .st19{font-size:14px;}
+  .st20{font-size:12px;}
+  .st21{font-size:10px;}
+  .st22{font-size:16px;}
+</style>
+
+<g id="framework">
+  <!-- 标题 -->
+  <text transform="matrix(1 0 0 1 310 40)" class="st11 st17 st18">碳中和技术实现路线图</text>
+  
+  <!-- 左侧垂直标签 -->
+  <g transform="translate(60, 200)">
+    <rect x="0" y="-26" width="50" height="220" class="st9"></rect>
+    <text transform="matrix(0 -1 1 0 25 180)" class="st10 st17 st22" x="46" y="5">技术发展阶段</text>
+  </g>
+  
+  <!-- 右侧垂直标签 -->
+  <g transform="translate(730, 200)">
+    <rect x="0" y="-26" width="50" height="220" class="st14"></rect>
+    <text transform="matrix(0 -1 1 0 25 180)" class="st10 st17 st22 selected" x="44" y="4">实施效果评估</text>
+  </g>
+  
+  <!-- 顶部流程条 -->
+  <g transform="translate(130, 80)">
+    <!-- 第一阶段 -->
+    <path d="M 0,0 L 120,0 L 140,15 L 120,30 L 0,30 Z" class="st1"></path>
+    <text transform="matrix(1 0 0 1 25 20)" class="st10 st17 st19">源头减排</text>
+    
+    <!-- 第二阶段 -->
+    <path d="M 145,0 L 265,0 L 285,15 L 265,30 L 145,30 Z" class="st4"></path>
+    <text transform="matrix(1 0 0 1 170 20)" class="st10 st17 st19">过程控制</text>
+    
+    <!-- 第三阶段 -->
+    <path d="M 290,0 L 410,0 L 430,15 L 410,30 L 290,30 Z" class="st7"></path>
+    <text transform="matrix(1 0 0 1 315 20)" class="st10 st17 st19">末端治理</text>
+    
+    <!-- 第四阶段 -->
+    <path d="M 435,0 L 555,0 L 575,15 L 555,30 L 435,30 Z" class="st9"></path>
+    <text transform="matrix(1 0 0 1 460 20)" class="st10 st17 st19">碳汇增强</text>
+  </g>
+  
+  <!-- 主体内容区 - 四列 -->
+  <!-- 第一列 - 源头减排 -->
+  <g transform="translate(130, 140)">
+    <rect x="0" y="0" width="120" height="280" class="st0" rx="6"></rect>
+    
+    <!-- 数据库图标 -->
+    <ellipse cx="60" cy="40" rx="35" ry="8" class="st1"></ellipse>
+    <path d="M 25,40 L 25,60 Q 25,68 60,68 Q 95,68 95,60 L 95,40" fill="#EB9B0B"></path>
+    <rect x="25" y="30" width="70" height="30" class="st0"></rect>
+    
+    <text transform="matrix(1 0 0 1 20 100)" class="st12 st17 st22">能源结构</text>
+    <text transform="matrix(1 0 0 1 20 120)" class="st12 st17 st22">优化调整</text>
+    
+    <text transform="matrix(1 0 0 1 15 145)"><tspan x="0" y="0" class="st11 st17 st20">可再生能源</tspan><tspan x="0" y="16" class="st11 st17 st20">清洁煤技术</tspan><tspan x="0" y="32" class="st11 st17 st20">核能开发</tspan></text>
+    
+    <rect x="10" y="195" width="100" height="35" class="st1" rx="4"></rect>
+    <text transform="matrix(1 0 0 1 20 218)" class="st10 st17 st19" x="0" y="-7">目标减排</text>
+    <text transform="matrix(1 0 0 1 30 235)" class="st10 st17 st19" x="0" y="-7">40%</text>
+  </g>
+  
+  <!-- 第二列 - 过程控制 -->
+  <g transform="translate(275, 140)">
+    <rect x="0" y="0" width="120" height="280" class="st3" rx="6"></rect>
+    
+    <ellipse cx="60" cy="40" rx="35" ry="8" class="st4"></ellipse>
+    <path d="M 25,40 L 25,60 Q 25,68 60,68 Q 95,68 95,60 L 95,40" fill="#5041D8"></path>
+    <rect x="25" y="30" width="70" height="30" class="st5"></rect>
+    
+    <text transform="matrix(1 0 0 1 20 100)" class="st13 st17 st22">工业流程</text>
+    <text transform="matrix(1 0 0 1 20 120)" class="st13 st17 st22">智能管控</text>
+    
+    <text transform="matrix(1 0 0 1 15 145)"><tspan x="0" y="0" class="st11 st17 st20">能效提升</tspan><tspan x="0" y="16" class="st11 st17 st20">循环经济</tspan><tspan x="0" y="32" class="st11 st17 st20">绿色制造</tspan></text>
+    
+    <rect x="10" y="195" width="100" height="35" class="st4" rx="4"></rect>
+    <text transform="matrix(1 0 0 1 20 218)" class="st10 st17 st19" x="0" y="-7">目标减排</text>
+    <text transform="matrix(1 0 0 1 30 235)" class="st10 st17 st19" x="0" y="-7">30%</text>
+  </g>
+  
+  <!-- 第三列 - 末端治理 -->
+  <g transform="translate(420, 140)">
+    <rect x="0" y="0" width="120" height="280" class="st6" rx="6"></rect>
+    
+    <ellipse cx="60" cy="40" rx="35" ry="8" class="st7"></ellipse>
+    <path d="M 25,40 L 25,60 Q 25,68 60,68 Q 95,68 95,60 L 95,40" fill="#009944"></path>
+    <rect x="25" y="30" width="70" height="30" class="st10" stroke="#009944" stroke-width="1"></rect>
+    
+    <text transform="matrix(1 0 0 1 20 100)" class="st14 st17 st22">碳捕集与</text>
+    <text transform="matrix(1 0 0 1 20 120)" class="st14 st17 st22">封存技术</text>
+    
+    <text transform="matrix(1 0 0 1 15 145)"><tspan x="0" y="0" class="st11 st17 st20">CCUS技术</tspan><tspan x="0" y="16" class="st11 st17 st20">直接空气</tspan><tspan x="0" y="32" class="st11 st17 st20">捕集DAC</tspan></text>
+    
+    <rect x="10" y="195" width="100" height="35" class="st7" rx="4"></rect>
+    <text transform="matrix(1 0 0 1 20 218)" class="st10 st17 st19" x="0" y="-7">目标减排</text>
+    <text transform="matrix(1 0 0 1 30 235)" class="st10 st17 st19" x="0" y="-7">20%</text>
+  </g>
+  
+  <!-- 第四列 - 碳汇增强 -->
+  <g transform="translate(565, 140)">
+    <rect x="0" y="0" width="120" height="280" class="st8" rx="6"></rect>
+    
+    <ellipse cx="60" cy="40" rx="35" ry="8" class="st9"></ellipse>
+    <path d="M 25,40 L 25,60 Q 25,68 60,68 Q 95,68 95,60 L 95,40" fill="#C30D23"></path>
+    <rect x="25" y="30" width="70" height="30" class="st10" stroke="#C30D23" stroke-width="1"></rect>
+    
+    <text transform="matrix(1 0 0 1 20 100)" class="st9 st17 st22">生态系统</text>
+    <text transform="matrix(1 0 0 1 20 120)" class="st9 st17 st22">碳汇提升</text>
+    
+    <text transform="matrix(1 0 0 1 15 145)"><tspan x="0" y="0" class="st11 st17 st20">植树造林</tspan><tspan x="0" y="16" class="st11 st17 st20">海洋碳汇</tspan><tspan x="0" y="32" class="st11 st17 st20">土壤固碳</tspan></text>
+    
+    <rect x="10" y="195" width="100" height="35" class="st9" rx="4"></rect>
+    <text transform="matrix(1 0 0 1 20 218)" class="st10 st17 st19" x="0" y="-8">目标增汇</text>
+    <text transform="matrix(1 0 0 1 30 235)" class="st10 st17 st19" x="0" y="-7">10%</text>
+  </g>
+  
+  <!-- 底部总结框 -->
+  <rect x="130" y="460" width="555" height="60" class="st10" stroke="#231815" stroke-width="2" rx="8"></rect>
+  <text transform="matrix(1 0 0 1 300 490)" class="st11 st17 st22">2060年碳中和目标实现</text>
+  <text transform="matrix(1 0 0 1 250 510)" class="st11 st17 st19">多技术路径协同·全社会参与·政策制度保障</text>
+  
+  <!-- 连接箭头 -->
+  <!-- 从各列到底部 -->
+  <line x1="190" y1="420" x2="190" y2="460" class="st15"></line>
+  <polygon class="st9" points="186,456 190,460 194,456"></polygon>
+  
+  <line x1="335" y1="420" x2="335" y2="460" class="st15"></line>
+  <polygon class="st9" points="331,456 335,460 339,456"></polygon>
+  
+  <line x1="480" y1="420" x2="480" y2="460" class="st15"></line>
+  <polygon class="st9" points="476,456 480,460 484,456"></polygon>
+  
+  <line x1="625" y1="420" x2="625" y2="460" class="st15"></line>
+  <polygon class="st9" points="621,456 625,460 629,456"></polygon>
+  
+  <!-- 虚线框连接左右标签 -->
+  <line x1="110" y1="174" x2="130" y2="174" class="st16"></line>
+  <line x1="110" y1="394" x2="130" y2="394" class="st16"></line>
+  <line x1="685" y1="174" x2="730" y2="174" class="st16"></line>
+  <line x1="685" y1="394" x2="730" y2="394" class="st16"></line>
+  
+  <!-- 图例 -->
+  <text transform="matrix(1 0 0 1 310 570)" class="st11 st17 st21">图2.2 碳中和技术路线图与实施路径</text>
+</g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,618 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1100" style="background: #faf8f5;" width="1400" height="1100">
+  <defs>
+    <!-- Gradients for cells -->
+    <radialGradient id="tregGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ffc9d9;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#ffb3c9;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <radialGradient id="cd8Grad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ffe4b8;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#ffd699;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <radialGradient id="tamGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ffd9b3;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#ffc999;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <radialGradient id="dcGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#c9d9ff;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#b3c9ff;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <radialGradient id="nkGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#b3e6e6;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#99d9d9;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <radialGradient id="mdscGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#c9e6c9;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#b3d9b3;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <!-- Arrow markers -->
+    <marker id="arrowBlack" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#333"></polygon>
+    </marker>
+    
+    <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#5b9bd5"></polygon>
+    </marker>
+    
+    <marker id="inhibitEnd" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#333" stroke-width="2"></line>
+    </marker>
+  </defs>
+  
+  <!-- ==================== b. Treg cell (TOP LEFT) ==================== -->
+  <ellipse cx="180" cy="150" rx="140" ry="130" fill="url(#tregGrad)" stroke="#ff99b3" stroke-width="3" opacity="0.9"></ellipse>
+  
+  <!-- Small circle inside Treg -->
+  <circle cx="100" cy="120" r="35" fill="#ffb3c9" opacity="0.5"></circle>
+  
+  <!-- Treg cell label -->
+  <text x="40" y="35" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#d97aa0">
+    b. Treg cell
+  </text>
+  
+  <!-- AKT-mTOR pathway in Treg -->
+  <rect x="210" y="25" width="105" height="28" fill="#d9a0b8" stroke="#b37090" stroke-width="2" rx="14"></rect>
+  <text x="262" y="43" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">
+    AKT-mTOR
+  </text>
+  
+  <!-- FFA label with inhibition -->
+  <text x="370" y="43" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#666">FFA</text>
+  <line x1="350" y1="39" x2="330" y2="39" stroke="#333" stroke-width="2" marker-end="url(#inhibitEnd)"></line>
+  
+  <!-- CD36 with up arrow -->
+  <text x="360" y="85" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#7d8fb8">CD36</text>
+  <text x="410" y="85" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- Curved receptor -->
+  <path d="M 350 90 Q 340 105, 330 120 Q 320 135, 315 150" stroke="#7d8fb8" stroke-width="6" fill="none" stroke-linecap="round"></path>
+  <path d="M 360 95 Q 350 110, 340 125 Q 330 140, 325 155" stroke="#7d8fb8" stroke-width="4" fill="none" stroke-linecap="round"></path>
+  
+  <!-- PPARβ -->
+  <rect x="215" y="105" width="65" height="26" fill="#70b8a8" stroke="#4a9888" stroke-width="2" rx="13"></rect>
+  <text x="247" y="122" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">
+    PPARβ
+  </text>
+  
+  <!-- Arrow from FAO -->
+  <path d="M 145 110 L 200 110" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- FAO label -->
+  <text x="155" y="108" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#666">FAO</text>
+  <line x1="140" y1="103" x2="175" y2="103" stroke="#333" stroke-width="2" marker-end="url(#inhibitEnd)"></line>
+  
+  <!-- SREBPs -->
+  <rect x="195" y="155" width="75" height="26" fill="#70b8a8" stroke="#4a9888" stroke-width="2" rx="13"></rect>
+  <text x="232" y="172" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">
+    SREBPs
+  </text>
+  <text x="277" y="172" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- Arrow to PD-1 receptor -->
+  <path d="M 250 181 L 280 195" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- PD-1 receptor -->
+  <rect x="285" y="180" width="65" height="50" fill="#7d9fc9" stroke="#5b7fa9" stroke-width="2" rx="8"></rect>
+  <text x="317" y="208" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">
+    PD-1↑
+  </text>
+  
+  <!-- FASN with up arrow -->
+  <text x="200" y="240" font-family="Arial, sans-serif" font-size="13" fill="#b899c9">FASN</text>
+  <text x="245" y="240" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- Arrow down from Treg -->
+  <path d="M 180 280 L 180 320" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- CD8+ T cell suppression box -->
+  <rect x="110" y="325" width="140" height="45" fill="none" stroke="#7d9fc9" stroke-width="2" rx="5"></rect>
+  <text x="180" y="343" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#5b7fa9">
+    CD8+ T cell
+  </text>
+  <text x="180" y="360" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#5b7fa9">
+    suppression
+  </text>
+  
+  <!-- Anti-tumor effect arrow -->
+  <path d="M 250 347 L 395 385" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <text x="270" y="410" font-family="Arial, sans-serif" font-size="13" fill="#7d9fc9">Anti-tumor effect ↓</text>
+  
+  <!-- ==================== EVs (LCFA) and related molecules (TOP CENTER) ==================== -->
+  
+  <!-- EVs with particles -->
+  <text x="552" y="35" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#999" class="selected">
+    EVs  (LCFA)
+  </text>
+  <circle cx="680" cy="27" r="12" fill="#e6d4a8" opacity="0.7"></circle>
+  <circle cx="695" cy="30" r="10" fill="#d9c798" opacity="0.6"></circle>
+  <circle cx="705" cy="25" r="8" fill="#e6d4a8" opacity="0.7"></circle>
+  
+  <!-- Curved arrow to MARCO -->
+  <path d="M 710 35 Q 730 45, 745 60" stroke="#a89878" stroke-width="2.5" fill="none" marker-end="url(#arrowBlack)"></path>
+  <path d="M 720 40 Q 740 50, 755 65" stroke="#a89878" stroke-width="2" fill="none"></path>
+  
+  <!-- MARCO receptor -->
+  <text x="750" y="70" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#7d8fb8">MARCO</text>
+  <path d="M 785 75 Q 795 85, 805 95 Q 810 105, 810 115" stroke="#7d8fb8" stroke-width="5" fill="none" stroke-linecap="round"></path>
+  <path d="M 795 80 Q 805 90, 815 100 Q 820 110, 820 120" stroke="#7d8fb8" stroke-width="3" fill="none" stroke-linecap="round"></path>
+  
+  <!-- Ox-LDL particle -->
+  <circle cx="595" cy="115" r="15" fill="#d9a858" stroke="#b98838" stroke-width="2"></circle>
+  <text x="630" y="122" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#666">Ox-LDL</text>
+  
+  <!-- Arrow to PPARα/γ -->
+  <path d="M 820 125 L 880 125" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- ==================== c. TAM (TOP RIGHT) ==================== -->
+  
+  <!-- TAM cell -->
+  <ellipse cx="1120" cy="180" rx="160" ry="150" fill="url(#tamGrad)" stroke="#e6a858" stroke-width="3" opacity="0.9"></ellipse>
+  
+  <!-- TAM label -->
+  <text x="1070" y="35" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#d9a858">
+    c. TAM
+  </text>
+  
+  <!-- Large organelle in TAM -->
+  <ellipse cx="1150" cy="120" rx="50" ry="45" fill="#ffd9a8" opacity="0.6"></ellipse>
+  
+  <!-- S100A4 box -->
+  <rect x="900" y="20" width="80" height="32" fill="#b8d9a8" stroke="#98b988" stroke-width="2" rx="16"></rect>
+  <text x="940" y="40" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">
+    S100A4
+  </text>
+  
+  <!-- Arrow down from S100A4 -->
+  <path d="M 940 52 L 940 85" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- PPARα/γ in TAM -->
+  <rect x="895" y="90" width="90" height="28" fill="#70b8a8" stroke="#4a9888" stroke-width="2" rx="14"></rect>
+  <text x="940" y="108" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">
+    PPARα/γ
+  </text>
+  <text x="992" y="108" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- Arrow to FAO -->
+  <path d="M 985 104 L 1050 104" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- FAO with up arrow -->
+  <text x="1060" y="108" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#666">FAO↑</text>
+  
+  <!-- CD36 with up arrow -->
+  <text x="850" y="150" font-family="Arial, sans-serif" font-size="13" fill="#b899c9">CD36</text>
+  <text x="895" y="150" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- PI3K-γ -->
+  <rect x="920" y="140" width="75" height="26" fill="#b8d9a8" stroke="#98b988" stroke-width="2" rx="13"></rect>
+  <text x="957" y="157" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">
+    PI3K-γ
+  </text>
+  
+  <!-- Arrow to M2 polarization -->
+  <path d="M 995 153 L 1040 153" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- M2 polarization box -->
+  <rect x="1050" y="140" width="135" height="26" fill="#e6d4e6" stroke="#c9b4c9" stroke-width="2" rx="13"></rect>
+  <text x="1117" y="157" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#666">
+    M2 polarization
+  </text>
+  
+  <!-- Ox-LDL and LCFA Cholesterol label -->
+  <text x="620" y="195" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#666">Ox-LDL</text>
+  <text x="560" y="220" font-family="Arial, sans-serif" font-size="12" fill="#999">LCFA, Cholesterol</text>
+  
+  <!-- Particles -->
+  <circle cx="640" cy="225" r="8" fill="#d9a858" opacity="0.7"></circle>
+  <circle cx="655" cy="230" r="7" fill="#d9a858" opacity="0.6"></circle>
+  <circle cx="670" cy="227" r="6" fill="#d9a858" opacity="0.7"></circle>
+  <circle cx="650" cy="240" r="7" fill="#d9a858" opacity="0.6"></circle>
+  
+  <!-- CD36 receptor (TAM) -->
+  <text x="695" y="310" font-family="Arial, sans-serif" font-size="13" fill="#b899c9">CD36</text>
+  <text x="740" y="310" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#d97aa0">↑</text>
+  <path d="M 695 315 Q 700 330, 710 345 Q 720 360, 730 375" stroke="#b899c9" stroke-width="5" fill="none" stroke-linecap="round"></path>
+  <path d="M 707 318 Q 712 333, 722 348 Q 732 363, 742 378" stroke="#b899c9" stroke-width="3" fill="none" stroke-linecap="round"></path>
+  
+  <!-- PD-1 receptor (TAM side) -->
+  <rect x="785" y="200" width="60" height="45" fill="#7d9fc9" stroke="#5b7fa9" stroke-width="2" rx="8"></rect>
+  <text x="815" y="226" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">
+    PD-1↑
+  </text>
+  
+  <!-- LD with up arrow -->
+  <text x="1195" y="240" font-family="Arial, sans-serif" font-size="13" fill="#999">LD↑</text>
+  <circle cx="1215" cy="260" r="12" fill="#ffe6b3" opacity="0.6"></circle>
+  <circle cx="1235" cy="265" r="10" fill="#ffe6b3" opacity="0.5"></circle>
+  <circle cx="1250" cy="258" r="11" fill="#ffe6b3" opacity="0.6"></circle>
+  <circle cx="1225" cy="280" r="9" fill="#ffe6b3" opacity="0.5"></circle>
+  
+  <!-- Arrow down from TAM -->
+  <path d="M 1150 330 L 1150 520" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- PGE2 LPA label -->
+  <text x="1155" y="360" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#999">PGE2</text>
+  <text x="1155" y="380" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#999">LPA</text>
+  <circle cx="1210" cy="370" r="4" fill="#b8b8e6" opacity="0.5"></circle>
+  <circle cx="1220" cy="375" r="3" fill="#b8b8e6" opacity="0.5"></circle>
+  <circle cx="1215" cy="365" r="3.5" fill="#b8b8e6" opacity="0.5"></circle>
+  
+  <!-- CCL6, IL-1β label -->
+  <text x="1155" y="420" font-family="Arial, sans-serif" font-size="12" fill="#999">CCL6, IL-1β...</text>
+  <text x="1155" y="445" font-family="Arial, sans-serif" font-size="12" fill="#666">Promotion of</text>
+  <text x="1155" y="465" font-family="Arial, sans-serif" font-size="12" fill="#666">tumor migration</text>
+  
+  <!-- ==================== a. CD8+ T cell (CENTER) ==================== -->
+  
+  <!-- Main CD8+ T cell -->
+  <ellipse cx="700" cy="550" rx="220" ry="150" fill="url(#cd8Grad)" stroke="#e6b858" stroke-width="4" opacity="0.95"></ellipse>
+  
+  <!-- Organelle inside -->
+  <ellipse cx="850" cy="580" rx="45" ry="40" fill="#ffe6b3" opacity="0.5"></ellipse>
+  
+  <!-- CD8+ T cell label -->
+  <text x="610" y="645" font-family="Arial, sans-serif" font-size="16" fill="#d99858">a. CD8+T cell</text>
+  
+  <!-- PD-1 receptor on cell membrane -->
+  <rect x="490" cy="520" width="55" height="70" fill="#7d9fc9" stroke="#5b7fa9" stroke-width="2.5" rx="10" class="" y="10"></rect>
+  <text x="517" y="545" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">
+    PD-1↑
+  </text>
+  <path d="M 517 590 L 517 620" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- STAT3 pathway -->
+  <rect x="560" y="535" width="65" height="28" fill="#b8d9a8" stroke="#98b988" stroke-width="2" rx="14"></rect>
+  <text x="592" y="553" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">
+    STAT3
+  </text>
+  
+  <rect x="560" y="575" width="65" height="28" fill="#b8d9a8" stroke="#98b988" stroke-width="2" rx="14"></rect>
+  <text x="592" y="593" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">
+    STAT3
+  </text>
+  
+  <!-- Arrows down from STAT3 -->
+  <path d="M 592 603 L 592 635" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- FAO label -->
+  <text x="560" y="658" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#666">FAO↑</text>
+  
+  <!-- Glycolysis label -->
+  <text x="625" y="658" font-family="Arial, sans-serif" font-size="13" fill="#666">Glycolysis ↓</text>
+  
+  <!-- ERK and PI3K -->
+  <rect x="640" y="530" width="50" height="26" fill="#d9a0b8" stroke="#b37090" stroke-width="2" rx="13"></rect>
+  <text x="665" y="547" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">
+    ERK
+  </text>
+  
+  <rect x="640" y="565" width="50" height="26" fill="#d9a0b8" stroke="#b37090" stroke-width="2" rx="13"></rect>
+  <text x="665" y="582" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">
+    PI3K
+  </text>
+  
+  <!-- Lipid peroxides box -->
+  <rect x="730" y="540" width="120" height="30" fill="#e6d4e6" stroke="#c9b4c9" stroke-width="2" rx="15"></rect>
+  <text x="790" y="559" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#666">
+    Lipid peroxides
+  </text>
+  
+  <!-- GPX4 inhibition -->
+  <text x="870" y="559" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#666">GPX4</text>
+  <line x1="855" y1="555" x2="865" y2="555" stroke="#333" stroke-width="2" marker-end="url(#inhibitEnd)"></line>
+  
+  <!-- Arrows down from Lipid peroxides -->
+  <path d="M 755 570 L 755 600" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <path d="M 825 570 L 825 600" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- P38 and Ferroptosis -->
+  <text x="740" y="620" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#666">P38</text>
+  <text x="800" y="620" font-family="Arial, sans-serif" font-size="13" fill="#666">Ferroptosis ↑</text>
+  
+  <!-- Inhibition line to IFN-γ, TNF-α -->
+  <line x1="760" y1="635" x2="760" y2="665" stroke="#333" stroke-width="2" marker-end="url(#inhibitEnd)"></line>
+  
+  <!-- IFN-γ, TNF-α label -->
+  <text x="680" y="688" font-family="Arial, sans-serif" font-size="13" fill="#666">IFN-γ, TNF-α ↓</text>
+  
+  <!-- CPT1 -->
+  <rect x="575" y="675" width="55" height="24" fill="#7d9fc9" stroke="#5b7fa9" stroke-width="2" rx="12"></rect>
+  <text x="602" y="691" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">
+    CPT1
+  </text>
+  <text x="640" y="691" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#d97aa0">↓</text>
+  
+  <!-- PPARα/γ -->
+  <rect x="650" y="675" width="90" height="24" fill="#70b8a8" stroke="#4a9888" stroke-width="2" rx="12"></rect>
+  <text x="695" y="691" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">
+    PPARα/γ
+  </text>
+  <text x="747" y="691" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- Inhibition arrow -->
+  <path d="M 652 687 L 630 687" stroke="#333" stroke-width="2" fill="none" marker-end="url(#inhibitEnd)"></path>
+  
+  <!-- Maintain anti-tumor effect box -->
+  <rect x="600" y="715" width="200" height="40" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="3,3" rx="5"></rect>
+  <text x="700" y="733" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#8b6914">
+    Maintain
+  </text>
+  <text x="700" y="750" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#8b6914">
+    anti-tumor effect
+  </text>
+  
+  <!-- Arrow from CD8+ T cell to right -->
+  <path d="M 920 570 L 1040 570" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- CD8+ T cell suppression box (right side) -->
+  <rect x="1050" y="540" width="140" height="45" fill="none" stroke="#7d9fc9" stroke-width="2" rx="5"></rect>
+  <text x="1120" y="558" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#5b7fa9">
+    CD8+ T cell
+  </text>
+  <text x="1120" y="575" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#5b7fa9">
+    suppression
+  </text>
+  
+  <!-- ==================== Additional boxes (LEFT SIDE) ==================== -->
+  
+  <!-- Glucose-deficient Hypoxia TME -->
+  <rect x="75" y="460" width="185" height="50" fill="#e6e6ff" stroke="#7d9fc9" stroke-width="2" rx="10"></rect>
+  <text x="167" y="482" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#5b7fa9">
+    Glucose-deficient
+  </text>
+  <text x="167" y="500" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#5b7fa9">
+    Hypoxia TME
+  </text>
+  
+  <!-- Arrow to T cell stimulation -->
+  <path d="M 260 485 L 400 520" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- T cell stimulation label -->
+  <text x="265" y="545" font-family="Arial, sans-serif" font-size="13" fill="#666">T cell stimulation</text>
+  <path d="M 370 540 L 410 540" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- ==================== d. DC (BOTTOM LEFT) ==================== -->
+  
+  <!-- DC main body -->
+  <path d="M 80 850 Q 100 820, 130 810 Q 170 800, 200 820 Q 220 840, 210 870 Q 190 910, 150 930 Q 110 940, 80 920 Q 60 900, 70 870 Z" fill="url(#dcGrad)" stroke="#7d9fc9" stroke-width="3" opacity="0.9"></path>
+  
+  <!-- DC protrusions -->
+  <path d="M 85 870 Q 65 880, 50 900 Q 40 920, 45 940" stroke="#7d9fc9" stroke-width="12" fill="none" stroke-linecap="round" opacity="0.7"></path>
+  <path d="M 110 820 Q 90 800, 80 780 Q 75 760, 80 740" stroke="#7d9fc9" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.7"></path>
+  <path d="M 180 830 Q 200 810, 220 800 Q 240 795, 260 800" stroke="#7d9fc9" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.7"></path>
+  
+  <!-- Small organelles in DC -->
+  <circle cx="130" cy="870" r="20" fill="#b3c9ff" opacity="0.4"></circle>
+  <circle cx="165" cy="890" r="18" fill="#b3c9ff" opacity="0.4"></circle>
+  <circle cx="95" cy="900" r="15" fill="#b3c9ff" opacity="0.3"></circle>
+  
+  <!-- DC label -->
+  <text x="60" y="1020" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#5b7fa9">
+    d. DC
+  </text>
+  
+  <!-- CD36 with up arrow (DC) -->
+  <text x="90" y="710" font-family="Arial, sans-serif" font-size="13" fill="#b899c9">CD36 ↑</text>
+  <path d="M 120 715 Q 125 730, 135 745 Q 145 760, 155 775" stroke="#b899c9" stroke-width="5" fill="none" stroke-linecap="round"></path>
+  <path d="M 130 720 Q 135 735, 145 750 Q 155 765, 165 780" stroke="#b899c9" stroke-width="3" fill="none" stroke-linecap="round"></path>
+  
+  <!-- Atg5 with down arrow -->
+  <rect x="35" y="785" width="55" height="24" fill="#d9e6a8" stroke="#b9c688" stroke-width="2" rx="12"></rect>
+  <text x="62" y="801" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#666">
+    Atg5
+  </text>
+  <text x="97" y="801" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#5b7fa9">↓</text>
+  
+  <!-- Arrow down -->
+  <path d="M 62 809 L 62 835" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- β-catenin -->
+  <rect x="25" y="840" width="85" height="24" fill="#d9a0b8" stroke="#b37090" stroke-width="2" rx="12"></rect>
+  <text x="67" y="856" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">
+    β-catenin
+  </text>
+  <text x="117" y="856" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- Arrow down to FAO -->
+  <path d="M 67 864 L 67 890" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- FAO with up arrow -->
+  <text x="175" y="860" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#666">FAO↑</text>
+  <path d="M 215 855 L 245 855" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Wnt label -->
+  <text x="255" y="765" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#7d9fc9">Wnt</text>
+  <circle cx="300" cy="760" r="6" fill="#d9b8e6" opacity="0.5"></circle>
+  <circle cx="315" cy="765" r="5" fill="#d9b8e6" opacity="0.5"></circle>
+  <circle cx="290" cy="772" r="4" fill="#d9b8e6" opacity="0.5"></circle>
+  
+  <!-- IL-6/12 -->
+  <text x="285" y="850" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#7d9fc9">IL-6/12</text>
+  <circle cx="345" cy="845" r="5" fill="#d9b8e6" opacity="0.5"></circle>
+  <circle cx="357" cy="850" r="4" fill="#d9b8e6" opacity="0.5"></circle>
+  
+  <!-- Curved arrows from DC -->
+  <path d="M 240 830 Q 260 820, 280 805" stroke="#7d9fc9" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.7"></path>
+  <path d="M 230 880 Q 250 870, 270 860" stroke="#7d9fc9" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.7"></path>
+  
+  <!-- PPAR-γ -->
+  <rect x="55" y="895" width="75" height="24" fill="#70b8a8" stroke="#4a9888" stroke-width="2" rx="12"></rect>
+  <text x="92" y="911" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">
+    PPAR-γ
+  </text>
+  
+  <!-- Arrow to CPT1 -->
+  <path d="M 130 907 L 165 907" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- CPT1 with up arrow (DC) -->
+  <rect x="175" y="895" width="55" height="24" fill="#7d9fc9" stroke="#5b7fa9" stroke-width="2" rx="12"></rect>
+  <text x="202" y="911" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">
+    CPT1
+  </text>
+  <text x="237" y="911" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- XBP1 with up arrow -->
+  <rect x="115" y="945" width="60" height="24" fill="#d9e6a8" stroke="#b9c688" stroke-width="2" rx="12"></rect>
+  <text x="145" y="961" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#666">
+    XBP1
+  </text>
+  <text x="182" y="961" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- Lipid peroxides box (DC) -->
+  <rect x="85" y="990" width="125" height="28" fill="#e6d4e6" stroke="#c9b4c9" stroke-width="2" rx="14"></rect>
+  <text x="147" y="1008" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#666">
+    Lipid peroxides
+  </text>
+  <text x="217" y="1008" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- ==================== e. NK cell (BOTTOM CENTER) ==================== -->
+  
+  <!-- NK cell -->
+  <circle cx="650" cy="950" r="130" fill="url(#nkGrad)" stroke="#70b8a8" stroke-width="3" opacity="0.9"></circle>
+  
+  <!-- Organelle in NK -->
+  <circle cx="680" cy="930" r="35" fill="#99d9d9" opacity="0.4"></circle>
+  
+  <!-- NK cell label -->
+  <text x="595" y="1030" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#4a9888">
+    e. NK cell
+  </text>
+  
+  <!-- FA label with particles -->
+  <text x="605" y="710" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#d9a858">FA</text>
+  <circle cx="600" cy="725" r="8" fill="#e6d4a8" opacity="0.6"></circle>
+  <circle cx="615" cy="730" r="7" fill="#e6d4a8" opacity="0.6"></circle>
+  <circle cx="630" cy="728" r="6" fill="#e6d4a8" opacity="0.6"></circle>
+  
+  <!-- CD36 with up arrow (NK) -->
+  <text x="645" y="765" font-family="Arial, sans-serif" font-size="13" fill="#b899c9">CD36</text>
+  <text x="690" y="765" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#d97aa0">↑</text>
+  <path d="M 655 770 Q 660 785, 670 800 Q 680 815, 690 830" stroke="#b899c9" stroke-width="5" fill="none" stroke-linecap="round"></path>
+  <path d="M 665 773 Q 670 788, 680 803 Q 690 818, 700 833" stroke="#b899c9" stroke-width="3" fill="none" stroke-linecap="round"></path>
+  
+  <!-- PPAR-α/γ -->
+  <rect x="570" y="825" width="95" height="26" fill="#70b8a8" stroke="#4a9888" stroke-width="2" rx="13"></rect>
+  <text x="617" y="842" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">
+    PPAR-α/γ
+  </text>
+  <text x="672" y="842" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- Arrow down -->
+  <path d="M 617 851 L 617 880" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Lipid accumulation box -->
+  <rect x="545" y="885" width="145" height="30" fill="#99d9d9" stroke="#70b8a8" stroke-width="2" rx="15"></rect>
+  <text x="617" y="904" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">
+    Lipid accumulation
+  </text>
+  <text x="697" y="904" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- Inhibition line -->
+  <line x1="617" y1="915" x2="617" y2="945" stroke="#333" stroke-width="2" marker-end="url(#inhibitEnd)"></line>
+  
+  <!-- Glycolysis label -->
+  <text x="560" y="968" font-family="Arial, sans-serif" font-size="13" fill="#666">Glycolysis ↓</text>
+  
+  <!-- mTOR1 -->
+  <rect x="655" y="950" width="70" height="26" fill="#d9a0b8" stroke="#b37090" stroke-width="2" rx="13"></rect>
+  <text x="690" y="967" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">
+    mTOR1
+  </text>
+  <text x="732" y="967" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#5b7fa9">↓</text>
+  
+  <!-- Granzyme B and IFN-γ -->
+  <text x="690" y="1000" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#666">Granzyme B</text>
+  <text x="690" y="1018" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#666">IFN-γ</text>
+  
+  <!-- Anti-tumor effect label -->
+  <text x="585" y="1055" font-family="Arial, sans-serif" font-size="13" fill="#666">Anti-tumor effect ↓</text>
+  
+  <!-- ==================== f. MDSC (BOTTOM RIGHT) ==================== -->
+  
+  <!-- MDSC main shape -->
+  <path d="M 1050 850 Q 1080 820, 1120 810 Q 1170 800, 1210 815 Q 1250 830, 1260 870 Q 1265 910, 1240 950 Q 1210 990, 1160 1010 Q 1110 1020, 1070 1000 Q 1040 980, 1035 940 Q 1030 900, 1040 870 Z" fill="url(#mdscGrad)" stroke="#98b988" stroke-width="3" opacity="0.9"></path>
+  
+  <!-- MDSC protrusion -->
+  <path d="M 1240 930 Q 1270 940, 1300 960 Q 1320 980, 1330 1005" stroke="#98b988" stroke-width="15" fill="none" stroke-linecap="round" opacity="0.7"></path>
+  
+  <!-- Organelle in MDSC -->
+  <ellipse cx="1160" cy="900" rx="45" ry="40" fill="#d9e6c9" opacity="0.5"></ellipse>
+  
+  <!-- MDSC label -->
+  <text x="1115" y="1055" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#78a868">
+    f. MDSC
+  </text>
+  
+  <!-- PGE2 label -->
+  <text x="840" y="740" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#999">PGE2</text>
+  <circle cx="895" cy="735" r="5" fill="#e6d4a8" opacity="0.6"></circle>
+  <circle cx="907" cy="740" r="4" fill="#e6d4a8" opacity="0.6"></circle>
+  <circle cx="885" cy="745" r="4.5" fill="#e6d4a8" opacity="0.6"></circle>
+  
+  <!-- Arrow to PGE2 synthesis -->
+  <path d="M 910 740 L 1020 740" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- PGE2 synthesis box -->
+  <rect x="1030" y="725" width="140" height="28" fill="#c9e6c9" stroke="#98b988" stroke-width="2" rx="14"></rect>
+  <text x="1100" y="743" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#666">
+    PGE2 synthesis ↑
+  </text>
+  
+  <!-- CPT1 with up arrow -->
+  <rect x="1075" y="760" width="55" height="24" fill="#a89fc9" stroke="#8878a9" stroke-width="2" rx="12"></rect>
+  <text x="1102" y="776" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">
+    CPT1
+  </text>
+  <text x="1137" y="776" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- Arrow down to FAO -->
+  <path d="M 1102 784 L 1102 810" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- FAO with up arrow -->
+  <text x="1080" y="833" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#666">FAO↑</text>
+  
+  <!-- GM-CSF label -->
+  <text x="885" y="810" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#999">GM-CSF</text>
+  
+  <!-- Arrow to STAT3 -->
+  <path d="M 965 805 L 1040 830" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- STAT3 -->
+  <rect x="1050" y="820" width="65" height="26" fill="#b8d9a8" stroke="#98b988" stroke-width="2" rx="13"></rect>
+  <text x="1082" y="837" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">
+    STAT3
+  </text>
+  
+  <!-- Lipid peroxides box (MDSC) -->
+  <rect x="1045" y="880" width="125" height="28" fill="#e6d4e6" stroke="#c9b4c9" stroke-width="2" rx="14"></rect>
+  <text x="1107" y="898" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#666">
+    Lipid peroxides
+  </text>
+  <text x="1177" y="898" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- CD36 with up arrow (MDSC) -->
+  <text x="1175" y="945" font-family="Arial, sans-serif" font-size="13" fill="#b899c9">CD36</text>
+  <text x="1220" y="945" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#d97aa0">↑</text>
+  <path d="M 1190 950 Q 1195 965, 1205 980 Q 1215 995, 1225 1010" stroke="#b899c9" stroke-width="5" fill="none" stroke-linecap="round"></path>
+  <path d="M 1202 953 Q 1207 968, 1217 983 Q 1227 998, 1237 1013" stroke="#b899c9" stroke-width="3" fill="none" stroke-linecap="round"></path>
+  
+  <!-- FATPs with up arrow -->
+  <text x="1170" y="1000" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#78a868">FATPs</text>
+  <text x="1225" y="1000" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#d97aa0">↑</text>
+  
+  <!-- VLDLR with up arrow -->
+  <rect x="1165" y="1015" width="75" height="24" fill="#d9e6a8" stroke="#b9c688" stroke-width="2" rx="12"></rect>
+  <text x="1202" y="1031" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#666">
+    VLDLR
+  </text>
+  <text x="1247" y="1031" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#d97aa0">↑</text>
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

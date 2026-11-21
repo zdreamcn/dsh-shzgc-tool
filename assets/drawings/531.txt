@@ -1,0 +1,206 @@
+<svg viewBox="0 0 1000 850" xmlns="http://www.w3.org/2000/svg" width="1000" height="850">
+  <!-- 样式定义 -->
+  <style>
+    .text-main { font-family: "Microsoft YaHei", "SimSun", "Arial", sans-serif; font-size: 10px; fill: #000; }
+    .text-bold { font-weight: bold; }
+    .text-title { font-size: 13px; font-weight: bold; }
+    .text-center { text-anchor: middle; }
+    .text-white { fill: #ffffff; }
+    .box-blue { fill: #BDD7EE; stroke: #9BC2E6; stroke-width: 0.5; }
+    .line-dashed { stroke: #A6A6A6; stroke-dasharray: 5, 5; stroke-width: 1; }
+    .axis-arrow { stroke: #729FCF; stroke-width: 2; fill: none; }
+    .timeline-segment { fill: #8497B0; stroke: #ffffff; stroke-width: 1; }
+    .curve-path { stroke: #729FCF; stroke-width: 2; fill: none; stroke-dasharray: 5, 5; }
+  </style>
+
+  <!-- 1. 基础框架 -->
+  <line x1="15" y1="700" x2="15" y2="70" class="axis-arrow"></line>
+  <polyline points="10,80 15,70 20,80" class="axis-arrow"></polyline>
+  
+  <text x="40" y="100" class="text-main text-title">教学框架演进</text>
+  <text x="40" y="800" class="text-main text-title">全球基础建设</text>
+
+  <!-- 2. 垂直分割虚线 -->
+  <line x1="135" y1="75" x2="135" y2="530" class="line-dashed"></line>
+  <line x1="245" y1="75" x2="245" y2="530" class="line-dashed"></line>
+  <line x1="360" y1="75" x2="360" y2="530" class="line-dashed"></line>
+  <line x1="500" y1="75" x2="500" y2="530" class="line-dashed"></line>
+  <line x1="620" y1="75" x2="620" y2="530" class="line-dashed"></line>
+  <line x1="840" y1="75" x2="840" y2="530" class="line-dashed"></line>
+
+  <!-- 3. 时间轴底座 -->
+  <g transform="translate(15, 530)">
+    <path d="M0,0 H120 L135,15 L120,30 H0 Z" class="timeline-segment"></path>
+    <text x="60" y="20" class="text-main text-bold text-white text-center">1920-1955</text>
+    <path d="M120,0 L135,15 L120,30 H230 L245,15 L230,0 Z" class="timeline-segment"></path>
+    <text x="182" y="20" class="text-main text-bold text-white text-center">1956-1986</text>
+    <path d="M230,0 L245,15 L230,30 H345 L360,15 L345,0 Z" class="timeline-segment"></path>
+    <text x="295" y="20" class="text-main text-bold text-white text-center">1987-1990</text>
+    <path d="M345,0 L360,15 L345,30 H485 L500,15 L485,0 Z" class="timeline-segment"></path>
+    <text x="422" y="20" class="text-main text-bold text-white text-center">1991-2000</text>
+    <path d="M485,0 L500,15 L485,30 H605 L620,15 L605,0 Z" class="timeline-segment"></path>
+    <text x="552" y="20" class="text-main text-bold text-white text-center">2001-2010</text>
+    <path d="M605,0 L620,15 L605,30 H825 L840,15 L825,0 Z" class="timeline-segment"></path>
+    <text x="722" y="20" class="text-main text-bold text-white text-center">2011-2020</text>
+    <path d="M825,0 L840,15 L825,30 H975 L985,15 L975,0 Z" class="timeline-segment"></path>
+    <text x="910" y="20" class="text-main text-bold text-white text-center">2021-</text>
+  </g>
+
+  <!-- 4. 第一列 -->
+  <rect x="20" y="570" width="110" height="150" class="box-blue"></rect>
+  <text x="25" y="585" class="text-main text-bold">•1920年代 欧美</text>
+  <text x="25" y="605" class="text-main">开放式课堂实验</text>
+  <text x="25" y="625" class="text-main text-bold">•1945年 国际</text>
+  <text x="25" y="645" class="text-main">视听教材应用</text>
+  <text x="25" y="665" class="text-main">研究项目 (ARP)</text>
+  <text x="25" y="685" class="text-main text-bold">•1952年 亚洲</text>
+  <text x="25" y="705" class="text-main">基础识字教育纲要</text>
+
+  <!-- 5. 第二列 -->
+  <g transform="translate(25, 140)">
+    <text x="0" y="0" class="text-main text-bold">•教育资源配置持续优化</text>
+    <text x="0" y="18" class="text-main text-bold">•课程培养目标日益明确</text>
+    <text x="0" y="36" class="text-main text-bold">•教学评估手段趋于标准化</text>
+    <text x="0" y="54" class="text-main text-bold">•学术教学内涵不断丰富</text>
+  </g>
+  <rect x="140" y="460" width="100" height="60" class="box-blue"></rect>
+  <text x="145" y="480" class="text-main text-bold text-center" dx="45">•1978年前</text>
+  <text x="145" y="495" class="text-main text-center" dx="45">技能导向与全面</text>
+  <text x="145" y="510" class="text-main text-center" dx="45">素质培养模式</text>
+
+  <rect x="140" y="570" width="100" height="150" class="box-blue"></rect>
+  <text x="145" y="585" class="text-main text-bold">•1956年 国际</text>
+  <text x="145" y="605" class="text-main">布鲁姆分类法</text>
+  <text x="145" y="625" class="text-main text-bold">•1961年 欧洲</text>
+  <text x="145" y="645" class="text-main">职业训练指南</text>
+  <text x="145" y="670" class="text-main text-bold">•1969年 亚洲</text>
+  <text x="145" y="690" class="text-main">多媒体教学</text>
+  <text x="145" y="710" class="text-main">案例研究</text>
+
+  <!-- 曲线段1文字（已转正） -->
+  <path d="M20,380 C80,330 130,280 200,220" class="curve-path"></path>
+  <text x="70" y="315" class="text-main text-bold">模式转型期</text>
+  <polyline points="195,225 200,220 195,215" fill="none" stroke="#729FCF" stroke-width="2"></polyline>
+
+  <!-- 6. 第三列 -->
+  <text x="250" y="95" class="text-main text-bold">强调信息素养是时代发展的</text>
+  <text x="250" y="112" class="text-main text-bold">教育核心基石</text>
+
+  <rect x="250" y="320" width="105" height="200" class="box-blue"></rect>
+  <text x="255" y="340" class="text-main text-bold text-center" dx="48">•1987年</text>
+  <text x="255" y="358" class="text-main text-center" dx="48">创新思维与</text>
+  <text x="255" y="376" class="text-main text-center" dx="48">个性化学习框架</text>
+  <text x="255" y="410" class="text-main text-bold text-center" dx="48">•1989年</text>
+  <text x="255" y="428" class="text-main text-center" dx="48">数字教学</text>
+  <text x="255" y="446" class="text-main text-center" dx="48">试点项目</text>
+  <text x="255" y="475" class="text-main text-bold text-center" dx="48">•1990年</text>
+  <text x="255" y="493" class="text-main text-center" dx="48">资源库共享系统</text>
+
+  <rect x="250" y="570" width="105" height="150" class="box-blue"></rect>
+  <text x="255" y="585" class="text-main text-bold">•1981年 欧美</text>
+  <text x="255" y="605" class="text-main">计算机技能评估</text>
+  <text x="255" y="625" class="text-main">工具(CSAT)</text>
+  <text x="255" y="645" class="text-main text-bold">•1985年 国际</text>
+  <text x="255" y="665" class="text-main">联网课堂计划</text>
+  <text x="255" y="695" class="text-main text-bold">•1988年 欧洲</text>
+  <text x="255" y="715" class="text-main">全球校园愿景</text>
+
+  <!-- 曲线段2文字（已转正） -->
+  <path d="M210,210 C260,180 320,160 380,140" class="curve-path"></path>
+  <text x="265" y="175" class="text-main text-bold">内容扩容期</text>
+  <polyline points="375,145 380,140 375,135" fill="none" stroke="#729FCF" stroke-width="2"></polyline>
+
+  <!-- 7. 第四列 -->
+  <text x="375" y="95" class="text-main text-bold">聚焦数字化素养提升与</text>
+  <text x="375" y="112" class="text-main text-bold">学生自主学习能力培养</text>
+
+  <rect x="365" y="280" width="130" height="240" class="box-blue"></rect>
+  <text x="370" y="300" class="text-main text-bold text-center" dx="60">•1994年</text>
+  <text x="370" y="318" class="text-main text-center" dx="60">协作学习指南</text>
+  <text x="370" y="345" class="text-main text-bold text-center" dx="60">•1994年</text>
+  <text x="370" y="363" class="text-main text-center" dx="60">电子教材研发标准</text>
+  <text x="370" y="395" class="text-main text-bold text-center" dx="60">•1995年</text>
+  <text x="370" y="413" class="text-main text-center" dx="60">校际知识共享网络</text>
+  <text x="370" y="445" class="text-main text-bold text-center" dx="60">•1998年</text>
+  <text x="370" y="463" class="text-main text-center" dx="60">终身学习支撑体系</text>
+
+  <rect x="365" y="565" width="130" height="255" class="box-blue"></rect>
+  <text x="370" y="585" class="text-main text-bold">•1990年代 瑞士</text>
+  <text x="370" y="603" class="text-main">通用基础教育纲领</text>
+  <text x="370" y="625" class="text-main text-bold">•1992年 欧洲</text>
+  <text x="370" y="643" class="text-main">共同学习目标框架</text>
+  <text x="370" y="668" class="text-main text-bold">•1997年 欧美</text>
+  <text x="370" y="686" class="text-main">宽带入校园增强计划</text>
+  <text x="370" y="715" class="text-main text-bold">•1999年 亚洲</text>
+  <text x="370" y="733" class="text-main">乡村学校技术整合方案</text>
+  <text x="370" y="765" class="text-main text-bold">•2000年 国际</text>
+  <text x="370" y="783" class="text-main">虚拟校园框架(VCF)</text>
+
+  <!-- 曲线段3文字（已转正） -->
+  <path d="M390,135 C450,115 500,90 550,80" class="curve-path"></path>
+  <text x="494" y="90" class="text-main text-bold selected">数字化跨越</text>
+  <polyline points="545,85 550,80 545,75" fill="none" stroke="#729FCF" stroke-width="2"></polyline>
+
+  <!-- 8. 第五列 -->
+  <rect x="505" y="260" width="110" height="260" class="box-blue"></rect>
+  <text x="510" y="280" class="text-main text-bold text-center" dx="50">•2004年</text>
+  <text x="510" y="298" class="text-main text-center" dx="50">开放课程协作机制</text>
+  <text x="510" y="325" class="text-main text-bold text-center" dx="50">•高等教育中长期</text>
+  <text x="510" y="343" class="text-main text-center" dx="50">发展规划纲要</text>
+  <text x="510" y="361" class="text-main text-center" dx="50">(2008-2020)</text>
+  <text x="510" y="395" class="text-main text-bold text-center" dx="50">•全球行动方案</text>
+  <text x="510" y="413" class="text-main text-center" dx="50">在线学习能力建设</text>
+
+  <rect x="505" y="565" width="110" height="90" class="box-blue"></rect>
+  <text x="510" y="585" class="text-main text-bold">•2002年 亚洲</text>
+  <text x="510" y="605" class="text-main">教育创新实验区</text>
+  <text x="510" y="630" class="text-main text-bold">•2009年 亚洲</text>
+  <text x="510" y="650" class="text-main">移动学习规范</text>
+
+  <!-- 曲线段4文字（已转正） -->
+  <path d="M560,75 C650,65 800,65 980,65" class="curve-path"></path>
+  <text x="630" y="60" class="text-main text-bold">智慧演变期</text>
+  <polyline points="975,70 980,65 975,60" fill="none" stroke="#729FCF" stroke-width="2"></polyline>
+
+  <!-- 9. 第六列 -->
+  <text x="630" y="85" class="text-main text-bold">目标焦点逐渐从标准化课堂教学</text>
+  <text x="630" y="103" class="text-main text-bold">转向大规模个性化学习路径</text>
+
+  <rect x="625" y="150" width="210" height="370" class="box-blue"></rect>
+  <text x="630" y="170" class="text-main text-bold text-center" dx="100">•2011年 智慧校园建设指南</text>
+  <text x="630" y="195" class="text-main text-bold text-center" dx="100">•现代人才与技能培养纲要 (2014-2020)</text>
+  <text x="630" y="225" class="text-main text-bold text-center" dx="100">•2015年 认知数据分析与自适应学习框架</text>
+  <text x="630" y="255" class="text-main text-bold text-center" dx="100">•跨学科 STEAM 教育整合计划 (2016-2020)</text>
+  <text x="630" y="285" class="text-main text-bold text-center" dx="100">•虚拟实验室开放与远程互动教学方案</text>
+  <text x="630" y="315" class="text-main text-bold text-center" dx="100">•全球教育规划蓝图 (2016-2030)</text>
+  <text x="630" y="345" class="text-main text-bold text-center" dx="100">•2017年 人工智能驱动下的教学改革工程</text>
+  <text x="630" y="375" class="text-main text-bold text-center" dx="100">•2020年 云端基础设施下的混合学习战略</text>
+
+  <rect x="625" y="565" width="210" height="120" class="box-blue"></rect>
+  <text x="630" y="585" class="text-main text-bold text-center" dx="100">•2011年 亚洲 互动白板应用计划</text>
+  <text x="630" y="615" class="text-main text-bold text-center" dx="100">•2012年 亚洲 终身教育多样性指南</text>
+  <text x="630" y="645" class="text-main text-bold text-center" dx="100">•2018年 欧美 教育技术促进法案</text>
+
+  <!-- 10. 第七列 -->
+  <text x="845" y="80" class="text-main text-bold">逐步形成基于数据</text>
+  <text x="845" y="98" class="text-main text-bold">洞察与人文互动的</text>
+  <text x="845" y="116" class="text-main text-bold">灵活学习生态系统</text>
+
+  <rect x="845" y="170" width="145" height="350" class="box-blue"></rect>
+  <text x="850" y="190" class="text-main text-bold text-center" dx="68">•2021年</text>
+  <text x="850" y="210" class="text-main text-center" dx="68">学生学习数据</text>
+  <text x="850" y="230" class="text-main text-center" dx="68">隐私保护标准体系</text>
+  <text x="850" y="260" class="text-main text-bold text-center" dx="68">•2021年</text>
+  <text x="850" y="280" class="text-main text-center" dx="68">微课程模块发展</text>
+  <text x="850" y="300" class="text-main text-center" dx="68">创新行动方案</text>
+  <text x="850" y="330" class="text-main text-bold text-center" dx="68">•全球学分互认</text>
+  <text x="850" y="350" class="text-main text-center" dx="68">机制建设蓝图</text>
+  <text x="850" y="380" class="text-main text-bold text-center" dx="68">•数字化素养</text>
+  <text x="850" y="400" class="text-main text-center" dx="68">实验室建设计划</text>
+  <text x="850" y="430" class="text-main text-bold text-center" dx="68">•全球教育交流</text>
+  <text x="850" y="450" class="text-main text-center" dx="68">合作框架指南</text>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

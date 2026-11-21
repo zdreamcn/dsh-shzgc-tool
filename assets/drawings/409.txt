@@ -1,0 +1,456 @@
+<svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 定义渐变色 -->
+    <linearGradient id="pinkGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#fde8f0;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#fcd5e5;stop-opacity:1" />
+    </linearGradient>
+    
+    <linearGradient id="blueGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#e3f2fd;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#bbdefb;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- 细胞膜样式 -->
+    <pattern id="membrane" patternUnits="userSpaceOnUse" width="15" height="15">
+      <circle cx="7.5" cy="7.5" r="5" fill="#e8b4d0" opacity="0.6"/>
+    </pattern>
+    
+    <pattern id="membraneTcell" patternUnits="userSpaceOnUse" width="15" height="15">
+      <circle cx="7.5" cy="7.5" r="5" fill="#90caf9" opacity="0.6"/>
+    </pattern>
+
+    <!-- 箭头标记 -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#666" />
+    </marker>
+    
+    <marker id="arrowheadPink" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#f48fb1" />
+    </marker>
+    
+    <marker id="arrowheadGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#81c784" />
+    </marker>
+    
+    <marker id="inhibit" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <line x1="0" y1="0" x2="0" y2="10" stroke="#e74c3c" stroke-width="3"/>
+    </marker>
+  </defs>
+  
+  <!-- 背景区域 -->
+  <!-- 肿瘤细胞区域 (粉色) -->
+  <rect x="0" y="0" width="550" height="800" fill="url(#pinkGradient)" />
+  
+  <!-- CD8+ T细胞区域 (蓝色) -->
+  <rect x="650" y="0" width="550" height="800" fill="url(#blueGradient)" />
+  
+  <!-- ========== 左侧：肿瘤细胞部分 ========== -->
+  
+  <!-- 顶部：Hypoxia和High Glucose -->
+  <g id="hypoxia">
+    <ellipse cx="70" cy="75" rx="30" ry="20" fill="#b3e5fc" opacity="0.7"/>
+    <text x="70" y="72" font-family="Arial" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">O₂</text>
+    <text x="70" y="88" font-family="Arial" font-size="14" fill="#333" text-anchor="middle">↓</text>
+    
+    <text x="15" y="40" font-family="Arial" font-size="18" fill="#333" font-weight="bold">Hypoxia</text>
+    
+    <ellipse cx="50" cy="110" rx="12" ry="12" fill="#b3e5fc" opacity="0.5"/>
+    <ellipse cx="70" cy="120" rx="10" ry="10" fill="#b3e5fc" opacity="0.5"/>
+  </g>
+  
+  <!-- High Glucose -->
+  <g id="glucose">
+    <text x="160" y="60" font-family="Arial" font-size="18" fill="#333" font-weight="bold">High</text>
+    <text x="145" y="82" font-family="Arial" font-size="18" fill="#333" font-weight="bold">Glucose</text>
+    
+    <circle cx="145" cy="105" r="8" fill="#9575cd" opacity="0.7"/>
+    <circle cx="165" cy="100" r="8" fill="#9575cd" opacity="0.7"/>
+    <circle cx="155" cy="120" r="8" fill="#9575cd" opacity="0.7"/>
+    <circle cx="175" cy="115" r="8" fill="#9575cd" opacity="0.7"/>
+    <circle cx="185" cy="105" r="8" fill="#9575cd" opacity="0.7"/>
+  </g>
+  
+  <!-- 细胞膜上层 -->
+  <path d="M 0,150 Q 50,140 100,150 T 200,150 T 300,150 T 400,150 T 550,150" 
+        stroke="#e8b4d0" stroke-width="20" fill="none" opacity="0.8"/>
+  
+  <!-- 细胞膜上的圆形装饰 -->
+  <circle cx="50" cy="150" r="8" fill="#d4a5c0"/>
+  <circle cx="150" cy="150" r="8" fill="#d4a5c0"/>
+  <circle cx="250" cy="150" r="8" fill="#d4a5c0"/>
+  <circle cx="350" cy="150" r="8" fill="#d4a5c0"/>
+  <circle cx="450" cy="150" r="8" fill="#d4a5c0"/>
+  
+  <!-- GLUT转运蛋白 -->
+  <g id="glut">
+    <ellipse cx="120" cy="160" rx="18" ry="40" fill="#ccc" opacity="0.8"/>
+    <ellipse cx="140" cy="160" rx="18" ry="40" fill="#ccc" opacity="0.8"/>
+    <rect x="102" y="140" width="56" height="15" fill="#ddd" rx="3"/>
+    <rect x="102" y="165" width="56" height="15" fill="#ddd" rx="3"/>
+    <rect x="42" y="165" width="50" height="22" fill="white" opacity="0.85" rx="3"/>
+    <text x="60" y="180" font-family="Arial" font-size="14" fill="#555" font-weight="bold">GLUT</text>
+  </g>
+  
+  <!-- 从GLUT向下的箭头到Glycolysis -->
+  <path d="M 130,200 L 130,240" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- MCT1转运蛋白 -->
+  <g id="mct1">
+    <ellipse cx="230" cy="180" rx="20" ry="45" fill="#f4e04d" opacity="0.9"/>
+    <ellipse cx="255" cy="180" rx="20" ry="45" fill="#f4e04d" opacity="0.9"/>
+    <ellipse cx="242" cy="155" rx="25" ry="12" fill="#f9e87d" opacity="0.9"/>
+    <ellipse cx="242" cy="205" rx="25" ry="12" fill="#f9e87d" opacity="0.9"/>
+    <rect x="205" y="255" width="70" height="22" fill="white" opacity="0.85" rx="3"/>
+    <text x="230" y="270" font-family="Arial" font-size="15" fill="#333" font-weight="bold" text-anchor="middle">MCT1</text>
+  </g>
+  
+  <!-- Glycolysis -->
+  <g id="glycolysis">
+    <ellipse cx="130" cy="270" rx="55" ry="28" fill="#b0bec5" opacity="0.8" stroke="#78909c" stroke-width="2"/>
+    <text x="130" y="275" font-family="Arial" font-size="15" fill="#fff" font-weight="bold" text-anchor="middle">Glycolysis</text>
+  </g>
+  
+  <!-- 从Glycolysis向下的箭头 -->
+  <path d="M 130,300 L 130,350" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- Lactate产生 -->
+  <g id="lactate-production">
+    <rect x="100" y="365" width="90" height="25" fill="white" opacity="0.85" rx="3"/>
+    <text x="130" y="380" font-family="Arial" font-size="16" fill="#333" font-weight="bold" text-anchor="middle">Lactate</text>
+    <text x="195" y="380" font-family="Arial" font-size="18" fill="#e74c3c" font-weight="bold">↑</text>
+    
+    <!-- Lactate分子（粉色圆圈） -->
+    <circle cx="110" cy="410" r="8" fill="#f8bbd0" opacity="0.8"/>
+    <circle cx="130" cy="420" r="8" fill="#f8bbd0" opacity="0.8"/>
+    <circle cx="150" cy="415" r="8" fill="#f8bbd0" opacity="0.8"/>
+    <circle cx="170" cy="408" r="8" fill="#f8bbd0" opacity="0.8"/>
+  </g>
+  
+  <!-- Lactate文字标签（右上方） -->
+  <g id="lactate-label">
+    <rect x="290" y="115" width="80" height="25" fill="white" opacity="0.8" rx="3"/>
+    <text x="330" y="133" font-family="Arial" font-size="18" fill="#333" font-weight="bold" text-anchor="middle">Lactate</text>
+    <circle cx="310" cy="160" r="7" fill="#f8bbd0" opacity="0.8"/>
+    <circle cx="330" cy="165" r="7" fill="#f8bbd0" opacity="0.8"/>
+    <circle cx="320" cy="180" r="7" fill="#f8bbd0" opacity="0.8"/>
+  </g>
+  
+  <!-- 从MCT1到lactate label的箭头 -->
+  <path d="M 242,225 L 300,160" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- 从glycolysis到lactate label的箭头 -->
+  <path d="M 170,285 L 280,180" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- Lactate通过MCT1的箭头 -->
+  <path d="M 175,395 L 225,220" stroke="#f48fb1" stroke-width="2.5" marker-end="url(#arrowheadPink)" fill="none"/>
+  
+  <!-- 乳酸化学式 -->
+  <g id="lactate-formula">
+    <rect x="130" y="460" width="100" height="80" fill="white" stroke="#ccc" stroke-width="2" rx="5"/>
+    <text x="180" y="490" font-family="Arial" font-size="14" fill="#333" text-anchor="middle">O</text>
+    <line x1="170" y1="495" x2="190" y2="495" stroke="#333" stroke-width="2"/>
+    <line x1="180" y1="495" x2="180" y2="505" stroke="#333" stroke-width="2"/>
+    
+    <text x="165" y="520" font-family="Arial" font-size="14" fill="#333" text-anchor="end">C</text>
+    <text x="200" y="520" font-family="Arial" font-size="14" fill="#333" text-anchor="start">CH₃</text>
+    <line x1="165" y1="505" x2="180" y2="515" stroke="#333" stroke-width="2"/>
+    <line x1="180" y1="515" x2="195" y2="520" stroke="#333" stroke-width="2"/>
+    
+    <text x="180" y="545" font-family="Arial" font-size="14" fill="#333" text-anchor="middle">OH</text>
+    <line x1="170" y1="525" x2="180" y2="535" stroke="#333" stroke-width="2"/>
+  </g>
+  
+  <!-- 从lactate到formula的箭头 -->
+  <path d="M 150,435 L 165,460" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- 底部肿瘤细胞 -->
+  <g id="tumor-cells-bottom">
+    <!-- 三个细胞 -->
+    <ellipse cx="80" cy="600" rx="35" ry="25" fill="#ef9a9a" opacity="0.7" stroke="#e57373" stroke-width="2"/>
+    <ellipse cx="85" cy="595" rx="8" ry="6" fill="#c62828" opacity="0.6"/>
+    
+    <ellipse cx="150" cy="605" rx="35" ry="25" fill="#ef9a9a" opacity="0.7" stroke="#e57373" stroke-width="2"/>
+    <ellipse cx="155" cy="600" rx="8" ry="6" fill="#c62828" opacity="0.6"/>
+    
+    <ellipse cx="220" cy="600" rx="35" ry="25" fill="#ef9a9a" opacity="0.7" stroke="#e57373" stroke-width="2"/>
+    <ellipse cx="225" cy="595" rx="8" ry="6" fill="#c62828" opacity="0.6"/>
+  </g>
+  
+  <!-- H3K9la标记 -->
+  <g id="h3k9la">
+    <circle cx="75" cy="570" r="8" fill="#ffa726" opacity="0.8"/>
+    <circle cx="145" cy="575" r="8" fill="#ffa726" opacity="0.8"/>
+    <circle cx="215" cy="570" r="8" fill="#ffa726" opacity="0.8"/>
+    
+    <rect x="118" y="540" width="64" height="22" fill="white" opacity="0.85" rx="3"/>
+    <text x="150" y="555" font-family="Arial" font-size="16" fill="#333" font-weight="bold" text-anchor="middle">H3K9la</text>
+  </g>
+  
+  <!-- 从化学式到H3K9la的箭头 -->
+  <path d="M 180,540 L 180,555" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- IL11基因表达 -->
+  <g id="il11-gene">
+    <rect x="210" y="630" width="80" height="25" fill="white" stroke="#666" stroke-width="2" rx="3"/>
+    <text x="250" y="648" font-family="Arial" font-size="15" fill="#333" font-weight="bold" font-style="italic" text-anchor="middle">IL11</text>
+    
+    <path d="M 190,612 L 240,630" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  </g>
+  
+  <!-- IL11蛋白质分子（绿色圆点群） -->
+  <g id="il11-molecules">
+    <circle cx="335" cy="340" r="7" fill="#aed581" opacity="0.8"/>
+    <circle cx="355" cy="345" r="7" fill="#aed581" opacity="0.8"/>
+    <circle cx="345" cy="360" r="7" fill="#aed581" opacity="0.8"/>
+    <circle cx="325" cy="355" r="7" fill="#aed581" opacity="0.8"/>
+    <circle cx="365" cy="358" r="7" fill="#aed581" opacity="0.8"/>
+    
+    <rect x="320" y="310" width="50" height="22" fill="white" opacity="0.8" rx="3"/>
+    <text x="345" y="325" font-family="Arial" font-size="16" fill="#333" font-weight="bold" text-anchor="middle">IL11</text>
+  </g>
+  
+  <!-- 从IL11基因到IL11分子的箭头 -->
+  <path d="M 270,630 L 335,375" stroke="#81c784" stroke-width="2.5" marker-end="url(#arrowheadGreen)" fill="none"/>
+  
+  <!-- Tumor cells标签 -->
+  <text x="150" y="720" font-family="Arial" font-size="22" fill="#333" font-weight="bold" text-anchor="middle">Tumor cells</text>
+  
+  <!-- 肿瘤细胞膜下层（粉色带圆点） -->
+  <rect x="0" y="650" width="80" height="60" fill="url(#membrane)" opacity="0.5"/>
+  <rect x="180" y="650" width="80" height="60" fill="url(#membrane)" opacity="0.5"/>
+  <rect x="350" y="450" width="80" height="80" fill="url(#membrane)" opacity="0.5"/>
+  
+  <!-- ========== 中间部分：IL11R受体和信号传递 ========== -->
+  
+  <!-- IL11R受体（肿瘤细胞侧） -->
+  <g id="il11r-tumor">
+    <ellipse cx="340" cy="265" rx="15" ry="25" fill="#9e9e9e" opacity="0.7"/>
+    <ellipse cx="360" cy="265" rx="15" ry="25" fill="#9e9e9e" opacity="0.7"/>
+    <ellipse cx="380" cy="265" rx="15" ry="25" fill="#b0bec5" opacity="0.7"/>
+    
+    <ellipse cx="360" cy="240" rx="25" ry="12" fill="#90a4ae" opacity="0.8"/>
+    <ellipse cx="360" cy="290" rx="25" ry="12" fill="#90a4ae" opacity="0.8"/>
+    
+    <rect x="335" y="305" width="50" height="22" fill="white" opacity="0.85" rx="3"/>
+    <text x="360" y="320" font-family="Arial" font-size="14" fill="#555" font-weight="bold" text-anchor="middle">IL11R</text>
+  </g>
+  
+  <!-- IL11到IL11R的箭头 -->
+  <path d="M 365,350 L 365,295" stroke="#81c784" stroke-width="2" marker-end="url(#arrowheadGreen)" fill="none"/>
+  
+  <!-- 从IL11R到左下的箭头 -->
+  <path d="M 340,290 L 260,410" stroke="#81c784" stroke-width="2" marker-end="url(#arrowheadGreen)" fill="none"/>
+  
+  <!-- ========== 中间：免疫检查点蛋白盒子 ========== -->
+  <g id="checkpoint-box">
+    <rect x="420" y="430" width="200" height="250" fill="white" stroke="#90a4ae" stroke-width="3" rx="10" opacity="0.95"/>
+    
+    <!-- PD1 -->
+    <g id="pd1">
+      <line x1="450" y1="470" x2="590" y2="470" stroke="#a5d6a7" stroke-width="3"/>
+      <circle cx="510" cy="470" r="10" fill="#66bb6a" opacity="0.8"/>
+      <circle cx="530" cy="470" r="10" fill="#a5d6a7" opacity="0.8"/>
+      <line x1="470" y1="470" x2="475" y2="465" stroke="#a5d6a7" stroke-width="2"/>
+      <line x1="470" y1="470" x2="475" y2="475" stroke="#a5d6a7" stroke-width="2"/>
+      <line x1="570" y1="470" x2="575" y2="465" stroke="#a5d6a7" stroke-width="2"/>
+      <line x1="570" y1="470" x2="575" y2="475" stroke="#a5d6a7" stroke-width="2"/>
+      <text x="450" y="460" font-family="Arial" font-size="15" fill="#333" font-weight="bold">PD1</text>
+    </g>
+    
+    <!-- TIM3 -->
+    <g id="tim3">
+      <line x1="450" y1="520" x2="590" y2="520" stroke="#ef9a9a" stroke-width="3"/>
+      <circle cx="510" cy="520" r="10" fill="#f48fb1" opacity="0.8"/>
+      <circle cx="530" cy="520" r="10" fill="#90caf9" opacity="0.8"/>
+      <line x1="470" y1="520" x2="475" y2="515" stroke="#ef9a9a" stroke-width="2"/>
+      <line x1="470" y1="520" x2="475" y2="525" stroke="#ef9a9a" stroke-width="2"/>
+      <line x1="570" y1="520" x2="575" y2="515" stroke="#ef9a9a" stroke-width="2"/>
+      <line x1="570" y1="520" x2="575" y2="525" stroke="#ef9a9a" stroke-width="2"/>
+      <text x="595" y="525" font-family="Arial" font-size="15" fill="#333" font-weight="bold">TIM3</text>
+    </g>
+    
+    <!-- TIGIT -->
+    <g id="tigit">
+      <line x1="450" y1="570" x2="590" y2="570" stroke="#ce93d8" stroke-width="3"/>
+      <circle cx="475" cy="570" r="8" fill="#ba68c8" opacity="0.8"/>
+      <circle cx="495" cy="570" r="8" fill="#ce93d8" opacity="0.8"/>
+      <circle cx="515" cy="570" r="8" fill="#ba68c8" opacity="0.8"/>
+      <circle cx="535" cy="570" r="8" fill="#ce93d8" opacity="0.8"/>
+      <circle cx="555" cy="570" r="8" fill="#ba68c8" opacity="0.8"/>
+      <line x1="470" y1="570" x2="475" y2="565" stroke="#ce93d8" stroke-width="2"/>
+      <line x1="470" y1="570" x2="475" y2="575" stroke="#ce93d8" stroke-width="2"/>
+      <line x1="570" y1="570" x2="575" y2="565" stroke="#ce93d8" stroke-width="2"/>
+      <line x1="570" y1="570" x2="575" y2="575" stroke="#ce93d8" stroke-width="2"/>
+      <text x="595" y="575" font-family="Arial" font-size="15" fill="#333" font-weight="bold">TIGIT</text>
+    </g>
+    
+    <!-- CTLA4 -->
+    <g id="ctla4">
+      <line x1="450" y1="620" x2="590" y2="620" stroke="#a5d6a7" stroke-width="3"/>
+      <circle cx="480" cy="620" r="10" fill="#66bb6a" opacity="0.8"/>
+      <circle cx="505" cy="620" r="10" fill="#90caf9" opacity="0.8"/>
+      <circle cx="530" cy="620" r="10" fill="#66bb6a" opacity="0.8"/>
+      <circle cx="555" cy="620" r="10" fill="#90caf9" opacity="0.8"/>
+      <line x1="470" y1="620" x2="475" y2="615" stroke="#a5d6a7" stroke-width="2"/>
+      <line x1="470" y1="620" x2="475" y2="625" stroke="#a5d6a7" stroke-width="2"/>
+      <line x1="570" y1="620" x2="575" y2="615" stroke="#a5d6a7" stroke-width="2"/>
+      <line x1="570" y1="620" x2="575" y2="625" stroke="#a5d6a7" stroke-width="2"/>
+      <text x="595" y="625" font-family="Arial" font-size="15" fill="#333" font-weight="bold">CTLA4</text>
+    </g>
+    
+    <!-- VISTA -->
+    <g id="vista">
+      <line x1="450" y1="660" x2="590" y2="660" stroke="#ffb74d" stroke-width="3"/>
+      <ellipse cx="520" cy="660" rx="25" ry="12" fill="#ffa726" opacity="0.8"/>
+      <line x1="470" y1="660" x2="475" y2="655" stroke="#ffb74d" stroke-width="2"/>
+      <line x1="470" y1="660" x2="475" y2="665" stroke="#ffb74d" stroke-width="2"/>
+      <line x1="570" y1="660" x2="575" y2="655" stroke="#ffb74d" stroke-width="2"/>
+      <line x1="570" y1="660" x2="575" y2="665" stroke="#ffb74d" stroke-width="2"/>
+      <text x="595" y="665" font-family="Arial" font-size="15" fill="#333" font-weight="bold">VISTA</text>
+    </g>
+  </g>
+  
+  <!-- ========== 右侧：CD8+ T细胞部分 ========== -->
+  
+  <!-- T细胞膜上层 -->
+  <path d="M 650,150 Q 700,140 750,150 T 850,150 T 950,150 T 1050,150 T 1200,150" 
+        stroke="#90caf9" stroke-width="20" fill="none" opacity="0.8"/>
+  
+  <circle cx="700" cy="150" r="8" fill="#64b5f6"/>
+  <circle cx="800" cy="150" r="8" fill="#64b5f6"/>
+  <circle cx="900" cy="150" r="8" fill="#64b5f6"/>
+  <circle cx="1000" cy="150" r="8" fill="#64b5f6"/>
+  <circle cx="1100" cy="150" r="8" fill="#64b5f6"/>
+  
+  <!-- IL11分子（T细胞侧上方） -->
+  <g id="il11-tcell-top">
+    <circle cx="530" cy="120" r="7" fill="#aed581" opacity="0.8"/>
+    <circle cx="550" cy="125" r="7" fill="#aed581" opacity="0.8"/>
+    <circle cx="540" cy="140" r="7" fill="#aed581" opacity="0.8"/>
+    <circle cx="560" cy="135" r="7" fill="#aed581" opacity="0.8"/>
+    <circle cx="520" cy="135" r="7" fill="#aed581" opacity="0.8"/>
+    
+    <rect x="515" y="90" width="50" height="22" fill="white" opacity="0.85" rx="3"/>
+    <text x="540" y="105" font-family="Arial" font-size="16" fill="#333" font-weight="bold" text-anchor="middle">IL11</text>
+  </g>
+  
+  <!-- IL11R受体（T细胞侧） -->
+  <g id="il11r-tcell">
+    <ellipse cx="690" cy="200" rx="15" ry="25" fill="#9e9e9e" opacity="0.7"/>
+    <ellipse cx="710" cy="200" rx="15" ry="25" fill="#9e9e9e" opacity="0.7"/>
+    <ellipse cx="730" cy="200" rx="15" ry="25" fill="#b0bec5" opacity="0.7"/>
+    <ellipse cx="750" cy="200" rx="15" ry="25" fill="#9e9e9e" opacity="0.7"/>
+    
+    <ellipse cx="720" cy="175" rx="30" ry="12" fill="#90a4ae" opacity="0.8"/>
+    <ellipse cx="720" cy="225" rx="30" ry="12" fill="#90a4ae" opacity="0.8"/>
+    
+    <rect x="765" y="190" width="55" height="22" fill="white" opacity="0.85" rx="3"/>
+    <text x="790" y="205" font-family="Arial" font-size="15" fill="#555" font-weight="bold">IL11R</text>
+  </g>
+  
+  <!-- IL11到IL11R的箭头 -->
+  <path d="M 560,135 L 680,185" stroke="#81c784" stroke-width="2.5" marker-end="url(#arrowheadGreen)" fill="none"/>
+  
+  <!-- JAK2蛋白 -->
+  <g id="jak2">
+    <ellipse cx="800" cy="270" rx="40" ry="22" fill="#ec407a" opacity="0.8" stroke="#c2185b" stroke-width="2"/>
+    <text x="800" y="275" font-family="Arial" font-size="15" fill="white" font-weight="bold" text-anchor="middle">JAK2</text>
+    <circle cx="820" cy="255" r="8" fill="#fff59d" opacity="0.9"/>
+    <text x="820" y="258" font-family="Arial" font-size="11" fill="#333" font-weight="bold" text-anchor="middle">P</text>
+  </g>
+  
+  <!-- IL11R到JAK2的箭头 -->
+  <path d="M 730,225 L 775,255" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- STAT3蛋白（上方） -->
+  <g id="stat3-top">
+    <ellipse cx="830" cy="360" rx="45" ry="22" fill="#4dd0e1" opacity="0.9" stroke="#00acc1" stroke-width="2"/>
+    <text x="830" y="365" font-family="Arial" font-size="15" fill="white" font-weight="bold" text-anchor="middle">STAT3</text>
+    <circle cx="855" cy="345" r="8" fill="#fff59d" opacity="0.9"/>
+    <text x="855" y="348" font-family="Arial" font-size="11" fill="#333" font-weight="bold" text-anchor="middle">P</text>
+  </g>
+  
+  <!-- JAK2到STAT3的箭头 -->
+  <path d="M 805,292 L 815,338" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- ERK1/2 -->
+  <g id="erk">
+    <ellipse cx="960" cy="300" rx="40" ry="20" fill="#b0bec5" opacity="0.8" stroke="#78909c" stroke-width="2"/>
+    <text x="960" y="305" font-family="Arial" font-size="14" fill="#333" font-weight="bold" text-anchor="middle">ERK1/2</text>
+  </g>
+  
+  <!-- IL11R到ERK的箭头 -->
+  <path d="M 755,210 L 920,290" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- AKT -->
+  <g id="akt">
+    <ellipse cx="920" cy="385" rx="35" ry="20" fill="#90a4ae" opacity="0.8" stroke="#607d8b" stroke-width="2"/>
+    <text x="920" y="390" font-family="Arial" font-size="14" fill="white" font-weight="bold" text-anchor="middle">AKT</text>
+  </g>
+  
+  <!-- IL11R到AKT的箭头 -->
+  <path d="M 740,225 L 890,375" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- 抑制信号（红色X） -->
+  <g id="inhibition-signals">
+    <line x1="895" y1="275" x2="910" y2="290" stroke="#e74c3c" stroke-width="4"/>
+    <line x1="910" y1="275" x2="895" y2="290" stroke="#e74c3c" stroke-width="4"/>
+    
+    <line x1="870" y1="365" x2="885" y2="380" stroke="#e74c3c" stroke-width="4"/>
+    <line x1="885" y1="365" x2="870" y2="380" stroke="#e74c3c" stroke-width="4"/>
+  </g>
+  
+  <!-- 免疫检查点基因 -->
+  <g id="checkpoint-genes">
+    <rect x="900" y="600" width="180" height="120" fill="white" stroke="#64b5f6" stroke-width="3" rx="8"/>
+    
+    <text x="990" y="625" font-family="Arial" font-size="16" fill="#333" font-weight="bold" text-anchor="middle" font-style="italic">Immune</text>
+    <text x="990" y="645" font-family="Arial" font-size="16" fill="#333" font-weight="bold" text-anchor="middle" font-style="italic">checkpoint</text>
+    <text x="990" y="665" font-family="Arial" font-size="16" fill="#333" font-weight="bold" text-anchor="middle" font-style="italic">genes</text>
+    
+    <!-- DNA螺旋 -->
+    <g id="dna-helix">
+      <path d="M 920,680 Q 935,675 950,680 T 980,680 T 1010,680 T 1040,680" 
+            stroke="#42a5f5" stroke-width="4" fill="none"/>
+      <path d="M 920,695 Q 935,700 950,695 T 980,695 T 1010,695 T 1040,695" 
+            stroke="#1e88e5" stroke-width="4" fill="none"/>
+      
+      <line x1="925" y1="680" x2="925" y2="695" stroke="#90caf9" stroke-width="2"/>
+      <line x1="945" y1="680" x2="945" y2="695" stroke="#90caf9" stroke-width="2"/>
+      <line x1="965" y1="680" x2="965" y2="695" stroke="#90caf9" stroke-width="2"/>
+      <line x1="985" y1="680" x2="985" y2="695" stroke="#90caf9" stroke-width="2"/>
+      <line x1="1005" y1="680" x2="1005" y2="695" stroke="#90caf9" stroke-width="2"/>
+      <line x1="1025" y1="680" x2="1025" y2="695" stroke="#90caf9" stroke-width="2"/>
+    </g>
+  </g>
+  
+  <!-- STAT3（下方）到基因的箭头 -->
+  <g id="stat3-bottom">
+    <ellipse cx="1040" cy="540" rx="45" ry="22" fill="#4dd0e1" opacity="0.9" stroke="#00acc1" stroke-width="2"/>
+    <text x="1040" y="545" font-family="Arial" font-size="15" fill="white" font-weight="bold" text-anchor="middle">STAT3</text>
+    <circle cx="1065" cy="525" r="8" fill="#fff59d" opacity="0.9"/>
+    <text x="1065" y="528" font-family="Arial" font-size="11" fill="#333" font-weight="bold" text-anchor="middle">P</text>
+  </g>
+  
+  <!-- STAT3上方到下方的箭头 -->
+  <path d="M 850,382 L 1020,525" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- STAT3到免疫检查点基因的箭头 -->
+  <path d="M 1030,562 L 1000,600" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- 从检查点盒子到T细胞的箭头 -->
+  <path d="M 620,550 L 750,600" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+  
+  <!-- CD8+ T cells标签 -->
+  <text x="900" y="760" font-family="Arial" font-size="22" fill="#333" font-weight="bold" text-anchor="middle">CD8+ T cells</text>
+  
+  <!-- T细胞膜装饰 -->
+  <rect x="650" y="650" width="100" height="80" fill="url(#membraneTcell)" opacity="0.5"/>
+  <rect x="850" y="450" width="100" height="100" fill="url(#membraneTcell)" opacity="0.5"/>
+  <rect x="1050" y="650" width="100" height="80" fill="url(#membraneTcell)" opacity="0.5"/>
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

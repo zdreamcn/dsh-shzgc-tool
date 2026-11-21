@@ -1,0 +1,207 @@
+<svg width="1200" height="900" viewBox="0 0 1200 900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      text { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+      .title-bg { fill: #f4f4f5; stroke: #a1a1aa; stroke-width: 1; }
+      .title-text { font-size: 24px; font-weight: bold; text-anchor: middle; fill: #27272a; }
+      
+      /* 左侧标签基础样式 - 绝对无圆角 */
+      .label-box { stroke-width: 1.2; }
+      .label-text { font-size: 16px; font-weight: bold; text-anchor: middle; writing-mode: vertical-rl; letter-spacing: 5px; fill: #3f3f46; }
+      
+      /* 模块 1 - 烟波蓝 (双轨驱动) */
+      .s1-stroke { stroke: #64748b; }
+      .s1-fill { fill: #f1f5f9; }
+      .s1-accent { fill: #64748b; }
+      
+      /* 模块 2 - 藕粉色 (核心中枢) */
+      .s2-stroke { stroke: #a07d7a; }
+      .s2-fill { fill: #fdf2f2; }
+      .s2-accent { fill: #a07d7a; }
+      
+      /* 模块 3 - 莫兰迪紫 (多维展开) */
+      .s3-stroke { stroke: #7e7e9a; }
+      .s3-fill { fill: #f5f5fa; }
+      .s3-accent { fill: #7e7e9a; }
+      .dashed-box { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.2; stroke-dasharray: 4,4; }
+      
+      /* 模块 4 - 深石板灰 (底座愿景) */
+      .s4-stroke { stroke: #475569; }
+      .s4-fill { fill: #f8fafc; }
+      
+      /* 通用组件 */
+      .main-box-border { fill: none; stroke-width: 1.5; }
+      .small-text { font-size: 13px; fill: #52525b; }
+      .med-text { font-size: 15px; font-weight: bold; fill: #18181b; }
+      .bullet-text { font-size: 13px; fill: #3f3f46; }
+      .bg-header { fill: #e5e7eb; }
+      .plus-sign { font-size: 28px; font-weight: bold; fill: #64748b; text-anchor: middle; }
+    </style>
+    
+    <marker id="arr-gray" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <polygon points="0,1 8,5 0,9" fill="#71717a"></polygon>
+    </marker>
+    <marker id="arr-rev-gray" markerWidth="10" markerHeight="10" refX="2" refY="5" orient="auto">
+      <polygon points="10,1 2,5 10,9" fill="#71717a"></polygon>
+    </marker>
+    
+    <path id="flow-arrow-shape" d="M-6,0 L6,0 L6,15 L14,15 L0,28 L-14,15 L-6,15 Z" fill="#d1d5db"></path>
+  </defs>
+
+  <rect width="1200" height="900" fill="#ffffff" class="selected" x="0" y="0"></rect>
+
+  <rect x="250" y="30" width="700" height="50" class="title-bg"></rect>
+  <text x="600" y="62" class="title-text">跨学科融合背景下项目式学习(PBL)多维支架设计与成效评估</text>
+
+  <use href="#flow-arrow-shape" x="600" y="90"></use>
+
+  <g transform="translate(0, 125)">
+    <rect x="150" y="0" width="950" height="160" class="main-box-border s1-stroke"></rect>
+    
+    <rect x="100" y="0" width="40" height="160" class="label-box s1-fill s1-stroke"></rect>
+    <text x="120" y="80" class="label-text">驱动维度</text>
+    
+    <line x1="140" y1="80" x2="150" y2="80" class="s1-stroke" stroke-width="1.5"></line>
+    <polygon points="140,76 144,80 140,84 136,80" class="s1-accent"></polygon>
+
+    <rect x="180" y="20" width="410" height="120" class="s1-fill" stroke="#cbd5e1"></rect>
+    <rect x="180" y="20" width="410" height="35" fill="#e2e8f0"></rect>
+    <text x="385" y="44" text-anchor="middle" class="med-text" fill="#1e293b">认知与建构主义融合理论映射</text>
+    <g transform="translate(200, 70)">
+      <rect width="6" height="6" fill="#64748b" y="0"></rect> <text x="15" y="8" class="bullet-text">学科核心素养的跨界知识图谱构建</text>
+      <rect width="6" height="6" fill="#64748b" y="25"></rect> <text x="15" y="33" class="bullet-text">共同体网络中的深层意义协商机制</text>
+      <rect width="6" height="6" fill="#64748b" y="50"></rect> <text x="15" y="58" class="bullet-text">基于“最近发展区”的认知锚点定位</text>
+    </g>
+
+    <text x="625" y="90" class="plus-sign">+</text>
+
+    <rect x="660" y="20" width="410" height="120" class="s1-fill" stroke="#cbd5e1"></rect>
+    <rect x="660" y="20" width="410" height="35" fill="#e2e8f0"></rect>
+    <text x="865" y="44" text-anchor="middle" class="med-text" fill="#1e293b">智慧化沉浸式学习环境技术支撑</text>
+    <g transform="translate(680, 70)">
+      <rect width="6" height="6" fill="#64748b" y="0"></rect> <text x="15" y="8" class="bullet-text">虚拟现实(VR)引擎与物理世界耦合</text>
+      <rect width="6" height="6" fill="#64748b" y="25"></rect> <text x="15" y="33" class="bullet-text">全周期多模态交互行为数据自动追踪</text>
+      <rect width="6" height="6" fill="#64748b" y="50"></rect> <text x="15" y="58" class="bullet-text">智能教学代理(Pedagogical Agent)干预</text>
+    </g>
+  </g>
+
+  <use href="#flow-arrow-shape" x="600" y="295"></use>
+
+  <g transform="translate(0, 330)">
+    <rect x="150" y="0" width="950" height="180" class="main-box-border s2-stroke"></rect>
+    
+    <rect x="100" y="0" width="40" height="180" class="label-box s2-fill s2-stroke"></rect>
+    <text x="120" y="90" class="label-text" style="fill:#8c6d6a">支架模型</text>
+    
+    <line x1="140" y1="90" x2="150" y2="90" class="s2-stroke" stroke-width="1.5"></line>
+    <polygon points="140,86 144,90 140,94 136,90" class="s2-accent"></polygon>
+
+    <rect x="190" y="30" width="230" height="120" class="s2-fill" stroke="#e4cecd"></rect>
+    <rect x="190" y="30" width="230" height="30" fill="#f0dada"></rect>
+    <text x="305" y="50" text-anchor="middle" class="med-text" fill="#5a4240">概念性支架 (Conceptual)</text>
+    <rect x="210" y="75" width="190" height="25" fill="#ffffff" stroke="#e4cecd"></rect>
+    <text x="305" y="92" text-anchor="middle" class="small-text">结构化知识导图映射</text>
+    <rect x="210" y="110" width="190" height="25" fill="#ffffff" stroke="#e4cecd"></rect>
+    <text x="305" y="127" text-anchor="middle" class="small-text">跨学科先行组织者导入</text>
+
+    <rect x="510" y="30" width="230" height="120" class="s2-fill" stroke="#e4cecd"></rect>
+    <rect x="510" y="30" width="230" height="30" fill="#f0dada"></rect>
+    <text x="625" y="50" text-anchor="middle" class="med-text" fill="#5a4240">过程性支架 (Procedural)</text>
+    <rect x="530" y="75" width="190" height="25" fill="#ffffff" stroke="#e4cecd"></rect>
+    <text x="625" y="92" text-anchor="middle" class="small-text">动态探究路径引导树</text>
+    <rect x="530" y="110" width="190" height="25" fill="#ffffff" stroke="#e4cecd"></rect>
+    <text x="625" y="127" text-anchor="middle" class="small-text">阶段性里程碑任务拆解</text>
+
+    <rect x="830" y="30" width="230" height="120" class="s2-fill" stroke="#e4cecd"></rect>
+    <rect x="830" y="30" width="230" height="30" fill="#f0dada"></rect>
+    <text x="945" y="50" text-anchor="middle" class="med-text" fill="#5a4240">元认知支架 (Metacognitive)</text>
+    <rect x="850" y="75" width="190" height="25" fill="#ffffff" stroke="#e4cecd"></rect>
+    <text x="945" y="92" text-anchor="middle" class="small-text">多维度自我反思量表</text>
+    <rect x="850" y="110" width="190" height="25" fill="#ffffff" stroke="#e4cecd"></rect>
+    <text x="945" y="127" text-anchor="middle" class="small-text">情绪与思维在线调控策略</text>
+
+    <line x1="420" y1="80" x2="510" y2="80" stroke="#71717a" stroke-width="1.2" marker-end="url(#arr-gray)"></line>
+    <line x1="510" y1="100" x2="420" y2="100" stroke="#71717a" stroke-width="1.2" marker-end="url(#arr-rev-gray)"></line>
+    <text x="465" y="72" text-anchor="middle" font-size="11" fill="#71717a">顺应</text>
+    <text x="465" y="116" text-anchor="middle" font-size="11" fill="#71717a">同化</text>
+
+    <line x1="740" y1="80" x2="830" y2="80" stroke="#71717a" stroke-width="1.2" marker-end="url(#arr-gray)"></line>
+    <line x1="830" y1="100" x2="740" y2="100" stroke="#71717a" stroke-width="1.2" marker-end="url(#arr-rev-gray)"></line>
+    <text x="785" y="72" text-anchor="middle" font-size="11" fill="#71717a">监控</text>
+    <text x="785" y="116" text-anchor="middle" font-size="11" fill="#71717a">调节</text>
+  </g>
+
+  <use href="#flow-arrow-shape" x="600" y="520"></use>
+
+  <g transform="translate(0, 545)">
+    <rect x="150" y="0" width="950" height="220" class="main-box-border s3-stroke"></rect>
+    
+    <rect x="100" y="0" width="40" height="220" class="label-box s3-fill s3-stroke"></rect>
+    <text x="120" y="110" class="label-text" style="fill:#52527a">实施路径</text>
+    
+    <line x1="140" y1="110" x2="150" y2="110" class="s3-stroke" stroke-width="1.5"></line>
+    <polygon points="140,106 144,110 140,114 136,110" class="s3-accent"></polygon>
+
+    <rect x="180" y="20" width="200" height="180" class="dashed-box"></rect>
+    <rect x="180" y="20" width="200" height="35" class="s3-fill" stroke="#94a3b8"></rect>
+    <text x="280" y="43" text-anchor="middle" font-weight="bold" font-size="14" fill="#3f3f6b">① 劣构问题情境创设</text>
+    <g transform="translate(190, 75)">
+      <polygon points="5,3 10,8 5,13 0,8" fill="#7e7e9a"></polygon> <text x="16" y="12" class="bullet-text">真实世界复杂度映射</text>
+      <polygon points="5,33 10,38 5,43 0,38" fill="#7e7e9a"></polygon> <text x="16" y="42" class="bullet-text">学科悬念与认知冲突设计</text>
+      <polygon points="5,63 10,68 5,73 0,68" fill="#7e7e9a"></polygon> <text x="16" y="72" class="bullet-text">基于现象的初始假设生成</text>
+      <polygon points="5,93 10,98 5,103 0,98" fill="#7e7e9a"></polygon> <text x="16" y="102" class="bullet-text">项目愿景与驱动性提问</text>
+    </g>
+
+    <rect x="410" y="20" width="200" height="180" class="dashed-box"></rect>
+    <rect x="410" y="20" width="200" height="35" class="s3-fill" stroke="#94a3b8"></rect>
+    <text x="510" y="43" text-anchor="middle" font-weight="bold" font-size="14" fill="#3f3f6b">② 协作探究组织设计</text>
+    <g transform="translate(420, 75)">
+      <polygon points="5,3 10,8 5,13 0,8" fill="#7e7e9a"></polygon> <text x="16" y="12" class="bullet-text">组内异质与组间同质划分</text>
+      <polygon points="5,33 10,38 5,43 0,38" fill="#7e7e9a"></polygon> <text x="16" y="42" class="bullet-text">团队角色的正向互赖分配</text>
+      <polygon points="5,63 10,68 5,73 0,68" fill="#7e7e9a"></polygon> <text x="16" y="72" class="bullet-text">社会调节学习(SSRL)机制</text>
+      <polygon points="5,93 10,98 5,103 0,98" fill="#7e7e9a"></polygon> <text x="16" y="102" class="bullet-text">隐性知识的群体外化表达</text>
+    </g>
+
+    <rect x="640" y="20" width="200" height="180" class="dashed-box"></rect>
+    <rect x="640" y="20" width="200" height="35" class="s3-fill" stroke="#94a3b8"></rect>
+    <text x="740" y="43" text-anchor="middle" font-weight="bold" font-size="14" fill="#3f3f6b">③ 认知资源动态适配</text>
+    <g transform="translate(650, 75)">
+      <polygon points="5,3 10,8 5,13 0,8" fill="#7e7e9a"></polygon> <text x="16" y="12" class="bullet-text">跨媒介素材与工具箱整合</text>
+      <polygon points="5,33 10,38 5,43 0,38" fill="#7e7e9a"></polygon> <text x="16" y="42" class="bullet-text">依据能力水平的难度推送</text>
+      <polygon points="5,63 10,68 5,73 0,68" fill="#7e7e9a"></polygon> <text x="16" y="72" class="bullet-text">即时响应式脚手架消退</text>
+      <polygon points="5,93 10,98 5,103 0,98" fill="#7e7e9a"></polygon> <text x="16" y="102" class="bullet-text">生成式成果展示模板库</text>
+    </g>
+
+    <rect x="870" y="20" width="200" height="180" class="dashed-box"></rect>
+    <rect x="870" y="20" width="200" height="35" class="s3-fill" stroke="#94a3b8"></rect>
+    <text x="970" y="43" text-anchor="middle" font-weight="bold" font-size="14" fill="#3f3f6b">④ 多元过程性评价网</text>
+    <g transform="translate(880, 75)">
+      <polygon points="5,3 10,8 5,13 0,8" fill="#7e7e9a"></polygon> <text x="16" y="12" class="bullet-text">表现性任务量规(Rubric)</text>
+      <polygon points="5,33 10,38 5,43 0,38" fill="#7e7e9a"></polygon> <text x="16" y="42" class="bullet-text">电子档案袋(E-portfolio)</text>
+      <polygon points="5,63 10,68 5,73 0,68" fill="#7e7e9a"></polygon> <text x="16" y="72" class="bullet-text">组间对抗与同伴互评网络</text>
+      <polygon points="5,93 10,98 5,103 0,98" fill="#7e7e9a"></polygon> <text x="16" y="102" class="bullet-text">行为大数据的增值性评估</text>
+    </g>
+
+    <line x1="380" y1="110" x2="410" y2="110" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr-gray)"></line>
+    <line x1="610" y1="110" x2="640" y2="110" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr-gray)"></line>
+    <line x1="840" y1="110" x2="870" y2="110" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr-gray)"></line>
+  </g>
+
+  <use href="#flow-arrow-shape" x="600" y="775"></use>
+
+  <g transform="translate(0, 800)">
+    <rect x="150" y="0" width="950" height="70" class="s4-fill" stroke="#cbd5e1"></rect>
+    
+    <rect x="100" y="0" width="40" height="70" class="label-box s4-fill s4-stroke"></rect>
+    <text x="120" y="35" class="label-text" style="fill: rgb(51, 65, 85); opacity: 1;">愿景</text>
+    
+    <line x1="140" y1="35" x2="150" y2="35" class="s4-stroke" stroke-width="1.5"></line>
+    <polygon points="140,31 144,35 140,39 136,35" fill="#475569"></polygon>
+
+    <text x="625" y="30" font-size="16" fill="#18181b" font-weight="bold" text-anchor="middle">突破传统单向知识传递束缚，破解协作学习中的“搭便车”与“认知超载”难题；</text>
+    <text x="625" y="55" font-size="16" fill="#18181b" font-weight="bold" text-anchor="middle">构建适应复杂真实场景的高阶思维培养闭环，输出可落地的常态化智慧教学实施框架。</text>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,149 @@
+<svg width="900" height="550" viewBox="0 0 900 550" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow-blue-v2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#4472C4"></path>
+    </marker>
+    <marker id="arrow-gray-start-v2" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M6,0 L6,6 L0,3 z" fill="#888"></path>
+    </marker>
+    <marker id="arrow-gray-end-v2" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L6,3 z" fill="#888"></path>
+    </marker>
+  </defs>
+
+  <rect width="100%" height="100%" fill="white" class="" x="0" y="1"></rect>
+
+  <!-- 标题变化 -->
+  <text x="30" y="40" font-family="Heiti SC" font-size="20" font-weight="bold" text-decoration="underline">深度学习闭环模型</text>
+
+  <!-- 循环箭头保持不变 -->
+  <path d="M500,140 Q600,150 610,220" fill="none" stroke="#4472C4" stroke-width="3" marker-end="url(#arrow-blue-v2)"></path>
+  <path d="M610,330 Q600,400 510,410" fill="none" stroke="#4472C4" stroke-width="3" marker-end="url(#arrow-blue-v2)"></path>
+  <path d="M400,410 Q300,400 290,330" fill="none" stroke="#4472C4" stroke-width="3" marker-end="url(#arrow-blue-v2)"></path>
+  <path d="M290,220 Q300,150 390,140" fill="none" stroke="#4472C4" stroke-width="3" marker-end="url(#arrow-blue-v2)"></path>
+
+  <!-- 反馈文字变化：反馈/调整 -> 循序/渐进 -->
+  <g stroke="#999" stroke-width="1" font-size="12" font-family="Heiti SC" text-anchor="middle" fill="#333">
+    <line x1="450" y1="230" x2="450" y2="200" marker-start="url(#arrow-gray-start-v2)" marker-end="url(#arrow-gray-end-v2)"></line>
+    <text x="435" y="215">循</text><text x="435" y="227">序</text>
+    <text x="465" y="215">渐</text><text x="465" y="227">进</text>
+    
+    <line x1="550" y1="275" x2="520" y2="275" marker-start="url(#arrow-gray-start-v2)" marker-end="url(#arrow-gray-end-v2)"></line>
+    <text x="535" y="260">循序</text>
+    <text x="535" y="295">渐进</text>
+
+    <line x1="450" y1="320" x2="450" y2="350" marker-start="url(#arrow-gray-start-v2)" marker-end="url(#arrow-gray-end-v2)"></line>
+    <text x="435" y="335">循</text><text x="435" y="347">序</text>
+    <text x="465" y="335">渐</text><text x="465" y="347">进</text>
+
+    <line x1="350" y1="275" x2="380" y2="275" marker-start="url(#arrow-gray-start-v2)" marker-end="url(#arrow-gray-end-v2)"></line>
+    <text x="365" y="260">循序</text>
+    <text x="365" y="295">渐进</text>
+  </g>
+
+  <!-- 红色中心变化 (核心) -->
+  <g transform="translate(400, 235)">
+    <rect width="100" height="80" fill="#F0656D"></rect>
+    <text x="50" y="35" font-family="Heiti SC" font-size="24" fill="white" text-anchor="middle" font-weight="bold">升华</text>
+    <text x="50" y="60" font-family="Heiti SC" font-size="14" fill="white" text-anchor="middle">Growth</text>
+  </g>
+
+  <!-- 蓝色顶部变化 (预习) -->
+  <g transform="translate(0,0)">
+    <rect x="380" y="16" width="140" height="40" fill="#5B9BD5" class="multi-selected"></rect>
+    <text x="450" y="44" font-family="Heiti SC" font-size="22" fill="black" text-anchor="middle" font-weight="bold" class="multi-selected">学习目标</text>
+    
+    <rect x="400" y="115" width="100" height="70" fill="#6089D6"></rect>
+    <text x="450" y="145" font-family="Heiti SC" font-size="24" fill="black" text-anchor="middle" font-weight="bold">预习</text>
+    <text x="450" y="165" font-family="Heiti SC" font-size="14" fill="black" text-anchor="middle">Preview</text>
+    
+    <path d="M250,100 L250,105 L420,105 L420,115" fill="none" stroke="#ADD8E6" stroke-width="2" class="" transform="translate(28,4)"></path>
+    
+    <path d="M650,100 L650,105 L480,105" fill="none" stroke="#ADD8E6" stroke-width="2" class="" transform="translate(-49,4)"></path>
+
+    <rect x="250" y="61" width="120" height="40" fill="white" stroke="#ADD8E6" stroke-width="2" class="multi-selected"></rect>
+    <text x="310" y="88" font-family="Heiti SC" font-size="18" text-anchor="middle" class="multi-selected">通读教材</text>
+    
+    <rect x="390" y="61" width="120" height="40" fill="white" stroke="#ADD8E6" stroke-width="2" class="multi-selected"></rect>
+    <text x="450" y="88" font-family="Heiti SC" font-size="18" text-anchor="middle" class="multi-selected">标记难点</text>
+    
+    <rect x="530" y="61" width="120" height="40" fill="white" stroke="#ADD8E6" stroke-width="2" class="multi-selected"></rect>
+    <text x="590" y="88" font-family="Heiti SC" font-size="18" text-anchor="middle" class="multi-selected">问题清单</text>
+  </g>
+
+  <!-- 橙色右侧变化 (听课) -->
+  <g transform="translate(0,0)">
+    <rect x="570" y="225" width="100" height="70" fill="#FDBE65"></rect>
+    <text x="620" y="255" font-family="Heiti SC" font-size="24" fill="black" text-anchor="middle" font-weight="bold">听课</text>
+    <text x="620" y="275" font-family="Heiti SC" font-size="14" fill="black" text-anchor="middle">Lesson</text>
+    
+    <rect x="840" y="215" width="45" height="90" fill="#FDBE65"></rect>
+    <text x="862" y="245" font-family="Heiti SC" font-size="20" fill="black" text-anchor="middle" writing-mode="tb">笔记</text>
+
+    <path d="M670,235 L680,235 L680,175 L690,175" fill="none" stroke="#ADD8E6" stroke-width="2"></path>
+    <path d="M680,260 L690,260" fill="none" stroke="#ADD8E6" stroke-width="2" class=""></path>
+    <path d="M670,285 L680,285 L680,345 L690,345" fill="none" stroke="#ADD8E6" stroke-width="2"></path>
+
+    <rect x="690" y="155" width="120" height="40" fill="white" stroke="#ADD8E6" stroke-width="2"></rect>
+    <text x="750" y="182" font-family="Heiti SC" font-size="18" text-anchor="middle">思维导图</text>
+    
+    <rect x="690" y="240" width="120" height="40" fill="white" stroke="#ADD8E6" stroke-width="2"></rect>
+    <text x="750" y="267" font-family="Heiti SC" font-size="18" text-anchor="middle">重点摘要</text>
+
+    <rect x="690" y="325" width="120" height="40" fill="white" stroke="#ADD8E6" stroke-width="2"></rect>
+    <text x="750" y="352" font-family="Heiti SC" font-size="18" text-anchor="middle">课堂互动</text>
+  </g>
+
+  <!-- 绿色底部变化 (练习) -->
+  <g transform="translate(0,0)">
+    <rect x="409" y="513" width="85" height="32" fill="#59CF94" opacity="0.9" class=""></rect>
+    <text x="451" y="535" font-family="Heiti SC" font-size="20" fill="black" text-anchor="middle" font-weight="bold" class="">巩固</text>
+
+    <rect x="400" y="370" width="100" height="70" fill="#59CF94"></rect>
+    <text x="450" y="400" font-family="Heiti SC" font-size="24" fill="black" text-anchor="middle" font-weight="bold">练习</text>
+    <text x="450" y="420" font-family="Heiti SC" font-size="14" fill="black" text-anchor="middle">Practice</text>
+
+    <path d="M420,440 L420,450 L260,450 L260,460" fill="none" stroke="#ADD8E6" stroke-width="2" class="" transform="translate(3,0)"></path>
+    <path d="M440,450 L390,450 L390,460" fill="none" stroke="#ADD8E6" stroke-width="2" class=""></path>
+    <path d="M460,450 L520,450 L520,460" fill="none" stroke="#ADD8E6" stroke-width="2" class="" transform="translate(32,0)"></path>
+    <path d="M480,440 L480,450 L670,450 L670,460" fill="none" stroke="#ADD8E6" stroke-width="2" class="" transform="translate(10,0)"></path>
+
+    <rect x="198" y="460" width="125" height="40" fill="white" stroke="#ADD8E6" stroke-width="2"></rect>
+    <text x="260" y="487" font-family="Heiti SC" font-size="18" text-anchor="middle">课后作业</text>
+    
+    <rect x="330" y="460" width="170" height="40" fill="white" stroke="#ADD8E6" stroke-width="2"></rect>
+    <text x="415" y="487" font-family="Heiti SC" font-size="18" text-anchor="middle">专项训练</text>
+    
+    <rect x="510" y="460" width="125" height="40" fill="white" stroke="#ADD8E6" stroke-width="2"></rect>
+    <text x="572" y="487" font-family="Heiti SC" font-size="18" text-anchor="middle">错题分析</text>
+
+    <rect x="645" y="460" width="125" height="40" fill="white" stroke="#ADD8E6" stroke-width="2"></rect>
+    <text x="707" y="487" font-family="Heiti SC" font-size="18" text-anchor="middle">定期回顾</text>
+  </g>
+
+  <!-- 紫色左侧变化 (自测) -->
+  <g transform="translate(0,0)">
+    <rect x="220" y="225" width="100" height="70" fill="#D262EB"></rect>
+    <text x="270" y="255" font-family="Heiti SC" font-size="24" fill="black" text-anchor="middle" font-weight="bold">自测</text>
+    <text x="270" y="275" font-family="Heiti SC" font-size="14" fill="black" text-anchor="middle">Exam</text>
+    
+    <rect x="35" y="210" width="30" height="90" fill="#D262EB"></rect>
+    <text x="50" y="240" font-family="Heiti SC" font-size="20" fill="black" text-anchor="middle" writing-mode="tb">反思</text>
+
+    <path d="M220,235 L210,235 L210,175 L200,175" fill="none" stroke="#ADD8E6" stroke-width="2"></path>
+    <path d="M210.75,260.00 L199.25,260.00" fill="none" stroke="#ADD8E6" stroke-width="2.30" class="" data-original-path="M210,260 L200,260" data-original-stroke-width="2" data-center-x="205" data-center-y="260"></path>
+    <path d="M220,285 L210,285 L210,345 L200,345" fill="none" stroke="#ADD8E6" stroke-width="2"></path>
+
+    <rect x="70" y="155" width="130" height="40" fill="white" stroke="#ADD8E6" stroke-width="2"></rect>
+    <text x="135" y="182" font-family="Heiti SC" font-size="18" text-anchor="middle">单元测试</text>
+    
+    <rect x="70" y="240" width="130" height="40" fill="white" stroke="#ADD8E6" stroke-width="2"></rect>
+    <text x="135" y="267" font-family="Heiti SC" font-size="18" text-anchor="middle">模拟演练</text>
+
+    <rect x="70" y="325" width="130" height="40" fill="white" stroke="#ADD8E6" stroke-width="2"></rect>
+    <text x="135" y="352" font-family="Heiti SC" font-size="18" text-anchor="middle">总结归纳</text>
+  </g>
+<path d="M420,440 L420,450 L260,450 L260,460" fill="none" stroke="#ADD8E6" stroke-width="2" class="selected" transform="translate(70,0)"></path><path d="M210.75,260.00 L199.25,260.00" fill="none" stroke="#ADD8E6" stroke-width="2.30" class="" data-original-path="M210,260 L200,260" data-original-stroke-width="2" data-center-x="205" data-center-y="260" transform="translate(8,0)"></path><path d="M680,260 L690,260" fill="none" stroke="#ADD8E6" stroke-width="2" class="" transform="translate(-10,0)"></path></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

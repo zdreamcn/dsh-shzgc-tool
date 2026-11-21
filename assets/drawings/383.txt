@@ -1,0 +1,179 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-650 -120 1300 820" width="1300px" height="820px">
+  <defs>
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.3"></feDropShadow>
+    </filter>
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0d908b;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#5dade2;stop-opacity:1"></stop>
+    </linearGradient>
+  </defs>
+  
+  <!-- 顶部标题栏 -->
+  <rect x="-620" y="-100" width="1240" height="70" fill="#E8DCC8" stroke="#000" stroke-width="1"></rect>
+  <text x="0" y="-50" font-family="Alibaba PuHuiTi 3.0" font-size="32" font-weight="bold" text-anchor="middle" fill="#333">
+    创新型人才培养体系架构图
+  </text>
+  
+  <!-- 中心核心圆 -->
+  <circle cx="0" cy="280" r="95" fill="url(#grad1)" stroke="white" stroke-width="4" filter="url(#shadow)"></circle>
+  <text x="0" y="265" font-family="Alibaba PuHuiTi 3.0" font-size="28" font-weight="bold" text-anchor="middle" fill="white">
+    核心
+  </text>
+  <text x="0" y="295" font-family="Alibaba PuHuiTi 3.0" font-size="28" font-weight="bold" text-anchor="middle" fill="white">
+    能力
+  </text>
+  <text x="0" y="325" font-family="Alibaba PuHuiTi 3.0" font-size="28" font-weight="bold" text-anchor="middle" fill="white">
+    培养
+  </text>
+  
+  <!-- 环形进度指示器 -->
+  <circle cx="0" cy="280" r="130" fill="none" stroke="#f39c12" stroke-width="8" stroke-dasharray="20 10" opacity="0.6"></circle>
+  
+  <!-- 上方模块 -->
+  <rect x="-180" y="20" width="360" height="100" rx="15" fill="#68b5fd" stroke="white" stroke-width="3" filter="url(#shadow)"></rect>
+  <text x="0" y="60" font-family="Alibaba PuHuiTi 3.0" font-size="24" font-weight="bold" text-anchor="middle" fill="white">
+    理论学习阶段
+  </text>
+  <text x="0" y="90" font-family="Alibaba PuHuiTi 3.0" font-size="16" text-anchor="middle" fill="#f4d03f">
+    基础知识 · 专业理论 · 前沿动态
+  </text>
+  
+  <!-- 上方连接箭头 -->
+  <path d="M 0 120 L 0 185" stroke="#f39c12" stroke-width="5" fill="none" marker-end="url(#arrowhead)"></path>
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#f39c12"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- 右侧模块组 -->
+  <g transform="translate(350, 280)">
+    <rect x="-140" y="-120" width="280" height="80" rx="10" fill="#5781ff" stroke="white" stroke-width="3"></rect>
+    <text x="0" y="-75" font-family="Alibaba PuHuiTi 3.0" font-size="22" font-weight="bold" text-anchor="middle" fill="white">
+      技能训练阶段
+    </text>
+    
+    <ellipse cx="0" cy="0" rx="65" ry="65" fill="white" stroke="#2c3e50" stroke-width="4" class=""></ellipse>
+    <text x="0" y="10" font-family="Alibaba PuHuiTi 3.0" font-size="36" font-weight="bold" text-anchor="middle" fill="#c0392b">
+      训
+    </text>
+    
+    <rect x="-140" y="50" width="280" height="80" rx="10" fill="#95a05a" stroke="white" stroke-width="3"></rect>
+    <text x="0" y="90" font-family="Alibaba PuHuiTi 3.0" font-size="18" text-anchor="middle" fill="white">
+      实操演练 · 案例分析
+    </text>
+    <text x="0" y="115" font-family="Alibaba PuHuiTi 3.0" font-size="18" text-anchor="middle" fill="white">
+      团队协作 · 项目实战
+    </text>
+  </g>
+  
+  <!-- 右侧连接线 -->
+  <path d="M 95 280 L 210 280" stroke="#f39c12" stroke-width="5" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- 下方模块 -->
+  <rect x="-180" y="440" width="360" height="100" rx="15" fill="#e67e22" stroke="white" stroke-width="3" filter="url(#shadow)"></rect>
+  <text x="0" y="480" font-family="Alibaba PuHuiTi 3.0" font-size="24" font-weight="bold" text-anchor="middle" fill="white">
+    成果转化阶段
+  </text>
+  <text x="0" y="510" font-family="Alibaba PuHuiTi 3.0" font-size="16" text-anchor="middle" fill="#f4d03f">
+    成果展示 · 效果评估 · 持续改进
+  </text>
+  
+  <!-- 下方连接箭头 -->
+  <path d="M 0 375 L 0 440" stroke="#f39c12" stroke-width="5" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- 左侧模块组 -->
+  <g transform="translate(-350, 280)">
+    <rect x="-140" y="-120" width="280" height="80" rx="10" fill="#0030c2" stroke="white" stroke-width="3"></rect>
+    <text x="0" y="-75" font-family="Alibaba PuHuiTi 3.0" font-size="22" font-weight="bold" text-anchor="middle" fill="white">
+      思维拓展阶段
+    </text>
+    
+    <ellipse cx="0" cy="0" rx="65" ry="65" fill="white" stroke="#2c3e50" stroke-width="4"></ellipse>
+    <text x="0" y="10" font-family="Alibaba PuHuiTi 3.0" font-size="36" font-weight="bold" text-anchor="middle" fill="#c0392b">
+      创
+    </text>
+    
+    <rect x="-140" y="50" width="280" height="80" rx="10" fill="#c0392b" stroke="white" stroke-width="3"></rect>
+    <text x="0" y="90" font-family="Alibaba PuHuiTi 3.0" font-size="18" text-anchor="middle" fill="white">
+      创新思维 · 问题解决
+    </text>
+    <text x="0" y="115" font-family="Alibaba PuHuiTi 3.0" font-size="18" text-anchor="middle" fill="white">
+      批判思考 · 方案设计
+    </text>
+  </g>
+  
+  <!-- 左侧连接线 -->
+  <path d="M -95 280 L -210 280" stroke="#f39c12" stroke-width="5" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- 四角装饰元素 -->
+  <g transform="translate(-480, 120)">
+    <polygon points="0,0 50,0 25,40" fill="#5dade2" opacity="0.7" class="" transform="translate(0,-31)"></polygon>
+    <text x="25" y="33" font-family="Alibaba PuHuiTi 3.0" font-size="14" text-anchor="middle" fill="#333" class="">
+      自主学习
+    </text>
+  </g>
+  
+  <g transform="translate(430, 120)">
+    <polygon points="0,0 50,0 25,40" fill="#e67e22" opacity="0.7" class="" transform="translate(0,-22)"></polygon>
+    <text x="25" y="37" font-family="Alibaba PuHuiTi 3.0" font-size="14" text-anchor="middle" fill="#333" class="">
+      实践导向
+    </text>
+  </g>
+  
+  <g transform="translate(-480, 410)">
+    <polygon points="25,0 50,40 0,40" fill="#95a05a" opacity="0.7"></polygon>
+    <text x="25" y="60" font-family="Alibaba PuHuiTi 3.0" font-size="14" text-anchor="middle" fill="#333">
+      协同创新
+    </text>
+  </g>
+  
+  <g transform="translate(430, 410)">
+    <polygon points="25,0 50,40 0,40" fill="#c0392b" opacity="0.7"></polygon>
+    <text x="25" y="60" font-family="Alibaba PuHuiTi 3.0" font-size="14" text-anchor="middle" fill="#333">
+      成果应用
+    </text>
+  </g>
+  
+  <!-- 底部关键要素栏 -->
+  <rect x="-620" y="580" width="390" height="100" fill="white" stroke="#0d908b" stroke-width="4" rx="8"></rect>
+  <text x="-479" y="610" font-family="Alibaba PuHuiTi 3.0" font-size="20" font-weight="bold" fill="#0d908b" class="">
+    三大支撑
+  </text>
+  <text x="-490" y="640" font-family="Alibaba PuHuiTi 3.0" font-size="15" fill="#333" class="">
+    • 师资队伍建设
+  </text>
+  <text x="-489" y="665" font-family="Alibaba PuHuiTi 3.0" font-size="15" fill="#333" class="">
+    • 教学资源保障
+  </text>
+  
+  <rect x="-210" y="580" width="420" height="100" fill="white" stroke="#0d908b" stroke-width="4" rx="8"></rect>
+  <text x="0" y="610" font-family="Alibaba PuHuiTi 3.0" font-size="20" font-weight="bold" text-anchor="middle" fill="#0d908b">
+    四大机制
+  </text>
+  <text x="0" y="640" font-family="Alibaba PuHuiTi 3.0" font-size="15" text-anchor="middle" fill="#333">
+    激励机制 · 评价机制 · 反馈机制 · 改进机制
+  </text>
+  
+  <rect x="230" y="580" width="390" height="100" fill="white" stroke="#0d908b" stroke-width="4" rx="8"></rect>
+  <text x="384" y="610" font-family="Alibaba PuHuiTi 3.0" font-size="20" font-weight="bold" fill="#0d908b" class="">
+    五项保障
+  </text>
+  <text x="366" y="640" font-family="Alibaba PuHuiTi 3.0" font-size="15" fill="#333" class="">
+    • 制度保障体系
+  </text>
+  <text x="365" y="665" font-family="Alibaba PuHuiTi 3.0" font-size="15" fill="#333" class="selected">
+    • 质量监控体系
+  </text>
+  
+  <!-- 循环箭头装饰 -->
+  <path d="M 150 180 Q 200 150 200 280" stroke="#f39c12" stroke-width="3" fill="none" opacity="0.5" stroke-dasharray="5 5"></path>
+  <path d="M 150 380 Q 200 410 200 280" stroke="#f39c12" stroke-width="3" fill="none" opacity="0.5" stroke-dasharray="5 5"></path>
+  <path d="M -150 180 Q -200 150 -200 280" stroke="#f39c12" stroke-width="3" fill="none" opacity="0.5" stroke-dasharray="5 5"></path>
+  <path d="M -150 380 Q -200 410 -200 280" stroke="#f39c12" stroke-width="3" fill="none" opacity="0.5" stroke-dasharray="5 5"></path>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

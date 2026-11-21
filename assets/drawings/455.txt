@@ -1,0 +1,462 @@
+<svg width="1080" height="1440" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1440">
+  <!-- 定义箭头标记 -->
+  <defs>
+    <!-- 普通箭头 -->
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#666"></polygon>
+    </marker>
+    <!-- 粗箭头 -->
+    <marker id="thickArrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto">
+      <polygon points="0 0, 12 4, 0 8" fill="#333"></polygon>
+    </marker>
+    <!-- 虚线箭头 -->
+    <marker id="dashedArrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#999"></polygon>
+    </marker>
+  </defs>
+
+  <!-- 最外层大虚线框 -->
+  <rect x="20" y="20" width="1040" height="1400" fill="none" stroke="#555" stroke-width="3" stroke-dasharray="15,8" rx="10"></rect>
+  
+  <!-- 整体标题 -->
+  <rect x="260" y="40" width="560" height="55" fill="#4A90E2" stroke="#2E5C8A" stroke-width="2" rx="8"></rect>
+  <text x="540" y="75" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="26" font-weight="bold" fill="white">
+    智能制造系统开发与实施流程
+  </text>
+
+  <!-- ========== 左侧输入列 ========== -->
+  <g id="leftInputs">
+    <!-- 左侧标题 -->
+    <rect x="50" y="130" width="140" height="40" fill="#E8F5E9" stroke="#4CAF50" stroke-width="2" rx="5"></rect>
+    <text x="120" y="155" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#2E7D32">
+      输入要素
+    </text>
+    
+    <!-- 输入1 - 对应第一层 -->
+    <rect x="50" y="260" width="140" height="50" fill="#C8E6C9" stroke="#66BB6A" stroke-width="1.5" rx="5"></rect>
+    <text x="120" y="282" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" fill="#1B5E20">
+      技术基础
+    </text>
+    <text x="120" y="300" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#2E7D32">
+      硬件·软件·网络
+    </text>
+    
+    <!-- 输入2 - 对应第二层 -->
+    <rect x="50" y="520" width="140" height="50" fill="#C8E6C9" stroke="#66BB6A" stroke-width="1.5" rx="5"></rect>
+    <text x="120" y="542" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" fill="#1B5E20">
+      人才储备
+    </text>
+    <text x="120" y="560" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#2E7D32">
+      研发·运维团队
+    </text>
+    
+    <!-- 输入3 - 对应第三层 -->
+    <rect x="50" y="860" width="140" height="50" fill="#C8E6C9" stroke="#66BB6A" stroke-width="1.5" rx="5"></rect>
+    <text x="120" y="882" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" fill="#1B5E20">
+      资金支持
+    </text>
+    <text x="120" y="900" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#2E7D32">
+      投资·预算保障
+    </text>
+    
+    <!-- 输入4 - 对应第四层 -->
+    <rect x="50" y="1160" width="140" height="50" fill="#C8E6C9" stroke="#66BB6A" stroke-width="1.5" rx="5"></rect>
+    <text x="120" y="1182" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" fill="#1B5E20">
+      政策环境
+    </text>
+    <text x="120" y="1200" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#2E7D32">
+      标准·法规支持
+    </text>
+  </g>
+
+  <!-- ========== 右侧输出列 ========== -->
+  <g id="rightOutputs">
+    <!-- 右侧标题 -->
+    <rect x="890" y="130" width="140" height="40" fill="#FFF3E0" stroke="#FF9800" stroke-width="2" rx="5"></rect>
+    <text x="960" y="155" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#E65100">
+      输出成果
+    </text>
+    
+    <!-- 输出1 - 对应第一层 -->
+    <rect x="890" y="260" width="140" height="50" fill="#FFE0B2" stroke="#FFB74D" stroke-width="1.5" rx="5"></rect>
+    <text x="960" y="282" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" fill="#E65100">
+      系统架构
+    </text>
+    <text x="960" y="300" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#F57C00">
+      技术方案文档
+    </text>
+    
+    <!-- 输出2 - 对应第二层 -->
+    <rect x="890" y="520" width="140" height="50" fill="#FFE0B2" stroke="#FFB74D" stroke-width="1.5" rx="5"></rect>
+    <text x="960" y="542" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" fill="#E65100">
+      系统原型
+    </text>
+    <text x="960" y="560" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#F57C00">
+      功能模块代码
+    </text>
+    
+    <!-- 输出3 - 对应第三层 -->
+    <rect x="890" y="860" width="140" height="50" fill="#FFE0B2" stroke="#FFB74D" stroke-width="1.5" rx="5"></rect>
+    <text x="960" y="882" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" fill="#E65100">
+      性能指标
+    </text>
+    <text x="960" y="900" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#F57C00">
+      测试报告
+    </text>
+    
+    <!-- 输出4 - 对应第四层 -->
+    <rect x="890" y="1160" width="140" height="50" fill="#FFE0B2" stroke="#FFB74D" stroke-width="1.5" rx="5"></rect>
+    <text x="960" y="1182" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" fill="#E65100">
+      应用成效
+    </text>
+    <text x="960" y="1200" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#F57C00">
+      经济社会效益
+    </text>
+  </g>
+
+  <!-- ========== 第一层：需求分析与规划（简单线性流程）========== -->
+  <g id="layer1">
+    <!-- 第一层背景色 -->
+    <rect x="230" y="200" width="620" height="150" fill="#E3F2FD" opacity="0.5"></rect>
+    
+    <!-- 第一层虚线框 -->
+    <rect x="230" y="200" width="620" height="150" fill="none" stroke="#1976D2" stroke-width="2" stroke-dasharray="8,4" rx="5"></rect>
+    
+    <!-- 层次标题 -->
+    <rect x="360" y="210" width="360" height="35" fill="#2196F3" stroke="#1565C0" stroke-width="2" rx="5"></rect>
+    <text x="540" y="233" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="18" font-weight="bold" fill="white">
+      第一阶段：需求分析与规划
+    </text>
+    
+    <!-- 模块1 -->
+    <rect x="260" y="260" width="130" height="60" fill="#BBDEFB" stroke="#1976D2" stroke-width="2" rx="5"></rect>
+    <text x="325" y="285" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0D47A1">
+      需求调研
+    </text>
+    <text x="325" y="305" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#1565C0">
+      用户访谈
+    </text>
+    
+    <!-- 箭头1 -->
+    <line x1="390" y1="290" x2="430" y2="290" stroke="#333" stroke-width="3" marker-end="url(#thickArrow)"></line>
+    
+    <!-- 模块2 -->
+    <rect x="430" y="260" width="130" height="60" fill="#BBDEFB" stroke="#1976D2" stroke-width="2" rx="5"></rect>
+    <text x="495" y="285" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0D47A1">
+      可行性分析
+    </text>
+    <text x="495" y="305" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#1565C0">
+      技术·经济
+    </text>
+    
+    <!-- 箭头2 -->
+    <line x1="560" y1="290" x2="600" y2="290" stroke="#333" stroke-width="3" marker-end="url(#thickArrow)"></line>
+    
+    <!-- 模块3 -->
+    <rect x="600" y="260" width="130" height="60" fill="#BBDEFB" stroke="#1976D2" stroke-width="2" rx="5"></rect>
+    <text x="665" y="285" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0D47A1">
+      方案规划
+    </text>
+    <text x="665" y="305" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#1565C0">
+      总体设计
+    </text>
+    
+    <!-- 左侧输入箭头 -->
+    <line x1="190" y1="285" x2="255" y2="285" stroke="#4CAF50" stroke-width="2" marker-end="url(#arrow)"></line>
+    
+    <!-- 右侧输出箭头 -->
+    <line x1="735" y1="285" x2="885" y2="285" stroke="#FF9800" stroke-width="2" marker-end="url(#arrow)"></line>
+  </g>
+
+  <!-- 层间连接箭头1→2 -->
+  <line x1="540" y1="350" x2="540" y2="400" stroke="#333" stroke-width="2" marker-end="url(#thickArrow)" class=""></line>
+
+  <!-- ========== 第二层：系统设计与开发（星状放射结构）========== -->
+  <g id="layer2">
+    <!-- 第二层背景色 -->
+    <rect x="230" y="400" width="620" height="251" fill="#F3E5F5" opacity="0.5" class=""></rect>
+    
+    <!-- 第二层虚线框 -->
+    <rect x="230" y="400" width="620" height="252" fill="none" stroke="#7B1FA2" stroke-width="2" stroke-dasharray="8,4" rx="5" class=""></rect>
+    
+    <!-- 层次标题 -->
+    <rect x="360" y="410" width="360" height="35" fill="#9C27B0" stroke="#6A1B9A" stroke-width="2" rx="5"></rect>
+    <text x="540" y="433" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="18" font-weight="bold" fill="white">
+      第二阶段：系统设计与开发
+    </text>
+    
+    <!-- 中心核心模块 -->
+    <rect x="465" y="500" width="150" height="70" fill="#BA68C8" stroke="#7B1FA2" stroke-width="3" rx="8"></rect>
+    <text x="540" y="527" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="white">
+      核心开发
+    </text>
+    <text x="540" y="547" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="white">
+      系统集成
+    </text>
+    
+    <!-- 周围模块1 - 左上 -->
+    <rect x="260" y="470" width="120" height="45" fill="#E1BEE7" stroke="#9C27B0" stroke-width="2" rx="5"></rect>
+    <text x="320" y="495" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#4A148C">
+      数据库设计
+    </text>
+    
+    <!-- 周围模块2 - 左中 -->
+    <rect x="260" y="535" width="120" height="45" fill="#E1BEE7" stroke="#9C27B0" stroke-width="2" rx="5"></rect>
+    <text x="320" y="560" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#4A148C">
+      接口开发
+    </text>
+    
+    <!-- 周围模块3 - 左下 -->
+    <rect x="260" y="595" width="120" height="45" fill="#E1BEE7" stroke="#9C27B0" stroke-width="2" rx="5"></rect>
+    <text x="320" y="620" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#4A148C">
+      算法实现
+    </text>
+    
+    <!-- 周围模块4 - 右上 -->
+    <rect x="700" y="470" width="120" height="45" fill="#E1BEE7" stroke="#9C27B0" stroke-width="2" rx="5"></rect>
+    <text x="760" y="495" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#4A148C">
+      界面设计
+    </text>
+    
+    <!-- 周围模块5 - 右中 -->
+    <rect x="700" y="535" width="120" height="45" fill="#E1BEE7" stroke="#9C27B0" stroke-width="2" rx="5"></rect>
+    <text x="760" y="560" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#4A148C">
+      安全模块
+    </text>
+    
+    <!-- 周围模块6 - 右下 -->
+    <rect x="700" y="595" width="120" height="45" fill="#E1BEE7" stroke="#9C27B0" stroke-width="2" rx="5"></rect>
+    <text x="760" y="620" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#4A148C">
+      日志系统
+    </text>
+    
+    <!-- 连接线 - 从周围到中心 -->
+    <line x1="380" y1="493" x2="460" y2="520" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    <line x1="380" y1="558" x2="460" y2="535" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    <line x1="380" y1="618" x2="460" y2="560" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    <line x1="700" y1="493" x2="620" y2="520" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    <line x1="700" y1="558" x2="620" y2="535" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    <line x1="700" y1="618" x2="620" y2="560" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    
+    <!-- 循环反馈箭头 -->
+    <path d="M 540 570 L 540 610 L 380 610 L 380 540" fill="none" stroke="#E91E63" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#dashedArrow)"></path>
+    <text x="450" y="625" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#C2185B">
+      迭代优化
+    </text>
+    
+    <!-- 左侧输入箭头 -->
+    <line x1="190" y1="545" x2="255" y2="545" stroke="#4CAF50" stroke-width="2" marker-end="url(#arrow)"></line>
+    
+    <!-- 右侧输出箭头 -->
+    <line x1="825" y1="545" x2="885" y2="545" stroke="#FF9800" stroke-width="2" marker-end="url(#arrow)"></line>
+  </g>
+
+  <!-- 层间连接箭头2→3 -->
+  <line x1="540" y1="640" x2="540" y2="710" stroke="#333" stroke-width="2" marker-end="url(#thickArrow)" class=""></line>
+
+  <!-- ========== 第三层：测试与优化（并行双路结构）========== -->
+  <g id="layer3">
+    <!-- 第三层背景色 -->
+    <rect x="230" y="710" width="620" height="260" fill="#FFF3E0" opacity="0.5" class=""></rect>
+    
+    <!-- 第三层虚线框 -->
+    <rect x="230" y="710" width="620" height="260" fill="none" stroke="#E65100" stroke-width="2" stroke-dasharray="8,4" rx="5"></rect>
+    
+    <!-- 层次标题 -->
+    <rect x="360" y="720" width="360" height="35" fill="#FF9800" stroke="#E65100" stroke-width="2" rx="5"></rect>
+    <text x="540" y="743" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="18" font-weight="bold" fill="white">
+      第三阶段：测试与优化
+    </text>
+    
+    <!-- 起始分流点 -->
+    
+    
+    <!-- 上路并行流程 -->
+    <g id="upperPath">
+      <!-- 上路模块1 -->
+      <rect x="280" y="795" width="110" height="50" fill="#FFE0B2" stroke="#FF9800" stroke-width="2" rx="5"></rect>
+      <text x="335" y="815" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" font-weight="bold" fill="#E65100">
+        功能测试
+      </text>
+      <text x="335" y="832" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#F57C00">
+        单元·集成
+      </text>
+      
+      <!-- 上路模块2 -->
+      <rect x="420" y="795" width="110" height="50" fill="#FFE0B2" stroke="#FF9800" stroke-width="2" rx="5" class=""></rect>
+      <text x="475" y="815" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" font-weight="bold" fill="#E65100">
+        性能测试
+      </text>
+      <text x="475" y="832" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#F57C00">
+        负载·压力
+      </text>
+    </g>
+    
+    <!-- 下路并行流程 -->
+    <g id="lowerPath">
+      <!-- 下路模块1 -->
+      <rect x="280" y="880" width="110" height="50" fill="#FFE0B2" stroke="#FF9800" stroke-width="2" rx="5"></rect>
+      <text x="335" y="900" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" font-weight="bold" fill="#E65100">
+        安全测试
+      </text>
+      <text x="335" y="917" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#F57C00">
+        渗透·漏洞
+      </text>
+      
+      <!-- 下路模块2 -->
+      <rect x="420" y="880" width="110" height="50" fill="#FFE0B2" stroke="#FF9800" stroke-width="2" rx="5"></rect>
+      <text x="475" y="900" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" font-weight="bold" fill="#E65100">
+        兼容测试
+      </text>
+      <text x="475" y="917" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#F57C00">
+        平台·设备
+      </text>
+    </g>
+    
+    <!-- 分流箭头 -->
+    
+    
+    
+    <!-- 上路连接 -->
+    <line x1="390" y1="820" x2="415" y2="820" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    
+    <!-- 下路连接 -->
+    <line x1="390" y1="905" x2="415" y2="905" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    
+    <!-- 汇聚模块 -->
+    <rect x="580" y="840" width="140" height="70" fill="#FFB74D" stroke="#E65100" stroke-width="3" rx="8"></rect>
+    <text x="650" y="865" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="white">
+      结果分析
+    </text>
+    <text x="650" y="885" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="white">
+      与优化建议
+    </text>
+    
+    <!-- 汇聚箭头 -->
+    <line x1="530" y1="820" x2="575" y2="865" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    <line x1="530" y1="905" x2="575" y2="890" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    
+    <!-- 左侧输入箭头 -->
+    <line x1="190" y1="885" x2="275" y2="885" stroke="#4CAF50" stroke-width="2" marker-end="url(#arrow)"></line>
+    
+    <!-- 右侧输出箭头 -->
+    <line x1="725" y1="875" x2="885" y2="875" stroke="#FF9800" stroke-width="2" marker-end="url(#arrow)"></line>
+  </g>
+
+  <!-- 层间连接箭头3→4 -->
+  <line x1="540" y1="970" x2="540" y2="1030" stroke="#333" stroke-width="2" marker-end="url(#thickArrow)" class="selected"></line>
+
+  <!-- ========== 第四层：部署与运维（树状多分支结构）========== -->
+  <g id="layer4">
+    <!-- 第四层背景色 -->
+    <rect x="230" y="1030" width="620" height="290" fill="#E8F5E9" opacity="0.5"></rect>
+    
+    <!-- 第四层虚线框 -->
+    <rect x="230" y="1030" width="620" height="290" fill="none" stroke="#388E3C" stroke-width="2" stroke-dasharray="8,4" rx="5"></rect>
+    
+    <!-- 层次标题 -->
+    <rect x="360" y="1040" width="360" height="35" fill="#4CAF50" stroke="#2E7D32" stroke-width="2" rx="5"></rect>
+    <text x="540" y="1063" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="18" font-weight="bold" fill="white">
+      第四阶段：部署与运维
+    </text>
+    
+    <!-- 起始根节点 -->
+    <rect x="465" y="1095" width="150" height="50" fill="#81C784" stroke="#388E3C" stroke-width="3" rx="8"></rect>
+    <text x="540" y="1115" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="white">
+      系统部署
+    </text>
+    <text x="540" y="1133" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="white">
+      上线发布
+    </text>
+    
+    <!-- 第一级分支 -->
+    <!-- 分支1 -->
+    <rect x="250" y="1180" width="100" height="45" fill="#C8E6C9" stroke="#66BB6A" stroke-width="2" rx="5"></rect>
+    <text x="300" y="1198" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#1B5E20">
+      运维监控
+    </text>
+    <text x="300" y="1215" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="10" fill="#2E7D32">
+      实时监测
+    </text>
+    
+    <!-- 分支2 -->
+    <rect x="370" y="1180" width="100" height="45" fill="#C8E6C9" stroke="#66BB6A" stroke-width="2" rx="5"></rect>
+    <text x="420" y="1198" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#1B5E20">
+      用户培训
+    </text>
+    <text x="420" y="1215" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="10" fill="#2E7D32">
+      操作指导
+    </text>
+    
+    <!-- 分支3 -->
+    <rect x="490" y="1180" width="100" height="45" fill="#C8E6C9" stroke="#66BB6A" stroke-width="2" rx="5"></rect>
+    <text x="540" y="1198" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#1B5E20">
+      维护更新
+    </text>
+    <text x="540" y="1215" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="10" fill="#2E7D32">
+      版本迭代
+    </text>
+    
+    <!-- 分支4 -->
+    <rect x="610" y="1180" width="100" height="45" fill="#C8E6C9" stroke="#66BB6A" stroke-width="2" rx="5"></rect>
+    <text x="660" y="1198" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#1B5E20">
+      应急响应
+    </text>
+    <text x="660" y="1215" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="10" fill="#2E7D32">
+      故障处理
+    </text>
+    
+    <!-- 从根到分支的连接线 -->
+    <line x1="515" y1="1145" x2="300" y2="1175" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    <line x1="530" y1="1145" x2="420" y2="1175" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    <line x1="550" y1="1145" x2="540" y2="1175" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    <line x1="565" y1="1145" x2="660" y2="1175" stroke="#666" stroke-width="2" marker-end="url(#arrow)"></line>
+    
+    <!-- 第二级子分支（从分支1展开）-->
+    <rect x="240" y="1255" width="80" height="35" fill="#A5D6A7" stroke="#4CAF50" stroke-width="1.5" rx="4"></rect>
+    <text x="280" y="1278" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#1B5E20">
+      性能监控
+    </text>
+    
+    
+    
+    
+    <line x1="300" y1="1225" x2="280" y2="1250" stroke="#666" stroke-width="1.5" marker-end="url(#arrow)"></line>
+    
+    
+    <!-- 第二级子分支（从分支3展开）-->
+    <rect x="500" y="1255" width="80" height="35" fill="#A5D6A7" stroke="#4CAF50" stroke-width="1.5" rx="4"></rect>
+    <text x="540" y="1278" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#1B5E20">
+      Bug修复
+    </text>
+    
+    <rect x="500" y="1295" width="80" height="35" fill="#A5D6A7" stroke="#4CAF50" stroke-width="1.5" rx="4"></rect>
+    <text x="540" y="1318" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#1B5E20">
+      功能扩展
+    </text>
+    
+    <line x1="540" y1="1225" x2="540" y2="1250" stroke="#666" stroke-width="1.5" marker-end="url(#arrow)"></line>
+    <line x1="540" y1="1225" x2="540" y2="1290" stroke="#666" stroke-width="1.5" marker-end="url(#arrow)"></line>
+    
+    <!-- 循环反馈路径 -->
+    <path d="M 320 1295 Q 320 1340 540 1340 Q 760 1340 760 1120" fill="none" stroke="#E91E63" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#dashedArrow)"></path>
+    <text x="540" y="1360" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#C2185B" font-weight="bold">
+      持续优化反馈回路
+    </text>
+    
+    <!-- 左侧输入箭头 -->
+    <line x1="190" y1="1185" x2="245" y2="1185" stroke="#4CAF50" stroke-width="2" marker-end="url(#arrow)"></line>
+    
+    <!-- 右侧输出箭头 -->
+    <line x1="715" y1="1185" x2="885" y2="1185" stroke="#FF9800" stroke-width="2" marker-end="url(#arrow)"></line>
+  </g>
+
+  <!-- 底部总结框 -->
+  <rect x="280" y="1370" width="520" height="45" fill="#ECEFF1" stroke="#455A64" stroke-width="2" rx="5"></rect>
+  <text x="540" y="1397" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#263238">
+    形成完整的智能制造系统生命周期管理体系
+  </text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,114 @@
+<svg width="1000" height="520" viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg">
+  <!-- 1. 底部背景大容器 - 调整为浅冷灰色 -->
+  <path d="M40,500 L960,500 L960,250 C960,160 850,140 500,140 C150,140 40,160 40,250 Z" fill="#f0f4f8" opacity="0.8" />
+  
+  <!-- 2. 顶部标题区域 (调整为淡蓝灰色背景) -->
+  <path d="M220,15 L780,15 L820,115 L180,115 Z" fill="#d1dce8" />
+  <text x="500" y="52" font-family="Alibaba PuHuiTi 3.0" font-size="21" font-weight="bold" fill="#1a3c5e" text-anchor="middle">培养深耕底层逻辑、具备创新思维，能协同人工智能系统，</text>
+  <text x="500" y="88" font-family="Alibaba PuHuiTi 3.0" font-size="21" font-weight="bold" text-anchor="middle">
+    <tspan fill="#1a3c5e">并解决复杂工程问题的</tspan>
+    <tspan fill="#000000">复合型数智系统工程师。</tspan>
+  </text>
+
+  <!-- 3. 第一梯队：三个深蓝色核心目标框 -->
+  <!-- 箭头 (中 -> 上) -->
+  <path d="M492,130 L508,130 L500,118 Z" fill="#1a3c5e" />
+  
+  <g transform="translate(308, 138)">
+    <rect width="112" height="62" rx="6" fill="#1a3c5e" />
+    <text x="56" y="27" font-family="Alibaba PuHuiTi 3.0" font-size="16" font-weight="bold" fill="#ffffff" text-anchor="middle">固逻辑</text>
+    <text x="56" y="50" font-family="Alibaba PuHuiTi 3.0" font-size="16" font-weight="bold" fill="#ffffff" text-anchor="middle">正架构</text>
+  </g>
+  
+  <g transform="translate(444, 138)">
+    <rect width="112" height="62" rx="6" fill="#1a3c5e" />
+    <text x="56" y="27" font-family="Alibaba PuHuiTi 3.0" font-size="16" font-weight="bold" fill="#ffffff" text-anchor="middle">精算法</text>
+    <text x="56" y="50" font-family="Alibaba PuHuiTi 3.0" font-size="16" font-weight="bold" fill="#ffffff" text-anchor="middle">建系统</text>
+  </g>
+  
+  <g transform="translate(580, 138)">
+    <rect width="112" height="62" rx="6" fill="#1a3c5e" />
+    <text x="56" y="27" font-family="Alibaba PuHuiTi 3.0" font-size="16" font-weight="bold" fill="#ffffff" text-anchor="middle">守伦理</text>
+    <text x="56" y="50" font-family="Alibaba PuHuiTi 3.0" font-size="16" font-weight="bold" fill="#ffffff" text-anchor="middle">促演进</text>
+  </g>
+
+  <!-- 4. 第二梯队：三个石板灰痛点/任务框 -->
+  <!-- 箭头组 (下 -> 中) -->
+  <path d="M202,238 L218,238 L210,226 Z" fill="#34495e" />
+  <path d="M492,238 L508,238 L500,226 Z" fill="#34495e" />
+  <path d="M782,238 L798,238 L790,226 Z" fill="#34495e" />
+
+  <g transform="translate(125, 245)">
+    <rect width="170" height="36" rx="4" fill="#34495e" />
+    <text x="85" y="24" font-family="Alibaba PuHuiTi 3.0" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="middle">异构知识难协同</text>
+  </g>
+  
+  <g transform="translate(415, 245)">
+    <rect width="170" height="36" rx="4" fill="#34495e" />
+    <text x="85" y="24" font-family="Alibaba PuHuiTi 3.0" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="middle">技术迭代难追赶</text>
+  </g>
+  
+  <g transform="translate(705, 245)">
+    <rect width="170" height="36" rx="4" fill="#34495e" />
+    <text x="85" y="24" font-family="Alibaba PuHuiTi 3.0" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="middle">思维演化难外显</text>
+  </g>
+
+  <!-- 5. 底部模块：左侧 “筑” (Architecting) -->
+  <g transform="translate(55, 305)">
+    <!-- 浅蓝色背景区 -->
+    <rect x="0" y="20" width="290" height="55" rx="4" fill="#e1e8f0" />
+    <text x="80" y="44" font-family="Alibaba PuHuiTi 3.0" font-size="14.5" font-weight="bold" fill="#1a3c5e">层层构建，为学生打造</text>
+    <text x="80" y="64" font-family="Alibaba PuHuiTi 3.0" font-size="14.5" font-weight="bold" fill="#1a3c5e">多维、健壮的底层知识图谱</text>
+    <!-- 圆形图标 -->
+    <circle cx="40" cy="45" r="32" fill="#2c3e50" />
+    <text x="40" y="56" font-family="Alibaba PuHuiTi 3.0" font-size="34" font-weight="bold" fill="#ffffff" text-anchor="middle">筑</text>
+    <!-- 功能条 -->
+    <rect x="0" y="82" width="142" height="34" rx="4" fill="#455a64" />
+    <text x="71" y="104" font-family="Alibaba PuHuiTi 3.0" font-size="15" fill="#ffffff" text-anchor="middle">模块重组</text>
+    <rect x="148" y="82" width="142" height="34" rx="4" fill="#455a64" />
+    <text x="219" y="104" font-family="Alibaba PuHuiTi 3.0" font-size="15" fill="#ffffff" text-anchor="middle">底座建设</text>
+    <!-- 明细条 -->
+    <rect x="0" y="122" width="142" height="42" rx="4" fill="#ffffff" />
+    <text x="71" y="140" font-family="Alibaba PuHuiTi 3.0" font-size="13" fill="#34495e" text-anchor="middle">算法主线+</text>
+    <text x="71" y="156" font-family="Alibaba PuHuiTi 3.0" font-size="13" fill="#34495e" text-anchor="middle">数/理/电/前沿</text>
+    <rect x="148" y="122" width="142" height="42" rx="4" fill="#ffffff" />
+    <text x="219" y="148" font-family="Alibaba PuHuiTi 3.0" font-size="13" fill="#34495e" text-anchor="middle">八大工程模拟场景</text>
+  </g>
+
+  <!-- 6. 底部模块：中间 “炼” (Refining) -->
+  <g transform="translate(355, 305)">
+    <rect x="0" y="20" width="290" height="55" rx="4" fill="#e1e8f0" />
+    <text x="80" y="44" font-family="Alibaba PuHuiTi 3.0" font-size="14.5" font-weight="bold" fill="#1a3c5e">测试、调试，</text>
+    <text x="80" y="64" font-family="Alibaba PuHuiTi 3.0" font-size="14.5" font-weight="bold" fill="#1a3c5e">学生在工程实践中应对技术更迭</text>
+    <circle cx="40" cy="45" r="32" fill="#2c3e50" />
+    <text x="40" y="56" font-family="Alibaba PuHuiTi 3.0" font-size="34" font-weight="bold" fill="#ffffff" text-anchor="middle">炼</text>
+    
+    <rect x="0" y="82" width="290" height="34" rx="4" fill="#455a64" />
+    <text x="145" y="104" font-family="Alibaba PuHuiTi 3.0" font-size="15" fill="#ffffff" text-anchor="middle">模式迭代</text>
+    
+    <rect x="0" y="122" width="290" height="42" rx="4" fill="#ffffff" />
+    <text x="145" y="148" font-family="Alibaba PuHuiTi 3.0" font-size="13" fill="#34495e" text-anchor="middle">“五步闭环”敏捷教学模式</text>
+  </g>
+
+  <!-- 7. 底部模块：右侧 “赋能” (Empowerment) -->
+  <g transform="translate(655, 305)">
+    <rect x="0" y="20" width="290" height="55" rx="4" fill="#e1e8f0" />
+    <text x="100" y="44" font-family="Alibaba PuHuiTi 3.0" font-size="14.5" font-weight="bold" fill="#1a3c5e">驱动高质量工程产出</text>
+    <text x="100" y="64" font-family="Alibaba PuHuiTi 3.0" font-size="14.5" font-weight="bold" fill="#1a3c5e">培养高素质“数智人才”</text>
+    <circle cx="50" cy="45" r="38" fill="#2c3e50" />
+    <text x="50" y="52" font-family="Alibaba PuHuiTi 3.0" font-size="20" font-weight="bold" fill="#ffffff" text-anchor="middle">赋能</text>
+    
+    <rect x="0" y="82" width="290" height="34" rx="4" fill="#455a64" />
+    <text x="145" y="104" font-family="Alibaba PuHuiTi 3.0" font-size="15" fill="#ffffff" text-anchor="middle">评估增效</text>
+    
+    <rect x="0" y="122" width="105" height="42" rx="4" fill="#ffffff" />
+    <text x="52.5" y="140" font-family="Alibaba PuHuiTi 3.0" font-size="13" fill="#34495e" text-anchor="middle">“工程思维”</text>
+    <text x="52.5" y="156" font-family="Alibaba PuHuiTi 3.0" font-size="13" fill="#34495e" text-anchor="middle">画像</text>
+    <rect x="112" y="122" width="178" height="42" rx="4" fill="#ffffff" />
+    <text x="201" y="140" font-family="Alibaba PuHuiTi 3.0" font-size="13" fill="#34495e" text-anchor="middle">全链路过程评价</text>
+    <text x="201" y="156" font-family="Alibaba PuHuiTi 3.0" font-size="13" fill="#34495e" text-anchor="middle">多维动态反馈</text>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

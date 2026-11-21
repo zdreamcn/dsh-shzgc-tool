@@ -1,0 +1,323 @@
+<svg width="1750" height="1702" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1750 1702">
+  <defs>
+    <style>
+      .fw-text { font-family: 'Alibaba PuHuiTi', 'Microsoft YaHei', sans-serif; font-size: 16px; fill: #333; font-weight: 500; }
+      .fw-small { font-family: 'Alibaba PuHuiTi', 'Microsoft YaHei', sans-serif; font-size: 14.5px; fill: #333; }
+      .method-t { font-family: 'Alibaba PuHuiTi', sans-serif; font-size: 16px; fill: #333; }
+      .c-title { font-family: 'Alibaba PuHuiTi', sans-serif; font-size: 28px; font-weight: bold; fill: #333; }
+      .c-sub { font-family: 'Alibaba PuHuiTi', sans-serif; font-size: 24px; font-weight: bold; fill: #333; }
+      .c-box { font-family: 'Alibaba PuHuiTi', sans-serif; font-size: 18px; fill: #333; }
+      .c-small { font-family: 'Alibaba PuHuiTi', sans-serif; font-size: 16px; fill: #333; }
+      .c-vert { font-family: 'Alibaba PuHuiTi', sans-serif; font-weight: bold; fill: #2C3E50; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 3px; }
+    </style>
+
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1"></feGaussianBlur>
+      <feOffset dx="1" dy="1" result="offsetblur"></feOffset>
+      <feComponentTransfer><feFuncA type="linear" slope="0.3"></feFuncA></feComponentTransfer>
+      <feMerge><feMergeNode></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+    </filter>
+
+    <marker id="arrow-grey" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#666"></path>
+    </marker>
+    <marker id="arrow-orange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#ff6b35"></polygon>
+    </marker>
+  </defs>
+
+  <rect width="100%" height="100%" fill="white"></rect>
+
+  <!-- ================= 左侧列：研究框架 ================= -->
+  <g id="left-framework" transform="translate(30, 40)">
+    <rect x="35" y="20" width="230" height="55" rx="10" ry="10" fill="#e9eff7" stroke="#4f81bd" stroke-width="1.2"></rect>
+    <text x="150" y="53" text-anchor="middle" class="fw-text">教育研究路径</text>
+    
+    <path d="M 142 75 L 158 75 L 158 170 L 172 170 L 150 195 L 128 170 L 142 170 Z" fill="#376092"></path>
+    <path d="M 45 200 L 225 200 L 260 235 L 225 270 L 45 270 L 80 235 Z" fill="#8db4e2" stroke="#376092" stroke-width="1"></path>
+    <text x="153" y="241" text-anchor="middle" class="fw-text">发现教育痛点</text>
+
+    <path d="M 45 620 L 225 620 L 260 655 L 225 690 L 45 690 L 80 655 Z" fill="#fde9d9" stroke="#e46c0a" stroke-width="1" transform="translate(1,-102)"></path>
+    <text x="154" y="559" text-anchor="middle" class="fw-text">学理逻辑剖析</text>
+
+    <path d="M 45 1030 L 225 1030 L 260 1065 L 225 1100 L 45 1100 L 80 1065 Z" fill="#8db4e2" stroke="#376092" stroke-width="1" transform="translate(1,-193)"></path>
+    <text x="156" y="875" text-anchor="middle" class="fw-text">方案体系构建</text>
+
+    <path d="M 142 1100 L 158 1100 L 158 1270 L 172 1270 L 150 1295 L 128 1270 L 142 1270 Z" fill="#376092" transform="translate(2,-180)"></path>
+    <path d="M 45 1300 L 225 1300 L 260 1335 L 225 1370 L 45 1370 L 80 1335 Z" fill="#ebf1de" stroke="#76923c" stroke-width="1" transform="translate(2,-180)"></path>
+    <text x="155" y="1161" text-anchor="middle" class="fw-text">动力机制演化</text>
+
+    <path d="M 142 1370 L 158 1370 L 158 1475 L 172 1475 L 150 1500 L 128 1475 L 142 1475 Z" fill="#376092" transform="translate(2,-180)"></path>
+    <path d="M 45 1505 L 225 1505 L 260 1540 L 225 1575 L 45 1575 L 80 1540 Z" fill="#ebf1de" stroke="#76923c" stroke-width="1" transform="translate(2,-180)"></path>
+    <text x="155" y="1353" text-anchor="middle" class="fw-small">课程体系</text>
+    <text x="155" y="1376" text-anchor="middle" class="fw-small">创新路径</text>
+
+    <path d="M 142 1575 L 158 1575 L 158 1675 L 172 1675 L 150 1700 L 128 1675 L 142 1675 Z" fill="#376092" transform="translate(2,-180)"></path>
+    <path d="M 45 1705 L 225 1705 L 260 1740 L 225 1775 L 45 1775 L 80 1740 Z" fill="#8db4e2" stroke="#376092" stroke-width="1" transform="translate(2,-180)"></path>
+    <text x="155" y="1566" text-anchor="middle" class="fw-text">实施策略建议</text>
+  </g>
+
+  <!-- ================= 中间列：图表内容 ================= -->
+  <g id="center-charts" transform="translate(330, 0)">
+    <!-- 图表 1 -->
+    <g id="chart1">
+      <rect x="40" y="40" width="1000" height="520" fill="none" stroke="#666" stroke-width="3" stroke-dasharray="12,6"></rect>
+      <rect x="200" y="80" width="680" height="70" fill="#B8E6E6" stroke="#333" stroke-width="2" rx="10"></rect>
+      <text x="540" y="125" text-anchor="middle" class="c-title">全球教育趋势、教学力评估与国际模式比较</text>
+      
+      <rect x="100" y="200" width="220" height="60" fill="#A8D8A8" stroke="#333" stroke-width="2" rx="8"></rect>
+      <text x="210" y="240" text-anchor="middle" class="c-sub">教学趋势</text>
+      <rect x="100" y="280" width="220" height="50" fill="#F5C6A0" stroke="#333" stroke-width="2" rx="6"></rect>
+      <text x="210" y="310" text-anchor="middle" class="c-box">新兴学科</text>
+      <rect x="100" y="340" width="220" height="50" fill="#F5C6A0" stroke="#333" stroke-width="2" rx="6"></rect>
+      <text x="210" y="370" text-anchor="middle" class="c-box">成果分布</text>
+      <rect x="100" y="400" width="220" height="50" fill="#F5C6A0" stroke="#333" stroke-width="2" rx="6"></rect>
+      <text x="210" y="430" text-anchor="middle" class="c-box">师生交互</text>
+      <rect x="100" y="460" width="220" height="50" fill="#F5C6A0" stroke="#333" stroke-width="2" rx="6"></rect>
+      <text x="210" y="490" text-anchor="middle" class="c-box">社会实践</text>
+      
+      <polygon points="340,235 380,220 380,227 370,235 380,243 380,250 340,235" fill="#888888" transform="translate(18,99) rotate(180 360 235)"></polygon>
+
+      <rect x="430" y="200" width="220" height="60" fill="#A8D8A8" stroke="#333" stroke-width="2" rx="8"></rect>
+      <text x="540" y="240" text-anchor="middle" class="c-sub">教学力测度</text>
+      <rect x="430" y="280" width="220" height="60" fill="#F5C6A0" stroke="#333" stroke-width="2" rx="6"></rect>
+      <text x="540" y="305" text-anchor="middle" class="c-small">通识基础课程</text>
+      <text x="540" y="325" text-anchor="middle" class="c-small">横向知识链</text>
+      <rect x="430" y="350" width="220" height="60" fill="#F5C6A0" stroke="#333" stroke-width="2" rx="6" class=""></rect>
+      <text x="540" y="375" text-anchor="middle" class="c-small">“素养+能力”</text>
+      <text x="541" y="397" text-anchor="middle" class="c-small">纵向衔接链</text>
+      
+      <polygon points="670,235 710,220 710,227 700,235 710,243 710,250 670,235" fill="#888888" transform="translate(13,105) rotate(180 690 235)"></polygon>
+
+      <rect x="760" y="200" width="220" height="60" fill="#A8D8A8" stroke="#333" stroke-width="2" rx="8"></rect>
+      <text x="870" y="240" text-anchor="middle" class="c-sub">国际比较</text>
+      <rect x="760" y="280" width="220" height="50" fill="#F5C6A0" stroke="#333" stroke-width="2" rx="6"></rect>
+      <text x="870" y="310" text-anchor="middle" class="c-box">声誉指数</text>
+      <rect x="760" y="340" width="220" height="50" fill="#F5C6A0" stroke="#333" stroke-width="2" rx="6"></rect>
+      <text x="870" y="370" text-anchor="middle" class="c-box">国际化程度</text>
+      <rect x="760" y="422" width="220" height="60" fill="#F5C6A0" stroke="#333" stroke-width="2" rx="6"></rect>
+      <text x="869" y="446" text-anchor="middle" class="c-small">“反馈+效能”</text>
+      <text x="871" y="463" text-anchor="middle" class="c-small">多维评价链</text>
+
+      <rect x="80" y="180" width="260" height="350" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="8,4"></rect>
+      <rect x="410" y="180" width="260" height="330" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="8,4"></rect>
+      <rect x="740" y="180" width="260" height="300" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="8,4"></rect>
+    </g>
+
+    <!-- 图表 2：重点修复部分 -->
+    <g id="chart2" transform="translate(0, 567)">
+      <rect x="10" y="10" width="1060" height="401" fill="none" stroke="#9966CC" stroke-width="2" stroke-dasharray="8,4" rx="10"></rect>
+      <rect x="30" y="30" width="1020" height="50" fill="#B8E6B8" stroke="#66BB6A" stroke-width="1" rx="8"></rect>
+      <text x="540" y="60" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="18" font-weight="bold" fill="#2C3E50">现代教育资源链的识别、整合与效能评估研究</text>
+      
+      <rect x="40" y="100" width="492" height="288" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="8,4"></rect>
+      <rect x="96" y="120" width="384" height="40" fill="#A8C5E8" stroke="#5A7BA8" stroke-width="1" rx="5"></rect>
+      <text x="288" y="145" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="15" font-weight="bold" fill="#2C3E50">教学资源流失风险预防与化解</text>
+      
+      <rect x="60" y="175" width="140" height="30" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <text x="130" y="195" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="12">核心师资外流</text>
+      <rect x="60" y="215" width="140" height="30" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <text x="130" y="235" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="12">课程内容过时</text>
+      <rect x="60" y="255" width="140" height="30" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <text x="130" y="275" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="12">数字化平台依赖</text>
+      <rect x="60" y="295" width="140" height="30" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <text x="130" y="315" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="12">实训设施滞后</text>
+      <rect x="60" y="335" width="140" height="30" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <text x="130" y="355" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="12">生源供需不匹配</text>
+      
+      <line x1="200" y1="190" x2="220" y2="190" stroke="#666" stroke-width="2" class=""></line>
+      <line x1="220" y1="190" x2="220" y2="350" stroke="#666" stroke-width="2"></line>
+      <line x1="223" y1="270" x2="273" y2="270" stroke="#666" stroke-width="2" class="selected multi-selected"></line>
+      
+      <rect x="280" y="190" width="50" height="178" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <!-- 垂直文字修复1 -->
+      <text x="305" y="279" text-anchor="middle" class="c-vert" font-size="14">构建质量预警体系</text>
+      
+      <line x1="343" y1="270" x2="393" y2="270" stroke="#666" stroke-width="2" class="multi-selected"></line>
+      
+      <rect x="400" y="165" width="100" height="210" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <!-- 垂直文字修复2 (原“歪斜”处) -->
+      <text x="450" y="272" text-anchor="middle" class="c-vert" font-size="13">提出教学模式重组路径</text>
+
+      <rect x="568" y="100" width="492" height="288" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="8,4"></rect>
+      <rect x="624" y="120" width="384" height="40" fill="#A8C5E8" stroke="#5A7BA8" stroke-width="1" rx="5"></rect>
+      <text x="813" y="145" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="16" font-weight="bold" fill="#2C3E50">教育资源链识别与分解</text>
+      
+      <rect x="588" y="190" width="140" height="35" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <text x="658" y="212" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="14">教学关键环节</text>
+      <rect x="588" y="240" width="140" height="35" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <text x="658" y="262" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="14">师生社交结构</text>
+      <rect x="588" y="290" width="140" height="35" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <text x="658" y="312" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="14">知识关联特征</text>
+      <rect x="588" y="340" width="140" height="35" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <text x="658" y="362" text-anchor="middle" font-family="'Alibaba PuHuiTi', sans-serif" font-size="14">环境辐射影响</text>
+      
+      <line x1="728" y1="207" x2="748" y2="207" stroke="#666" stroke-width="2"></line>
+      <line x1="748" y1="207" x2="748" y2="357" stroke="#666" stroke-width="2"></line>
+      <line x1="751" y1="281" x2="801" y2="281" stroke="#666" stroke-width="2" class="multi-selected"></line>
+      
+      <rect x="808" y="195" width="50" height="175" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <!-- 垂直文字修复3 (原“歪斜”处) -->
+      <text x="833" y="282" text-anchor="middle" class="c-vert" font-size="14">教育体系结构特征</text>
+      
+      <rect x="928" y="180" width="100" height="200" fill="#F4E4A6" stroke="#D4A574" stroke-width="1" rx="3"></rect>
+      <!-- 垂直文字修复4 (原“歪斜”处) -->
+      <text x="978" y="280" text-anchor="middle" class="c-vert" font-size="13">为教学改革提供科学依据</text>
+    </g>
+
+    <!-- 图表 3 -->
+    <g id="chart3" transform="translate(0, 975)">
+      <rect x="14" y="30" width="1053" height="270" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="10,5" rx="8"></rect>
+      <rect x="27" y="40" width="270" height="220" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="8,4" rx="5"></rect>
+      <rect x="47" y="60" width="230" height="30" fill="#e8e0f0" stroke="#9b8ca8" stroke-width="1" rx="3"></rect>
+      <text x="162" y="80" text-anchor="middle" class="fw-text" font-size="14">学科关联特征</text>
+      <rect x="47" y="100" width="230" height="30" fill="#e8e0f0" stroke="#9b8ca8" stroke-width="1" rx="3"></rect>
+      <text x="162" y="120" text-anchor="middle" class="fw-text" font-size="14">课程体系依存度</text>
+      <rect x="47" y="140" width="230" height="30" fill="#e8e0f0" stroke="#9b8ca8" stroke-width="1" rx="3"></rect>
+      <text x="162" y="160" text-anchor="middle" class="fw-text" font-size="14">教学技术创新</text>
+      <rect x="47" y="180" width="230" height="30" fill="#e8e0f0" stroke="#9b8ca8" stroke-width="1" rx="3"></rect>
+      <text x="162" y="200" text-anchor="middle" class="fw-text" font-size="14">社会人才需求</text>
+      <rect x="47" y="220" width="230" height="30" fill="#e8e0f0" stroke="#9b8ca8" stroke-width="1" rx="3"></rect>
+      <text x="162" y="240" text-anchor="middle" class="fw-text" font-size="14">国际交流与限制</text>
+      
+      <line x1="297" y1="150" x2="338" y2="150" stroke="#666" stroke-width="2" marker-end="url(#arrow-grey)"></line>
+      <rect x="338" y="110" width="68" height="80" fill="#d4b5d4" stroke="#9b8ca8" rx="3"></rect>
+      <text x="373" y="156" text-anchor="middle" class="fw-text" font-size="13">驱动机理</text>
+      
+      <line x1="406" y1="150" x2="446" y2="150" stroke="#666" stroke-width="2" marker-end="url(#arrow-grey)"></line>
+      <rect x="446" y="100" width="189" height="100" fill="#f0d9f0" stroke="#9b8ca8" stroke-width="1.5" rx="5"></rect>
+      <text x="541" y="156" text-anchor="middle" class="fw-text" font-weight="bold">知识链+师生链+空间链</text>
+      
+      <line x1="635" y1="150" x2="675" y2="150" stroke="#666" stroke-width="2" marker-end="url(#arrow-grey)"></line>
+      <rect x="675" y="110" width="68" height="80" fill="#d4b5d4" stroke="#9b8ca8" rx="3"></rect>
+      <text x="712" y="157" text-anchor="middle" class="fw-text" font-size="13">驱动机理</text>
+      
+      <line x1="743" y1="150" x2="783" y2="150" stroke="#666" stroke-width="2" marker-end="url(#arrow-grey)"></line>
+      <rect x="783" y="50" width="270" height="35" fill="#dce5f0" stroke="#8b9dc3" stroke-width="1" rx="3"></rect>
+      <text x="918" y="72" text-anchor="middle" class="fw-text">学科分工拓展</text>
+      <rect x="783" y="95" width="270" height="35" fill="#dce5f0" stroke="#8b9dc3" stroke-width="1" rx="3"></rect>
+      <text x="918" y="117" text-anchor="middle" class="fw-text">研发与管理成本变化</text>
+      <rect x="783" y="140" width="270" height="35" fill="#dce5f0" stroke="#8b9dc3" stroke-width="1" rx="3"></rect>
+      <text x="918" y="162" text-anchor="middle" class="fw-text">成果分配转移</text>
+      <rect x="783" y="185" width="270" height="35" fill="#dce5f0" stroke="#8b9dc3" stroke-width="1" rx="3"></rect>
+      <text x="918" y="207" text-anchor="middle" class="fw-text">生源供求平衡</text>
+      
+      <line x1="540" y1="200" x2="540" y2="240" stroke="#666" stroke-width="2" marker-end="url(#arrow-grey)"></line>
+      <rect x="378" y="250" width="324" height="35" fill="#f0d9f0" stroke="#9b8ca8" stroke-width="1.5" rx="5"></rect>
+      <text x="540" y="272" text-anchor="middle" class="fw-text" font-weight="bold">教学体系演进影响机制</text>
+    </g>
+
+    <!-- 图表 4 -->
+    <g id="chart4" transform="translate(0, 1252)">
+      <rect x="10" y="32" width="1061" height="217" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="10,5" rx="8"></rect>
+      <rect x="27" y="40" width="297" height="200" fill="white" stroke="#666" stroke-width="2" stroke-dasharray="8,4" rx="5"></rect>
+      <rect x="41" y="50" width="270" height="35" fill="#d4a373" rx="5"></rect>
+      <text x="176" y="72" text-anchor="middle" class="fw-text" font-weight="bold">教育重构三要素</text>
+      <rect x="41" y="95" width="270" height="35" fill="#a8d5ba" rx="5"></rect>
+      <text x="176" y="117" text-anchor="middle" class="fw-text">价值重构</text>
+      <rect x="41" y="140" width="270" height="35" fill="#a8d5ba" rx="5"></rect>
+      <text x="176" y="162" text-anchor="middle" class="fw-text">组织重构</text>
+      <rect x="41" y="185" width="270" height="35" fill="#a8d5ba" rx="5"></rect>
+      <text x="176" y="207" text-anchor="middle" class="fw-text">空间重构</text>
+      
+      <line x1="338" y1="140" x2="419" y2="140" stroke="#ff6b35" stroke-width="3" marker-end="url(#arrow-orange)"></line>
+      
+      <rect x="446" y="40" width="594" height="200" fill="white" stroke="#666" stroke-width="2" stroke-dasharray="8,4" rx="5"></rect>
+      <rect x="459" y="50" width="567" height="35" fill="#d4a373" rx="5"></rect>
+      <text x="743" y="72" text-anchor="middle" class="fw-text" font-weight="bold">跨学科教学重构模式与路径</text>
+      <rect x="459" y="95" width="270" height="35" fill="#a8d5ba" rx="5"></rect>
+      <text x="594" y="117" text-anchor="middle" class="fw-text">素质教育价值驱动</text>
+      <rect x="743" y="95" width="270" height="35" fill="#f5deb3" rx="5"></rect>
+      <text x="878" y="117" text-anchor="middle" class="fw-text">课程体系升级</text>
+      <rect x="459" y="140" width="270" height="35" fill="#a8d5ba" rx="5"></rect>
+      <text x="594" y="162" text-anchor="middle" class="fw-text">开放教学生态系统</text>
+      <rect x="743" y="140" width="270" height="35" fill="#f5deb3" rx="5"></rect>
+      <text x="878" y="162" text-anchor="middle" class="fw-text">教学横向拓展</text>
+      <rect x="459" y="185" width="270" height="35" fill="#a8d5ba" rx="5"></rect>
+      <text x="594" y="207" text-anchor="middle" class="fw-text">本土化实践替代</text>
+      <rect x="743" y="185" width="270" height="35" fill="#f5deb3" rx="5"></rect>
+      <text x="878" y="207" text-anchor="middle" class="fw-text">区域教育协作</text>
+    </g>
+
+    <!-- 图表 5 -->
+    <g id="chart5" transform="translate(0, 1494)">
+      <rect x="27" y="19" width="1026" height="141" fill="white" stroke="#9966cc" stroke-width="2" stroke-dasharray="6,3" rx="8"></rect>
+      <rect x="144" y="30" width="792" height="35" fill="#a8e6cf" stroke="none" rx="4"></rect>
+      <text x="540" y="52" font-family="'Alibaba PuHuiTi', sans-serif" font-size="18" font-weight="bold" text-anchor="middle">我国现代教育模式优化与质量评估研究</text>
+      <rect x="72" y="80" width="234" height="65" fill="#f5e6c8" stroke="#d4af37" stroke-width="1" rx="4"></rect>
+      <text x="189" y="115" text-anchor="middle" class="fw-text">教学发展历程及成效</text>
+      <g transform="translate(333, 102.5)">
+        <polygon points="0,0 25,0 35,10 25,20 0,20 10,10" fill="#f4b942" stroke="#d4af37" filter="url(#shadow)" transform="translate(12,0)"></polygon>
+      </g>
+      <rect x="423" y="80" width="234" height="65" fill="#f5e6c8" stroke="#d4af37" stroke-width="1" rx="4"></rect>
+      <text x="540" y="115" text-anchor="middle" class="fw-text">教育评估指标体系</text>
+      <g transform="translate(684, 102.5)">
+        <polygon points="0,0 25,0 35,10 25,20 0,20 10,10" fill="#f4b942" stroke="#d4af37" filter="url(#shadow)" transform="translate(12,0)"></polygon>
+      </g>
+      <rect x="774" y="80" width="234" height="65" fill="#f5e6c8" stroke="#d4af37" stroke-width="1" rx="4"></rect>
+      <text x="891" y="115" text-anchor="middle" class="fw-text">教学模式持续优化</text>
+    </g>
+  </g>
+
+  <!-- ================= 最右侧列：研究方法 ================= -->
+  <g id="right-methods" transform="translate(1410, 40)">
+    <rect x="25" y="20" width="250" height="40" rx="5" ry="5" fill="#dae3f3" stroke="#4472c4" stroke-width="1.5"></rect>
+    <text x="150" y="47" text-anchor="middle" class="method-t" font-size="18">教育研究方法</text>
+
+    <line x1="150" y1="60" x2="150" y2="120" stroke="#4472c4" stroke-width="8"></line>
+    <polygon points="135,120 165,120 150,145" fill="#4472c4"></polygon>
+
+    <rect x="35" y="145" width="230" height="145" fill="#8eaadb" stroke="#4472c4" stroke-width="1.5"></rect>
+    <text x="150" y="175" text-anchor="middle" class="method-t">
+        <tspan x="150" dy="0">文献计量法</tspan>
+        <tspan x="150" dy="24">趋势外推法</tspan>
+        <tspan x="150" dy="24">教育预见</tspan>
+        <tspan x="150" dy="24">聚类分析</tspan>
+        <tspan x="150" dy="24">多维评估指数</tspan>
+    </text>
+
+    <line x1="150" y1="290" x2="150" y2="385" stroke="#4472c4" stroke-width="8"></line>
+    <polygon points="135,385 165,385 150,410" fill="#4472c4"></polygon>
+
+    <rect x="35" y="415" width="230" height="140" fill="#8eaadb" stroke="#4472c4" stroke-width="1.5"></rect>
+    <text x="150" y="445" text-anchor="middle" class="method-t">
+        <tspan x="150" dy="0">社交网络分析</tspan>
+        <tspan x="150" dy="24">AHP层次分析</tspan>
+        <tspan x="150" dy="24" font-style="italic">SEM结构方程</tspan>
+        <tspan x="150" dy="24">教学压力测试</tspan>
+        <tspan x="150" dy="24" font-style="italic">互动仿真模拟</tspan>
+    </text>
+
+    <line x1="150" y1="555" x2="150" y2="920" stroke="#4472c4" stroke-width="8"></line>
+    <polygon points="135,920 165,920 150,965" fill="#4472c4"></polygon>
+
+    <rect x="35" y="970" width="230" height="135" fill="#8eaadb" stroke="#4472c4" stroke-width="1.5"></rect>
+    <text x="150" y="1000" text-anchor="middle" class="method-t">
+        <tspan x="150" dy="0">定性对比研究</tspan>
+        <tspan x="150" dy="24">Tobit回归</tspan>
+        <tspan x="150" dy="24">动态演进模型</tspan>
+        <tspan x="150" dy="24">扎根理论分析</tspan>
+        <tspan x="150" dy="24">多案例分析</tspan>
+    </text>
+
+    <line x1="150" y1="1105" x2="150" y2="1420" stroke="#4472c4" stroke-width="8"></line>
+    <polygon points="135,1420 165,1420 150,1465" fill="#4472c4"></polygon>
+
+    <rect x="35" y="1470" width="230" height="110" fill="#8eaadb" stroke="#4472c4" stroke-width="1.5"></rect>
+    <text x="150" y="1500" text-anchor="middle" class="method-t">
+        <tspan x="150" dy="0">CIPP评价模型</tspan>
+        <tspan x="150" dy="24">SWOT象限分析</tspan>
+        <tspan x="150" dy="24">SMART原则</tspan>
+        <tspan x="150" dy="24">PMC指数模型</tspan>
+    </text>
+  </g>
+
+  <!-- 连接线 -->
+  <line x1="1199" y1="846" x2="1249" y2="846" stroke="#666" stroke-width="2" class="multi-selected"></line>
+  <line x1="1057" y1="922" x2="1077" y2="922" stroke="#666" stroke-width="2"></line>
+  <path d="M 142 335 L 158 335 L 158 520 L 172 520 L 150 545 L 128 520 L 142 520 Z" fill="#376092" transform="translate(32,-10)"></path>
+  <path d="M 142 335 L 158 335 L 158 520 L 172 520 L 150 545 L 128 520 L 142 520 Z" fill="#376092" transform="translate(33,319)"></path>
+<rect x="761" y="421" width="220" height="60" fill="#F5C6A0" stroke="#333" stroke-width="2" rx="6" class=""></rect><text x="870" y="447" text-anchor="middle" class="c-small" style="opacity: 1;">“智慧+交互”</text><text x="871" y="470" text-anchor="middle" class="c-small selected" style="opacity: 1;">教学生态链</text><line x1="531" y1="918" x2="551" y2="918" stroke="#666" stroke-width="2" class=""></line></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

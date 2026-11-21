@@ -1,0 +1,225 @@
+<svg viewBox="0 0 1000 760" xmlns="http://www.w3.org/2000/svg" width="1000" height="760">
+  <!-- 背景定义 -->
+  <defs>
+    <!-- 实心箭头 -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#000"></polygon>
+    </marker>
+    <!-- 蓝色空心大箭头 -->
+    <marker id="blueBigArrow" markerWidth="12" markerHeight="12" refX="0" refY="6" orient="auto">
+      <path d="M0,0 L12,6 L0,12 L3,6 Z" fill="#4472C4"></path>
+    </marker>
+    <style>
+      .title { font-size: 24px; font-weight: bold; font-family: "Microsoft YaHei", sans-serif; }
+      .box-text { font-size: 14px; font-family: "Microsoft YaHei", sans-serif; text-anchor: middle; }
+      .box-text-bold { font-size: 15px; font-weight: bold; font-family: "Microsoft YaHei", sans-serif; text-anchor: middle; }
+      .label-text { font-size: 13px; font-family: "Microsoft YaHei", sans-serif; }
+      .core-text { font-size: 18px; font-weight: bold; fill: #000; }
+      .sub-text { font-size: 11px; fill: #333; }
+    </style>
+  </defs>
+
+  <!-- 全图标题 -->
+  <text x="500" y="40" text-anchor="middle" class="title">跨学科逻辑思维构建 —— “三联四维” 模型</text>
+  <line x1="288" y1="51" x2="698" y2="51" stroke="#000" stroke-width="2" class=""></line>
+
+  <!-- 上部蓝色大容器 -->
+  <rect x="10" y="54" width="980" height="379" rx="40" ry="40" fill="#D0E7F5" stroke="#000" stroke-width="0.5" class=""></rect>
+
+  <!-- 1. 左侧教学三要素 -->
+  <g transform="translate(40, 140)">
+    <!-- 教学内容 -->
+    <rect x="0" y="0" width="115" height="60" rx="10" ry="10" fill="#FFF2CC" stroke="#C65911" stroke-width="2"></rect>
+    <text x="57" y="25" class="box-text-bold">问题情境</text>
+    <text x="57" y="45" class="box-text-bold" fill="#C65911">( 设 )</text>
+    <path d="M 115,30 L 165,30" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+
+    <!-- 教学目标 -->
+    <rect x="0" y="85" width="115" height="60" rx="10" ry="10" fill="#FFF2CC" stroke="#C65911" stroke-width="2"></rect>
+    <text x="57" y="110" class="box-text-bold">科学本质</text>
+    <text x="57" y="130" class="box-text-bold" fill="#C65911">( 证 )</text>
+    <path d="M 115,115 L 210,115" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+    <text x="175" y="105" class="box-text-bold">筑基</text>
+
+    <!-- 过程与方法 -->
+    <rect x="0" y="170" width="115" height="60" rx="10" ry="10" fill="#FFF2CC" stroke="#C65911" stroke-width="2"></rect>
+    <text x="57" y="195" class="box-text-bold">探究路径</text>
+    <text x="57" y="215" class="box-text-bold" fill="#C65911">( 行 )</text>
+    <path d="M 115,200 L 165,200" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+  </g>
+
+  <!-- 2. 中间：本土化融创路径 -->
+  <g transform="translate(245, 90)">
+    <!-- 环绕框线 -->
+    <rect x="0" y="0" width="310" height="310" fill="none" stroke="#000" stroke-width="1.2"></rect>
+    <text x="155" y="-10" class="box-text-bold">思维深度链接，知识迁移</text>
+    <text x="155" y="325" class="box-text-bold">逻辑联通，视野拓宽</text>
+    
+    <!-- 循环箭头 -->
+    <path d="M 10,230 L 10,80" stroke="#000" stroke-width="1" marker-end="url(#arrowhead)"></path>
+    <path d="M 300,80 L 300,230" stroke="#000" stroke-width="1" marker-end="url(#arrowhead)"></path>
+
+    <!-- 上部路径 -->
+    <g transform="translate(25, 20)">
+      <rect x="0" y="0" width="50" height="55" rx="5" ry="5" fill="#DEEAF6" stroke="#000"></rect>
+      <text x="25" y="22" class="box-text">文本</text><text x="25" y="42" class="box-text">素材</text>
+      
+      <rect x="58" y="0" width="35" height="55" rx="17" ry="17" fill="#A9D18E" stroke="#000"></rect>
+      <text x="75" y="22" class="box-text">关</text><text x="75" y="42" class="box-text">联</text>
+      
+      <rect x="100" y="0" width="50" height="55" rx="5" ry="5" fill="#DEEAF6" stroke="#000"></rect>
+      <text x="125" y="22" class="box-text">逻辑</text><text x="125" y="42" class="box-text">节点</text>
+      
+      <rect x="158" y="0" width="35" height="55" rx="17" ry="17" fill="#A9D18E" stroke="#000"></rect>
+      <text x="175" y="22" class="box-text">关</text><text x="175" y="42" class="box-text">联</text>
+      
+      <rect x="200" y="0" width="60" height="55" rx="5" ry="5" fill="#DEEAF6" stroke="#000"></rect>
+      <text x="230" y="22" class="box-text">现实生活</text><text x="230" y="42" class="box-text">应用场景</text>
+      
+      <!-- 指向素养的箭头 -->
+      <path d="M 75,60 L 105,95" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+      <path d="M 175,60 L 145,95" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+      <text x="125" y="85" font-size="20" font-weight="bold" text-anchor="middle">联</text>
+    </g>
+
+    <!-- 核心素养金盒 -->
+    <rect x="50" y="115" width="210" height="70" rx="10" ry="10" fill="#FFC000" stroke="#7F6000" stroke-width="1.5"></rect>
+    <text x="155" y="145" class="core-text" text-anchor="middle">综合素养内核</text>
+    <text x="155" y="168" class="sub-text" text-anchor="middle">（理性思维、探究实践、迁移应用、客观态度）</text>
+
+    <!-- 下部路径 -->
+    <g transform="translate(25, 235)">
+      <rect x="0" y="0" width="60" height="55" rx="5" ry="5" fill="#D9E2F3" stroke="#000"></rect>
+      <text x="30" y="32" class="box-text">归纳法</text>
+      
+      <rect x="68" y="0" width="35" height="55" rx="17" ry="17" fill="#B4C7E7" stroke="#000"></rect>
+      <text x="85" y="22" class="box-text" fill="#2E75B6">推</text><text x="85" y="42" class="box-text" fill="#2E75B6">理</text>
+      
+      <rect x="110" y="0" width="60" height="55" rx="5" ry="5" fill="#D9E2F3" stroke="#000"></rect>
+      <text x="140" y="32" class="box-text">演绎法</text>
+      
+      <rect x="178" y="0" width="35" height="55" rx="17" ry="17" fill="#B4C7E7" stroke="#000"></rect>
+      <text x="195" y="22" class="box-text" fill="#2E75B6">推</text><text x="195" y="42" class="box-text" fill="#2E75B6">理</text>
+      
+      <rect x="220" y="0" width="65" height="55" rx="5" ry="5" fill="#D9E2F3" stroke="#000"></rect>
+      <text x="252" y="22" class="box-text">批判式</text><text x="252" y="42" class="box-text">思考</text>
+
+      <!-- 指向素养的箭头 -->
+      <path d="M 85,-5 L 105,-35" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+      <path d="M 195,-5 L 175,-35" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+      <text x="140" y="-20" font-size="20" font-weight="bold" text-anchor="middle">构</text>
+    </g>
+  </g>
+
+  <!-- 3. 右侧：进阶与深度学习 -->
+  <g transform="translate(615, 120)">
+    <rect x="0" y="0" width="130" height="40" rx="5" ry="5" fill="#FFF2CC" stroke="#000"></rect>
+    <text x="65" y="25" class="box-text-bold">认知螺旋</text>
+    <path d="M 65,40 L 65,75" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+    <text x="75" y="65" class="label-text">动态建构</text>
+
+    <!-- 能力详情盒 -->
+    <rect x="0" y="80" width="145" height="85" rx="5" ry="5" fill="#DEEAF6" stroke="#000"></rect>
+    <text x="10" y="100" class="label-text" text-anchor="start">维度：观察抽象 模</text>
+    <text x="10" y="118" class="label-text" text-anchor="start">型构建 逻辑推演</text>
+    <text x="10" y="140" class="label-text" text-anchor="start">表现：分析、综合、</text>
+    <text x="10" y="158" class="label-text" text-anchor="start">论证、反思</text>
+
+    <path d="M 65,208 L 65,170" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+    <text x="75" y="195" class="label-text">深度加工</text>
+
+    <rect x="0" y="215" width="145" height="50" rx="5" ry="5" fill="#DEEAF6" stroke="#000"></rect>
+    <text x="72" y="235" class="label-text" text-anchor="middle">启发式 探究式 协作式</text>
+    <text x="72" y="253" class="sub-text" text-anchor="middle">（问 辩 析 导 联 评）</text>
+
+    <!-- 筑基箭头 -->
+    <path d="M 0,125 L -55,125" stroke="#000" stroke-width="2" marker-end="url(#arrowhead)"></path>
+    <text x="-19" y="119" class="box-text-bold">赋能</text>
+    
+    <!-- 连接箭头 -->
+    <path d="M -50,23 L -5,23" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)" transform="translate(-10,0)"></path>
+    <path d="M -50,240 L -5,240" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)" transform="translate(-10,0)"></path>
+  </g>
+
+  <!-- 4. 最右侧：三融总结 -->
+  <g transform="translate(855, 185)">
+    <rect x="0" y="0" width="125" height="135" rx="15" ry="15" fill="#F8F8F8" stroke="#000" stroke-dasharray="5,3"></rect>
+    <text x="62" y="35" class="box-text-bold" font-size="18">“三联”</text>
+    <text x="62" y="70" class="box-text">思维联动</text>
+    <text x="62" y="95" class="box-text">知识关联</text>
+    <text x="62" y="120" class="box-text">实践联系</text>
+    
+    <!-- 反馈大连接线 -->
+    <path d="M -15, 67 L -15, -30 L -75, -30" fill="none" stroke="#000" stroke-width="1.5"></path>
+    <path d="M -15, 67 L -15, 175 L -75, 175" fill="none" stroke="#000" stroke-width="1.5"></path>
+    <path d="M -15, 67 L -45, 67" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+    <text x="-34" y="99" class="box-text-bold" transform="rotate(90, -35, 65)" style="opacity: 1;">逻辑化链接，能力跨越</text>
+  </g>
+
+  <!-- 中间连接空心大箭头 -->
+  <g transform="translate(100, 420)">
+    <path d="M 0,0 L 0,35" stroke="#4472C4" stroke-width="1" marker-end="url(#blueBigArrow)" class="" transform="translate(0,0) rotate(0 0 17.5) scale(1)"></path>
+    <path d="M 290,0 L 290,35" stroke="#4472C4" stroke-width="1" marker-end="url(#blueBigArrow)" class="" transform="translate(11,0) rotate(0 290 17.5) scale(1)"></path>
+    <path d="M 575,0 L 575,35" stroke="#4472C4" stroke-width="1" marker-end="url(#blueBigArrow)" class="selected" transform="translate(15,-4) rotate(0 575 17.5) scale(1)"></path>
+    <path d="M 815,0 L 815,35" stroke="#4472C4" stroke-width="1" marker-end="url(#blueBigArrow)" class="" transform="translate(0,0) rotate(0 815 17.5) scale(1)"></path>
+  </g>
+
+  <!-- 下部绿色大容器 -->
+  <rect x="10" y="470" width="980" height="275" rx="40" ry="40" fill="#F1F8E9" stroke="#000" stroke-width="0.5"></rect>
+
+  <!-- 5. 底部左侧：教学评一体化 -->
+  <g transform="translate(35, 500)">
+    <rect x="0" y="0" width="145" height="220" rx="20" ry="20" fill="#FBE5D6" stroke="#333"></rect>
+    <text x="72" y="115" class="box-text-bold" font-size="18">素养导向评估</text>
+    <path d="M 160,110 L 195,110" stroke="#333" stroke-width="1" marker-end="url(#arrowhead)" class="" transform="translate(-10,34) rotate(0 177.5 110) scale(1)"></path>
+  </g>
+
+  <!-- 6. 底部中间：课堂范式 -->
+  <g transform="translate(210, 490)">
+    <rect x="0" y="0" width="365" height="150" rx="25" ry="25" fill="#FFF" stroke="#000"></rect>
+    <text x="182" y="35" class="box-text-bold" font-size="18">“三型三化五步” 课堂范式</text>
+    <text x="35" y="65" class="label-text" text-anchor="start">三型：启发型、论证型、应用型</text>
+    <text x="35" y="90" class="label-text" text-anchor="start">三化：情境化、问题化、数字化</text>
+    <text x="35" y="115" class="label-text" text-anchor="start">五步：设问 探寻 验证 迁移 归类</text>
+    
+    <!-- 10+30结构 -->
+    <rect x="0" y="165" width="365" height="75" rx="15" ry="15" fill="#FBE5D6" stroke="#333"></rect>
+    <text x="182" y="195" class="box-text-bold" font-size="18">“15+25” 研讨结构</text>
+    <text x="182" y="222" class="box-text-bold" font-size="15">25分钟深度探究+15分钟迁移应用</text>
+  </g>
+
+  <!-- 7. 底部右侧：结构化教学与资源 -->
+  <g transform="translate(595, 490)">
+    <rect x="0" y="0" width="190" height="125" rx="15" ry="15" fill="#DDEBF7" stroke="#000"></rect>
+    <text x="95" y="25" class="box-text-bold">模块化教学体系</text>
+    <text x="95" y="50" class="box-text">目标分层化</text>
+    <text x="95" y="70" class="box-text">任务颗粒化</text>
+    <text x="95" y="90" class="box-text">路径清晰化</text>
+    <text x="95" y="110" class="box-text">反馈实时化</text>
+    
+    <g transform="translate(0, 140)">
+      <text x="95" y="15" class="box-text-bold" font-size="14">“思维+情境+任务”</text>
+      <text x="95" y="35" class="box-text">立体化课程资源</text>
+      <text x="95" y="55" class="box-text">系统性</text>
+      <text x="95" y="75" class="box-text">发散性</text>
+      <text x="95" y="95" class="box-text">整合性</text>
+    </g>
+  </g>
+
+  <!-- 8. 底部最右：四创总结 -->
+  <g transform="translate(845, 500)">
+    <rect x="0" y="0" width="135" height="230" rx="25" ry="25" fill="#E7E6F2" stroke="#333"></rect>
+    <text x="67" y="50" class="box-text-bold" font-size="20">“四维”</text>
+    <text x="67" y="90" class="box-text-bold">情境创设</text>
+    <text x="67" y="115" class="box-text-bold">逻辑推演</text>
+    <text x="67" y="140" class="box-text-bold">迁移应用</text>
+    <text x="67" y="165" class="box-text-bold">评价反馈</text>
+    
+    <!-- 连接箭头 -->
+    <path d="M -10, 110 L -45, 110" stroke="#333" stroke-width="1" marker-end="url(#arrowhead)" class="selected" transform="translate(0,0) rotate(0 -27.5 110) scale(1)"></path>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,407 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" style="background: white;">
+  <defs>
+    <!-- 定义渐变和样式 -->
+    <style>
+      .label-box { fill: #f5f5dc; stroke: #333; stroke-width: 2; }
+      .label-box-yellow { fill: #ffffcc; stroke: #666; stroke-width: 2; }
+      .label-box-white { fill: white; stroke: #666; stroke-width: 2; }
+      .text-bold { font-family: Arial, sans-serif; font-weight: bold; font-size: 16px; fill: #333; }
+      .text-normal { font-family: Arial, sans-serif; font-size: 14px; fill: #333; }
+      .text-small { font-family: Arial, sans-serif; font-size: 12px; fill: #666; }
+      .arrow-marker { fill: #333; }
+      .arrow-red { stroke: #d32f2f; stroke-width: 3; fill: none; }
+      .arrow-black { stroke: #333; stroke-width: 2; fill: none; }
+      .inhibition-bar { stroke: #d32f2f; stroke-width: 4; }
+      .bg-blue { fill: #d4e6f1; opacity: 0.7; }
+      .bg-pink { fill: #f8d7da; opacity: 0.7; }
+      .cell-box { fill: none; stroke: #999; stroke-width: 1; stroke-dasharray: 5,5; }
+    </style>
+    
+    <!-- 箭头标记 -->
+    <marker id="arrowhead-black" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333" />
+    </marker>
+    <marker id="arrowhead-red" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#d32f2f" />
+    </marker>
+  </defs>
+  
+  <!-- ===== 顶部：细胞周期调控区域 ===== -->
+  
+  <!-- G1期圆形背景（放在最底层） -->
+  <circle cx="600" cy="150" r="105" fill="#e8f4f8" opacity="0.4"/>
+  
+  <!-- G1标签 -->
+  <text x="600" y="155" text-anchor="middle" class="text-bold" font-size="38" fill="#5a8db8" opacity="0.7">G₁</text>
+  
+  <!-- 左上：HCT116 cells 信息框 -->
+  <rect x="50" y="50" width="150" height="200" fill="#d4e6f1" stroke="#666" stroke-width="2" rx="5"/>
+  <text x="125" y="35" text-anchor="middle" class="text-small" fill="#999">HCT116 cells</text>
+  
+  <text x="70" y="80" class="text-bold" font-size="14">pRB↓</text>
+  <text x="70" y="105" class="text-bold" font-size="14">pChk↑</text>
+  <text x="70" y="130" class="text-bold" font-size="14">CDK2↑</text>
+  <text x="70" y="155" class="text-bold" font-size="14">CDK4↑</text>
+  <text x="70" y="180" class="text-bold" font-size="14">CDK6↑</text>
+  <text x="70" y="205" class="text-bold" font-size="14">CyclinD↑</text>
+  <text x="70" y="230" class="text-bold" font-size="14">p21↓</text>
+  <text x="70" y="255" class="text-bold" font-size="14">p27↓</text>
+  
+  <!-- 右上：H-HCT116 cells 信息框 -->
+  <rect x="1000" y="50" width="150" height="200" fill="#f8d7da" stroke="#666" stroke-width="2" rx="5"/>
+  <text x="1075" y="35" text-anchor="middle" class="text-small" fill="#999">H-HCT116 cells</text>
+  
+  <text x="1020" y="80" class="text-bold" font-size="14">pRB↓</text>
+  <text x="1020" y="105" class="text-bold" font-size="14">pChk↑</text>
+  <text x="1020" y="130" class="text-bold" font-size="14">CDK2↓</text>
+  <text x="1020" y="155" class="text-bold" font-size="14">CDK4↓</text>
+  <text x="1020" y="180" class="text-bold" font-size="14">CDK6↓</text>
+  <text x="1020" y="205" class="text-bold" font-size="14">CyclinD↓</text>
+  <text x="1020" y="230" class="text-bold" font-size="14">p21↑</text>
+  <text x="1020" y="255" class="text-bold" font-size="14">p27↑</text>
+  
+  <!-- 中央上部：细胞周期调控元素 -->
+  <!-- p21 -->
+  <ellipse cx="385" cy="32" rx="28" ry="20" class="label-box-white"/>
+  <text x="385" y="37" text-anchor="middle" class="text-bold" font-size="14">p21</text>
+  
+  <!-- CDK2/CyclinE -->
+  <rect x="445" y="15" width="85" height="52" rx="15" class="label-box-yellow"/>
+  <text x="487" y="34" text-anchor="middle" class="text-bold" font-size="14">CDK2</text>
+  <text x="487" y="52" text-anchor="middle" class="text-bold" font-size="14">CyclinE</text>
+  
+  <!-- CDK4/6/CyclinD -->
+  <rect x="570" y="15" width="95" height="52" rx="15" class="label-box-yellow"/>
+  <text x="617" y="34" text-anchor="middle" class="text-bold" font-size="14">CDK4/6</text>
+  <text x="617" y="52" text-anchor="middle" class="text-bold" font-size="14">CyclinD</text>
+  
+  <!-- p16 -->
+  <ellipse cx="705" cy="32" rx="28" ry="20" class="label-box-white"/>
+  <text x="705" y="37" text-anchor="middle" class="text-bold" font-size="14">p16</text>
+  
+  <!-- 抑制线（红色T型） -->
+  <line x1="413" y1="32" x2="440" y2="32" class="arrow-red"/>
+  <line x1="440" y1="26" x2="440" y2="38" class="inhibition-bar"/>
+  
+  <line x1="670" y1="32" x2="677" y2="32" class="arrow-red"/>
+  <line x1="677" y1="26" x2="677" y2="38" class="inhibition-bar"/>
+  
+  <!-- Chk调控 -->
+  <text x="250" y="95" text-anchor="middle" class="text-bold" font-size="15">Chk</text>
+  <line x1="250" y1="105" x2="250" y2="135" class="arrow-black" marker-end="url(#arrowhead-black)"/>
+  <text x="250" y="155" text-anchor="middle" class="text-bold" font-size="14">Chk</text>
+  <circle cx="268" cy="149" r="9" fill="none" stroke="#d32f2f" stroke-width="2"/>
+  <text x="268" y="153" text-anchor="middle" class="text-bold" font-size="10" fill="#d32f2f">P</text>
+  
+  <!-- RB磷酸化循环 -->
+  <ellipse cx="250" cy="230" rx="32" ry="22" class="label-box-white"/>
+  <text x="250" y="233" text-anchor="middle" class="text-bold" font-size="14">RB</text>
+  <circle cx="268" cy="238" r="9" fill="none" stroke="#666" stroke-width="1.5"/>
+  <text x="268" y="242" text-anchor="middle" class="text-bold" font-size="10">P</text>
+  
+  <ellipse cx="250" cy="300" rx="28" ry="20" class="label-box-white"/>
+  <text x="250" y="305" text-anchor="middle" class="text-bold" font-size="14">RB</text>
+  
+  <!-- Chk到RB-P的红色箭头 -->
+  <path d="M 260 168 Q 285 200 265 218" stroke="#d32f2f" stroke-width="3" fill="none" marker-end="url(#arrowhead-red)"/>
+  
+  <!-- RB循环箭头 -->
+  <path d="M 250 252 L 250 280" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead-black)"/>
+  <path d="M 225 290 Q 195 260 225 230" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- S期和M期标记 - 细胞周期的弧形区域 -->
+  <path d="M 700 160 Q 780 180 800 230" fill="none" stroke="#f8d7da" stroke-width="25" opacity="0.4"/>
+  <text x="750" y="195" class="text-bold" font-size="26" fill="#999">S</text>
+  
+  <path d="M 570 250 Q 520 290 480 310" fill="none" stroke="#999" stroke-width="25" opacity="0.3"/>
+  <text x="530" y="280" class="text-bold" font-size="26" fill="#999">M</text>
+  
+  <!-- G2期区域 -->
+  <path d="M 480 310 Q 420 290 380 250" fill="none" stroke="#d4e6f1" stroke-width="25" opacity="0.4"/>
+  <text x="430" y="300" class="text-bold" font-size="20" fill="#999">G₂</text>
+  
+  <!-- G1/S检查点附近的CDK/Cyclin -->
+  <rect x="400" y="335" width="95" height="48" rx="15" class="label-box-yellow"/>
+  <text x="447" y="354" text-anchor="middle" class="text-bold" font-size="14">CDK1</text>
+  <text x="447" y="371" text-anchor="middle" class="text-bold" font-size="14">CyclinB</text>
+  
+  <ellipse cx="497" cy="400" rx="28" ry="20" class="label-box-white"/>
+  <text x="497" y="405" text-anchor="middle" class="text-bold" font-size="14">p21</text>
+  
+  <!-- p21抑制CDK1/CyclinB -->
+  <line x1="497" y1="383" x2="480" y2="365" class="arrow-red" stroke-width="3"/>
+  <line x1="480" y1="365" x2="470" y2="365" class="inhibition-bar"/>
+  
+  <!-- S期的CDK/Cyclin -->
+  <rect x="745" y="225" width="85" height="48" rx="15" class="label-box-yellow"/>
+  <text x="787" y="244" text-anchor="middle" class="text-bold" font-size="14">CDK2</text>
+  <text x="787" y="261" text-anchor="middle" class="text-bold" font-size="14">CyclinA</text>
+  
+  <rect x="745" y="335" width="85" height="48" rx="15" class="label-box-yellow"/>
+  <text x="787" y="354" text-anchor="middle" class="text-bold" font-size="14">CDK1</text>
+  <text x="787" y="371" text-anchor="middle" class="text-bold" font-size="14">CyclinA</text>
+  
+  <ellipse cx="745" cy="292" rx="28" ry="20" class="label-box-white"/>
+  <text x="745" y="297" text-anchor="middle" class="text-bold" font-size="14">p27</text>
+  
+  <!-- p27抑制CDK1/CyclinA -->
+  <line x1="750" y1="312" x2="770" y2="332" class="arrow-red" stroke-width="3"/>
+  <line x1="770" y1="332" x2="780" y2="332" class="inhibition-bar"/>
+  
+  <!-- ===== 中部：代谢通路区域 ===== -->
+  
+  <!-- 左侧蓝色背景区域（正常细胞） -->
+  <rect x="30" y="415" width="510" height="420" class="bg-blue" rx="10"/>
+  <text x="50" y="822" class="text-small" fill="#5a8db8" font-size="11" font-weight="bold">Normal HCT116 cells</text>
+  
+  <!-- 右侧粉色背景区域（H-细胞） -->
+  <rect x="660" y="415" width="510" height="420" class="bg-pink" rx="10"/>
+  <text x="680" y="822" class="text-small" fill="#c97d87" font-size="10" font-weight="bold">H-HCT116 cells treated with TGF-β</text>
+  
+  <!-- 中间分隔虚线 -->
+  <line x1="600" y1="415" x2="600" y2="835" stroke="#666" stroke-width="2.5" stroke-dasharray="10,5"/>
+  
+  <!-- 左侧：血小板和TGF-β -->
+  <!-- 血小板主体 -->
+  <ellipse cx="100" cy="450" rx="38" ry="42" fill="#7fa5cc" opacity="0.6"/>
+  <!-- 血小板突起 -->
+  <path d="M 75 445 L 70 435 L 75 430" stroke="#7fa5cc" stroke-width="3" fill="none"/>
+  <path d="M 80 465 L 75 475 L 80 480" stroke="#7fa5cc" stroke-width="3" fill="none"/>
+  <path d="M 125 445 L 130 435 L 125 430" stroke="#7fa5cc" stroke-width="3" fill="none"/>
+  <path d="M 120 465 L 125 475 L 120 480" stroke="#7fa5cc" stroke-width="3" fill="none"/>
+  <path d="M 100 425 L 100 415 L 95 410" stroke="#7fa5cc" stroke-width="3" fill="none"/>
+  <path d="M 100 475 L 100 485 L 95 490" stroke="#7fa5cc" stroke-width="3" fill="none"/>
+  
+  <text x="100" y="405" text-anchor="middle" class="text-small" fill="#5a7fa0">Platelet</text>
+  
+  <!-- TGF-β受体 -->
+  <g id="tgfb-receptor">
+    <rect x="70" y="485" width="15" height="35" fill="#d97fb8" rx="3"/>
+    <rect x="75" y="475" width="5" height="15" fill="#d97fb8"/>
+    <path d="M 50 505 L 70 505" stroke="#d97fb8" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  </g>
+  <text x="35" y="508" class="text-small" fill="#d97fb8" font-weight="bold">TGF-β</text>
+  
+  <!-- PI3K/AKT通路 -->
+  <ellipse cx="100" cy="555" rx="32" ry="22" fill="white" stroke="#666" stroke-width="2"/>
+  <text x="100" y="561" text-anchor="middle" class="text-bold" font-size="13">PI3K</text>
+  
+  <ellipse cx="100" cy="620" rx="30" ry="21" fill="white" stroke="#666" stroke-width="2"/>
+  <text x="100" y="626" text-anchor="middle" class="text-bold" font-size="13">AKT</text>
+  
+  <!-- 从TGF-β到PI3K -->
+  <path d="M 85 520 L 95 535" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  <!-- PI3K到AKT -->
+  <path d="M 100 577 L 100 599" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- Smad通路 -->
+  <rect x="155" y="545" width="50" height="30" fill="white" stroke="#666" stroke-width="2" rx="5"/>
+  <text x="180" y="565" text-anchor="middle" class="text-bold" font-size="13">Smad</text>
+  
+  <!-- 从TGF-β到Smad -->
+  <path d="M 95 515 L 155 555" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- SNAIL/ZEB/TWIST -->
+  <rect x="45" y="950" width="70" height="85" fill="#e8e8e8" stroke="#666" stroke-width="2"/>
+  <text x="80" y="972" text-anchor="middle" class="text-bold" font-size="13">SNAIL</text>
+  <text x="80" y="995" text-anchor="middle" class="text-bold" font-size="13">ZEB</text>
+  <text x="80" y="1018" text-anchor="middle" class="text-bold" font-size="13">TWIST</text>
+  
+  <path d="M 100 641 L 80 945" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  <path d="M 180 575 L 95 945" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- 左侧葡萄糖代谢 -->
+  <rect x="230" y="595" width="75" height="32" fill="#ffffcc" stroke="#666" stroke-width="2" rx="10"/>
+  <text x="267" y="616" text-anchor="middle" class="text-bold" font-size="14">Glucose</text>
+  
+  <!-- 从Glucose到下方的多个箭头 -->
+  <path d="M 267 627 L 267 680" stroke="#333" stroke-width="2"/>
+  <path d="M 260 670 L 245 700" stroke="#333" stroke-width="2"/>
+  <path d="M 275 670 L 330 700" stroke="#333" stroke-width="2"/>
+  
+  <!-- AKT磷酸化 -->
+  <ellipse cx="225" cy="665" rx="32" ry="24" fill="white" stroke="#666" stroke-width="2"/>
+  <text x="225" y="668" text-anchor="middle" class="text-bold" font-size="13">AKT</text>
+  <circle cx="235" cy="675" r="8" fill="none" stroke="#666" stroke-width="1.5"/>
+  <text x="235" y="679" text-anchor="middle" class="text-bold" font-size="10">P</text>
+  
+  <path d="M 180 575 L 205 645" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- 左侧：OXPHOS > Glycolysis -->
+  <text x="85" y="495" class="text-bold" font-size="14">OXPHOS</text>
+  <text x="145" y="495" class="text-bold" font-size="18">&gt;</text>
+  <text x="165" y="495" class="text-bold" font-size="14">Glycolysis</text>
+  
+  <!-- HK1/2 -->
+  <rect x="345" y="515" width="60" height="32" fill="#ffffcc" stroke="#666" stroke-width="2" rx="8"/>
+  <text x="375" y="536" text-anchor="middle" class="text-bold" font-size="14">HK1/2</text>
+  <text x="330" y="533" class="text-bold" font-size="13" fill="#666">↓</text>
+  
+  <!-- Glycolysis -->
+  <rect x="335" y="585" width="85" height="32" fill="#90ee90" stroke="#666" stroke-width="2" rx="8"/>
+  <text x="377" y="606" text-anchor="middle" class="text-bold" font-size="14">Glycolysis</text>
+  <text x="430" y="603" class="text-bold" font-size="13" fill="#666">↓</text>
+  
+  <path d="M 375 547 L 375 580" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- ATP -->
+  <rect x="345" y="645" width="55" height="30" fill="#ffffcc" stroke="#666" stroke-width="2" rx="8"/>
+  <text x="372" y="665" text-anchor="middle" class="text-bold" font-size="14">ATP</text>
+  <text x="330" y="662" class="text-bold" font-size="13" fill="#666">↓</text>
+  
+  <path d="M 377 617 L 372 640" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- 左侧线粒体和氧化磷酸化 -->
+  <!-- 线粒体外膜 -->
+  <ellipse cx="305" cy="740" rx="85" ry="85" fill="#fdd" opacity="0.35" stroke="#d99" stroke-width="1"/>
+  <!-- 线粒体内膜 -->
+  <ellipse cx="315" cy="735" rx="50" ry="45" fill="#fcc" opacity="0.3"/>
+  <!-- 线粒体嵴（内膜褶皱）-->
+  <path d="M 285 725 Q 295 730 285 735" fill="none" stroke="#d99" stroke-width="1.5" opacity="0.5"/>
+  <path d="M 295 715 Q 305 720 295 725" fill="none" stroke="#d99" stroke-width="1.5" opacity="0.5"/>
+  <path d="M 325 715 Q 335 720 325 725" fill="none" stroke="#d99" stroke-width="1.5" opacity="0.5"/>
+  
+  <rect x="235" y="785" width="155" height="50" fill="white" stroke="#999" stroke-width="1.5" stroke-dasharray="4,3" rx="5"/>
+  <text x="312" y="802" text-anchor="middle" class="text-bold" font-size="12">Oxidative</text>
+  <text x="312" y="818" text-anchor="middle" class="text-bold" font-size="12">phosphorylation</text>
+  
+  <text x="245" y="880" class="text-bold" font-size="13">CO₂</text>
+  <text x="345" y="880" class="text-bold" font-size="13">O₂</text>
+  
+  <path d="M 267 627 L 275 715 L 270 775" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  <path d="M 350 715 L 350 775" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  <path d="M 312 835 L 365 680" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- Oligomycin A 抑制 -->
+  <rect x="490" y="855" width="130" height="38" fill="#8b3a3a" rx="10"/>
+  <text x="555" y="879" text-anchor="middle" class="text-bold" font-size="14" fill="white">Oligomycin A</text>
+  
+  <!-- 左侧抑制线 -->
+  <line x1="490" y1="870" x2="390" y2="835" class="arrow-red" stroke-width="3.5"/>
+  <line x1="390" y1="835" x2="378" y2="835" class="inhibition-bar"/>
+  
+  <!-- 右侧抑制线（已经在上面定义） -->
+  
+  <!-- 右侧：Membrane标记 -->
+  <text x="1020" y="465" class="text-small" fill="#c97d87" font-style="italic" font-size="12">Membrane</text>
+  
+  <!-- 右侧：OXPHOS < Glycolysis -->
+  <text x="730" y="490" class="text-bold" font-size="13">OXPHOS</text>
+  <text x="785" y="490" class="text-bold" font-size="18">&lt;</text>
+  <text x="805" y="490" class="text-bold" font-size="13">Glycolysis</text>
+  
+  <!-- 右侧葡萄糖 -->
+  <rect x="725" y="510" width="75" height="32" fill="#ffffcc" stroke="#666" stroke-width="2" rx="10"/>
+  <text x="762" y="531" text-anchor="middle" class="text-bold" font-size="14">Glucose</text>
+  
+  <!-- AKT磷酸化 -->
+  <rect x="865" y="510" width="55" height="32" fill="#ffffcc" stroke="#666" stroke-width="2" rx="10"/>
+  <text x="892" y="526" text-anchor="middle" class="text-bold" font-size="13">AKT</text>
+  <circle cx="902" cy="534" r="8" fill="none" stroke="#666" stroke-width="1.5"/>
+  <text x="902" y="538" text-anchor="middle" class="text-bold" font-size="10">P</text>
+  
+  <!-- Glucose到AKT的连接 -->
+  <path d="M 800 526 L 865 526" stroke="#333" stroke-width="2.5"/>
+  <path d="M 800 526 L 830 526 L 865 520" stroke="#333" stroke-width="2.5"/>
+  <path d="M 830 526 L 865 532" stroke="#333" stroke-width="2.5"/>
+  
+  <!-- 右侧HK1/2 -->
+  <rect x="870" y="590" width="60" height="32" fill="#ffffcc" stroke="#666" stroke-width="2" rx="8"/>
+  <text x="900" y="611" text-anchor="middle" class="text-bold" font-size="13">HK1/2</text>
+  <text x="940" y="608" class="text-bold" font-size="13" fill="#d32f2f">↑</text>
+  
+  <!-- AKT到HK1/2 -->
+  <path d="M 892 542 L 892 585" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- 右侧Glycolysis -->
+  <rect x="860" y="655" width="85" height="32" fill="#90ee90" stroke="#666" stroke-width="2" rx="8"/>
+  <text x="902" y="676" text-anchor="middle" class="text-bold" font-size="13">Glycolysis</text>
+  <text x="955" y="673" class="text-bold" font-size="13" fill="#d32f2f">↑</text>
+  
+  <path d="M 900 622 L 900 650" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- 右侧CO2和ATP -->
+  <text x="870" y="718" class="text-bold" font-size="13">CO₂</text>
+  
+  <rect x="870" y="738" width="55" height="30" fill="#ffffcc" stroke="#666" stroke-width="2" rx="8"/>
+  <text x="897" y="758" text-anchor="middle" class="text-bold" font-size="13">ATP</text>
+  <text x="935" y="755" class="text-bold" font-size="13" fill="#d32f2f">↑</text>
+  
+  <path d="M 902 687 L 897 733" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- 右侧线粒体 -->
+  <!-- 线粒体外膜 -->
+  <ellipse cx="820" cy="620" rx="85" ry="85" fill="#fdd" opacity="0.35" stroke="#d99" stroke-width="1"/>
+  <!-- 线粒体内膜 -->
+  <ellipse cx="810" cy="615" rx="50" ry="45" fill="#fcc" opacity="0.3"/>
+  <!-- 线粒体嵴 -->
+  <path d="M 785 605 Q 795 610 785 615" fill="none" stroke="#d99" stroke-width="1.5" opacity="0.5"/>
+  <path d="M 795 595 Q 805 600 795 605" fill="none" stroke="#d99" stroke-width="1.5" opacity="0.5"/>
+  <path d="M 825 595 Q 835 600 825 605" fill="none" stroke="#d99" stroke-width="1.5" opacity="0.5"/>
+  
+  <!-- O2箭头 -->
+  <text x="745" y="635" class="text-bold" font-size="13">O₂</text>
+  <path d="M 765 633 L 765 633" stroke="#333" stroke-width="2"/>
+  <line x1="765" y1="633" x2="785" y2="633" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- 右侧氧化磷酸化框 -->
+  <rect x="755" y="725" width="155" height="50" fill="white" stroke="#999" stroke-width="1.5" stroke-dasharray="4,3" rx="5"/>
+  <text x="832" y="742" text-anchor="middle" class="text-bold" font-size="12">Oxidative</text>
+  <text x="832" y="758" text-anchor="middle" class="text-bold" font-size="12">phosphorylation</text>
+  
+  <!-- Oligomycin A 抑制右侧 -->
+  <line x1="715" y1="867" x2="820" y2="775" class="arrow-red" stroke-width="3.5"/>
+  <line x1="820" y1="775" x2="832" y2="775" class="inhibition-bar"/>
+  
+  <!-- 右侧代谢结果 -->
+  <rect x="870" y="825" width="110" height="135" fill="white" stroke="#666" stroke-width="2" rx="5"/>
+  <text x="925" y="850" text-anchor="middle" class="text-bold" font-size="13">Glycolysis↑</text>
+  <text x="925" y="873" text-anchor="middle" class="text-bold" font-size="13">Metastasis↑</text>
+  <text x="925" y="896" text-anchor="middle" class="text-bold" font-size="13">Metabolism↑</text>
+  <text x="925" y="919" text-anchor="middle" class="text-bold" font-size="13">Motility↑</text>
+  <text x="925" y="942" text-anchor="middle" class="text-bold" font-size="13">Invasion↑</text>
+  
+  <path d="M 902 768 L 925 820" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- ===== 底部：EMT基因区域 ===== -->
+  
+  <!-- Tfs DNA -->
+  <rect x="150" y="1055" width="85" height="42" fill="white" stroke="#666" stroke-width="2" rx="5"/>
+  <text x="192" y="1080" text-anchor="middle" class="text-bold" font-size="14">Tfs</text>
+  
+  <!-- DNA双螺旋图示 -->
+  <g id="dna-helix">
+    <path d="M 160 1102 Q 170 1092 180 1102 Q 190 1112 200 1102 Q 210 1092 220 1102" 
+          stroke="#d32f2f" stroke-width="3.5" fill="none"/>
+    <path d="M 160 1112 Q 170 1122 180 1112 Q 190 1102 200 1112 Q 210 1122 220 1112" 
+          stroke="#1e88e5" stroke-width="3.5" fill="none"/>
+    <!-- DNA连接线 -->
+    <line x1="170" y1="1097" x2="170" y2="1117" stroke="#666" stroke-width="1.5"/>
+    <line x1="190" y1="1107" x2="190" y2="1107" stroke="#666" stroke-width="1.5"/>
+    <line x1="210" y1="1097" x2="210" y2="1117" stroke="#666" stroke-width="1.5"/>
+  </g>
+  <text x="190" y="1138" text-anchor="middle" class="text-bold" font-size="11">TWIST  ZEB  SNAIL</text>
+  
+  <!-- EMT genes -->
+  <text x="270" y="1075" class="text-bold" font-size="14">EMT genes:</text>
+  <text x="270" y="1095" class="text-small" fill="#999" font-style="italic" font-size="11">Epithelial mesenchymal transformation</text>
+  <text x="290" y="1115" class="text-bold" font-size="13">↑Vimentin</text>
+  <text x="290" y="1135" class="text-bold" font-size="13">↑FN1</text>
+  <text x="290" y="1155" class="text-bold" font-size="13">↑TIMP</text>
+  <text x="290" y="1175" class="text-bold" font-size="13">↓E-cadherin</text>
+  
+  <!-- 连接箭头 -->
+  <path d="M 80 1035 L 165 1055" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  <path d="M 235 1075 L 268 1075" stroke="#333" stroke-width="2" marker-end="url(#arrowhead-black)"/>
+  
+  <!-- Invasion箭头 -->
+  <path d="M 450 1125 L 590 1125" stroke="#333" stroke-width="3" marker-end="url(#arrowhead-black)"/>
+  <text x="605" y="1131" class="text-bold" font-size="14">Invasion↑</text>
+  
+  <!-- 底部虚线细胞轮廓 -->
+  <ellipse cx="370" cy="1140" rx="110" ry="45" fill="none" stroke="#ccc" stroke-width="1.5" stroke-dasharray="5,3" opacity="0.6"/>
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

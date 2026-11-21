@@ -1,0 +1,235 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 650" style="background-color: #ffffff; font-family: 'Microsoft YaHei', SimHei, sans-serif;" width="1200" height="650">
+    <defs>
+        <!-- 统一标准的“向右”箭头母版 -->
+        <marker id="arrow-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 Z" fill="#666"></path>
+        </marker>
+        
+        <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.15"></feDropShadow>
+        </filter>
+
+        <linearGradient id="chevron1" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#e0e0e0"></stop>
+            <stop offset="100%" stop-color="#d0d0d0"></stop>
+        </linearGradient>
+        <linearGradient id="chevron2" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#d0d0d0"></stop>
+            <stop offset="100%" stop-color="#c0c0c0"></stop>
+        </linearGradient>
+        <linearGradient id="chevron3" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#c0c0c0"></stop>
+            <stop offset="100%" stop-color="#b0b0b0"></stop>
+        </linearGradient>
+        <linearGradient id="chevron4" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#b0b0b0"></stop>
+            <stop offset="100%" stop-color="#a0a0a0"></stop>
+        </linearGradient>
+        <linearGradient id="chevron5" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#a0a0a0"></stop>
+            <stop offset="100%" stop-color="#909090"></stop>
+        </linearGradient>
+    </defs>
+
+    <!-- ================= 1. 外围框架与连线 ================= -->
+    <g id="framework-lines" stroke="#888" stroke-width="1.5" stroke-dasharray="4,4" fill="none">
+        <path d="M 80, 85 L 80, 255" marker-end="url(#arrow-head)"></path>
+        <path d="M 80, 490 L 80, 310" marker-end="url(#arrow-head)"></path>
+        
+        <path d="M 1120, 85 L 1120, 255" marker-end="url(#arrow-head)"></path>
+        <path d="M 1120, 490 L 1120, 310" marker-end="url(#arrow-head)"></path>
+        
+        <path d="M 125, 70 L 340, 70" marker-end="url(#arrow-head)"></path>
+        <path d="M 1075, 70 L 860, 70" marker-end="url(#arrow-head)"></path>
+        
+        <path d="M 125, 520 L 295, 520" marker-end="url(#arrow-head)"></path>
+        <path d="M 1075, 520 L 985, 520" marker-end="url(#arrow-head)"></path>
+    </g>
+
+    <g id="framework-nodes" font-size="14" font-weight="bold" text-anchor="middle">
+        <rect x="40" y="55" width="80" height="30" rx="15" fill="#e0e0e0" stroke="#aaa"></rect>
+        <text x="80" y="75" fill="#333">联规划</text>
+        
+        <circle cx="80" cy="280" r="20" fill="#999"></circle>
+        <text x="80" y="285" fill="#fff">校</text>
+        
+        <rect x="40" y="505" width="80" height="30" rx="15" fill="#e0e0e0" stroke="#aaa"></rect>
+        <text x="80" y="525" fill="#333">联施教</text>
+
+        <rect x="1080" y="55" width="80" height="30" rx="15" fill="#e0e0e0" stroke="#aaa"></rect>
+        <text x="1120" y="75" fill="#333">联开发</text>
+        
+        <circle cx="1120" cy="280" r="20" fill="#999"></circle>
+        <text x="1120" y="285" fill="#fff">企</text>
+        
+        <rect x="1080" y="505" width="80" height="30" rx="15" fill="#e0e0e0" stroke="#aaa"></rect>
+        <text x="1120" y="525" fill="#333">联评价</text>
+    </g>
+
+    <!-- ================= 2. 顶部Banner ================= -->
+    <g id="top-banner">
+        <rect x="350" y="55" width="500" height="35" rx="5" fill="#f0f0f0" stroke="#ccc" filter="url(#shadow)"></rect>
+        <text x="600" y="78" font-size="16" fill="#333" text-anchor="middle">用户体验为中心、项目实战为主线、创新应用为关键</text>
+        <polygon points="590,95 610,95 610,105 618,105 600,120 582,105 590,105" fill="#bbb"></polygon>
+    </g>
+
+    <!-- ================= 3. 中央“五维融合”核心区 ================= -->
+    <g id="central-core">
+        <rect x="345" y="125" width="585" height="280" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="3,3"></rect>
+        
+        <g id="enterprise-boxes" font-size="15" text-anchor="middle" fill="#333">
+            <rect x="375" y="145" width="85" height="70" fill="#fff" stroke="#999" filter="url(#shadow)"></rect>
+            <text x="417.5" y="175"><tspan x="417.5" dy="0">产业发展</tspan><tspan x="417.5" dy="20">趋势</tspan></text>
+            
+            <rect x="490" y="145" width="85" height="70" fill="#fff" stroke="#999" filter="url(#shadow)"></rect>
+            <text x="532.5" y="175"><tspan x="532.5" dy="0">创意前沿</tspan><tspan x="532.5" dy="20">岗标</tspan></text>
+            
+            <rect x="605" y="145" width="85" height="70" fill="#fff" stroke="#999" filter="url(#shadow)"></rect>
+            <text x="647.5" y="175"><tspan x="647.5" dy="0">商业设计</tspan><tspan x="647.5" dy="20">流程</tspan></text>
+            
+            <rect x="720" y="145" width="85" height="70" fill="#fff" stroke="#999" filter="url(#shadow)"></rect>
+            <text x="762.5" y="175"><tspan x="762.5" dy="0">真实项目</tspan><tspan x="762.5" dy="20">场景</tspan></text>
+            
+            <rect x="835" y="145" width="85" height="70" fill="#fff" stroke="#999" filter="url(#shadow)"></rect>
+            <text x="877.5" y="175"><tspan x="877.5" dy="0">行业大咖</tspan><tspan x="877.5" dy="20">进校</tspan></text>
+        </g>
+
+        <g stroke="#999" stroke-width="1.5" marker-end="url(#arrow-head)" fill="none">
+            <path d="M 417.5, 218 L 417.5, 226"></path>
+            <path d="M 532.5, 218 L 532.5, 226"></path>
+            <path d="M 647.5, 218 L 647.5, 226"></path>
+            <path d="M 762.5, 218 L 762.5, 226"></path>
+            <path d="M 877.5, 218 L 877.5, 226"></path>
+            
+            <path d="M 417.5, 275 L 417.5, 285"></path>
+            <path d="M 532.5, 275 L 532.5, 285"></path>
+            <path d="M 647.5, 275 L 647.5, 285"></path>
+            <path d="M 762.5, 275 L 762.5, 285"></path>
+            <path d="M 877.5, 275 L 877.5, 285"></path>
+        </g>
+
+        <g id="chevron-arrows" font-size="14" fill="#333" text-anchor="middle">
+            <polygon points="360,230 465,230 480,250 465,270 360,270" fill="url(#chevron1)"></polygon>
+            <text x="415" y="255">融人文底蕴</text>
+            
+            <polygon points="465,230 580,230 595,250 580,270 465,270 480,250" fill="url(#chevron2)"></polygon>
+            <text x="530" y="255">融多维艺术</text>
+            
+            <polygon points="580,230 695,230 710,250 695,270 580,270 595,250" fill="url(#chevron3)"></polygon>
+            <text x="645" y="255">融前沿科技</text>
+            
+            <polygon points="695,230 810,230 825,250 810,270 695,270 710,250" fill="url(#chevron4)"></polygon>
+            <text x="760" y="255">融真实职场</text>
+            
+            <polygon points="810,230 925,230 925,270 810,270 825,250" fill="url(#chevron5)"></polygon>
+            <text x="875" y="255">融创客导师</text>
+        </g>
+
+        <g id="school-boxes" font-size="14" text-anchor="middle" fill="#333">
+            <rect x="375" y="295" width="85" height="90" fill="#fff" stroke="#999" filter="url(#shadow)"></rect>
+            <text x="417.5" y="325"><tspan x="417.5" dy="0">专业建构</tspan><tspan x="417.5" dy="18">锚定核心</tspan><tspan x="417.5" dy="18">目标</tspan></text>
+            
+            <rect x="490" y="295" width="85" height="90" fill="#fff" stroke="#999" filter="url(#shadow)"></rect>
+            <text x="532.5" y="325"><tspan x="532.5" dy="0">升级“艺术+</tspan><tspan x="532.5" dy="18">科技+传播”</tspan><tspan x="532.5" dy="18">课程体系</tspan></text>
+            
+            <rect x="605" y="295" width="85" height="90" fill="#fff" stroke="#999" filter="url(#shadow)"></rect>
+            <text x="647.5" y="325"><tspan x="647.5" dy="0">核心课程</tspan><tspan x="647.5" dy="18">内容+创</tspan><tspan x="647.5" dy="18">新思维</tspan></text>
+            
+            <rect x="720" y="295" width="85" height="90" fill="#fff" stroke="#999" filter="url(#shadow)"></rect>
+            <text x="762.5" y="335"><tspan x="762.5" dy="0">展赛结合+</tspan><tspan x="762.5" dy="20">创意孵化</tspan></text>
+            
+            <rect x="835" y="295" width="85" height="90" fill="#fff" stroke="#999" filter="url(#shadow)"></rect>
+            <text x="877.5" y="335"><tspan x="877.5" dy="0">骨干教师</tspan><tspan x="877.5" dy="20">下企</tspan></text>
+        </g>
+    </g>
+
+    <!-- ================= 4. 左侧金字塔 “三阶递进” ================= -->
+    <g id="left-pyramid">
+        
+        <path d="M 96,430 L 216,160" stroke="#e0e0e0" stroke-width="6" fill="none" stroke-linecap="round"></path>
+        <polygon points="224,142 203,160 225,169" fill="#e0e0e0"></polygon>
+        
+        <rect x="175" y="90" width="130" height="30" rx="5" fill="#e0e0e0" stroke="#ccc"></rect>
+        <text x="240" y="111" font-size="14" fill="#333" text-anchor="middle">“三段” 螺旋进阶</text>
+        
+        <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+            <!-- 底层 -->
+            <polygon points="160,330 120,420 240,480 240,370" fill="#a8a8a8"></polygon>
+            <polygon points="240,370 240,480 330,390 300,310" fill="#c0c0c0"></polygon>
+
+            <!-- 中层 -->
+            <polygon points="200,240 160,330 240,370 240,260" fill="#a8a8a8"></polygon>
+            <polygon points="240,260 240,370 300,310 270,230" fill="#c0c0c0"></polygon>
+
+            <!-- 顶层 -->
+            <polygon points="240,150 200,240 240,260" fill="#a8a8a8"></polygon>
+            <polygon points="240,150 240,260 270,230" fill="#c0c0c0"></polygon>
+        </g>
+
+        <g font-family="sans-serif" fill="#333" text-anchor="middle">
+            <text x="190" y="390" font-size="14">
+                <tspan x="190" dy="0">审美能</tspan>
+                <tspan x="189" dy="18" class="selected" y="388">力培养</tspan>
+            </text>
+            <text x="285" y="400" font-size="14">懂设计</text>
+
+            <text x="210" y="295" font-size="14">
+                <tspan x="210" dy="0">交互技</tspan>
+                <tspan x="210" dy="18">能提升</tspan>
+            </text>
+            <text x="265" y="300" font-size="14">擅软件</text>
+
+            <text x="225" y="205" font-size="12">
+                <tspan x="220" dy="0" class="" y="217">跨域创</tspan>
+                <tspan x="212" dy="14" class="" y="216">新融合</tspan>
+            </text>
+            <text x="252" y="215" font-size="12">统筹</text>
+        </g>
+    </g>
+
+    <!-- ================= 5. 右侧纵向Banner ================= -->
+    <g id="right-banner">
+        <rect x="945" y="125" width="40" height="280" rx="10" fill="#e0e0e0" stroke="#ccc" filter="url(#shadow)"></rect>
+        <text x="965" y="150" font-size="15" fill="#333" text-anchor="middle">
+            <tspan x="965" dy="0">数</tspan>
+            <tspan x="965" dy="23">字</tspan>
+            <tspan x="965" dy="23">创</tspan>
+            <tspan x="965" dy="23">意</tspan>
+            <tspan x="965" dy="23">人</tspan>
+            <tspan x="965" dy="23">才</tspan>
+            <tspan x="965" dy="23">培</tspan>
+            <tspan x="965" dy="23">养</tspan>
+            <tspan x="965" dy="23">目</tspan>
+            <tspan x="965" dy="23">标</tspan>
+        </text>
+    </g>
+
+    <!-- ================= 6. 底部“素养提升”区域 ================= -->
+    <g id="bottom-core">
+        <polygon points="590,410 610,410 610,420 618,420 600,435 582,420 590,420" fill="#bbb"></polygon>
+        <rect x="420" y="440" width="360" height="28" fill="#e8e8e8" stroke="#ccc"></rect>
+        <text x="600" y="460" font-size="15" fill="#333" text-anchor="middle">卓越创意人才素养沉淀</text>
+        
+        <rect x="305" y="480" width="670" height="45" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="3,3"></rect>
+        
+        <g font-size="15" fill="#333" text-anchor="middle">
+            <rect x="325" y="490" width="135" height="25" fill="#d8d8d8"></rect>
+            <text x="392.5" y="508">视觉表达能力</text>
+            
+            <rect x="490" y="490" width="135" height="25" fill="#d8d8d8"></rect>
+            <text x="557.5" y="508">交互研发能力</text>
+            
+            <rect x="655" y="490" width="135" height="25" fill="#d8d8d8"></rect>
+            <text x="722.5" y="508">媒介传播思维</text>
+            
+            <rect x="820" y="490" width="135" height="25" fill="#d8d8d8"></rect>
+            <text x="887.5" y="508">原创版权意识</text>
+        </g>
+    </g>
+
+    <!-- ================= 7. 整体图表标题 ================= -->
+    <text x="600" y="590" font-size="20" font-weight="bold" fill="#000" text-anchor="middle">图 1    “五链耦合、三段螺旋” 数字创意人才培养范式</text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

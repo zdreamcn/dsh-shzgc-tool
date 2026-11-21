@@ -1,0 +1,263 @@
+<svg width="900" height="1200" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200">
+  <!-- 定义箭头标记 -->
+  <defs>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#4A90E2"></polygon>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#7CB342"></polygon>
+    </marker>
+    <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#FF8C42"></polygon>
+    </marker>
+    <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#9B59B6"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- 最外层大虚线框 -->
+  <rect x="20" y="20" width="860" height="1160" fill="none" stroke="#333" stroke-width="3" stroke-dasharray="15,8" rx="12"></rect>
+  
+  <!-- 总标题 -->
+  <rect x="150" y="40" width="600" height="55" fill="#34495E" stroke="#2C3E50" stroke-width="2" rx="8"></rect>
+  <text x="450" y="75" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="white">智能制造系统架构与优化研究</text>
+  
+  <!-- ========== 左侧输入列 ========== -->
+  <g id="left-inputs">
+    <rect x="40" y="140" width="140" height="50" fill="#E3F2FD" stroke="#1976D2" stroke-width="2" rx="6"></rect>
+    <text x="110" y="170" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#1565C0">数据采集</text>
+    
+    <rect x="40" y="380" width="140" height="50" fill="#F1F8E9" stroke="#689F38" stroke-width="2" rx="6"></rect>
+    <text x="110" y="410" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#558B2F">算法模型</text>
+    
+    <rect x="40" y="650" width="140" height="50" fill="#FFF3E0" stroke="#F57C00" stroke-width="2" rx="6"></rect>
+    <text x="110" y="680" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#E65100">系统集成</text>
+    
+    <rect x="40" y="920" width="140" height="50" fill="#F3E5F5" stroke="#7B1FA2" stroke-width="2" rx="6"></rect>
+    <text x="110" y="950" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#6A1B9A">应用场景</text>
+  </g>
+  
+  <!-- ========== 右侧输出列 ========== -->
+  <g id="right-outputs">
+    <rect x="720" y="140" width="140" height="50" fill="#E1F5FE" stroke="#0288D1" stroke-width="2" rx="6"></rect>
+    <text x="790" y="165" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#01579B">实时监控</text>
+    <text x="790" y="182" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#01579B">数据平台</text>
+    
+    <rect x="720" y="380" width="140" height="50" fill="#E8F5E9" stroke="#43A047" stroke-width="2" rx="6"></rect>
+    <text x="790" y="405" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#2E7D32">智能决策</text>
+    <text x="790" y="422" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#2E7D32">支持系统</text>
+    
+    <rect x="720" y="650" width="140" height="50" fill="#FBE9E7" stroke="#D84315" stroke-width="2" rx="6"></rect>
+    <text x="790" y="675" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#BF360C">协同控制</text>
+    <text x="790" y="692" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#BF360C">管理体系</text>
+    
+    <rect x="720" y="920" width="140" height="50" fill="#EDE7F6" stroke="#5E35B1" stroke-width="2" rx="6"></rect>
+    <text x="790" y="945" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#4527A0">产业化成果</text>
+  </g>
+  
+  <!-- ========== 第一层：数据感知层 - 网状结构 ========== -->
+  <g id="layer1">
+    <rect x="200" y="120" width="500" height="170" fill="#E3F2FD" fill-opacity="0.3" stroke="#1976D2" stroke-width="2" stroke-dasharray="8,4" rx="8"></rect>
+    
+    <rect x="220" y="135" width="460" height="35" fill="#42A5F5" stroke="#1976D2" stroke-width="2" rx="6"></rect>
+    <text x="450" y="158" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="white">第一层：数据感知与采集层</text>
+    
+    <!-- 中心节点 -->
+    <ellipse cx="450" cy="220" rx="60" ry="35" fill="#BBDEFB" stroke="#1565C0" stroke-width="2"></ellipse>
+    <text x="450" y="218" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#0D47A1">数据融合</text>
+    <text x="450" y="233" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#0D47A1">中心</text>
+    
+    <!-- 周围四个节点 -->
+    <rect x="235" y="195" width="90" height="35" fill="#90CAF9" stroke="#1565C0" stroke-width="1.5" rx="5"></rect>
+    <text x="280" y="216" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#0D47A1">传感器网络</text>
+    
+    <rect x="575" y="195" width="90" height="35" fill="#90CAF9" stroke="#1565C0" stroke-width="1.5" rx="5"></rect>
+    <text x="620" y="216" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#0D47A1">视觉系统</text>
+    
+    <rect x="315" y="248" width="90" height="35" fill="#90CAF9" stroke="#1565C0" stroke-width="1.5" rx="5"></rect>
+    <text x="360" y="269" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#0D47A1">物联网设备</text>
+    
+    <rect x="495" y="248" width="90" height="35" fill="#90CAF9" stroke="#1565C0" stroke-width="1.5" rx="5"></rect>
+    <text x="540" y="269" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#0D47A1">边缘计算</text>
+    
+    <!-- 网状连接线 -->
+    <line x1="325" y1="212" x2="390" y2="212" stroke="#1976D2" stroke-width="2"></line>
+    <line x1="510" y1="212" x2="575" y2="212" stroke="#1976D2" stroke-width="2"></line>
+    <line x1="360" y1="230" x2="420" y2="240" stroke="#1976D2" stroke-width="2"></line>
+    <line x1="480" y1="240" x2="540" y2="248" stroke="#1976D2" stroke-width="2"></line>
+    <line x1="325" y1="212" x2="360" y2="248" stroke="#1976D2" stroke-width="1.5" stroke-dasharray="4,2"></line>
+    <line x1="575" y1="212" x2="540" y2="248" stroke="#1976D2" stroke-width="1.5" stroke-dasharray="4,2"></line>
+    <line x1="405" y1="265" x2="495" y2="265" stroke="#1976D2" stroke-width="1.5"></line>
+    
+    <!-- 左侧连接 -->
+    <line x1="180" y1="165" x2="220" y2="165" stroke="#1976D2" stroke-width="2.5" marker-end="url(#arrowBlue)"></line>
+    <!-- 右侧连接 -->
+    <line x1="680" y1="165" x2="720" y2="165" stroke="#1976D2" stroke-width="2.5" marker-end="url(#arrowBlue)"></line>
+  </g>
+  
+  <!-- 层间连接箭头1 -->
+  <line x1="451" y1="290" x2="451" y2="345" stroke="#4A90E2" stroke-width="4" marker-end="url(#arrowBlue)" class=""></line>
+  
+  
+  
+  <!-- ========== 第二层：智能分析层 - 循环结构 ========== -->
+  <g id="layer2">
+    <rect x="202" y="363" width="500" height="170" fill="#F1F8E9" fill-opacity="0.3" stroke="#689F38" stroke-width="2" stroke-dasharray="8,4" rx="8" class=""></rect>
+    
+    <rect x="220" y="375" width="460" height="35" fill="#7CB342" stroke="#558B2F" stroke-width="2" rx="6"></rect>
+    <text x="450" y="398" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="white">第二层：智能分析与优化层</text>
+    
+    <!-- 循环流程 -->
+    <rect x="250" y="435" width="100" height="40" fill="#AED581" stroke="#558B2F" stroke-width="2" rx="5"></rect>
+    <text x="300" y="459" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#33691E">数据预处理</text>
+    
+    <rect x="400" y="435" width="100" height="40" fill="#AED581" stroke="#558B2F" stroke-width="2" rx="5"></rect>
+    <text x="450" y="459" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#33691E">特征提取</text>
+    
+    <rect x="551" y="436" width="100" height="40" fill="#AED581" stroke="#558B2F" stroke-width="2" rx="5" class=""></rect>
+    <text x="600" y="459" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#33691E">模型训练</text>
+    
+    <rect x="550" y="490" width="100" height="40" fill="#C5E1A5" stroke="#558B2F" stroke-width="2" rx="5"></rect>
+    <text x="600" y="514" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#33691E">结果评估</text>
+    
+    <rect x="400" y="490" width="100" height="40" fill="#C5E1A5" stroke="#558B2F" stroke-width="2" rx="5"></rect>
+    <text x="450" y="509" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#33691E">参数优化</text>
+    <text x="450" y="524" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#33691E">迭代调整</text>
+    
+    <rect x="250" y="490" width="100" height="40" fill="#C5E1A5" stroke="#558B2F" stroke-width="2" rx="5" class=""></rect>
+    <text x="300" y="514" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#33691E">性能验证</text>
+    
+    <!-- 正向流程箭头 -->
+    <line x1="350" y1="455" x2="395" y2="455" stroke="#689F38" stroke-width="2.5" marker-end="url(#arrowGreen)"></line>
+    <line x1="500" y1="455" x2="545" y2="455" stroke="#689F38" stroke-width="2.5" marker-end="url(#arrowGreen)"></line>
+    
+    <line x1="550" y1="510" x2="505" y2="510" stroke="#689F38" stroke-width="2.5" marker-end="url(#arrowGreen)"></line>
+    <line x1="400" y1="510" x2="355" y2="510" stroke="#689F38" stroke-width="2.5" marker-end="url(#arrowGreen)"></line>
+    
+    
+    <!-- 反馈箭头 -->
+    <path d="M 625 515 Q 665 515 665 455 Q 665 435 645 435" fill="none" stroke="#FF6B6B" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowGreen)"></path>
+    <text x="672" y="475" font-family="Arial, sans-serif" font-size="11" fill="#C62828">反馈</text>
+    
+    <!-- 左右连接 -->
+    <line x1="180" y1="405" x2="220" y2="405" stroke="#689F38" stroke-width="2.5" marker-end="url(#arrowGreen)"></line>
+    <line x1="680" y1="405" x2="720" y2="405" stroke="#689F38" stroke-width="2.5" marker-end="url(#arrowGreen)"></line>
+  </g>
+  
+  <!-- 层间连接箭头2 -->
+  <line x1="454" y1="530" x2="454" y2="585" stroke="#7CB342" stroke-width="4" marker-end="url(#arrowGreen)" class=""></line>
+  
+  
+  
+  <!-- ========== 第三层：执行控制层 - 三分支并行结构 ========== -->
+  <g id="layer3">
+    <rect x="200" y="600" width="500" height="190" fill="#FFF3E0" fill-opacity="0.3" stroke="#F57C00" stroke-width="2" stroke-dasharray="8,4" rx="8"></rect>
+    
+    <rect x="220" y="615" width="460" height="35" fill="#FF9800" stroke="#E65100" stroke-width="2" rx="6"></rect>
+    <text x="450" y="638" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="white">第三层：执行控制与调度层</text>
+    
+    <!-- 顶层分发节点 -->
+    <rect x="400" y="665" width="100" height="35" fill="#FFB74D" stroke="#E65100" stroke-width="2" rx="5"></rect>
+    <text x="450" y="687" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#BF360C">任务分发中心</text>
+    
+    <!-- 三条并行路径 -->
+    <!-- 路径A -->
+    <rect x="230" y="720" width="90" height="30" fill="#FFCC80" stroke="#E65100" stroke-width="1.5" rx="4"></rect>
+    <text x="275" y="739" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#E65100">生产调度</text>
+    
+    <rect x="230" y="755" width="90" height="30" fill="#FFE0B2" stroke="#E65100" stroke-width="1.5" rx="4"></rect>
+    <text x="275" y="774" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#E65100">设备控制</text>
+    
+    <!-- 路径B -->
+    <rect x="355" y="720" width="90" height="30" fill="#FFCC80" stroke="#E65100" stroke-width="1.5" rx="4"></rect>
+    <text x="400" y="739" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#E65100">质量监控</text>
+    
+    <rect x="355" y="755" width="90" height="30" fill="#FFE0B2" stroke="#E65100" stroke-width="1.5" rx="4"></rect>
+    <text x="400" y="774" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#E65100">异常处理</text>
+    
+    <!-- 路径C -->
+    <rect x="480" y="720" width="90" height="30" fill="#FFCC80" stroke="#E65100" stroke-width="1.5" rx="4"></rect>
+    <text x="525" y="739" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#E65100">能源管理</text>
+    
+    <rect x="480" y="755" width="90" height="30" fill="#FFE0B2" stroke="#E65100" stroke-width="1.5" rx="4"></rect>
+    <text x="525" y="774" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#E65100">资源优化</text>
+    
+    <!-- 分发连接 -->
+    <line x1="420" y1="700" x2="275" y2="715" stroke="#F57C00" stroke-width="2" marker-end="url(#arrowOrange)"></line>
+    <line x1="450" y1="700" x2="400" y2="715" stroke="#F57C00" stroke-width="2" marker-end="url(#arrowOrange)"></line>
+    <line x1="480" y1="700" x2="525" y2="715" stroke="#F57C00" stroke-width="2" marker-end="url(#arrowOrange)"></line>
+    
+    <!-- 垂直连接 -->
+    <line x1="275" y1="750" x2="275" y2="755" stroke="#F57C00" stroke-width="2"></line>
+    <line x1="400" y1="750" x2="400" y2="755" stroke="#F57C00" stroke-width="2"></line>
+    <line x1="525" y1="750" x2="525" y2="755" stroke="#F57C00" stroke-width="2"></line>
+    
+    <!-- 左右连接 -->
+    <line x1="180" y1="675" x2="220" y2="675" stroke="#F57C00" stroke-width="2.5" marker-end="url(#arrowOrange)"></line>
+    <line x1="680" y1="675" x2="720" y2="675" stroke="#F57C00" stroke-width="2.5" marker-end="url(#arrowOrange)"></line>
+  </g>
+  
+  <!-- 层间连接箭头3 -->
+  <line x1="450" y1="790" x2="450" y2="845" stroke="#FF8C42" stroke-width="4" marker-end="url(#arrowOrange)"></line>
+  
+  
+  
+  <!-- ========== 第四层：应用服务层 - 矩阵结构 ========== -->
+  <g id="layer4">
+    <rect x="200" y="860" width="500" height="210" fill="#F3E5F5" fill-opacity="0.3" stroke="#7B1FA2" stroke-width="2" stroke-dasharray="8,4" rx="8"></rect>
+    
+    <rect x="220" y="875" width="460" height="35" fill="#9C27B0" stroke="#6A1B9A" stroke-width="2" rx="6"></rect>
+    <text x="450" y="898" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="white">第四层：应用服务与价值实现层</text>
+    
+    <!-- 2x3矩阵结构 -->
+    <rect x="230" y="930" width="130" height="45" fill="#CE93D8" stroke="#6A1B9A" stroke-width="2" rx="5"></rect>
+    <text x="295" y="948" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">智能生产</text>
+    <text x="295" y="964" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">管理系统</text>
+    
+    <rect x="385" y="930" width="130" height="45" fill="#CE93D8" stroke="#6A1B9A" stroke-width="2" rx="5"></rect>
+    <text x="450" y="948" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">预测性</text>
+    <text x="450" y="964" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">维护平台</text>
+    
+    <rect x="540" y="930" width="130" height="45" fill="#CE93D8" stroke="#6A1B9A" stroke-width="2" rx="5"></rect>
+    <text x="605" y="948" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">供应链</text>
+    <text x="605" y="964" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">协同优化</text>
+    
+    <rect x="230" y="990" width="130" height="45" fill="#E1BEE7" stroke="#6A1B9A" stroke-width="2" rx="5"></rect>
+    <text x="295" y="1008" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">数字孪生</text>
+    <text x="295" y="1024" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">仿真系统</text>
+    
+    <rect x="385" y="990" width="130" height="45" fill="#E1BEE7" stroke="#6A1B9A" stroke-width="2" rx="5"></rect>
+    <text x="450" y="1008" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">能效管理</text>
+    <text x="450" y="1024" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">服务平台</text>
+    
+    <rect x="540" y="990" width="130" height="45" fill="#E1BEE7" stroke="#6A1B9A" stroke-width="2" rx="5"></rect>
+    <text x="605" y="1008" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">客户关系</text>
+    <text x="605" y="1024" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4A148C">管理系统</text>
+    
+    <!-- 水平连接线 -->
+    <line x1="360" y1="952" x2="380" y2="952" stroke="#7B1FA2" stroke-width="1.5"></line>
+    <line x1="515" y1="952" x2="535" y2="952" stroke="#7B1FA2" stroke-width="1.5"></line>
+    <line x1="360" y1="1012" x2="380" y2="1012" stroke="#7B1FA2" stroke-width="1.5"></line>
+    <line x1="515" y1="1012" x2="535" y2="1012" stroke="#7B1FA2" stroke-width="1.5"></line>
+    
+    <!-- 垂直连接线 -->
+    <line x1="295" y1="975" x2="295" y2="990" stroke="#7B1FA2" stroke-width="1.5"></line>
+    <line x1="450" y1="975" x2="450" y2="990" stroke="#7B1FA2" stroke-width="1.5"></line>
+    <line x1="605" y1="975" x2="605" y2="990" stroke="#7B1FA2" stroke-width="1.5"></line>
+    
+    <!-- 左右连接 -->
+    <line x1="180" y1="945" x2="220" y2="945" stroke="#7B1FA2" stroke-width="2.5" marker-end="url(#arrowPurple)"></line>
+    <line x1="680" y1="945" x2="720" y2="945" stroke="#7B1FA2" stroke-width="2.5" marker-end="url(#arrowPurple)"></line>
+  </g>
+  
+  <!-- 底部总结框 -->
+  <rect x="250" y="1100" width="400" height="50" fill="#607D8B" stroke="#37474F" stroke-width="2" rx="8"></rect>
+  <text x="450" y="1123" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="white">系统集成优化</text>
+  <text x="450" y="1142" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="white">持续改进与价值提升</text>
+  
+  <!-- 最终输出箭头 -->
+  <line x1="450" y1="1074" x2="450" y2="1099" stroke="#607D8B" stroke-width="3" marker-end="url(#arrowPurple)" class=""></line>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

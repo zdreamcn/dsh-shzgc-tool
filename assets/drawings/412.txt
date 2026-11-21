@@ -1,0 +1,325 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1450 950" width="1450" height="950">
+  <defs>
+    <!-- 定义渐变 -->
+    <linearGradient id="blueGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#5BA3E2;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#2E5C8A;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="greenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#98D6A0;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#5A9B60;stop-opacity:1" />
+    </linearGradient>
+    <!-- 箭头标记 -->
+    <marker id="arrowBrown" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#C19A6B"/>
+    </marker>
+  </defs>
+  
+  <!-- 外围虚线边框 -->
+  <rect x="30" y="30" width="1390" height="890" fill="none" stroke="#4A7BA7" stroke-width="7" stroke-dasharray="35,18" rx="45"/>
+  
+  <!-- ========== 左上角：SCF病毒结构 ========== -->
+  <g id="scf-virus">
+    <circle cx="140" cy="140" r="52" fill="#C8D9E8" stroke="#4A7BA7" stroke-width="2.5"/>
+    <text x="140" y="149" text-anchor="middle" font-size="26" font-weight="bold" fill="#2E5C8A" font-family="Arial, sans-serif">SCF</text>
+    
+    <!-- 病毒刺突 - 更密集的排列 -->
+    <g stroke="#4A7BA7">
+      <!-- 主方向 -->
+      <line x1="140" y1="88" x2="140" y2="65" stroke-width="3.5"/>
+      <line x1="140" y1="192" x2="140" y2="215" stroke-width="3.5"/>
+      <line x1="88" y1="140" x2="65" y2="140" stroke-width="3.5"/>
+      <line x1="192" y1="140" x2="215" y2="140" stroke-width="3.5"/>
+      
+      <!-- 对角线 -->
+      <line x1="106" y1="106" x2="88" y2="88" stroke-width="3.5"/>
+      <line x1="174" y1="106" x2="192" y2="88" stroke-width="3.5"/>
+      <line x1="106" y1="174" x2="88" y2="192" stroke-width="3.5"/>
+      <line x1="174" y1="174" x2="192" y2="192" stroke-width="3.5"/>
+      
+      <!-- 次对角线 -->
+      <line x1="116" y1="98" x2="104" y2="80" stroke-width="2.8"/>
+      <line x1="164" y1="98" x2="176" y2="80" stroke-width="2.8"/>
+      <line x1="116" y1="182" x2="104" y2="200" stroke-width="2.8"/>
+      <line x1="164" y1="182" x2="176" y2="200" stroke-width="2.8"/>
+      <line x1="98" y1="116" x2="80" y2="104" stroke-width="2.8"/>
+      <line x1="182" y1="116" x2="200" y2="104" stroke-width="2.8"/>
+      <line x1="98" y1="164" x2="80" y2="176" stroke-width="2.8"/>
+      <line x1="182" y1="164" x2="200" y2="176" stroke-width="2.8"/>
+    </g>
+    
+    <!-- 绿色箭头指向EPX -->
+    <path d="M 210 133 L 265 133 L 265 122 L 287 138 L 265 154 L 265 143 L 210 143 Z" 
+          fill="#5CB85C" stroke="#4A934A" stroke-width="2"/>
+  </g>
+  
+  <!-- ========== 中上：EPX食物网格 ========== -->
+  <g id="epx-section">
+    <rect x="292" y="60" width="215" height="195" fill="#FFF9E6" stroke="#E6B800" stroke-width="5" rx="6"/>
+    
+    <!-- 食物图片网格 -->
+    <!-- 第一行 -->
+    <g>
+      <rect x="302" y="72" width="62" height="52" fill="#8B7355" rx="4" stroke="#6B5345" stroke-width="1"/>
+      <circle cx="333" cy="98" r="18" fill="#5C4A3A" opacity="0.6"/>
+    </g>
+    <g>
+      <rect x="374" y="72" width="62" height="52" fill="#D4A574" rx="4" stroke="#B48A64" stroke-width="1"/>
+      <ellipse cx="405" cy="98" rx="20" ry="15" fill="#E8B882" opacity="0.7"/>
+    </g>
+    <g>
+      <rect x="446" y="72" width="52" height="52" fill="#F5F5DC" rx="4" stroke="#D5D5BC" stroke-width="1"/>
+      <circle cx="472" cy="98" r="15" fill="#E5E5CC" opacity="0.5"/>
+    </g>
+    
+    <!-- 第二行 -->
+    <g>
+      <rect x="302" y="134" width="62" height="52" fill="#C9A96E" rx="4" stroke="#A9896E" stroke-width="1"/>
+      <rect x="312" y="144" width="42" height="32" fill="#B39960" opacity="0.6" rx="2"/>
+    </g>
+    <g>
+      <rect x="374" y="134" width="62" height="52" fill="#E8D4B8" rx="4" stroke="#C8B498" stroke-width="1"/>
+      <circle cx="405" cy="160" r="16" fill="#D8C4A8" opacity="0.6"/>
+    </g>
+    <g>
+      <rect x="446" y="134" width="52" height="52" fill="#CC8844" rx="4" stroke="#AC7834" stroke-width="1"/>
+      <ellipse cx="472" cy="160" rx="18" ry="14" fill="#DC9854" opacity="0.7"/>
+    </g>
+    
+    <!-- 第三行 (2个) -->
+    <g>
+      <rect x="302" y="196" width="62" height="44" fill="#F5F5F0" rx="4" stroke="#D5D5D0" stroke-width="1"/>
+      <circle cx="333" cy="218" r="14" fill="#E8E8E0" opacity="0.5"/>
+    </g>
+    <g>
+      <rect x="374" y="196" width="62" height="44" fill="#D2B896" rx="4" stroke="#B29876" stroke-width="1"/>
+      <ellipse cx="405" cy="218" rx="16" ry="12" fill="#C2A886" opacity="0.6"/>
+    </g>
+    
+    <!-- EPX标签 -->
+    <text x="399" y="270" text-anchor="middle" font-size="36" font-weight="bold" fill="#2C3E50" font-family="Arial, sans-serif">EPX</text>
+  </g>
+  
+  <!-- ========== 右上：食物分解流程 ========== -->
+  <g id="decomposition-flow">
+    <!-- 大圆圈：food decomposition -->
+    <circle cx="850" cy="145" r="92" fill="#D6EAF8" stroke="#5DADE2" stroke-width="3.5"/>
+    <text x="850" y="132" text-anchor="middle" font-size="22" font-weight="bold" fill="#2C3E50" font-family="Arial, sans-serif">food</text>
+    <text x="850" y="160" text-anchor="middle" font-size="22" font-weight="bold" fill="#2C3E50" font-family="Arial, sans-serif">decomposition</text>
+    
+    <!-- 箭头指向消化器官 -->
+    <path d="M 945 145 L 1005 145 L 1005 134 L 1028 150 L 1005 166 L 1005 155 L 945 155 Z" 
+          fill="#F4A89A" stroke="#E67E73" stroke-width="2"/>
+    
+    <!-- 消化器官房子结构 -->
+    <g id="digestive-house">
+      <!-- 房子背景 -->
+      <rect x="1033" y="135" width="158" height="195" fill="#C8E6C9" opacity="0.75" rx="6"/>
+      
+      <!-- 屋顶（三角形） -->
+      <path d="M 1033 135 L 1112 55 L 1191 135 Z" fill="#A5D6A7" stroke="#66BB6A" stroke-width="2.5"/>
+      
+      <!-- Pepsin区域（胃部） -->
+      <ellipse cx="1112" cy="98" rx="54" ry="28" fill="#B8A5D6" opacity="0.85" stroke="#9882B6" stroke-width="1.5"/>
+      <text x="1112" y="106" text-anchor="middle" font-size="19" font-weight="bold" fill="#4A148C" font-family="Arial, sans-serif">pepsin</text>
+      
+      <!-- Trypsin区域（小肠） -->
+      <ellipse cx="1112" cy="180" rx="54" ry="32" fill="#7FB3D5" opacity="0.85" stroke="#5F93B5" stroke-width="1.5"/>
+      <text x="1112" y="188" text-anchor="middle" font-size="19" font-weight="bold" fill="#1A5276" font-family="Arial, sans-serif">trypsin</text>
+      
+      <!-- Gall区域（肝脏/胆囊） -->
+      <ellipse cx="1112" cy="270" rx="48" ry="38" fill="#A0522D" opacity="0.85" stroke="#804222" stroke-width="1.5"/>
+      <text x="1112" y="278" text-anchor="middle" font-size="19" font-weight="bold" fill="#FFFFFF" font-family="Arial, sans-serif">gall</text>
+    </g>
+  </g>
+  
+  <!-- ========== 中间：蓝色膜结构（脂质双层） ========== -->
+  <g id="membrane-structure">
+    <!-- 上层膜的波浪线 -->
+    <path d="M 80 305 Q 180 285, 280 295 Q 380 305, 480 300 Q 580 295, 680 305 Q 780 315, 880 305 Q 980 295, 1080 300 Q 1180 305, 1280 302" 
+          fill="none" stroke="#2E5C8A" stroke-width="10" stroke-linecap="round"/>
+    
+    <!-- 上层膜的磷脂头部（密集圆圈） -->
+    <g fill="#2E5C8A">
+      <circle cx="80" cy="305" r="7"/>
+      <circle cx="130" cy="296" r="7"/>
+      <circle cx="180" cy="285" r="7"/>
+      <circle cx="230" cy="290" r="7"/>
+      <circle cx="280" cy="295" r="7"/>
+      <circle cx="330" cy="300" r="7"/>
+      <circle cx="380" cy="305" r="7"/>
+      <circle cx="430" cy="302" r="7"/>
+      <circle cx="480" cy="300" r="7"/>
+      <circle cx="530" cy="297" r="7"/>
+      <circle cx="580" cy="295" r="7"/>
+      <circle cx="630" cy="300" r="7"/>
+      <circle cx="680" cy="305" r="7"/>
+      <circle cx="730" cy="310" r="7"/>
+      <circle cx="780" cy="315" r="7"/>
+      <circle cx="830" cy="310" r="7"/>
+      <circle cx="880" cy="305" r="7"/>
+      <circle cx="930" cy="300" r="7"/>
+      <circle cx="980" cy="295" r="7"/>
+      <circle cx="1030" cy="297" r="7"/>
+      <circle cx="1080" cy="300" r="7"/>
+      <circle cx="1130" cy="302" r="7"/>
+      <circle cx="1180" cy="305" r="7"/>
+      <circle cx="1230" cy="303" r="7"/>
+      <circle cx="1280" cy="302" r="7"/>
+    </g>
+    
+    <!-- 下层膜的波浪线 -->
+    <path d="M 80 365 Q 180 375, 280 370 Q 380 365, 480 370 Q 580 375, 680 370 Q 780 365, 880 370 Q 980 375, 1080 372 Q 1180 370, 1280 372" 
+          fill="none" stroke="#2E5C8A" stroke-width="10" stroke-linecap="round"/>
+    
+    <!-- 下层膜的磷脂头部 -->
+    <g fill="#2E5C8A">
+      <circle cx="80" cy="365" r="7"/>
+      <circle cx="130" cy="370" r="7"/>
+      <circle cx="180" cy="375" r="7"/>
+      <circle cx="230" cy="372" r="7"/>
+      <circle cx="280" cy="370" r="7"/>
+      <circle cx="330" cy="367" r="7"/>
+      <circle cx="380" cy="365" r="7"/>
+      <circle cx="430" cy="367" r="7"/>
+      <circle cx="480" cy="370" r="7"/>
+      <circle cx="530" cy="372" r="7"/>
+      <circle cx="580" cy="375" r="7"/>
+      <circle cx="630" cy="372" r="7"/>
+      <circle cx="680" cy="370" r="7"/>
+      <circle cx="730" cy="367" r="7"/>
+      <circle cx="780" cy="365" r="7"/>
+      <circle cx="830" cy="367" r="7"/>
+      <circle cx="880" cy="370" r="7"/>
+      <circle cx="930" cy="372" r="7"/>
+      <circle cx="980" cy="375" r="7"/>
+      <circle cx="1030" cy="373" r="7"/>
+      <circle cx="1080" cy="372" r="7"/>
+      <circle cx="1130" cy="371" r="7"/>
+      <circle cx="1180" cy="370" r="7"/>
+      <circle cx="1230" cy="371" r="7"/>
+      <circle cx="1280" cy="372" r="7"/>
+    </g>
+    
+    <!-- 左侧跨膜蛋白：c-kit -->
+    <rect x="215" y="300" width="55" height="70" fill="#D4AF37" stroke="#B8960F" stroke-width="2.5" rx="10"/>
+    <text x="242.5" y="323" text-anchor="middle" font-size="15" font-weight="bold" fill="#2C3E50" font-family="Arial, sans-serif">c-kit</text>
+    
+    <!-- 右侧跨膜蛋白（无标签） -->
+    <rect x="1075" y="297" width="65" height="75" fill="#8FBC8F" stroke="#5F9F5F" stroke-width="2.5" rx="10"/>
+  </g>
+  
+  <!-- ========== 左侧：SCF-c-kit信号传导 ========== -->
+  <g id="scf-ckit-signaling">
+    <!-- 红色箭头从SCF病毒到c-kit标签（调整到标签框右侧） -->
+    <path d="M 175 190 L 205 250 L 193 250 L 210 278 L 227 250 L 215 250 L 185 190 Z" 
+          fill="#DC143C" stroke="#B22222" stroke-width="2"/>
+    
+    <!-- c-kit蓝色标签框（左移以避免遮挡） -->
+    <rect x="75" y="255" width="90" height="42" fill="#4A90E2" stroke="#2E5C8A" stroke-width="2.5" rx="6"/>
+    <text x="120" y="282" text-anchor="middle" font-size="20" font-weight="bold" fill="white" font-family="Arial, sans-serif">c-kit</text>
+    
+    <!-- 从c-kit标签到膜蛋白的连接 -->
+    <path d="M 165 277 L 215 305" stroke="#4A90E2" stroke-width="2.5" stroke-dasharray="5,3"/>
+    
+    <!-- 大蓝色圆形：胞内C-kit/SCF复合物 -->
+    <circle cx="295" cy="450" r="88" fill="url(#blueGrad)" stroke="#2E5C8A" stroke-width="3.5"/>
+    
+    <!-- 复合物内部的标签 -->
+    <ellipse cx="295" cy="425" rx="44" ry="28" fill="white" opacity="0.95" stroke="#2E5C8A" stroke-width="1"/>
+    <text x="295" y="434" text-anchor="middle" font-size="18" font-weight="bold" fill="#2E5C8A" font-family="Arial, sans-serif">SCF</text>
+    
+    <ellipse cx="295" cy="478" rx="44" ry="28" fill="white" opacity="0.95" stroke="#2E5C8A" stroke-width="1"/>
+    <text x="295" y="487" text-anchor="middle" font-size="18" font-weight="bold" fill="#2E5C8A" font-family="Arial, sans-serif">c-kit</text>
+    
+    <!-- 从C-kit复合物向下的箭头到ICC细胞 -->
+    <path d="M 295 543 L 295 610 L 283 610 L 305 640 L 327 610 L 315 610 L 315 543 Z" 
+          fill="#F4A460" stroke="#D2691E" stroke-width="2.5"/>
+  </g>
+  
+  <!-- ========== ICC细胞 ========== -->
+  <g id="icc-cell">
+    <!-- 细胞外膜 -->
+    <ellipse cx="315" cy="750" rx="120" ry="100" fill="#E8E8F0" stroke="#9999AA" stroke-width="3.5" opacity="0.85"/>
+    
+    <!-- 紫色细胞质结构 -->
+    <circle cx="290" cy="705" r="28" fill="#B8A5D6" opacity="0.75" stroke="#9882B6" stroke-width="1"/>
+    <circle cx="325" cy="775" r="38" fill="#B8A5D6" opacity="0.75" stroke="#9882B6" stroke-width="1"/>
+    <circle cx="360" cy="725" r="23" fill="#B8A5D6" opacity="0.75" stroke="#9882B6" stroke-width="1"/>
+    <circle cx="280" cy="760" r="18" fill="#B8A5D6" opacity="0.75" stroke="#9882B6" stroke-width="1"/>
+    
+    <!-- ICC cell标签 -->
+    <text x="315" y="660" text-anchor="middle" font-size="24" font-weight="bold" fill="#4A148C" font-family="Arial, sans-serif">ICC cell</text>
+    
+    <!-- 指向细胞质的连接线 -->
+    <line x1="395" y1="675" x2="318" y2="707" stroke="#888" stroke-width="2"/>
+    <line x1="395" y1="675" x2="395" y2="663" stroke="#888" stroke-width="2"/>
+  </g>
+  
+  <!-- ========== 右侧：PI3K/AKT信号通路（上方圆形） ========== -->
+  <g id="pi3k-akt-upper">
+    <!-- 从膜蛋白向下的箭头 -->
+    <path d="M 1107 377 L 1107 430 L 1095 430 L 1117 458 L 1139 430 L 1127 430 L 1127 377 Z" 
+          fill="#8FBC8F" stroke="#5F9F5F" stroke-width="2.5"/>
+    
+    <!-- 大绿色圆形：PI3K/AKT复合物 -->
+    <circle cx="1117" cy="550" r="92" fill="url(#greenGrad)" stroke="#5F9F5F" stroke-width="3.5"/>
+    
+    <!-- 复合物内部标签 -->
+    <ellipse cx="1117" cy="522" rx="46" ry="29" fill="white" opacity="0.98" stroke="#5F9F5F" stroke-width="1"/>
+    <text x="1117" y="532" text-anchor="middle" font-size="20" font-weight="bold" fill="#2C5F2D" font-family="Arial, sans-serif">PI3K</text>
+    
+    <ellipse cx="1117" cy="578" rx="46" ry="29" fill="white" opacity="0.98" stroke="#5F9F5F" stroke-width="1"/>
+    <text x="1117" y="588" text-anchor="middle" font-size="20" font-weight="bold" fill="#2C5F2D" font-family="Arial, sans-serif">AKT</text>
+    
+    <!-- 从PI3K/AKT向右下到胃的箭头 -->
+    <path d="M 1200 590 L 1265 635 L 1254 641 L 1280 658 L 1281 631 L 1270 637 L 1205 592 Z" 
+          fill="#DC143C" stroke="#B22222" stroke-width="2.5"/>
+  </g>
+  
+  <!-- ========== 底部：PI3K/AKT信号通路详细图 ========== -->
+  <g id="pi3k-akt-detail">
+    <!-- 从ICC细胞出来的箭头 -->
+    <path d="M 438 750 L 555 750 L 555 738 L 583 755 L 555 772 L 555 760 L 438 760 Z" 
+          fill="#C19A6B" stroke="#A0826D" stroke-width="2.5"/>
+    
+    <!-- AKT绿色框 -->
+    <rect x="588" y="720" width="110" height="55" fill="#90C695" stroke="#5A9B60" stroke-width="3" rx="6"/>
+    <text x="643" y="755" text-anchor="middle" font-size="22" font-weight="bold" fill="white" font-family="Arial, sans-serif">AKT</text>
+    
+    <!-- AKT到PI3K的箭头 -->
+    <path d="M 703 747 L 775 747 L 775 735 L 803 752 L 775 769 L 775 757 L 703 757 Z" 
+          fill="#C19A6B" stroke="#A0826D" stroke-width="2.5"/>
+    
+    <!-- PI3K白色框 -->
+    <rect x="808" y="720" width="110" height="55" fill="white" stroke="#5A9B60" stroke-width="3" rx="6"/>
+    <text x="863" y="755" text-anchor="middle" font-size="22" font-weight="bold" fill="#2C5F2D" font-family="Arial, sans-serif">PI3K</text>
+    
+    <!-- 向上弯曲的箭头回到上方的PI3K/AKT -->
+    <path d="M 863 720 Q 863 660, 935 595 L 935 607 L 952 590 L 935 573 L 935 585 Q 863 650, 863 710" 
+          fill="none" stroke="#C19A6B" stroke-width="3" marker-end="url(#arrowBrown)"/>
+  </g>
+  
+  <!-- ========== 最右侧：功能性消化不良（胃部） ========== -->
+  <g id="functional-dyspepsia">
+    <!-- 胃的轮廓 -->
+    <path d="M 1290 430 Q 1302 395, 1325 382 Q 1350 375, 1368 387 Q 1380 400, 1386 430 
+             Q 1392 475, 1386 520 Q 1380 555, 1362 577 Q 1343 595, 1320 589 
+             Q 1295 582, 1283 555 Q 1276 520, 1278 475 Q 1280 450, 1290 430 Z" 
+          fill="#FFB6C1" stroke="#FF69B4" stroke-width="3.5" opacity="0.75"/>
+    
+    <!-- 胃内纹理 -->
+    <path d="M 1305 445 Q 1318 451, 1332 445" fill="none" stroke="#FF69B4" stroke-width="2" opacity="0.5"/>
+    <path d="M 1310 480 Q 1327 487, 1344 480" fill="none" stroke="#FF69B4" stroke-width="2" opacity="0.5"/>
+    <path d="M 1315 515 Q 1332 522, 1349 515" fill="none" stroke="#FF69B4" stroke-width="2" opacity="0.5"/>
+    <path d="M 1318 550 Q 1333 556, 1348 550" fill="none" stroke="#FF69B4" stroke-width="2" opacity="0.5"/>
+    
+    <!-- Functional dyspepsia文字 -->
+    <text x="1335" y="625" text-anchor="middle" font-size="22" font-weight="bold" fill="#DC143C" font-family="Arial, sans-serif">Functional</text>
+    <text x="1335" y="653" text-anchor="middle" font-size="22" font-weight="bold" fill="#DC143C" font-family="Arial, sans-serif">dyspepsia</text>
+  </g>
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

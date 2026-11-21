@@ -1,0 +1,264 @@
+<svg width="1150" height="920" viewBox="0 0 1150 920" xmlns="http://www.w3.org/2000/svg">
+  <!-- 全局背景 -->
+  <rect width="1150" height="920" fill="#f8faf8" />
+  
+  <!-- 外围辅助装饰线 -->
+  <rect x="70" y="20" width="1050" height="880" fill="none" stroke="#cfd8dc" stroke-dasharray="8,5" stroke-width="1.5" />
+
+  <defs>
+    <!-- 定义箭头样式：放置在末尾以防遮挡 -->
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#90a4ae" />
+    </marker>
+    
+    <!-- 常用样式类 -->
+    <style>
+      .title-box { fill: #e0e0e0; stroke: #90a4ae; stroke-width: 1; }
+      .content-box { fill: #ffffff; stroke: #b0bec5; stroke-width: 1.2; rx: 12; ry: 12; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.05)); }
+      .text-main { font-family: "PingFang SC", "Microsoft YaHei", "SimSun", serif; font-size: 15px; fill: #37474f; line-height: 1.5; }
+      .text-header { font-family: "PingFang SC", "Microsoft YaHei", "SimSun", serif; font-size: 18px; font-weight: bold; fill: #263238; }
+      .vertical-title { font-family: "SimSun", serif; font-size: 26px; font-weight: bold; fill: #455a64; letter-spacing: 8px; }
+      .conn-line { stroke: #cfd8dc; stroke-width: 1; }
+      .trend-dash { stroke: #cfd8dc; stroke-width: 2; stroke-dasharray: 5,5; }
+      .arrow-line { stroke: #90a4ae; stroke-width: 5; fill: none; }
+    </style>
+  </defs>
+
+  <!-- 左侧垂直标题：阶段特征 -->
+  <g transform="translate(25, 460)">
+    <text x="0" y="0" class="vertical-title" style="writing-mode: tb-rl;">阶段特征</text>
+    <g transform="translate(-10, -35)">
+      <circle cx="10" cy="10" r="14" fill="none" stroke="#455a64" stroke-width="2" />
+      <path d="M 7 5 L 16 10 L 7 15 Z" fill="#455a64" />
+    </g>
+  </g>
+
+  <!-- 表头区域 (y=40) -->
+  <g transform="translate(100, 40)">
+    <rect x="0" y="0" width="100" height="60" class="title-box" />
+    <text x="50" y="38" text-anchor="middle" class="text-header">维度</text>
+    
+    <rect x="130" y="0" width="190" height="60" class="title-box" />
+    <text x="225" y="38" text-anchor="middle" class="text-header">原始社会</text>
+    
+    <rect x="340" y="0" width="180" height="60" class="title-box" />
+    <text x="430" y="38" text-anchor="middle" class="text-header">夏商西周</text>
+    
+    <rect x="550" y="0" width="190" height="60" class="title-box" />
+    <text x="645" y="38" text-anchor="middle" class="text-header">春秋战国</text>
+    
+    <rect x="770" y="0" width="140" height="60" class="title-box" />
+    <text x="840" y="38" text-anchor="middle" class="text-header">趋势</text>
+  </g>
+
+  <!-- 第一行：总体特征 (y=120) -->
+  <g transform="translate(100, 120)">
+    <rect x="0" y="0" width="100" height="130" class="content-box" />
+    <text x="50" y="70" text-anchor="middle" class="text-header">总体特征</text>
+    
+    <!-- 箭头连接 -->
+    <line x1="100" y1="65" x2="130" y2="65" class="arrow-line" marker-end="url(#arrow)" />
+    
+    <rect x="130" y="0" width="190" height="130" class="content-box" />
+    <text x="145" y="35" class="text-main">
+      <tspan x="145" dy="0">中华文明多元一体，源</tspan>
+      <tspan x="145" dy="25">远流长；早期中华文化多</tspan>
+      <tspan x="145" dy="25">姿多彩</tspan>
+    </text>
+
+    <line x1="320" y1="65" x2="340" y2="65" class="arrow-line" marker-end="url(#arrow)" />
+
+    <rect x="340" y="0" width="180" height="130" class="content-box" />
+    <text x="350" y="35" class="text-main">
+      <tspan x="350" dy="0">早期国家的形成与发展，</tspan>
+      <tspan x="350" dy="25">奴隶社会的形成、发展</tspan>
+      <tspan x="350" dy="25">与繁荣</tspan>
+    </text>
+
+    <line x1="520" y1="65" x2="550" y2="65" class="arrow-line" marker-end="url(#arrow)" />
+
+    <rect x="550" y="0" width="190" height="130" class="content-box" />
+    <text x="560" y="45" class="text-main">
+      <tspan x="560" dy="0">社会大变动的时期；由奴</tspan>
+      <tspan x="560" dy="25">隶社会向封建社会转型</tspan>
+    </text>
+
+    <line x1="740" y1="65" x2="770" y2="65" class="trend-dash" />
+
+    <rect x="770" y="0" width="140" height="130" class="content-box" />
+    <text x="840" y="60" text-anchor="middle" class="text-header">
+      <tspan x="840" dy="0">中华文明的</tspan>
+      <tspan x="840" dy="28">起源与奠基</tspan>
+    </text>
+  </g>
+
+  <!-- 第二行：国家制度与社会治理 (y=280) -->
+  <g transform="translate(100, 280)">
+    <rect x="0" y="0" width="100" height="230" class="content-box" />
+    <text x="50" y="105" text-anchor="middle" class="text-header">
+      <tspan x="50" dy="0">国家制度</tspan>
+      <tspan x="50" dy="28">与治理</tspan>
+    </text>
+
+    <line x1="100" y1="115" x2="130" y2="115" class="arrow-line" marker-end="url(#arrow)" />
+
+    <rect x="130" y="0" width="190" height="230" class="content-box" />
+    <text x="145" y="35" class="text-main">
+      <tspan x="145" dy="0">经历了原始人群和氏族</tspan>
+      <tspan x="145" dy="25">社会。古史相传，中国</tspan>
+      <tspan x="145" dy="25">历史从三皇五帝开始，</tspan>
+      <tspan x="145" dy="25">晚期实行禅让制</tspan>
+    </text>
+
+    <line x1="320" y1="115" x2="340" y2="115" class="arrow-line" marker-end="url(#arrow)" />
+
+    <rect x="340" y="0" width="180" height="230" class="content-box" />
+    <text x="350" y="35" class="text-main">
+      <tspan x="350" dy="0">世袭制取代禅让制，从</tspan>
+      <tspan x="350" dy="25">“公天下”到“家天下”；从</tspan>
+      <tspan x="350" dy="25">内外服制到宗法制、分</tspan>
+      <tspan x="350" dy="25">封制，家国一体；世卿</tspan>
+      <tspan x="350" dy="25">世禄，贵族政治</tspan>
+    </text>
+
+    <line x1="520" y1="115" x2="550" y2="115" class="arrow-line" marker-end="url(#arrow)" />
+
+    <rect x="550" y="0" width="190" height="230" class="content-box" />
+    <text x="560" y="35" class="text-main">
+      <tspan x="560" dy="0">礼崩乐坏，改革变法；封</tspan>
+      <tspan x="560" dy="25">建制度逐渐形成，地主</tspan>
+      <tspan x="560" dy="25">阶级日益强大，士阶层</tspan>
+      <tspan x="560" dy="25">活跃；华夏认同观念产生；</tspan>
+      <tspan x="560" dy="25">华夏族发展壮大</tspan>
+    </text>
+
+    <line x1="740" y1="115" x2="770" y2="115" class="trend-dash" />
+
+    <rect x="770" y="0" width="140" height="230" class="content-box" />
+    <text x="785" y="40" class="text-main" style="font-size: 14px;">
+      <tspan x="785" dy="0">从八方雄起到家国</tspan>
+      <tspan x="785" dy="24">同构；从血缘政治</tspan>
+      <tspan x="785" dy="24">走向地缘政治；从</tspan>
+      <tspan x="785" dy="24">民族交融到华夏认同</tspan>
+    </text>
+  </g>
+
+  <!-- 第三行：经济与社会生活 (y=540) -->
+  <g transform="translate(100, 540)">
+    <rect x="0" y="0" width="100" height="180" class="content-box" />
+    <text x="50" y="80" text-anchor="middle" class="text-header">
+      <tspan x="50" dy="0">经济与</tspan>
+      <tspan x="50" dy="28">社会生活</tspan>
+    </text>
+
+    <line x1="100" y1="90" x2="130" y2="90" class="arrow-line" marker-end="url(#arrow)" />
+
+    <rect x="130" y="0" width="190" height="180" class="content-box" />
+    <text x="145" y="35" class="text-main">
+      <tspan x="145" dy="0">由渔猎采集到原始农业</tspan>
+      <tspan x="145" dy="25">兴起；从原始公有到私有</tspan>
+      <tspan x="145" dy="25">制产生，阶级出现；生产</tspan>
+      <tspan x="145" dy="25">力水平低下，刀耕火种</tspan>
+    </text>
+
+    <line x1="320" y1="90" x2="340" y2="90" class="arrow-line" marker-end="url(#arrow)" />
+
+    <rect x="340" y="0" width="180" height="180" class="content-box" />
+    <text x="350" y="55" class="text-main">
+      <tspan x="350" dy="0">实行土地国有的井田制，</tspan>
+      <tspan x="350" dy="25">集体劳动；工商食官，青</tspan>
+      <tspan x="350" dy="25">铜铸造业发达</tspan>
+    </text>
+
+    <line x1="520" y1="90" x2="550" y2="90" class="arrow-line" marker-end="url(#arrow)" />
+
+    <rect x="550" y="0" width="190" height="180" class="content-box" />
+    <text x="560" y="55" class="text-main">
+      <tspan x="560" dy="0">铁器牛耕出现，井田制</tspan>
+      <tspan x="560" dy="25">瓦解，小农经济逐渐形</tspan>
+      <tspan x="560" dy="25">成；重农抑商政策兴起</tspan>
+    </text>
+
+    <line x1="740" y1="90" x2="770" y2="90" class="trend-dash" />
+
+    <rect x="770" y="0" width="140" height="180" class="content-box" />
+    <text x="785" y="40" class="text-main" style="font-size: 14px;">
+      <tspan x="785" dy="0">从采集渔猎到食物</tspan>
+      <tspan x="785" dy="24">生产；从刀耕火种</tspan>
+      <tspan x="785" dy="24">到精耕细作；从工</tspan>
+      <tspan x="785" dy="24">商食官到私营兴起</tspan>
+    </text>
+  </g>
+
+  <!-- 第四行：思想与文化 (y=750) -->
+  <g transform="translate(100, 750)">
+    <rect x="0" y="0" width="100" height="120" class="content-box" />
+    <text x="50" y="50" text-anchor="middle" class="text-header">
+      <tspan x="50" dy="0">思想与</tspan>
+      <tspan x="50" dy="28">文化</tspan>
+    </text>
+
+    <line x1="100" y1="60" x2="130" y2="60" class="arrow-line" marker-end="url(#arrow)" />
+
+    <rect x="130" y="0" width="190" height="120" class="content-box" />
+    <text x="145" y="25" class="text-main" style="font-size: 14px;">
+      <tspan x="145" dy="0">原始文化星罗棋布，先</tspan>
+      <tspan x="145" dy="22">后经历旧/新石器时代；</tspan>
+      <tspan x="145" dy="22">出现原始宗教、文化和</tspan>
+      <tspan x="145" dy="22">图腾崇拜</tspan>
+    </text>
+
+    <line x1="320" y1="60" x2="340" y2="60" class="arrow-line" marker-end="url(#arrow)" />
+
+    <rect x="340" y="0" width="180" height="120" class="content-box" />
+    <text x="350" y="35" class="text-main">
+      <tspan x="350" dy="0">从“尊神事鬼”到“敬天</tspan>
+      <tspan x="350" dy="25">保民”；重视礼乐教化</tspan>
+    </text>
+
+    <line x1="520" y1="60" x2="550" y2="60" class="arrow-line" marker-end="url(#arrow)" />
+
+    <rect x="550" y="0" width="190" height="120" class="content-box" />
+    <text x="565" y="40" class="text-main">
+      <tspan x="565" dy="0">思想流派纷呈，百家争</tspan>
+      <tspan x="565" dy="25">鸣；私学兴起打破官学</tspan>
+    </text>
+
+    <line x1="740" y1="60" x2="770" y2="60" class="trend-dash" />
+
+    <rect x="770" y="0" width="140" height="120" class="content-box" />
+    <text x="785" y="30" class="text-main" style="font-size: 13px;">
+      <tspan x="785" dy="0">从原始宗教到礼乐</tspan>
+      <tspan x="785" dy="20">教化再到百家争鸣；</tspan>
+      <tspan x="785" dy="20">从神权色彩到人文</tspan>
+      <tspan x="785" dy="20">关怀</tspan>
+    </text>
+  </g>
+
+  <!-- 全局垂直连接线 -->
+  <g>
+    <!-- 第一列维度 -->
+    <line x1="150" y1="250" x2="150" y2="280" class="conn-line" />
+    <line x1="150" y1="510" x2="150" y2="540" class="conn-line" />
+    <line x1="150" y1="720" x2="150" y2="750" class="conn-line" />
+    <!-- 原始社会列 -->
+    <line x1="325" y1="250" x2="325" y2="280" class="conn-line" />
+    <line x1="325" y1="510" x2="325" y2="540" class="conn-line" />
+    <line x1="325" y1="720" x2="325" y2="750" class="conn-line" />
+    <!-- 夏商西周列 -->
+    <line x1="520" y1="250" x2="520" y2="280" class="conn-line" />
+    <line x1="520" y1="510" x2="520" y2="540" class="conn-line" />
+    <line x1="520" y1="720" x2="520" y2="750" class="conn-line" />
+    <!-- 春秋战国列 -->
+    <line x1="740" y1="250" x2="740" y2="280" class="conn-line" />
+    <line x1="740" y1="510" x2="740" y2="540" class="conn-line" />
+    <line x1="740" y1="720" x2="740" y2="750" class="conn-line" />
+    <!-- 趋势列 -->
+    <line x1="1010" y1="250" x2="1010" y2="280" class="conn-line" />
+    <line x1="1010" y1="510" x2="1010" y2="540" class="conn-line" />
+    <line x1="1010" y1="720" x2="1010" y2="750" class="conn-line" />
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

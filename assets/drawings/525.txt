@@ -1,0 +1,135 @@
+<svg width="1000" height="500" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  <rect width="1000" height="500" fill="#f8fafc"></rect>
+  
+  <!-- 顶部主标题栏 -->
+  <rect width="1000" height="42" fill="#1a3c5e"></rect>
+  <text x="500" y="28" font-family="SimHei, sans-serif" font-size="20" font-weight="bold" fill="white" text-anchor="middle">模块重构：数智化全栈工程体系</text>
+
+  <!-- 左侧分类侧边栏 -->
+  <g transform="translate(15, 65)">
+    <!-- 理论侧 -->
+    <rect width="100" height="150" rx="6" fill="#eceff1" stroke="#cfd8dc" stroke-width="1"></rect>
+    <text x="50" y="30" font-family="SimHei" font-size="14" font-weight="bold" text-anchor="middle" fill="#1a3c5e">理论维度</text>
+    <text x="50" y="65" font-family="SimHei" font-size="12" text-anchor="middle" fill="#546e7a">核心逻辑</text>
+    <text x="50" y="95" font-family="SimHei" font-size="12" text-anchor="middle" fill="#546e7a">工程科学</text>
+    <text x="50" y="125" font-family="SimHei" font-size="12" text-anchor="middle" fill="#546e7a">前沿视野</text>
+
+    <!-- 实践侧 -->
+    <rect y="195" width="100" height="150" rx="6" fill="#1a3c5e"></rect>
+    <text x="50" y="225" font-family="SimHei" font-size="14" font-weight="bold" text-anchor="middle" fill="white">实践路径</text>
+    <text x="50" y="260" font-family="SimHei" font-size="12" text-anchor="middle" fill="#e1e8f0">环境搭建</text>
+    <text x="50" y="290" font-family="SimHei" font-size="12" text-anchor="middle" fill="#e1e8f0">模块设计</text>
+    <text x="50" y="320" font-family="SimHei" font-size="12" text-anchor="middle" fill="#e1e8f0">全链交付</text>
+  </g>
+
+  <!-- 中间连接主轴 -->
+  <line x1="154" y1="240" x2="845" y2="240" stroke="#34495e" stroke-width="2" stroke-dasharray="4,2" class=""></line>
+
+  <!-- ================= 核心5列内容区 ================= -->
+
+  <!-- 第一列：底层·逻辑 -->
+  <g transform="translate(135, 65)">
+    <!-- 上部理论 -->
+    <rect width="160" height="150" rx="4" fill="white" stroke="#cfd8dc"></rect>
+    <text x="80" y="25" font-family="SimHei" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a3c5e">理论基础</text>
+    <text x="15" y="55" font-family="SimHei" font-size="12" fill="#333">· 数据结构导论</text>
+    <text x="15" y="80" font-family="SimHei" font-size="12" fill="#333">· 离散数学逻辑</text>
+    <text x="15" y="105" font-family="SimHei" font-size="12" fill="#333">· 算法复杂度分析</text>
+    <text x="15" y="130" font-family="SimHei" font-size="12" fill="#1a3c5e" font-weight="bold">· LeetCode 实战</text>
+
+    <!-- 中间标题 -->
+    <rect y="160" width="160" height="30" rx="15" fill="#34495e"></rect>
+    <text x="80" y="180" font-family="SimHei" font-size="14" font-weight="bold" fill="white" text-anchor="middle">1.底层·逻辑</text>
+
+    <!-- 下部实践 -->
+    <rect y="200" width="160" height="150" rx="4" fill="#ffffff" stroke="#b0c4de"></rect>
+    <text x="80" y="225" font-family="SimHei" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a3c5e">实践任务</text>
+    <text x="15" y="255" font-family="SimHei" font-size="12" fill="#444">· 基础环境部署</text>
+    <text x="15" y="280" font-family="SimHei" font-size="12" fill="#444">· 内存管理模拟</text>
+    <text x="15" y="305" font-family="SimHei" font-size="12" fill="#444">· 编码规范检查</text>
+  </g>
+
+  <!-- 第二列：核心·开发 -->
+  <g transform="translate(305, 65)">
+    <rect width="160" height="150" rx="4" fill="white" stroke="#cfd8dc"></rect>
+    <text x="80" y="25" font-family="SimHei" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a3c5e">理论基础</text>
+    <text x="15" y="55" font-family="SimHei" font-size="12" fill="#333">· MVC 架构原理</text>
+    <text x="15" y="80" font-family="SimHei" font-size="12" fill="#333">· OOP 设计模式</text>
+    <text x="15" y="105" font-family="SimHei" font-size="12" fill="#333">· 异步编程模型</text>
+    <text x="15" y="130" font-family="SimHei" font-size="12" fill="#1a3c5e" font-weight="bold">· SQL 性能优化</text>
+
+    <rect y="160" width="160" height="30" rx="15" fill="#34495e"></rect>
+    <text x="80" y="180" font-family="SimHei" font-size="14" font-weight="bold" fill="white" text-anchor="middle">2.核心·开发</text>
+
+    <rect y="200" width="160" height="150" rx="4" fill="#ffffff" stroke="#b0c4de"></rect>
+    <text x="80" y="225" font-family="SimHei" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a3c5e">实践任务</text>
+    <text x="15" y="255" font-family="SimHei" font-size="12" fill="#444">· RESTful API 设计</text>
+    <text x="15" y="280" font-family="SimHei" font-size="12" fill="#444">· 中间件开发</text>
+    <text x="15" y="305" font-family="SimHei" font-size="12" fill="#444">· 单元测试覆盖</text>
+  </g>
+
+  <!-- 第三列：架构·集群 -->
+  <g transform="translate(475, 65)">
+    <rect width="160" height="150" rx="4" fill="white" stroke="#cfd8dc"></rect>
+    <text x="80" y="25" font-family="SimHei" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a3c5e">理论基础</text>
+    <text x="15" y="55" font-family="SimHei" font-size="12" fill="#333">· 微服务拆分原则</text>
+    <text x="15" y="80" font-family="SimHei" font-size="12" fill="#333">· 分布式系统理论</text>
+    <text x="15" y="105" font-family="SimHei" font-size="12" fill="#333">· 系统高可用架构</text>
+    <text x="15" y="130" font-family="SimHei" font-size="12" fill="#1a3c5e" font-weight="bold">· K8s 编排机制</text>
+
+    <rect y="160" width="160" height="30" rx="15" fill="#34495e"></rect>
+    <text x="80" y="180" font-family="SimHei" font-size="14" font-weight="bold" fill="white" text-anchor="middle">3.架构·集群</text>
+
+    <rect y="200" width="160" height="150" rx="4" fill="#ffffff" stroke="#b0c4de"></rect>
+    <text x="80" y="225" font-family="SimHei" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a3c5e">实践任务</text>
+    <text x="15" y="255" font-family="SimHei" font-size="12" fill="#444">· 容器化部署实操</text>
+    <text x="15" y="280" font-family="SimHei" font-size="12" fill="#444">· 服务治理与发现</text>
+    <text x="15" y="305" font-family="SimHei" font-size="12" fill="#444">· 熔断限流配置</text>
+  </g>
+
+  <!-- 第四列：交互·用户 -->
+  <g transform="translate(645, 65)">
+    <rect width="160" height="150" rx="4" fill="white" stroke="#cfd8dc"></rect>
+    <text x="80" y="25" font-family="SimHei" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a3c5e">理论基础</text>
+    <text x="15" y="55" font-family="SimHei" font-size="12" fill="#333">· UI/UX 设计规范</text>
+    <text x="15" y="80" font-family="SimHei" font-size="12" fill="#333">· 响应式布局理论</text>
+    <text x="15" y="105" font-family="SimHei" font-size="12" fill="#333">· 交互心理学应用</text>
+    <text x="15" y="130" font-family="SimHei" font-size="12" fill="#1a3c5e" font-weight="bold">· 前端性能优化</text>
+
+    <rect y="160" width="160" height="30" rx="15" fill="#34495e"></rect>
+    <text x="80" y="180" font-family="SimHei" font-size="14" font-weight="bold" fill="white" text-anchor="middle">4.交互·用户</text>
+
+    <rect y="200" width="160" height="150" rx="4" fill="#ffffff" stroke="#b0c4de"></rect>
+    <text x="80" y="225" font-family="SimHei" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a3c5e">实践任务</text>
+    <text x="15" y="255" font-family="SimHei" font-size="12" fill="#444">· 动态组件封装</text>
+    <text x="15" y="280" font-family="SimHei" font-size="12" fill="#444">· 多端适配实测</text>
+    <text x="15" y="305" font-family="SimHei" font-size="12" fill="#444">· 渲染首屏提速</text>
+  </g>
+
+  <!-- 第五列：交付·运维 -->
+  <g transform="translate(815, 65)">
+    <rect width="160" height="150" rx="4" fill="white" stroke="#cfd8dc"></rect>
+    <text x="80" y="25" font-family="SimHei" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a3c5e">理论基础</text>
+    <text x="15" y="55" font-family="SimHei" font-size="12" fill="#333">· CI/CD 流水线理论</text>
+    <text x="15" y="80" font-family="SimHei" font-size="12" fill="#333">· 自动化监控系统</text>
+    <text x="15" y="105" font-family="SimHei" font-size="12" fill="#333">· 蓝绿发布方案</text>
+    <text x="15" y="130" font-family="SimHei" font-size="12" fill="#1a3c5e" font-weight="bold">· 安全加固策略</text>
+
+    <rect y="160" width="160" height="30" rx="15" fill="#34495e"></rect>
+    <text x="80" y="180" font-family="SimHei" font-size="14" font-weight="bold" fill="white" text-anchor="middle">5.交付·运维</text>
+
+    <rect y="200" width="160" height="150" rx="4" fill="#ffffff" stroke="#b0c4de"></rect>
+    <text x="80" y="225" font-family="SimHei" font-size="13" font-weight="bold" text-anchor="middle" fill="#1a3c5e">实践任务</text>
+    <text x="15" y="255" font-family="SimHei" font-size="12" fill="#444">· 自动化构建部署</text>
+    <text x="15" y="280" font-family="SimHei" font-size="12" fill="#444">· 线上监控搭建</text>
+    <text x="15" y="305" font-family="SimHei" font-size="12" fill="#444">· 项目复盘总结</text>
+  </g>
+
+  <!-- 底部标注 -->
+  <rect y="460" width="1000" height="40" fill="#eceff1"></rect>
+  <text x="500" y="485" font-family="SimHei" font-size="14" fill="#546e7a" text-anchor="middle" class="" style="opacity: 1;">数智化教学研究：基于全链路工程视角的课程重构方案</text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

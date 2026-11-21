@@ -1,0 +1,237 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<!-- Generator: Scientific Plotting Template Generator. SVG Version: 1.1 -->
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 842 595" style="enable-background:new 0 0 842 595;" xml:space="preserve" width="842" height="595">
+<style type="text/css">
+    /* 全局字体设置 */
+    .font-main { font-family: 'Source Han Sans SC', 'SimHei', sans-serif; }
+    .font-bold { font-weight: bold; }
+    
+    /* 配色方案 */
+    .color-blue-dark { fill: #2B4C7E; }
+    .color-blue-light { fill: #E6F0FA; stroke: #2B4C7E; }
+    .color-green-dark { fill: #2A9D8F; }
+    .color-green-light { fill: #EAF8F6; stroke: #2A9D8F; }
+    .color-orange-dark { fill: #E76F51; }
+    .color-orange-light { fill: #FFF0EB; stroke: #E76F51; }
+    .color-purple-dark { fill: #6D597A; }
+    .color-purple-light { fill: #F2EFF5; stroke: #6D597A; }
+    .color-bg { fill: #FFFFFF; }
+    
+    /* 线条样式 */
+    .line-solid { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .line-dashed { fill: none; stroke-width: 1.5; stroke-dasharray: 5,3; stroke-linecap: round; }
+    .line-thick { fill: none; stroke-width: 4; stroke-linecap: round; }
+    
+    /* 文本样式 */
+    .text-title { font-size: 18px; fill: #FFFFFF; text-anchor: middle; dominant-baseline: middle; }
+    .text-subtitle { font-size: 14px; fill: #333333; font-weight: bold; text-anchor: middle; }
+    .text-body { font-size: 11px; fill: #555555; text-anchor: middle; }
+    .text-label { font-size: 12px; fill: #2B4C7E; font-weight: bold; text-anchor: middle; }
+    
+    /* 装饰元素 */
+    .shadow { filter: url(#dropShadow); }
+    .arrow-head { fill: inherit; }
+</style>
+
+<defs>
+    <!-- 阴影滤镜，增加层次感 -->
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="2"></feGaussianBlur>
+        <feOffset dx="2" dy="2" result="offsetblur"></feOffset>
+        <feComponentTransfer>
+            <feFuncA type="linear" slope="0.2"></feFuncA>
+        </feComponentTransfer>
+        <feMerge>
+            <feMergeNode></feMergeNode>
+            <feMergeNode in="SourceGraphic"></feMergeNode>
+        </feMerge>
+    </filter>
+    
+    <!-- 箭头定义 -->
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L0,6 L9,3 z" fill="#2B4C7E"></path>
+    </marker>
+    <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L0,6 L9,3 z" fill="#E76F51"></path>
+    </marker>
+</defs>
+
+<!-- 背景网格 (增加科研质感) -->
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#F0F0F0" stroke-width="1"></path>
+</pattern>
+<rect width="842" height="595" fill="url(#grid)"></rect>
+
+<!-- ==================== 核心层 (Core Interaction) ==================== -->
+<!-- 使用三个交叠圆，模拟多圈层耦合 -->
+<g id="CoreLayer" transform="translate(421, 297)">
+    <!-- 顶部圆 (大气过程) -->
+    <circle cx="0" cy="-60" r="90" fill="#2B4C7E" fill-opacity="0.1" stroke="#2B4C7E" stroke-width="2" stroke-dasharray="5,2"></circle>
+    
+    <!-- 左下圆 (水文过程) -->
+    <circle cx="-70" cy="50" r="90" fill="#2A9D8F" fill-opacity="0.1" stroke="#2A9D8F" stroke-width="2" stroke-dasharray="5,2"></circle>
+    
+    <!-- 右下圆 (生态过程) -->
+    <circle cx="70" cy="50" r="90" fill="#E76F51" fill-opacity="0.1" stroke="#E76F51" stroke-width="2" stroke-dasharray="5,2" class=""></circle>
+
+    <!-- 核心交汇区 (强调耦合) -->
+    <path d="M0,-20 L20,15 L0,50 L-20,15 Z" fill="#6D597A" stroke="none" class="shadow"></path>
+    <text x="0" y="15" class="font-main text-title" style="font-size:14px;">级联效应</text>
+    
+    <!-- 核心区域文字标注 (计算坐标避免遮挡) -->
+    <text x="0" y="-90" class="font-main text-label" fill="#2B4C7E">大气驱动场</text>
+    <text x="0" y="-75" class="font-main text-body">降水变率 / 辐射强迫</text>
+    
+    <text x="-90" y="60" class="font-main text-label" fill="#2A9D8F">水文响应</text>
+    <text x="-90" y="75" class="font-main text-body">径流形成 / 洪水演进</text>
+    
+    <text x="90" y="60" class="font-main text-label" fill="#E76F51">生态反馈</text>
+    <text x="90" y="75" class="font-main text-body">植被演替 / 碳库动态</text>
+</g>
+
+<!-- ==================== 中间层 (Feedback Ring) ==================== -->
+<!-- 环绕核心的流线，表示反馈机制 -->
+<g id="MiddleRing">
+    <!-- 左侧弧线箭头 -->
+    <path d="M 321 297 A 100 100 0 0 1 400 190" fill="none" stroke="#E9C46A" stroke-width="3" marker-end="url(#arrowOrange)" stroke-dasharray="8,4" class="" transform="translate(-157,-142)"></path>
+    <text x="313" y="-2" class="font-main text-body" transform="rotate(-30 330 230)" fill="#E9C46A">非线性反馈</text>
+
+    <!-- 右侧弧线箭头 -->
+    <path d="M 521 297 A 100 100 0 0 1 440 400" fill="none" stroke="#E9C46A" stroke-width="3" marker-end="url(#arrowOrange)" stroke-dasharray="8,4" class="" transform="translate(172,148)"></path>
+    <text x="538" y="621" class="font-main text-body" transform="rotate(-30 510 360)" fill="#E9C46A">阈值突变</text>
+    
+    <!-- 底部连接 -->
+    <path d="M 380 410 Q 421 430 460 410" fill="none" stroke="#6D597A" stroke-width="2" marker-end="url(#arrowBlue)"></path>
+    <text x="421" y="401" class="font-main text-body">物质能量交换</text>
+</g>
+
+<!-- ==================== 外围模块 (Outer Modules) ==================== -->
+<!-- 四个角的模块，形成框架 -->
+
+<!-- 1. 顶部模块：驱动因子 (Driving Factors) -->
+<g transform="translate(271, 50)">
+    <rect x="0" y="0" width="300" height="70" rx="10" ry="10" class="color-blue-light shadow"></rect>
+    <rect x="0" y="0" width="300" height="25" rx="10" ry="10" class="color-blue-dark"></rect>
+    <rect x="0" y="10" width="300" height="15" fill="#2B4C7E"></rect> <!-- 填补圆角空隙 -->
+    
+    <text x="150" y="17" class="font-main text-title font-bold">多尺度致灾因子驱动</text>
+    <g transform="translate(30, 45)">
+        <rect x="0" y="0" width="70" height="16" rx="4" fill="#FFFFFF" stroke="#2B4C7E" stroke-width="0.5"></rect>
+        <text x="35" y="11" class="font-main text-body">气候变化</text>
+    </g>
+    <g transform="translate(115, 45)">
+        <rect x="0" y="0" width="70" height="16" rx="4" fill="#FFFFFF" stroke="#2B4C7E" stroke-width="0.5"></rect>
+        <text x="35" y="11" class="font-main text-body">人类活动</text>
+    </g>
+    <g transform="translate(200, 45)">
+        <rect x="0" y="0" width="70" height="16" rx="4" fill="#FFFFFF" stroke="#2B4C7E" stroke-width="0.5"></rect>
+        <text x="35" y="11" class="font-main text-body">地表覆被</text>
+    </g>
+    
+    <!-- 向下的箭头连接到核心 -->
+    <line x1="150" y1="70" x2="150" y2="110" stroke="#2B4C7E" stroke-width="2"></line>
+    <line x1="150" y1="110" x2="380" y2="200" stroke="#2B4C7E" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+</g>
+
+<!-- 2. 底部模块：适应对策 (Adaptation) -->
+<g transform="translate(271, 475)">
+    <rect x="0" y="0" width="300" height="70" rx="10" ry="10" class="color-green-light shadow"></rect>
+    <rect x="0" y="45" width="300" height="25" rx="10" ry="10" class="color-green-dark"></rect>
+    <rect x="0" y="45" width="300" height="15" fill="#2A9D8F"></rect>
+    
+    <text x="150" y="62" class="font-main text-title font-bold">韧性提升与适应对策</text>
+    
+    <!-- 内部小框 -->
+    <circle cx="60" cy="25" r="18" fill="#FFFFFF" stroke="#2A9D8F"></circle>
+    <text x="60" y="29" class="font-main text-body" font-size="9">工程</text>
+    
+    <circle cx="150" cy="25" r="18" fill="#FFFFFF" stroke="#2A9D8F"></circle>
+    <text x="150" y="29" class="font-main text-body" font-size="9">生态</text>
+    
+    <circle cx="240" cy="25" r="18" fill="#FFFFFF" stroke="#2A9D8F"></circle>
+    <text x="240" y="29" class="font-main text-body" font-size="9">制度</text>
+    
+    <!-- 虚线连接 -->
+    <line x1="60" y1="25" x2="150" y2="25" stroke="#2A9D8F" stroke-dasharray="3,2"></line>
+    <line x1="150" y1="25" x2="240" y2="25" stroke="#2A9D8F" stroke-dasharray="3,2"></line>
+    
+    <!-- 向上箭头连接到核心 -->
+    <line x1="150" y1="0" x2="150" y2="-40" stroke="#2A9D8F" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowBlue)"></line>
+</g>
+
+<!-- 3. 左侧模块：承灾体脆弱性 (Vulnerability) -->
+<g transform="translate(50, 180)">
+    <path d="M0,10 C0,4.5 4.5,0 10,0 L140,0 L140,235 L10,235 C4.5,235 0,230.5 0,225 Z" class="color-purple-light shadow"></path>
+    <path d="M0,10 C0,4.5 4.5,0 10,0 L140,0 L140,30 L0,30 Z" class="color-purple-dark"></path>
+    
+    <text x="70" y="20" class="font-main text-title font-bold" font-size="14">承灾体脆弱性</text>
+    
+    <!-- 列表项 -->
+    <g transform="translate(10, 50)">
+        <rect x="0" y="0" width="120" height="40" rx="5" fill="#FFFFFF" stroke="#6D597A" stroke-width="0.5"></rect>
+        <text x="60" y="18" class="font-main text-subtitle">物理暴露</text>
+        <text x="60" y="33" class="font-main text-body" font-size="9">基础设施/人口分布</text>
+    </g>
+    
+    <g transform="translate(10, 100)">
+        <rect x="0" y="0" width="120" height="40" rx="5" fill="#FFFFFF" stroke="#6D597A" stroke-width="0.5"></rect>
+        <text x="60" y="18" class="font-main text-subtitle">社会敏感性</text>
+        <text x="60" y="33" class="font-main text-body" font-size="9">老龄化/收入水平</text>
+    </g>
+    
+    <g transform="translate(10, 150)">
+        <rect x="0" y="0" width="120" height="40" rx="5" fill="#FFFFFF" stroke="#6D597A" stroke-width="0.5"></rect>
+        <text x="60" y="18" class="font-main text-subtitle">应对能力</text>
+        <text x="60" y="33" class="font-main text-body" font-size="9">预警系统/医疗资源</text>
+    </g>
+    
+    <!-- 连接到核心的箭头 -->
+    <path d="M140,117 L280,250" fill="none" stroke="#6D597A" stroke-width="2" stroke-dasharray="5,2" marker-end="url(#arrowBlue)"></path>
+</g>
+
+<!-- 4. 右侧模块：模型与评估 (Modeling) -->
+<g transform="translate(652, 180)">
+    <path d="M0,0 L130,0 C135.5,0 140,4.5 140,10 L140,225 C140,230.5 135.5,235 130,235 L0,235 Z" class="color-orange-light shadow"></path>
+    <path d="M0,0 L130,0 C135.5,0 140,4.5 140,10 L140,30 L0,30 Z" class="color-orange-dark"></path>
+    
+    <text x="70" y="20" class="font-main text-title font-bold" font-size="14">综合风险评估</text>
+    
+    <!-- 图表模拟 -->
+    <g transform="translate(20, 50)">
+        <!-- 模拟一个小折线图 -->
+        <rect x="0" y="0" width="100" height="60" fill="#FFFFFF" stroke="#E76F51" stroke-width="0.5"></rect>
+        <polyline points="10,50 30,40 50,45 70,20 90,10" fill="none" stroke="#E76F51" stroke-width="1.5"></polyline>
+        <text x="50" y="75" class="font-main text-label">动态模拟</text>
+    </g>
+    
+    <g transform="translate(20, 135)">
+        <!-- 模拟一个小地图网格 -->
+        <rect x="0" y="0" width="100" height="60" fill="#FFFFFF" stroke="#E76F51" stroke-width="0.5"></rect>
+        <line x1="33" y1="0" x2="33" y2="60" stroke="#DDD" stroke-width="1"></line>
+        <line x1="66" y1="0" x2="66" y2="60" stroke="#DDD" stroke-width="1"></line>
+        <line x1="0" y1="30" x2="100" y2="30" stroke="#DDD" stroke-width="1"></line>
+        <circle cx="66" cy="30" r="15" fill="none" stroke="#E76F51" stroke-width="2"></circle>
+        <text x="50" y="75" class="font-main text-label">情景归因</text>
+    </g>
+    
+    <!-- 连接到核心的箭头 -->
+    <path d="M0,117 L-140,250" fill="none" stroke="#E76F51" stroke-width="2" marker-end="url(#arrowOrange)" class="selected" transform="translate(-3,40)"></path>
+</g>
+
+<!-- ==================== 补充连接与细节 ==================== -->
+
+<!-- 左上角：数据输入提示 -->
+<text x="100" y="160" class="font-main text-body" fill="#999" font-style="italic">多源异构数据融合</text>
+<line x1="100" y1="165" x2="100" y2="175" stroke="#999" stroke-width="1"></line>
+
+<!-- 右上角：不确定性提示 -->
+<text x="742" y="160" class="font-main text-body" fill="#999" font-style="italic">置信区间分析</text>
+<line x1="742" y1="165" x2="742" y2="175" stroke="#999" stroke-width="1"></line>
+
+<!-- 底部图名 -->
+<text x="421" y="565" class="font-main text-subtitle" font-size="12">图 2.1 气候变化-水文-生态级联风险综合评估理论框架</text>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

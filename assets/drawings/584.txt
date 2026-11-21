@@ -1,0 +1,256 @@
+<svg viewBox="0 0 1000 950" xmlns="http://www.w3.org/2000/svg" style="font-family: 'SimHei', 'Microsoft YaHei', sans-serif; background-color: #ffffff;" width="1000" height="950">
+    <defs>
+        <marker id="arrow-black" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#283618"></path>
+        </marker>
+        <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#DDA15E"></path>
+        </marker>
+        <marker id="arrow-light-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#a3b18a"></path>
+        </marker>
+        <marker id="arrow-black-small" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#283618"></path>
+        </marker>
+
+        <clipPath id="main-circle-clip">
+            <circle cx="480" cy="340" r="260"></circle>
+        </clipPath>
+
+        <g id="small-cycle">
+            <circle cx="0" cy="0" r="35" fill="white" stroke="#283618" stroke-width="1.5"></circle>
+            <line x1="-35" y1="0" x2="35" y2="0" stroke="#283618" stroke-width="1"></line>
+            <line x1="0" y1="-35" x2="0" y2="35" stroke="#283618" stroke-width="1"></line>
+            <text x="-15" y="-8" font-size="14" font-family="Times New Roman, serif" font-weight="bold" text-anchor="middle" fill="#283618">A</text>
+            <text x="15" y="-8" font-size="14" font-family="Times New Roman, serif" font-weight="bold" text-anchor="middle" fill="#283618">I</text>
+            <text x="-15" y="20" font-size="14" font-family="Times New Roman, serif" font-weight="bold" text-anchor="middle" fill="#283618">D</text>
+            <text x="15" y="20" font-size="14" font-family="Times New Roman, serif" font-weight="bold" text-anchor="middle" fill="#283618">E</text>
+            <path d="M -5 -25 Q 0 -30 5 -25" fill="none" stroke="#a3b18a" stroke-width="1.5" marker-end="url(#arrow-light-gray)"></path>
+            <path d="M 25 -5 Q 30 0 25 5" fill="none" stroke="#a3b18a" stroke-width="1.5" marker-end="url(#arrow-light-gray)"></path>
+            <path d="M 5 25 Q 0 30 -5 25" fill="none" stroke="#a3b18a" stroke-width="1.5" marker-end="url(#arrow-light-gray)"></path>
+            <path d="M -25 5 Q -30 0 -25 -5" fill="none" stroke="#a3b18a" stroke-width="1.5" marker-end="url(#arrow-light-gray)"></path>
+        </g>
+    </defs>
+
+    <g id="layer-background-and-axes">
+        <polygon points="120,100 180,100 180,880 120,880" fill="#f5f0e6"></polygon>
+        <polygon points="180,820 950,820 950,880 180,880" fill="#f8f4ec"></polygon>
+        
+        <g stroke="#d4c9b8" stroke-width="1.5" stroke-dasharray="10 6" fill="none">
+            
+            
+            
+            
+        </g>
+
+        <line x1="180" y1="820" x2="180" y2="100" stroke="#283618" stroke-width="2" marker-end="url(#arrow-black)"></line>
+        <g font-size="18" font-weight="bold" fill="#283618" text-anchor="middle">
+            <text x="150" y="110">认</text>
+            <text x="150" y="135">知</text>
+            <text x="150" y="160">半</text>
+            <text x="150" y="185">径</text>
+        </g>
+
+        <line x1="180" y1="820" x2="900" y2="820" stroke="#283618" stroke-width="2" marker-end="url(#arrow-black)"></line>
+        <g font-size="18" font-weight="bold" fill="#283618" text-anchor="middle">
+            <text x="860" y="780">认</text>
+            <text x="860" y="805">知</text>
+            <text x="880" y="780">半</text>
+            <text x="880" y="805">径</text>
+        </g>
+    </g>
+
+    <g id="layer-evolution-path">
+        <path d="M 450,820 C 650,820 750,750 850,660 L 820,630 L 920,630 L 890,730 C 780,810 650,880 450,880 Z" fill="#606C38"></path>
+        <rect x="600" y="775" width="80" height="26" fill="#f5f0e6" stroke="#606C38" stroke-width="1"></rect>
+        <text x="640" y="793" font-size="14" fill="#283618" text-anchor="middle">文献回顾</text>
+        <rect x="730" y="725" width="80" height="26" fill="#f8f4ec" stroke="#606C38" stroke-width="1"></rect>
+        <text x="770" y="743" font-size="14" fill="#283618" text-anchor="middle">创新观点</text>
+    </g>
+
+    <g id="layer-small-cycles">
+        <line x1="390" y1="680" x2="260" y2="520" stroke="#a3b18a" stroke-width="1.5" stroke-dasharray="5 5"></line>
+        <line x1="430" y1="680" x2="700" y2="520" stroke="#a3b18a" stroke-width="1.5" stroke-dasharray="5 5"></line>
+
+        <use href="#small-cycle" x="240" y="770"></use>
+        <text x="130" y="765" font-size="16" font-weight="bold" fill="#283618">论文</text>
+        <text x="130" y="785" font-size="16" font-weight="bold" fill="#283618">选题</text>
+        <path d="M 170 770 L 200 770" stroke="#DDA15E" stroke-width="3" marker-end="url(#arrow-gray)"></path>
+
+        <use href="#small-cycle" x="410" y="700"></use>
+        <text x="375" y="765" font-size="14" font-weight="bold" fill="#283618">研究</text>
+        <text x="375" y="785" font-size="14" font-weight="bold" fill="#283618">综述</text>
+        <path d="M 230,735 C 250,680 340,680 380,690" fill="none" stroke="#a3b18a" stroke-width="2" marker-end="url(#arrow-black-small)"></path>
+        <rect x="285" y="665" width="60" height="30" fill="white" stroke="#283618"></rect>
+        <text x="315" y="680" font-size="12" font-weight="bold" text-anchor="middle" fill="#283618">田野</text>
+        <text x="315" y="692" font-size="12" font-weight="bold" text-anchor="middle" fill="#283618">调查</text>
+
+        <use href="#small-cycle" x="570" y="640"></use>
+        <text x="540" y="700" font-size="14" font-weight="bold" fill="#283618">理论</text>
+        <text x="540" y="720" font-size="14" font-weight="bold" fill="#283618">框架</text>
+        <path d="M 400,665 C 430,620 500,620 540,630" fill="none" stroke="#a3b18a" stroke-width="2" marker-end="url(#arrow-black-small)"></path>
+        <rect x="450" y="605" width="50" height="35" fill="white" stroke="#283618"></rect>
+        <text x="475" y="620" font-size="13" font-weight="bold" text-anchor="middle" fill="#283618">质性</text>
+        <text x="475" y="636" font-size="13" font-weight="bold" text-anchor="middle" fill="#283618">研究</text>
+
+        <use href="#small-cycle" x="730" y="580"></use>
+        <text x="640" y="650" font-size="14" font-weight="bold" fill="#283618">话语</text>
+        <text x="640" y="670" font-size="14" font-weight="bold" fill="#283618">分析</text>
+        <text x="800" y="580" font-size="14" font-weight="bold" fill="#283618">结论与</text>
+        <text x="800" y="600" font-size="14" font-weight="bold" fill="#283618">展望</text>
+        <line x1="620" y1="620" x2="680" y2="600" stroke="#283618" stroke-dasharray="4 4"></line>
+        <path d="M 745,510 L 745,540" stroke="#a3b18a" stroke-width="2" marker-end="url(#arrow-black-small)"></path>
+        <text x="730" y="485" font-size="18" font-family="Times New Roman" font-weight="bold" fill="#283618">A</text>
+        <path d="M 760,480 L 780,480" stroke="#a3b18a" stroke-width="2" marker-end="url(#arrow-light-gray)"></path>
+        <text x="800" y="485" font-size="18" font-family="Times New Roman" font-weight="bold" fill="#283618">I</text>
+        <path d="M 805,495 L 805,510" stroke="#a3b18a" stroke-width="2" marker-end="url(#arrow-light-gray)"></path>
+        <rect x="715" y="490" width="50" height="35" fill="white" stroke="#283618"></rect>
+        <text x="740" y="505" font-size="13" font-weight="bold" text-anchor="middle" fill="#283618">历史</text>
+        <text x="740" y="521" font-size="13" font-weight="bold" text-anchor="middle" fill="#283618">脉络</text>
+        <line x1="785" y1="460" x2="785" y2="530" stroke="#a3b18a" stroke-dasharray="3 3"></line>
+    </g>
+
+    <g id="layer-main-circle">
+        <circle cx="480" cy="340" r="260" fill="white" stroke="#283618" stroke-width="2.5"></circle>
+        
+        <g clip-path="url(#main-circle-clip)" stroke="#b7c09c" stroke-width="1.5" fill="none">
+            <path d="M 300 150 L 450 250 L 550 150 Z" opacity="0.6"></path>
+            <path d="M 400 450 L 500 550 L 650 450" opacity="0.6"></path>
+            <path d="M 200 300 L 350 400 L 350 500" opacity="0.6"></path>
+            <path d="M 700 200 L 600 300 L 600 400 L 750 300 Z" opacity="0.6"></path>
+            <path d="M 450 100 L 450 200 L 300 250" opacity="0.6"></path>
+            <path d="M 600 550 L 550 450 L 700 400" opacity="0.6"></path>
+            <line x1="220" y1="220" x2="350" y2="150" opacity="0.6"></line>
+            <line x1="700" y1="400" x2="600" y2="500" opacity="0.6"></line>
+        </g>
+
+        <line x1="220" y1="340" x2="740" y2="340" stroke="#283618" stroke-width="1.5"></line>
+        <line x1="480" y1="80" x2="480" y2="600" stroke="#283618" stroke-width="1.5"></line>
+
+        <path d="M 450,195 L 510,195 L 510,185 L 535,205 L 510,225 L 510,215 L 450,215 Z" fill="#e9d3b8" stroke="#DDA15E" stroke-width="1"></path>
+        <path d="M 580,310 L 580,370 L 590,370 L 570,395 L 550,370 L 560,370 L 560,310 Z" fill="#e9d3b8" stroke="#DDA15E" stroke-width="1"></path>
+        <path d="M 510,485 L 450,485 L 450,475 L 425,495 L 450,515 L 450,505 L 510,505 Z" fill="#e9d3b8" stroke="#DDA15E" stroke-width="1"></path>
+        <path d="M 380,370 L 380,310 L 370,310 L 390,285 L 410,310 L 400,310 L 400,370 Z" fill="#e9d3b8" stroke="#DDA15E" stroke-width="1"></path>
+        <rect x="355" y="330" width="70" height="24" fill="white" stroke="#283618" stroke-width="1.2"></rect>
+        <text x="390" y="347" font-size="13" font-weight="bold" text-anchor="middle" fill="#283618">跨学科视角</text>
+        <path d="M 390,330 L 390,310" stroke="#283618" stroke-width="1.5" marker-end="url(#arrow-black-small)"></path>
+
+        <g id="center-dialogue">
+            <circle cx="480" cy="340" r="55" fill="#f5f0e6" stroke="#DDA15E" stroke-width="1"></circle>
+            <text x="480" y="335" font-size="18" font-weight="bold" text-anchor="middle" fill="#283618">学术</text>
+            <text x="480" y="358" font-size="18" font-weight="bold" text-anchor="middle" fill="#283618">贡献</text>
+            <path d="M 435,305 A 50 50 0 0 1 480,280" fill="none" stroke="#DDA15E" stroke-width="3" marker-end="url(#arrow-gray)"></path>
+            <path d="M 525,305 A 50 50 0 0 1 535,350" fill="none" stroke="#DDA15E" stroke-width="3" marker-end="url(#arrow-gray)"></path>
+            <path d="M 520,380 A 50 50 0 0 1 470,395" fill="none" stroke="#DDA15E" stroke-width="3" marker-end="url(#arrow-gray)"></path>
+            <path d="M 430,370 A 50 50 0 0 1 425,320" fill="none" stroke="#DDA15E" stroke-width="3" marker-end="url(#arrow-gray)"></path>
+        </g>
+
+        <g id="quadrant-A">
+            <text x="360" y="140" font-size="18" font-weight="bold" text-anchor="middle" fill="#283618">论文选题</text>
+            <text x="360" y="160" font-size="16" font-family="Times New Roman, serif" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#283618">Aim</text>
+            
+            <g transform="translate(360, 205)">
+                <path d="M -15,-20 L 15,-20 L 5,-5 L 5,15 C 5,18 -5,18 -5,15 L -5,-5 Z" fill="#e9d3b8" stroke="#606C38" stroke-width="1.5"></path>
+                <path d="M -20,10 C -30,0 -10,-10 0,-10 C 10,-10 5,0 20,-5" fill="none" stroke="#606C38" stroke-width="1.5" marker-end="url(#arrow-black-small)"></path>
+            </g>
+
+            <g stroke="#606C38" stroke-dasharray="4 2" fill="white" stroke-width="1.2">
+                <rect x="250" y="215" width="100" height="24"></rect>
+                <rect x="250" y="250" width="100" height="24"></rect>
+                <rect x="250" y="285" width="100" height="24"></rect>
+            </g>
+            <g font-size="13" fill="#283618" text-anchor="middle">
+                <text x="300" y="232">研究综述</text>
+                <text x="300" y="267">理论框架</text>
+                <text x="300" y="302">核心概念</text>
+            </g>
+        </g>
+
+        <g id="quadrant-I">
+            <text x="600" y="140" font-size="18" font-weight="bold" text-anchor="middle" fill="#283618">叙事结构</text>
+            <text x="600" y="160" font-size="16" font-family="Times New Roman, serif" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#283618">Interpret</text>
+            
+            <g transform="translate(540, 205)">
+                <line x1="-20" y1="15" x2="20" y2="15" stroke="#606C38" stroke-width="2"></line>
+                <rect x="-15" y="-10" width="20" height="15" fill="#e9d3b8" stroke="#606C38" stroke-width="1.5"></rect>
+                <line x1="-5" y1="5" x2="-5" y2="15" stroke="#606C38" stroke-width="1.5"></line>
+                <circle cx="15" cy="-5" r="4" fill="none" stroke="#606C38" stroke-width="1.5"></circle>
+                <path d="M 15,-1 L 10,10 L 15,15" fill="none" stroke="#606C38" stroke-width="1.5"></path>
+                <circle cx="-5" cy="-2" r="8" fill="none" stroke="#606C38" stroke-width="1.5"></circle>
+                <line x1="2" y1="5" x2="10" y2="12" stroke="#606C38" stroke-width="1.5"></line>
+            </g>
+
+            <g stroke="#606C38" stroke-dasharray="4 2" fill="white" stroke-width="1.2">
+                <rect x="610" y="215" width="100" height="24"></rect>
+                <rect x="610" y="250" width="100" height="24"></rect>
+                <rect x="610" y="285" width="100" height="24"></rect>
+            </g>
+            <g font-size="13" fill="#283618" text-anchor="middle">
+                <text x="660" y="232">话语分析</text>
+                <text x="660" y="267">质性研究</text>
+                <text x="660" y="302">田野调查</text>
+            </g>
+        </g>
+
+        <g id="quadrant-E">
+            <text x="600" y="515" font-size="18" font-weight="bold" text-anchor="middle" fill="#283618">探究证据</text>
+            <text x="600" y="535" font-size="16" font-family="Times New Roman, serif" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#283618">Explore</text>
+            
+            <g transform="translate(540, 420)">
+                <circle cx="-15" cy="5" r="3" fill="#606C38"></circle>
+                <circle cx="0" cy="-10" r="3" fill="#606C38"></circle>
+                <circle cx="15" cy="5" r="3" fill="#606C38"></circle>
+                <circle cx="5" cy="15" r="3" fill="#606C38"></circle>
+                <line x1="-15" y1="5" x2="0" y2="-10" stroke="#606C38" stroke-width="1" stroke-dasharray="2 2"></line>
+                <line x1="0" y1="-10" x2="15" y2="5" stroke="#606C38" stroke-width="1" stroke-dasharray="2 2"></line>
+                <line x1="-15" y1="5" x2="5" y2="15" stroke="#606C38" stroke-width="1" stroke-dasharray="2 2"></line>
+                <line x1="15" y1="5" x2="5" y2="15" stroke="#606C38" stroke-width="1" stroke-dasharray="2 2"></line>
+                <circle cx="0" cy="0" r="10" fill="none" stroke="#283618" stroke-width="1.5"></circle>
+                <line x1="7" y1="7" x2="16" y2="16" stroke="#283618" stroke-width="2"></line>
+            </g>
+
+            <g stroke="#606C38" stroke-dasharray="4 2" fill="white" stroke-width="1.2">
+                <rect x="610" y="365" width="100" height="24"></rect>
+                <rect x="610" y="400" width="100" height="24"></rect>
+                <rect x="610" y="435" width="100" height="24"></rect>
+            </g>
+            <g font-size="13" fill="#283618" text-anchor="middle">
+                <text x="660" y="382">研究假设</text>
+                <text x="660" y="417">历史脉络</text>
+                <text x="660" y="452">参考文献</text>
+            </g>
+        </g>
+
+        <g id="quadrant-D">
+            <text x="360" y="515" font-size="18" font-weight="bold" text-anchor="middle" fill="#283618">萃取智慧</text>
+            <text x="360" y="535" font-size="16" font-family="Times New Roman, serif" font-weight="bold" text-anchor="middle" text-decoration="underline" fill="#283618">Derive</text>
+            
+            <g transform="translate(360, 420)">
+                <rect x="-20" y="-5" width="10" height="10" fill="none" stroke="#606C38" stroke-width="1.5"></rect>
+                <rect x="5" y="-18" width="15" height="8" fill="none" stroke="#606C38" stroke-width="1.5"></rect>
+                <rect x="5" y="-4" width="15" height="8" fill="none" stroke="#606C38" stroke-width="1.5"></rect>
+                <rect x="5" y="10" width="15" height="8" fill="none" stroke="#606C38" stroke-width="1.5"></rect>
+                <path d="M -10,0 L -2,0 L -2,-14 L 5,-14 M -2,0 L 5,0 M -2,0 L -2,14 L 5,14" fill="none" stroke="#606C38" stroke-width="1.5"></path>
+            </g>
+
+            <g stroke="#606C38" stroke-dasharray="4 2" fill="white" stroke-width="1.2">
+                <rect x="250" y="365" width="100" height="24"></rect>
+                <rect x="250" y="400" width="100" height="24"></rect>
+                <rect x="250" y="435" width="100" height="24"></rect>
+            </g>
+            <g font-size="13" fill="#283618" text-anchor="middle">
+                <text x="300" y="382">创新观点</text>
+                <text x="300" y="417">学术贡献</text>
+                <text x="300" y="452">结论与展望</text>
+            </g>
+        </g>
+    </g>
+
+    <g id="layer-global-titles">
+        <text x="480" y="930" font-size="18" font-weight="bold" font-family="'Times New Roman', 'SimHei', sans-serif" fill="#283618" text-anchor="middle">图 2 文科论文写作研究模式</text>
+    </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

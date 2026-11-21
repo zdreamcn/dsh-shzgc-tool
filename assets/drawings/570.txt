@@ -1,0 +1,222 @@
+<svg width="1200" height="900" viewBox="0 0 1200 900" xmlns="http://www.w3.org/2000/svg">
+    <!-- 定义区 (Arrowheads & Styles) -->
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E407C"></path>
+        </marker>
+        
+        <style>
+            .font-title { font-family: 'Microsoft YaHei', SimHei, sans-serif; font-size: 18px; font-weight: bold; fill: #1E407C; }
+            .font-label { font-family: 'Microsoft YaHei', SimHei, sans-serif; font-size: 16px; font-weight: bold; fill: #FFFFFF; }
+            .font-box-bold { font-family: 'Microsoft YaHei', SimHei, sans-serif; font-size: 16px; font-weight: bold; fill: #000000; }
+            .font-box-normal { font-family: 'Microsoft YaHei', SimHei, sans-serif; font-size: 14px; fill: #000000; }
+            .font-bottom-title { font-family: 'Microsoft YaHei', SimHei, sans-serif; font-size: 20px; font-weight: bold; fill: #1E407C; }
+            
+            /* 所有圆角已彻底移除 */
+            .box-dashed { fill: none; stroke: #1E407C; stroke-width: 1.5; stroke-dasharray: 6, 4; }
+            .box-light-blue { fill: #D4E1F4; stroke: #B8CBE0; stroke-width: 1.5; }
+            .box-yellow { fill: #FEF4CC; stroke: #E7D688; stroke-width: 1.5; }
+            .line-arrow { stroke: #1E407C; stroke-width: 2; }
+            .big-arrow { fill: #1E407C; }
+            .label-shape { fill: #1E407C; }
+        </style>
+    </defs>
+
+    <!-- 纯白背景 -->
+    <rect width="100%" height="100%" fill="#FFFFFF"></rect>
+
+    <!-- ========================================== -->
+    <!-- SECTION 1: 时代背景与挑战 (顶部全宽) -->
+    <!-- ========================================== -->
+    <g id="section-1">
+        <rect x="50" y="40" width="1100" height="180" class="box-dashed"></rect>
+        <text x="1115" y="130" class="font-title" writing-mode="vertical-rl" text-anchor="middle" letter-spacing="4">时代背景</text>
+
+        <!-- Row 1: 核心诉求 -->
+        <path d="M 65 55 h 90 l 15 18 l -15 18 h -90 z" class="label-shape"></path>
+        <text x="110" y="78" class="font-label" text-anchor="middle">核心诉求</text>
+        <line x1="170" y1="73" x2="180" y2="73" class="line-arrow" marker-end="url(#arrow)"></line>
+        
+        <rect x="180" y="55" width="840" height="36" class="box-light-blue"></rect>
+        <text x="600" y="78" class="font-box-bold" text-anchor="middle">规模化标准教育与学生个性化发展需求之间的深层矛盾</text>
+        
+        <!-- 分流箭头 -->
+        <line x1="600" y1="91" x2="600" y2="100" class="line-arrow"></line>
+        <line x1="380" y1="100" x2="820" y2="100" class="line-arrow"></line>
+        <line x1="380" y1="100" x2="380" y2="110" class="line-arrow" marker-end="url(#arrow)"></line>
+        <line x1="820" y1="100" x2="820" y2="110" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <!-- Row 2: 技术挑战 -->
+        <path d="M 65 118 h 90 l 15 18 l -15 18 h -90 z" class="label-shape"></path>
+        <text x="110" y="141" class="font-label" text-anchor="middle">技术挑战</text>
+        <line x1="170" y1="136" x2="180" y2="136" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <rect x="180" y="115" width="400" height="46" class="box-light-blue"></rect>
+        <text x="380" y="143" class="font-box-bold" text-anchor="middle">多维认知差异难以精准量化且存在<tspan fill="#CC0000">动态漂移</tspan></text>
+
+        <rect x="620" y="115" width="400" height="46" class="box-light-blue"></rect>
+        <text x="820" y="143" class="font-box-bold" text-anchor="middle">海量异构教学资源缺乏与学情的<tspan fill="#CC0000">语义对齐</tspan></text>
+    </g>
+
+    <!-- Transition 1: Top to Middle (双轨引导) -->
+    <path d="M 305 225 v 15 h -10 l 20 20 l 20 -20 h -10 v -15 z" class="big-arrow"></path>
+    <path d="M 875 225 v 15 h -10 l 20 20 l 20 -20 h -10 v -15 z" class="big-arrow"></path>
+
+    <!-- ========================================== -->
+    <!-- SECTION 2: 数字画像建模 (中部左侧) -->
+    <!-- ========================================== -->
+    <g id="section-2">
+        <rect x="50" y="260" width="530" height="300" class="box-dashed"></rect>
+        <text x="545" y="410" class="font-title" writing-mode="vertical-rl" text-anchor="middle" letter-spacing="4">画像建模</text>
+
+        <!-- Row 1: 多模态数据 -->
+        <path d="M 65 285 h 65 l 15 18 l -15 18 h -65 z" class="label-shape"></path>
+        <text x="105" y="308" class="font-label" text-anchor="middle">数据源</text>
+        <line x1="145" y1="303" x2="160" y2="303" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <rect x="160" y="280" width="310" height="46" class="box-light-blue"></rect>
+        <text x="315" y="302" class="font-box-bold" text-anchor="middle">汇聚课堂交互行为与眼动评测数据</text>
+        <text x="315" y="318" class="font-box-normal" text-anchor="middle">（客观行为层）</text>
+
+        <line x1="315" y1="326" x2="315" y2="341" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <!-- Row 2: 知识图谱 -->
+        <path d="M 65 345 h 65 l 15 18 l -15 18 h -65 z" class="label-shape"></path>
+        <text x="105" y="368" class="font-label" text-anchor="middle">图谱化</text>
+        <line x1="145" y1="363" x2="160" y2="363" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <rect x="160" y="345" width="310" height="46" class="box-light-blue"></rect>
+        <text x="315" y="367" class="font-box-bold" text-anchor="middle">挖掘学科概念实体及前置依赖关系</text>
+        <text x="315" y="383" class="font-box-normal" text-anchor="middle">（本体语义层）</text>
+
+        <line x1="315" y1="391" x2="315" y2="406" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <!-- Row 3: 认知映射 -->
+        <path d="M 65 435 h 65 l 15 18 l -15 18 h -65 z" class="label-shape"></path>
+        <text x="105" y="458" class="font-label" text-anchor="middle">映射重构</text>
+        <line x1="145" y1="453" x2="160" y2="453" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <rect x="160" y="415" width="310" height="120" class="box-light-blue"></rect>
+        <text x="315" y="435" class="font-box-bold" text-anchor="middle">基于贝叶斯网络的高阶画像追踪</text>
+        
+        <!-- 内嵌黄色小标签 -->
+        <rect x="172" y="450" width="135" height="65" class="box-yellow"></rect>
+        <text x="239.5" y="475" class="font-box-normal" text-anchor="middle" font-weight="bold">知识掌握度量化</text>
+        <text x="239.5" y="495" class="font-box-normal" text-anchor="middle">隐马尔可夫追踪</text>
+
+        <rect x="322" y="450" width="135" height="65" class="box-yellow"></rect>
+        <text x="389.5" y="475" class="font-box-normal" text-anchor="middle" font-weight="bold">认知盲区探测器</text>
+        <text x="389.5" y="495" class="font-box-normal" text-anchor="middle">局部拓扑图推演</text>
+    </g>
+
+    <!-- Cross-Section Flow (数字画像 -> 智能干预) -->
+    <path d="M 585 400 h 15 v -10 l 20 20 l -20 20 v -10 h -15 z" class="big-arrow"></path>
+
+    <!-- ========================================== -->
+    <!-- SECTION 3: 智能干预路径 (中部右侧) -->
+    <!-- ========================================== -->
+    <g id="section-3">
+        <rect x="620" y="260" width="530" height="300" class="box-dashed"></rect>
+        <text x="1115" y="410" class="font-title" writing-mode="vertical-rl" text-anchor="middle" letter-spacing="4">智能干预</text>
+
+        <!-- Row 1: 策略引擎 -->
+        <path d="M 635 285 h 65 l 15 18 l -15 18 h -65 z" class="label-shape"></path>
+        <text x="675" y="308" class="font-label" text-anchor="middle">策略引擎</text>
+        <line x1="715" y1="303" x2="730" y2="303" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <rect x="730" y="280" width="310" height="46" class="box-light-blue"></rect>
+        <text x="885" y="302" class="font-box-bold" text-anchor="middle">协同过滤推荐与强化学习路径规划</text>
+        <text x="885" y="318" class="font-box-normal" text-anchor="middle">（算法决策层）</text>
+
+        <!-- 1进3出分支 -->
+        <line x1="885" y1="326" x2="885" y2="335" class="line-arrow"></line>
+        <line x1="770" y1="335" x2="1000" y2="335" class="line-arrow"></line>
+        <line x1="770" y1="335" x2="770" y2="345" class="line-arrow" marker-end="url(#arrow)"></line>
+        <line x1="885" y1="335" x2="885" y2="345" class="line-arrow" marker-end="url(#arrow)"></line>
+        <line x1="1000" y1="335" x2="1000" y2="345" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <!-- Row 2: 动态干预 -->
+        <path d="M 635 355 h 65 l 15 18 l -15 18 h -65 z" class="label-shape"></path>
+        <text x="675" y="378" class="font-label" text-anchor="middle">动态执行</text>
+        <line x1="715" y1="373" x2="720" y2="373" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <!-- 三分结构 -->
+        <rect x="720" y="350" width="100" height="56" class="box-yellow"></rect>
+        <text x="770" y="373" class="font-box-normal" text-anchor="middle" font-weight="bold">动态难度微调</text>
+        <text x="770" y="393" class="font-box-normal" text-anchor="middle">保持心流区</text>
+
+        <rect x="835" y="350" width="100" height="56" class="box-yellow"></rect>
+        <text x="885" y="373" class="font-box-normal" text-anchor="middle" font-weight="bold">前置补偿推送</text>
+        <text x="885" y="393" class="font-box-normal" text-anchor="middle">修补知识图</text>
+
+        <rect x="950" y="350" width="100" height="56" class="box-yellow"></rect>
+        <text x="1000" y="373" class="font-box-normal" text-anchor="middle" font-weight="bold">易错概念强化</text>
+        <text x="1000" y="393" class="font-box-normal" text-anchor="middle">打破固化域</text>
+
+        <!-- 3合1闭环 -->
+        <line x1="770" y1="406" x2="770" y2="415" class="line-arrow"></line>
+        <line x1="885" y1="406" x2="885" y2="415" class="line-arrow"></line>
+        <line x1="1000" y1="406" x2="1000" y2="415" class="line-arrow"></line>
+        <line x1="770" y1="415" x2="1000" y2="415" class="line-arrow"></line>
+        <line x1="885" y1="415" x2="885" y2="425" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <!-- Row 3: 教学支架 -->
+        <path d="M 635 445 h 65 l 15 18 l -15 18 h -65 z" class="label-shape"></path>
+        <text x="675" y="468" class="font-label" text-anchor="middle">双向支架</text>
+        <line x1="715" y1="463" x2="730" y2="463" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <rect x="730" y="430" width="310" height="100" class="box-light-blue"></rect>
+        <text x="885" y="455" class="font-box-bold" text-anchor="middle">自适应导学系统的终端双向赋能</text>
+        <text x="885" y="480" class="font-box-normal" text-anchor="middle">1. 学生端：自发性辅助练习与支架搭建</text>
+        <text x="885" y="505" class="font-box-normal" text-anchor="middle">2. 教师端：异常进度预警及教学干预参考</text>
+    </g>
+
+    <!-- Transition 2: Middle to Bottom -->
+    <path d="M 305 565 v 15 h -10 l 20 20 l 20 -20 h -10 v -15 z" class="big-arrow"></path>
+    <path d="M 875 565 v 15 h -10 l 20 20 l 20 -20 h -10 v -15 z" class="big-arrow"></path>
+
+    <!-- ========================================== -->
+    <!-- SECTION 4: 闭环评价与成效价值 (底部全宽) -->
+    <!-- ========================================== -->
+    <g id="section-4">
+        <rect x="50" y="600" width="1100" height="220" class="box-dashed"></rect>
+        <text x="1115" y="710" class="font-title" writing-mode="vertical-rl" text-anchor="middle" letter-spacing="4">价值升华</text>
+
+        <!-- Row 1: 多维评价 -->
+        <path d="M 65 625 h 90 l 15 18 l -15 18 h -90 z" class="label-shape"></path>
+        <text x="110" y="648" class="font-label" text-anchor="middle">闭环评价</text>
+        <line x1="170" y1="643" x2="180" y2="643" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <rect x="180" y="620" width="840" height="46" class="box-light-blue"></rect>
+        <text x="600" y="648" class="font-box-bold" text-anchor="middle">建立形成性过程指标与总结性终末学业表现相融合的数据验证机制</text>
+
+        <!-- 分流引出结论 -->
+        <line x1="600" y1="666" x2="600" y2="680" class="line-arrow"></line>
+        <line x1="380" y1="680" x2="820" y2="680" class="line-arrow"></line>
+        <line x1="380" y1="680" x2="380" y2="695" class="line-arrow" marker-end="url(#arrow)"></line>
+        <line x1="820" y1="680" x2="820" y2="695" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <!-- Row 2: 理论与实践产出 -->
+        <path d="M 65 725 h 90 l 15 18 l -15 18 h -90 z" class="label-shape"></path>
+        <text x="110" y="748" class="font-label" text-anchor="middle">成效辐射</text>
+        <line x1="170" y1="743" x2="180" y2="743" class="line-arrow" marker-end="url(#arrow)"></line>
+
+        <!-- 左侧价值 -->
+        <rect x="180" y="700" width="400" height="90" class="box-light-blue"></rect>
+        <text x="380" y="730" class="font-box-bold" text-anchor="middle" fill="#CC0000">科研理论维度：</text>
+        <text x="380" y="755" class="font-box-normal" text-anchor="middle" font-weight="bold">揭示复杂网络环境下学生群体认知的演进规律，</text>
+        <text x="380" y="775" class="font-box-normal" text-anchor="middle" font-weight="bold">打破传统单向传授教育范式的“黑盒”效应。</text>
+        
+        <!-- 右侧价值 -->
+        <rect x="620" y="700" width="400" height="90" class="box-light-blue"></rect>
+        <text x="820" y="730" class="font-box-bold" text-anchor="middle" fill="#CC0000">社会实践维度：</text>
+        <text x="820" y="755" class="font-box-normal" text-anchor="middle" font-weight="bold">为基础教育场景提供一套可量化、可复制的</text>
+        <text x="820" y="775" class="font-box-normal" text-anchor="middle" font-weight="bold">规模化因材施教自适应解决方案引擎。</text>
+    </g>
+
+    <!-- 底部全局图注 -->
+    <text x="600" y="865" class="font-bottom-title" text-anchor="middle">图1 智慧课堂：基于认知图谱的智能分层教学模式系统工程框架</text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

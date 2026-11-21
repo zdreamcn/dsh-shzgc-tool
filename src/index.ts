@@ -20,6 +20,7 @@ import {
   clearXjbtCredentials, readXjbtCredentials, writeXjbtCredentials,
 } from './xjbt-credentials.ts'
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
+import { listDrawings, readDrawing } from './drawings.ts'
 import { openLearnSite } from './xjbt-learn-site.ts'
 import { buildAuthorizeUrl, buildExamEntryUrls } from './jxjy-exam-entry.ts'
 import {
@@ -2483,6 +2484,73 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 科研绘图：列表（只有标题和搜索文字，不含 SVG 本身）。
+     *
+     *   GET /preferences/drawings/list
+     *   → { ok, drawings: [{ id, title, text }] }
+     *
+     * 186 张合计 2.93 MB，一次性发全部 SVG 会白等 —— 所以列表
+     * 只给元信息，点开某张时再走下面的 detail 接口。
+     */
+    const disposeDrawingsList = registerRouteSafely(ctx, host, 'drawings-list', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/drawings/list',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        try {
+          const drawings = await listDrawings(pluginRoot())
+          sendJsonBody(response, 200, { ok: true, drawings })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('list drawings failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    /*
+     * 科研绘图：读单张 SVG。
+     *
+     *   GET /preferences/drawings/item?id=142
+     *   → { ok, id, svg }
+     */
+    const disposeDrawingsItem = registerRouteSafely(ctx, host, 'drawings-item', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/drawings/item',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const id = (url.searchParams.get('id') ?? '').trim()
+
+        if (id === '') {
+          sendJsonBody(response, 400, { ok: false, error: '缺少 id。' })
+          return
+        }
+        /* id 直接拼文件名，挡一下路径穿越 */
+        if (id.includes('..') || id.includes('/') || id.includes('\\')) {
+          sendJsonBody(response, 400, { ok: false, error: 'id 不合法。' })
+          return
+        }
+
+        try {
+          const svg = await readDrawing(pluginRoot(), id)
+          if (svg === undefined) {
+            sendJsonBody(response, 404, { ok: false, error: '没有这张图。' })
+            return
+          }
+          sendJsonBody(response, 200, { ok: true, id, svg })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('read drawing failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    /*
+     * 电信通讯：保存 .vcf 通讯录文件。    /*
      * 电信通讯：保存 .vcf 通讯录文件。    /*
      * 电信通讯：保存 .vcf 通讯录文件。
      *
@@ -5339,6 +5407,8 @@ data: ${JSON.stringify(event)}
       disposeXjbtContinueEdu()
       disposeXjbtCredentials()
       disposeJxjyData()
+      disposeDrawingsList()
+      disposeDrawingsItem()
       disposeSaveVcf()
       disposeJxjyOverview()
       disposeJxjyLogout()

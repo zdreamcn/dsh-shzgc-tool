@@ -1,0 +1,261 @@
+<svg viewBox="-50 -70 1700 1080" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="darkGreenGrad">
+      <stop offset="0%" style="stop-color:#2d7a5e;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#1e5a44;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <radialGradient id="orangeGrad">
+      <stop offset="0%" style="stop-color:#d97041;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#b85530;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <linearGradient id="lightOrange" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fce8dc;stop-opacity:0.4"></stop>
+      <stop offset="100%" style="stop-color:#f5d5c5;stop-opacity:0.3"></stop>
+    </linearGradient>
+    
+    <radialGradient id="lightGreenBg">
+      <stop offset="0%" style="stop-color:#d4e8e0;stop-opacity:0.5"></stop>
+      <stop offset="100%" style="stop-color:#c0ddd1;stop-opacity:0.3"></stop>
+    </radialGradient>
+    
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#2d7a5e"></polygon>
+    </marker>
+    
+    <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#d97041"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- 最外层虚线圆 -->
+  <circle cx="800" cy="450" r="400" fill="none" stroke="#b0b0b0" stroke-width="2" stroke-dasharray="8,4" opacity="0.5"></circle>
+  
+  <!-- 8个大花瓣背景 -->
+  <ellipse cx="800" cy="180" rx="160" ry="75" fill="url(#lightGreenBg)" opacity="0.7"></ellipse>
+  <ellipse cx="1056" cy="256" rx="160" ry="75" fill="url(#lightGreenBg)" opacity="0.7" transform="rotate(45, 800, 450)"></ellipse>
+  <ellipse cx="1132" cy="450" rx="160" ry="75" fill="url(#lightGreenBg)" opacity="0.7" transform="rotate(90, 800, 450)"></ellipse>
+  <ellipse cx="1056" cy="644" rx="160" ry="75" fill="url(#lightGreenBg)" opacity="0.7" transform="rotate(135, 800, 450)"></ellipse>
+  <ellipse cx="800" cy="720" rx="160" ry="75" fill="url(#lightGreenBg)" opacity="0.7"></ellipse>
+  <ellipse cx="544" cy="644" rx="160" ry="75" fill="url(#lightGreenBg)" opacity="0.7" transform="rotate(-135, 800, 450)"></ellipse>
+  <ellipse cx="468" cy="450" rx="160" ry="75" fill="url(#lightGreenBg)" opacity="0.7" transform="rotate(-90, 800, 450)"></ellipse>
+  <ellipse cx="544" cy="256" rx="160" ry="75" fill="url(#lightGreenBg)" opacity="0.7" transform="rotate(-45, 800, 450)"></ellipse>
+  
+  <!-- 8个主花瓣（深绿色椭圆） -->
+  <ellipse cx="800" cy="180" rx="115" ry="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></ellipse>
+  <text x="800" y="187" text-anchor="middle" font-size="20" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">技术创新</text>
+  
+  <ellipse cx="1056" cy="256" rx="115" ry="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2" transform="rotate(45, 1056, 256)"></ellipse>
+  <text x="1056" y="263" text-anchor="middle" font-size="20" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" transform="rotate(45, 1056, 256)">市场拓展</text>
+  
+  <ellipse cx="1132" cy="450" rx="115" ry="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></ellipse>
+  <text x="1132" y="457" text-anchor="middle" font-size="20" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">产业协同</text>
+  
+  <ellipse cx="1056" cy="644" rx="115" ry="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2" transform="rotate(-45, 1056, 644)"></ellipse>
+  <text x="1056" y="651" text-anchor="middle" font-size="20" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" transform="rotate(-45, 1056, 644)">人才培养</text>
+  
+  <ellipse cx="800" cy="720" rx="115" ry="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></ellipse>
+  <text x="800" y="727" text-anchor="middle" font-size="20" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">金融支持</text>
+  
+  <ellipse cx="544" cy="644" rx="115" ry="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2" transform="rotate(45, 544, 644)"></ellipse>
+  <text x="544" y="651" text-anchor="middle" font-size="20" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" transform="rotate(45, 544, 644)">政策引导</text>
+  
+  <ellipse cx="468" cy="450" rx="115" ry="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></ellipse>
+  <text x="468" y="457" text-anchor="middle" font-size="20" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">资源整合</text>
+  
+  <ellipse cx="544" cy="256" rx="115" ry="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2" transform="rotate(-45, 544, 256)"></ellipse>
+  <text x="544" y="263" text-anchor="middle" font-size="20" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" transform="rotate(-45, 544, 256)">平台建设</text>
+  
+  <!-- 16个中等圆（错落分布在花瓣之间） -->
+  <circle cx="800" cy="90" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="800" y="88" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">研发</text>
+  <text x="800" y="101" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">中心</text>
+  
+  <circle cx="950" cy="130" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="950" y="128" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">专利</text>
+  <text x="950" y="141" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">保护</text>
+  
+  <circle cx="1140" cy="200" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="1140" y="198" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">营销</text>
+  <text x="1140" y="211" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">网络</text>
+  
+  <circle cx="1210" cy="350" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="1210" y="348" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">供应</text>
+  <text x="1210" y="361" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">链</text>
+  
+  <circle cx="1202" cy="526" r="26" fill="white" stroke="#2d7a5e" stroke-width="2" class=""></circle>
+  <text x="1202" y="524" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" class="">联合</text>
+  <text x="1202" y="537" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" class="">研发</text>
+  
+  <circle cx="1140" cy="700" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="1140" y="698" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">实训</text>
+  <text x="1140" y="711" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">基地</text>
+  
+  <circle cx="950" cy="770" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="950" y="768" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">风险</text>
+  <text x="950" y="781" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">投资</text>
+  
+  <circle cx="800" cy="810" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="800" y="808" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">产业</text>
+  <text x="800" y="821" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">基金</text>
+  
+  <circle cx="650" cy="770" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="650" y="768" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">税收</text>
+  <text x="650" y="781" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">优惠</text>
+  
+  <circle cx="460" cy="700" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="460" y="698" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">用地</text>
+  <text x="460" y="711" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">支持</text>
+  
+  <circle cx="390" cy="550" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="390" y="548" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">孵化</text>
+  <text x="390" y="561" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">器</text>
+  
+  <circle cx="390" cy="350" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="390" y="348" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">信息</text>
+  <text x="390" y="361" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">共享</text>
+  
+  <circle cx="460" cy="200" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="460" y="198" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">技术</text>
+  <text x="460" y="211" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">转移</text>
+  
+  <circle cx="650" cy="130" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="650" y="128" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">标准</text>
+  <text x="650" y="141" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">制定</text>
+  
+  <circle cx="970" cy="450" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="970" y="448" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">品牌</text>
+  <text x="970" y="461" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">建设</text>
+  
+  <circle cx="630" cy="450" r="26" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="630" y="448" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">智库</text>
+  <text x="630" y="461" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">咨询</text>
+  
+  <!-- 连接线 -->
+  <line x1="800" y1="116" x2="800" y2="140" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)"></line>
+  <line x1="975" y1="150" x2="1015" y2="215" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)"></line>
+  <line x1="1165" y1="215" x2="1110" y2="250" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)"></line>
+  
+  <line x1="1185" y1="535" x2="1115" y2="600" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)"></line>
+  <line x1="1115" y1="710" x2="1030" y2="665" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)"></line>
+  <line x1="940" y1="745" x2="850" y2="735" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)"></line>
+  <line x1="798" y1="785" x2="813" y2="760" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)" class=""></line>
+  <line x1="665" y1="755" x2="590" y2="665" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)"></line>
+  <line x1="475" y1="685" x2="530" y2="660" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)"></line>
+  <line x1="405" y1="535" x2="445" y2="495" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)"></line>
+  
+  <line x1="475" y1="215" x2="530" y2="240" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)"></line>
+  <line x1="665" y1="145" x2="730" y2="165" stroke="#2d7a5e" stroke-width="1.5" marker-end="url(#arrowGreen)"></line>
+  
+  <!-- 中心橙色圆 -->
+  <circle cx="800" cy="450" r="85" fill="url(#orangeGrad)" stroke="#a84020" stroke-width="3"></circle>
+  <text x="800" y="435" text-anchor="middle" font-size="30" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">产业</text>
+  <text x="800" y="470" text-anchor="middle" font-size="30" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">生态</text>
+  
+  <!-- ===== 左侧：重叠圆形组 ===== -->
+  <circle cx="130" cy="280" r="75" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2" opacity="0.85"></circle>
+  <text x="130" y="270" text-anchor="middle" font-size="18" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">企业</text>
+  <text x="130" y="293" text-anchor="middle" font-size="18" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">主体</text>
+  
+  <circle cx="85" cy="400" r="80" fill="#5159a3" stroke="#3d4580" stroke-width="2"></circle>
+  <text x="85" y="390" text-anchor="middle" font-size="24" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">创新</text>
+  <text x="85" y="418" text-anchor="middle" font-size="24" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">驱动</text>
+  
+  <circle cx="130" cy="530" r="70" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2" opacity="0.85"></circle>
+  <text x="130" y="523" text-anchor="middle" font-size="17" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">服务</text>
+  <text x="130" y="544" text-anchor="middle" font-size="17" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">配套</text>
+  
+  <!-- 左侧小元素 -->
+  <ellipse cx="95" cy="640" rx="60" ry="30" fill="white" stroke="#2d7a5e" stroke-width="2" class=""></ellipse>
+  <text x="95" y="637" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">检验</text>
+  <text x="95" y="653" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">检测</text>
+  
+  <ellipse cx="155" cy="700" rx="60" ry="30" fill="white" stroke="#2d7a5e" stroke-width="2"></ellipse>
+  <text x="155" y="697" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">法律</text>
+  <text x="155" y="713" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">咨询</text>
+  
+  <ellipse cx="95" cy="760" rx="60" ry="30" fill="white" stroke="#2d7a5e" stroke-width="2"></ellipse>
+  <text x="95" y="757" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">人力</text>
+  <text x="95" y="773" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">资源</text>
+  
+  
+  
+  
+  
+  <!-- 连接虚线到中心 -->
+  <line x1="205" y1="340" x2="360" y2="400" stroke="#d97041" stroke-width="2" stroke-dasharray="8,4"></line>
+  <line x1="165" y1="440" x2="360" y2="450" stroke="#d97041" stroke-width="2" stroke-dasharray="8,4"></line>
+  
+  <!-- ===== 右侧：弧形排列模块 ===== -->
+  <path d="M 1420 250 Q 1480 280 1480 340 L 1520 340 Q 1520 260 1440 220 Z" fill="#8b7355" stroke="#6d5a42" stroke-width="2"></path>
+  <text x="1474" y="274" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" class="">产业</text>
+  <text x="1489" y="298" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" class="">集群</text>
+  
+  <ellipse cx="1485" cy="400" rx="65" ry="32" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="1485" y="405" text-anchor="middle" font-size="16" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">龙头企业</text>
+  
+  <ellipse cx="1485" cy="460" rx="65" ry="32" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="1485" y="465" text-anchor="middle" font-size="16" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">中小企业</text>
+  
+  <ellipse cx="1485" cy="520" rx="65" ry="32" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="1485" y="525" text-anchor="middle" font-size="16" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">初创企业</text>
+  
+  <path d="M 1420 560 Q 1480 590 1480 650 L 1520 650 Q 1520 570 1440 530 Z" fill="#8b7355" stroke="#6d5a42" stroke-width="2" class="" transform="translate(-11,0)"></path>
+  <text x="1469" y="591" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" class="">协同</text>
+  <text x="1481" y="616" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" class="">发展</text>
+  
+  <!-- 右侧小圆点 -->
+  
+  
+  
+  <circle cx="1410" cy="550" r="18" fill="white" stroke="#d4c4a5" stroke-width="2"></circle>
+  <text x="1410" y="556" text-anchor="middle" font-size="11" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">协作</text>
+  
+  
+  <line x1="1428" y1="545" x2="1455" y2="530" stroke="#9d8b7a" stroke-width="1.5" stroke-dasharray="3,2"></line>
+  
+  <line x1="1400" y1="400" x2="1240" y2="430" stroke="#d97041" stroke-width="2" stroke-dasharray="8,4"></line>
+  <line x1="1400" y1="500" x2="1240" y2="470" stroke="#d97041" stroke-width="2" stroke-dasharray="8,4"></line>
+  
+  <!-- ===== 顶部：弧形标签组 ===== -->
+  <path d="M 320 -30 Q 450 10 580 -30" fill="none" stroke="#d97041" stroke-width="2.5" class="multi-selected" transform="translate(0,69)"></path>
+  <rect x="390" y="19" width="130" height="35" fill="white" stroke="#d97041" stroke-width="2" class="multi-selected"></rect>
+  <text x="455" y="42" text-anchor="middle" font-size="17" font-weight="bold" fill="#d97041" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" class="multi-selected">创新要素</text>
+  
+  
+  <path d="M 1020 -30 Q 1150 10 1280 -30" fill="none" stroke="#d97041" stroke-width="2.5" class="multi-selected" transform="translate(0,69)"></path>
+  <rect x="1080" y="19" width="130" height="35" fill="white" stroke="#d97041" stroke-width="2" class="multi-selected"></rect>
+  <text x="1145" y="42" text-anchor="middle" font-size="17" font-weight="bold" fill="#d97041" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" class="multi-selected">产业链条</text>
+  
+  
+  <!-- ===== 底部：扇形展开元素 ===== -->
+  <ellipse cx="420" cy="915" rx="65" ry="28" fill="white" stroke="#d97041" stroke-width="2" transform="rotate(-15, 420, 915)"></ellipse>
+  <text x="420" y="921" text-anchor="middle" font-size="16" font-weight="bold" fill="#d97041" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" transform="rotate(-15, 420, 920)">示范应用</text>
+  
+  <ellipse cx="574" cy="930" rx="65" ry="28" fill="white" stroke="#d97041" stroke-width="2" transform="rotate(-5, 620, 930)" class=""></ellipse>
+  <text x="574" y="936" text-anchor="middle" font-size="16" font-weight="bold" fill="#d97041" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" transform="rotate(-5, 620, 935)" class="">成果转化</text>
+  
+  <ellipse cx="1028" cy="930" rx="65" ry="28" fill="white" stroke="#d97041" stroke-width="2" transform="rotate(5, 980, 930)" class=""></ellipse>
+  <text x="1028" y="936" text-anchor="middle" font-size="16" font-weight="bold" fill="#d97041" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" transform="rotate(5, 980, 935)" class="">市场推广</text>
+  
+  <ellipse cx="1180" cy="915" rx="65" ry="28" fill="white" stroke="#d97041" stroke-width="2" transform="rotate(15, 1180, 915)"></ellipse>
+  <text x="1180" y="921" text-anchor="middle" font-size="16" font-weight="bold" fill="#d97041" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif" transform="rotate(15, 1180, 920)">规模效应</text>
+  
+  <line x1="460" y1="900" x2="650" y2="850" stroke="#d97041" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowOrange)"></line>
+  <line x1="950" y1="850" x2="1140" y2="900" stroke="#d97041" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowOrange)"></line>
+  
+  <!-- 顶部标题栏 -->
+  <rect x="600" y="-50" width="400" height="50" fill="#2d7a5e"></rect>
+  <text x="800" y="-19" text-anchor="middle" font-size="26" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">产业创新生态系统</text>
+  
+  <!-- 底部标题栏 -->
+  <rect x="645" y="900" width="310" height="50" fill="#2d7a5e"></rect>
+  <text x="800" y="931" text-anchor="middle" font-size="26" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">产业协同发展</text>
+  
+  <!-- 图表标题 -->
+  <text x="800" y="980" text-anchor="middle" font-size="20" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">图5.1 产业创新生态系统协同发展框架</text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

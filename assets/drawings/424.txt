@@ -1,0 +1,265 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 841.9 595.3" xml:space="preserve" width="841.9" height="595.3">
+<defs>
+  <style type="text/css">
+    .st0{fill:none;stroke:#5041D8;stroke-width:0.7087;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2.8346,2.8346;}
+    .st1{fill:#5041D8;}
+    .st2{fill:none;stroke:#CEA03A;stroke-width:0.7087;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2.8346,2.8346;}
+    .st3{fill:#CEA03A;}
+    .st4{fill:none;stroke:#C30D23;stroke-width:0.7087;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2.8346,2.8346;}
+    .st5{fill:#C30D23;}
+    .st6{fill:none;stroke:#006934;stroke-width:0.7087;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2.8346,2.8346;}
+    .st7{fill:#006934;}
+    .st8{fill:#EFEDFC;}
+    .st9{fill:none;stroke:#5041D8;stroke-width:1.4173;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7.0087,7.0087;}
+    .st10{fill:#625CBB;}
+    .st11{fill:#FEF6E9;}
+    .st12{fill:none;stroke:#CEA03A;stroke-width:1.4173;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7.0087,7.0087;}
+    .st13{fill:#EE9621;}
+    .st14{fill:#F9E5E6;}
+    .st15{fill:none;stroke:#C30D23;stroke-width:1.4173;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7.0087,7.0087;}
+    .st16{fill:#C40004;}
+    .st17{fill:#E8F6EF;}
+    .st18{fill:none;stroke:#006934;stroke-width:1.4173;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7.0087,7.0087;}
+    .st19{fill:#30A281;}
+    .st20{fill:#FFFFFF;stroke:#C30D23;stroke-width:2.8346;stroke-miterlimit:10;}
+    .st21{fill:#FFFFFF;stroke:#5041D8;stroke-width:2.8346;stroke-miterlimit:10;}
+    .st22{fill:#FFFFFF;stroke:#CEA03A;stroke-width:2.8346;stroke-miterlimit:10;}
+    .st23{fill:#FFFFFF;stroke:#009944;stroke-width:2.8346;stroke-miterlimit:10;}
+    .st24{fill:#FFFFFF;stroke:#CEA03A;stroke-width:0.9921;stroke-miterlimit:10;}
+    .st25{fill:#FFFFFF;}
+    .st26{fill:none;stroke:#CEA03A;stroke-width:0.7087;stroke-linecap:round;stroke-linejoin:round;}
+    .st27{fill:none;stroke:#CEA03A;stroke-width:0.7087;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:6.6853,6.6853;}
+    .st28{fill:#FFFFFF;stroke:#5041D8;stroke-width:0.9921;stroke-miterlimit:10;}
+    .st29{fill:#FFFFFF;stroke:#009944;stroke-width:0.9921;stroke-miterlimit:10;}
+    .st30{fill:#231815;}
+    .st31{fill:#009944;}
+    .st32{font-family:'SourceHanSansSC-Bold-GBpc-EUC-H';}
+    .st33{font-size:14.4229px;}
+    .st34{font-size:13.5985px;}
+    .st35{font-size:12.8135px;}
+    .st36{font-size:10.7438px;}
+    .st37{font-size:11.8321px;}
+    .st38{font-size:16.9812px;}
+  </style>
+</defs>
+
+<!-- 外围虚线框 - 第一层 -->
+<g id="outer_frames">
+  <!-- 左上角大框 -->
+  <path class="st8" d="M85,98h175c3.3,0,6,2.7,6,6v85c0,3.3-2.7,6-6,6H85c-3.3,0-6-2.7-6-6v-85C79,100.7,81.7,98,85,98z"></path>
+  <path class="st9" d="M85,98h175c3.3,0,6,2.7,6,6v85c0,3.3-2.7,6-6,6H85c-3.3,0-6-2.7-6-6v-85C79,100.7,81.7,98,85,98z"></path>
+  
+  <!-- 右上角大框 -->
+  <path class="st11" d="M581,98h175c3.3,0,6,2.7,6,6v85c0,3.3-2.7,6-6,6H581c-3.3,0-6-2.7-6-6v-85C575,100.7,577.7,98,581,98z"></path>
+  <path class="st12" d="M581,98h175c3.3,0,6,2.7,6,6v85c0,3.3-2.7,6-6,6H581c-3.3,0-6-2.7-6-6v-85C575,100.7,577.7,98,581,98z"></path>
+  
+  <!-- 左下角大框 -->
+  <path class="st14" d="M85,401h175c3.3,0,6,2.7,6,6v85c0,3.3-2.7,6-6,6H85c-3.3,0-6-2.7-6-6v-85C79,403.7,81.7,401,85,401z" transform="translate(-3,-2)"></path>
+  <path class="st15" d="M85,401h175c3.3,0,6,2.7,6,6v85c0,3.3-2.7,6-6,6H85c-3.3,0-6-2.7-6-6v-85C79,403.7,81.7,401,85,401z"></path>
+  
+  <!-- 右下角大框 -->
+  <path class="st17" d="M581,401h175c3.3,0,6,2.7,6,6v85c0,3.3-2.7,6-6,6H581c-3.3,0-6-2.7-6-6v-85C575,403.7,577.7,401,581,401z"></path>
+  <path class="st18" d="M581,401h175c3.3,0,6,2.7,6,6v85c0,3.3-2.7,6-6,6H581c-3.3,0-6-2.7-6-6v-85C575,403.7,577.7,401,581,401z"></path>
+</g>
+
+<!-- 外围框内的标题小矩形 -->
+<g id="title_boxes">
+  <path class="st10" d="M115,120h115c1.2,0,2.2,1,2.2,2.2v21.8c0,1.2-1,2.2-2.2,2.2H115c-1.2,0-2.2-1-2.2-2.2v-21.8C112.8,121,113.8,120,115,120z"></path>
+  <path class="st13" d="M611,120h115c1.2,0,2.2,1,2.2,2.2v21.8c0,1.2-1,2.2-2.2,2.2H611c-1.2,0-2.2-1-2.2-2.2v-21.8C608.8,121,609.8,120,611,120z"></path>
+  <path class="st16" d="M115,423h115c1.2,0,2.2,1,2.2,2.2v21.8c0,1.2-1,2.2-2.2,2.2H115c-1.2,0-2.2-1-2.2-2.2v-21.8C112.8,424,113.8,423,115,423z"></path>
+  <path class="st19" d="M611,423h115c1.2,0,2.2,1,2.2,2.2v21.8c0,1.2-1,2.2-2.2,2.2H611c-1.2,0-2.2-1-2.2-2.2v-21.8C608.8,424,609.8,423,611,423z"></path>
+</g>
+
+<!-- 中心三层圆形结构 -->
+<g id="center_circles">
+  <!-- 顶部圆 -->
+  <ellipse class="st8" cx="421" cy="165" rx="68" ry="68"></ellipse>
+  <path class="st1" d="M421,98c36.9,0,67,30.1,67,67s-30.1,67-67,67s-67-30.1-67-67S384.1,98,421,98 M421,96.6c-37.7,0-68.4,30.7-68.4,68.4s30.7,68.4,68.4,68.4s68.4-30.7,68.4-68.4S458.7,96.6,421,96.6L421,96.6z"></path>
+  
+  <!-- 中间圆 -->
+  <ellipse class="st11" cx="421" cy="297" rx="68" ry="28"></ellipse>
+  
+  
+  <!-- 底部圆 -->
+  <ellipse class="st14" cx="421" cy="429" rx="68" ry="68"></ellipse>
+  <path class="st5" d="M421,362c36.9,0,67,30.1,67,67s-30.1,67-67,67s-67-30.1-67-67S384.1,362,421,362 M421,360.6c-37.7,0-68.4,30.7-68.4,68.4s30.7,68.4,68.4,68.4s68.4-30.7,68.4-68.4S458.7,360.6,421,360.6L421,360.6z"></path>
+</g>
+
+<!-- 圆形交叉的四分区域（左右两侧扩展） -->
+<g id="side_circles">
+  <!-- 左侧紫色圆 -->
+  <ellipse class="st8" cx="280" cy="231" rx="55" ry="55"></ellipse>
+  <path class="st1" d="M280,177c29.8,0,54,24.2,54,54s-24.2,54-54,54s-54-24.2-54-54S250.2,177,280,177 M280,175.8c-30.5,0-55.2,24.7-55.2,55.2s24.7,55.2,55.2,55.2s55.2-24.7,55.2-55.2S310.5,175.8,280,175.8L280,175.8z"></path>
+  
+  <!-- 右侧绿色圆 -->
+  <ellipse class="st17" cx="562" cy="231" rx="55" ry="55"></ellipse>
+  <path class="st7" d="M562,177c29.8,0,54,24.2,54,54s-24.2,54-54,54s-54-24.2-54-54S532.2,177,562,177 M562,175.8c-30.5,0-55.2,24.7-55.2,55.2s24.7,55.2,55.2,55.2s55.2-24.7,55.2-55.2S592.5,175.8,562,175.8L562,175.8z"></path>
+  
+  <!-- 左侧橙色圆 -->
+  <ellipse class="st11" cx="280" cy="363" rx="55" ry="55"></ellipse>
+  <path class="st3" d="M280,309c29.8,0,54,24.2,54,54s-24.2,54-54,54s-54-24.2-54-54S250.2,309,280,309 M280,307.8c-30.5,0-55.2,24.7-55.2,55.2s24.7,55.2,55.2,55.2s55.2-24.7,55.2-55.2S310.5,307.8,280,307.8L280,307.8z"></path>
+  
+  <!-- 右侧红色圆 -->
+  <ellipse class="st14" cx="562" cy="363" rx="55" ry="55"></ellipse>
+  <path class="st5" d="M562,309c29.8,0,54,24.2,54,54s-24.2,54-54,54s-54-24.2-54-54S532.2,309,562,309 M562,307.8c-30.5,0-55.2,24.7-55.2,55.2s24.7,55.2,55.2,55.2s55.2-24.7,55.2-55.2S592.5,307.8,562,307.8L562,307.8z"></path>
+</g>
+
+<!-- 圆形分割（四分扇形在中间圆） -->
+<g id="center_segments">
+  
+  
+  
+  
+</g>
+
+<!-- 连接箭头 -->
+<g id="arrows">
+  <!-- 顶圆到左上 -->
+  <polyline class="st0" points="365,145 295,125 275,125"></polyline>
+  <path class="st1" d="M270.7,125c2-0.7,4.5-2,6.1-3.4l-1.2,3.4l1.2,3.4C275.2,127,272.7,125.7,270.7,125z"></path>
+  
+  <!-- 顶圆到右上 -->
+  <polyline class="st2" points="477,145 547,125 567,125"></polyline>
+  <path class="st3" d="M571.3,125c-2,0.7-4.5,2-6.1,3.4l1.2-3.4l-1.2-3.4C566.8,123,569.3,124.3,571.3,125z"></path>
+  
+  <!-- 底圆到左下 -->
+  <polyline class="st4" points="365,449 295,469 275,469"></polyline>
+  <path class="st5" d="M270.7,469c2-0.7,4.5-2,6.1-3.4l-1.2,3.4l1.2,3.4C275.2,471,272.7,469.7,270.7,469z"></path>
+  
+  <!-- 底圆到右下 -->
+  <polyline class="st6" points="477,449 547,469 567,469"></polyline>
+  <path class="st7" d="M571.3,469c-2,0.7-4.5,2-6.1,3.4l1.2-3.4l-1.2-3.4C566.8,467,569.3,468.3,571.3,469z"></path>
+  
+  <!-- 左侧圆到中心 -->
+  <polyline class="st0" points="335,231 353,231"></polyline>
+  <polyline class="st2" points="335,363 353,363"></polyline>
+  
+  <!-- 右侧圆到中心 -->
+  <polyline class="st6" points="507,231 489,231"></polyline>
+  <polyline class="st4" points="507,363 489,363"></polyline>
+</g>
+
+<!-- 底部小框组 -->
+<g id="bottom_boxes">
+  <rect x="315" y="520" width="62" height="42" class="st28"></rect>
+  <rect x="390" y="520" width="62" height="42" class="st24"></rect>
+  <rect x="465" y="520" width="62" height="42" class="st29"></rect>
+</g>
+
+<!-- 顶部横条 -->
+<rect x="300" y="45" width="242" height="28" class="st24" rx="4"></rect>
+
+<!-- 底部横条 -->
+<rect x="300" y="572" width="242" height="16" class="st25" stroke="#C30D23" stroke-width="0.7" rx="3"></rect>
+
+<!-- 小装饰圆框（模拟小图标） -->
+<g id="decorations">
+  <!-- 左上角小圆 -->
+  <circle cx="125" cy="175" r="18" class="st25" stroke="#5041D8" stroke-width="0.7"></circle>
+  <circle cx="125" cy="175" r="12" fill="none" stroke="#5041D8" stroke-width="0.5" stroke-dasharray="2,2"></circle>
+  
+  <!-- 右上角小圆 -->
+  <circle cx="717" cy="175" r="18" class="st25" stroke="#CEA03A" stroke-width="0.7"></circle>
+  <circle cx="717" cy="175" r="12" fill="none" stroke="#CEA03A" stroke-width="0.5" stroke-dasharray="2,2"></circle>
+  
+  <!-- 左下角小圆 -->
+  <circle cx="125" cy="468" r="18" class="st25" stroke="#C30D23" stroke-width="0.7"></circle>
+  <circle cx="125" cy="468" r="12" fill="none" stroke="#C30D23" stroke-width="0.5" stroke-dasharray="2,2"></circle>
+  
+  <!-- 右下角小圆 -->
+  <circle cx="717" cy="468" r="18" class="st25" stroke="#009944" stroke-width="0.7"></circle>
+  <circle cx="717" cy="468" r="12" fill="none" stroke="#009944" stroke-width="0.5" stroke-dasharray="2,2"></circle>
+</g>
+
+<!-- 侧边小矩形框 -->
+<g id="side_boxes">
+  <path class="st28" d="M145,218h80c1.4,0,2.5,1.1,2.5,2.5v21c0,1.4-1.1,2.5-2.5,2.5h-80c-1.4,0-2.5-1.1-2.5-2.5v-21C142.5,219.1,143.6,218,145,218z"></path>
+  <path class="st24" d="M145,350h80c1.4,0,2.5,1.1,2.5,2.5v21c0,1.4-1.1,2.5-2.5,2.5h-80c-1.4,0-2.5-1.1-2.5-2.5v-21C142.5,351.1,143.6,350,145,350z"></path>
+  <path class="st29" d="M617,218h80c1.4,0,2.5,1.1,2.5,2.5v21c0,1.4-1.1,2.5-2.5,2.5h-80c-1.4,0-2.5-1.1-2.5-2.5v-21C614.5,219.1,615.6,218,617,218z"></path>
+  <path class="st28" d="M617,350h80c1.4,0,2.5,1.1,2.5,2.5v21c0,1.4-1.1,2.5-2.5,2.5h-80c-1.4,0-2.5-1.1-2.5-2.5v-21C614.5,351.1,615.6,350,617,350z" stroke="#C30D23"></path>
+</g>
+
+<!-- 文字内容 -->
+<g id="texts">
+  <!-- 标题 -->
+  <text x="421" y="65" text-anchor="middle" class="st3 st32 st33">城市气候韧性系统</text>
+  
+  <!-- 外围框标题 -->
+  <text x="172" y="137" text-anchor="middle" class="st25 st32 st33">灾害风险评估</text>
+  <text x="668" y="137" text-anchor="middle" class="st25 st32 st33">基础设施适应</text>
+  <text x="172" y="440" text-anchor="middle" class="st25 st32 st33">社会脆弱性</text>
+  <text x="668" y="440" text-anchor="middle" class="st25 st32 st33">生态系统服务</text>
+  
+  <!-- 外围框详细内容 -->
+  <text x="153" y="165" class="st30 st32 st34">极端降水模型</text>
+  <text x="153" y="180" class="st30 st32 st34">城市热岛效应</text>
+  
+  <text x="591" y="165" class="st30 st32 st34">灰绿基础设施</text>
+  <text x="591" y="180" class="st30 st32 st34">韧性规划工具</text>
+  
+  <text x="156" y="463" class="st30 st32 st34">易损群体识别</text>
+  <text x="155" y="478" class="st30 st32 st34">社区参与机制</text>
+  
+  <text x="591" y="463" class="st30 st32 st34">绿色空间优化</text>
+  <text x="591" y="478" class="st30 st32 st34">城市森林碳汇</text>
+  
+  <!-- 中心圆文字 -->
+  <text x="421" y="160" text-anchor="middle" class="st1 st32 st35">风险源</text>
+  <text x="421" y="175" text-anchor="middle" class="st1 st32 st35">识别</text>
+  
+  <text x="421" y="292" text-anchor="middle" class="st3 st32 st35">韧性能力</text>
+  <text x="421" y="307" text-anchor="middle" class="st3 st32 st35">评估</text>
+  
+  <text x="421" y="424" text-anchor="middle" class="st5 st32 st35">恢复力</text>
+  <text x="421" y="439" text-anchor="middle" class="st5 st32 st35">建设</text>
+  
+  <!-- 侧边圆文字 -->
+  <text x="280" y="227" text-anchor="middle" class="st1 st32 st35">暴露度</text>
+  <text x="280" y="242" text-anchor="middle" class="st1 st32 st35">分析</text>
+  
+  <text x="562" y="227" text-anchor="middle" class="st7 st32 st35">适应性</text>
+  <text x="562" y="242" text-anchor="middle" class="st7 st32 st35">评价</text>
+  
+  <text x="280" y="359" text-anchor="middle" class="st3 st32 st35">敏感性</text>
+  <text x="280" y="374" text-anchor="middle" class="st3 st32 st35">评估</text>
+  
+  <text x="562" y="359" text-anchor="middle" class="st5 st32 st35">转型性</text>
+  <text x="562" y="374" text-anchor="middle" class="st5 st32 st35">潜力</text>
+  
+  <!-- 侧边小框文字 -->
+  <text x="185" y="235" text-anchor="middle" class="st30 st32 st36">洪涝淹没</text>
+  <text x="185" y="367" text-anchor="middle" class="st30 st32 st36">热脆弱性</text>
+  <text x="657" y="235" text-anchor="middle" class="st30 st32 st36">应急响应</text>
+  <text x="657" y="367" text-anchor="middle" class="st30 st32 st36" style="opacity: 1;">生态恢复</text>
+  
+  <!-- 底部小框文字 -->
+  <text x="346" y="538" text-anchor="middle" class="st30 st32 st36">监测</text>
+  <text x="346" y="551" text-anchor="middle" class="st30 st32 st36">预警</text>
+  
+  <text x="421" y="538" text-anchor="middle" class="st30 st32 st36">情景</text>
+  <text x="421" y="551" text-anchor="middle" class="st30 st32 st36">模拟</text>
+  
+  <text x="496" y="538" text-anchor="middle" class="st30 st32 st36">效益</text>
+  <text x="496" y="551" text-anchor="middle" class="st30 st32 st36">评价</text>
+  
+  <!-- 弧形标注文字 -->
+  <text transform="rotate(-40 350 190)" x="320" y="136" class="st1 st32 st37">暴雨-洪涝链</text>
+  <text transform="rotate(40 492 190)" x="451" y="130" class="st7 st32 st37">热浪-干旱链</text>
+  <text transform="rotate(-40 350 405)" x="298" y="400" class="st3 st32 st37">社会-经济链</text>
+  <text transform="rotate(40 492 405)" x="492" y="405" class="st5 st32 st37">生态-功能链</text>
+  
+  <!-- 中心交叉文字 -->
+  <text transform="rotate(-45 360 265)" x="350" y="247" class="st5 st32 st38">多灾种</text>
+  <text transform="rotate(45 482 265)" x="441" y="249" class="st1 st32 st38">级联效应</text>
+  <text transform="rotate(-45 482 330)" x="448" y="352" class="st3 st32 st38">协同作用</text>
+  <text transform="rotate(45 360 330)" x="300" y="345" class="st7 st32 st38">空间异质</text>
+  
+  <!-- 图号 -->
+  <text x="421" y="585" text-anchor="middle" class="st30 st32 st36">图1.10 城市气候韧性多层级耦合评估框架</text>
+</g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

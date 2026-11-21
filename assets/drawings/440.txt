@@ -1,0 +1,236 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<!-- Generator: ResearchDiagramEngine v4.0 (Quadrant Cyclic Model). SVG Version: 1.1 -->
+<svg version="1.1" id="Research_Framework_Quadrant" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 841.9 595.3" style="enable-background:new 0 0 841.9 595.3;" xml:space="preserve" width="841.9" height="595.3">
+<style type="text/css">
+    /* 字体配置 */
+    .font-bold { font-family:'SourceHanSansSC-Bold-GBpc-EUC-H', 'Source Han Sans SC', sans-serif; font-weight: bold; }
+    .font-med { font-family:'SourceHanSansSC-Medium-GBpc-EUC-H', 'Source Han Sans SC', sans-serif; font-weight: 500; }
+    .font-reg { font-family:'SourceHanSansSC-Regular-GBpc-EUC-H', 'Source Han Sans SC', sans-serif; }
+    
+    /* 核心色彩 */
+    .c-blue { fill: #5041D8; stroke: #5041D8; }
+    .c-blue-bg { fill: #F2F3FC; }
+    .c-green { fill: #009944; stroke: #009944; }
+    .c-green-bg { fill: #F1F9F4; }
+    .c-yellow { fill: #CEA03A; stroke: #CEA03A; }
+    .c-yellow-bg { fill: #FEFBF0; }
+    .c-red { fill: #C30D23; stroke: #C30D23; }
+    .c-red-bg { fill: #FDF2F3; }
+    .c-text { fill: #231815; }
+    .c-border { stroke: #DCDCDC; stroke-width: 1; }
+    
+    /* 线条与装饰 */
+    .stroke-thick { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+    .stroke-med { fill: none; stroke-width: 1.5; stroke-linecap: round; }
+    .stroke-thin { fill: none; stroke-width: 1; stroke-linecap: round; }
+    .dash-line { stroke-dasharray: 4,4; }
+    .grid-line { stroke: #E5E5E5; stroke-width: 1; stroke-dasharray: 2,2; }
+    
+    /* 阴影与特效 */
+    .drop-shadow { -webkit-filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.08)); filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.08)); }
+    .txt-halo { stroke: #FFFFFF; stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
+    .card-bg { fill: #FFFFFF; stroke-width: 0; }
+    
+    /* 文本尺寸 */
+    .sz-title { font-size: 24px; }
+    .sz-sub { font-size: 14px; fill: #666; }
+    .sz-h1 { font-size: 18px; }
+    .sz-h2 { font-size: 13px; }
+    .sz-body { font-size: 11px; fill: #444; }
+    .sz-tag { font-size: 10px; fill: #FFF; font-weight: bold; }
+</style>
+
+<!-- 定义 -->
+<defs>
+    <!-- 箭头 -->
+    <marker id="mk-blue" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 z" fill="#5041D8"></path>
+    </marker>
+    <marker id="mk-green" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 z" fill="#009944"></path>
+    </marker>
+    <marker id="mk-yellow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 z" fill="#CEA03A"></path>
+    </marker>
+    <marker id="mk-red" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 z" fill="#C30D23"></path>
+    </marker>
+</defs>
+
+<!-- 1. 背景象限 (Quadrants Background) -->
+<!-- 左上：蓝 -->
+<rect x="20" y="80" width="390" height="240" class="c-blue-bg" rx="10"></rect>
+<!-- 右上：绿 -->
+<rect x="430" y="80" width="390" height="240" class="c-green-bg" rx="10"></rect>
+<!-- 右下：黄 -->
+<rect x="430" y="340" width="390" height="240" class="c-yellow-bg" rx="10"></rect>
+<!-- 左下：红 -->
+<rect x="20" y="344" width="390" height="240" class="c-red-bg selected" rx="10"></rect>
+
+<!-- 背景网格装饰 (Grid) -->
+<g opacity="0.5">
+    <line x1="420" y1="80" x2="420" y2="580" class="grid-line"></line>
+    <line x1="20" y1="330" x2="820" y2="330" class="grid-line"></line>
+    <!-- 经纬度装饰线 -->
+    <path d="M100,80 Q420,150 740,80" class="grid-line" fill="none"></path>
+    <path d="M100,580 Q420,510 740,580" class="grid-line" fill="none"></path>
+</g>
+
+<!-- 顶部标题 -->
+<g transform="translate(50, 45)">
+    <text x="0" y="0" class="font-bold sz-title c-text">人地系统耦合循环演进模型</text>
+    <text x="320" y="0" class="font-reg sz-sub">Coupled Human-Earth System Evolution Model (CHESEM)</text>
+    
+</g>
+
+<!-- ================== 2. 象限内容 (Quadrant Content) ================== -->
+
+<!-- 左上象限：多源观测 (Observation) -->
+<g transform="translate(120, 140)">
+    <rect x="-80" y="-30" width="160" height="30" rx="15" fill="#5041D8" class="drop-shadow"></rect>
+    <text x="0" y="-10" class="font-bold sz-h1 c-text" fill="white" text-anchor="middle">多源感知体系</text>
+    
+    <!-- 内容列表 -->
+    <g transform="translate(-70, 20)">
+        <circle cx="0" cy="10" r="4" fill="#5041D8"></circle>
+        <text x="15" y="14" class="font-reg sz-body">空天地一体化监测网</text>
+        
+        <circle cx="0" cy="35" r="4" fill="#5041D8"></circle>
+        <text x="15" y="39" class="font-reg sz-body">社会感知大数据挖掘</text>
+        
+        <circle cx="0" cy="60" r="4" fill="#5041D8"></circle>
+        <text x="15" y="64" class="font-reg sz-body">众源地理数据(VGI)</text>
+    </g>
+</g>
+
+<!-- 右上象限：机理模拟 (Simulation) -->
+<g transform="translate(720, 140)">
+    <rect x="-80" y="-30" width="160" height="30" rx="15" fill="#009944" class="drop-shadow"></rect>
+    <text x="0" y="-10" class="font-bold sz-h1 c-text" fill="white" text-anchor="middle">过程耦合模拟</text>
+    
+    <g transform="translate(-70, 20)">
+        <circle cx="0" cy="10" r="4" fill="#009944"></circle>
+        <text x="15" y="14" class="font-reg sz-body">生物地球化学循环</text>
+        
+        <circle cx="0" cy="35" r="4" fill="#009944"></circle>
+        <text x="15" y="39" class="font-reg sz-body">水-光-热通量传输</text>
+        
+        <circle cx="0" cy="60" r="4" fill="#009944"></circle>
+        <text x="15" y="64" class="font-reg sz-body">非线性动力学方程</text>
+    </g>
+</g>
+
+<!-- 右下象限：社会响应 (Response) -->
+<g transform="translate(720, 520)">
+    <rect x="-80" y="-90" width="160" height="30" rx="15" fill="#CEA03A" class="drop-shadow"></rect>
+    <text x="0" y="-70" class="font-bold sz-h1 c-text" fill="white" text-anchor="middle">社会适应机制</text>
+    
+    <g transform="translate(-70, -60)">
+        <circle cx="0" cy="38" r="4" fill="#CEA03A" class=""></circle>
+        <text x="15" y="42" class="font-reg sz-body">资源配置优化路径</text>
+        
+        <circle cx="0" cy="63" r="4" fill="#CEA03A" class=""></circle>
+        <text x="15" y="67" class="font-reg sz-body">生态补偿政策模拟</text>
+        
+        <circle cx="0" cy="88" r="4" fill="#CEA03A" class=""></circle>
+        <text x="15" y="92" class="font-reg sz-body">低碳转型技术清单</text>
+    </g>
+</g>
+
+<!-- 左下象限：风险阈值 (Risk) -->
+<g transform="translate(120, 520)">
+    <rect x="-80" y="-90" width="160" height="30" rx="15" fill="#C30D23" class="drop-shadow"></rect>
+    <text x="0" y="-70" class="font-bold sz-h1 c-text" fill="white" text-anchor="middle">临界风险预警</text>
+    
+    <g transform="translate(-70, -60)">
+        <circle cx="0" cy="38" r="4" fill="#C30D23" class=""></circle>
+        <text x="15" y="42" class="font-reg sz-body">级联灾害链推演</text>
+        
+        <circle cx="0" cy="63" r="4" fill="#C30D23" class=""></circle>
+        <text x="15" y="67" class="font-reg sz-body">行星边界(PB)量化</text>
+        
+        <circle cx="0" cy="88" r="4" fill="#C30D23" class=""></circle>
+        <text x="15" y="92" class="font-reg sz-body">脆弱性曲线构建</text>
+    </g>
+</g>
+
+<!-- ================== 3. 中央交互引擎 (Central Interaction Engine) ================== -->
+<g transform="translate(420, 330)">
+    <!-- 中央白色背景圆，遮挡线条 -->
+    <circle cx="0" cy="0" r="90" fill="white" class="drop-shadow"></circle>
+    
+    <!-- 四段式循环箭头 (Process Ring) -->
+    <!-- 1. 上右段 (蓝->绿) -->
+    <path d="M-10,-65 A65,65 0 0,1 65,-10" class="stroke-thick c-blue" marker-end="url(#mk-green)" fill="none"></path>
+    <!-- 2. 下右段 (绿->黄) -->
+    <path d="M70,10 A65,65 0 0,1 15,65" class="stroke-thick c-green" marker-end="url(#mk-yellow)" fill="none"></path>
+    <!-- 3. 下左段 (黄->红) -->
+    <path d="M-10,70 A65,65 0 0,1 -70,10" class="stroke-thick c-yellow" marker-end="url(#mk-red)" fill="none"></path>
+    <!-- 4. 上左段 (红->蓝) -->
+    <path d="M-65,-15 A65,65 0 0,1 -15,-65" class="stroke-thick c-red" marker-end="url(#mk-blue)" fill="none"></path>
+    
+    <!-- 核心文字 -->
+    <text x="0" y="-15" class="font-bold sz-h1 c-text" text-anchor="middle">时空</text>
+    <text x="0" y="10" class="font-bold sz-h1 c-text" text-anchor="middle">协同</text>
+    <text x="0" y="30" class="font-reg sz-tag c-text" fill="#888" text-anchor="middle">Synergy</text>
+    
+    <!-- 内圈装饰 -->
+    <circle cx="0" cy="0" r="40" class="stroke-thin" stroke="#EEE" stroke-dasharray="3,3"></circle>
+</g>
+
+<!-- ================== 4. 边界交互胶囊 (Boundary Interactions) ================== -->
+<!-- 这些元素跨越象限边界，代表数据交换 -->
+
+<!-- 上方交互：数据 -> 模型 -->
+<g transform="translate(420, 160)">
+    <rect x="-60" y="-15" width="120" height="30" rx="15" fill="white" stroke="#5041D8" stroke-width="1.5" class="drop-shadow"></rect>
+    <text x="0" y="5" class="font-med sz-h2 c-blue" text-anchor="middle">参数化方案</text>
+    <!-- 连线 -->
+    <path d="M-80,0 L-120,0" class="stroke-med c-blue" marker-end="url(#mk-blue)"></path>
+    <path d="M80,0 L120,0" class="stroke-med c-green" marker-start="url(#mk-blue)"></path> <!-- 指向右边 -->
+</g>
+
+<!-- 下方交互：风险 -> 政策 -->
+<g transform="translate(420, 500)">
+    <rect x="-60" y="-15" width="120" height="30" rx="15" fill="white" stroke="#C30D23" stroke-width="1.5" class="drop-shadow"></rect>
+    <text x="0" y="5" class="font-med sz-h2 c-red" text-anchor="middle">弹性阈值</text>
+    <!-- 连线 -->
+    <path d="M-80,0 L-120,0" class="stroke-med c-red" marker-end="url(#mk-red)"></path>
+    <path d="M80,0 L120,0" class="stroke-med c-yellow" marker-start="url(#mk-red)"></path>
+</g>
+
+<!-- 左侧交互：风险 -> 观测 (反馈需求) -->
+<g transform="translate(120, 330)">
+    <rect x="-50" y="-15" width="100" height="30" rx="5" fill="white" stroke="#231815" stroke-width="1" class="drop-shadow"></rect>
+    <text x="0" y="5" class="font-med sz-h2 c-text" text-anchor="middle">监测缺口</text>
+    <!-- 垂直连线 -->
+    <path d="M0,-40 L0,-80" class="stroke-med c-blue" marker-end="url(#mk-blue)"></path>
+    <path d="M0,40 L0,80" class="stroke-med c-red" marker-start="url(#mk-red)"></path>
+</g>
+
+<!-- 右侧交互：模型 -> 政策 (科学支撑) -->
+<g transform="translate(720, 330)">
+    <rect x="-50" y="-15" width="100" height="30" rx="5" fill="white" stroke="#231815" stroke-width="1" class="drop-shadow"></rect>
+    <text x="0" y="5" class="font-med sz-h2 c-text" text-anchor="middle">情景建议</text>
+    <!-- 垂直连线 -->
+    <path d="M0,-40 L0,-80" class="stroke-med c-green" marker-end="url(#mk-green)"></path>
+    <path d="M0,40 L0,80" class="stroke-med c-yellow" marker-start="url(#mk-yellow)"></path>
+</g>
+
+<!-- 装饰性外部框架 -->
+<rect x="20" y="80" width="800" height="500" rx="10" fill="none" stroke="#231815" stroke-width="2"></rect>
+
+<!-- 底部图例 -->
+<g transform="translate(650, 560)">
+    <text x="-323" y="0" class="font-reg sz-body c-text">图例：</text>
+    <line x1="-283" y1="-4" x2="-253" y2="-4" class="stroke-med c-blue" marker-end="url(#mk-blue)"></line>
+    <text x="-248" y="0" class="font-reg sz-body c-text">物质流</text>
+    
+    <line x1="-203" y1="-4" x2="-173" y2="-4" class="stroke-med c-red" marker-end="url(#mk-red)" stroke-dasharray="3,2"></line>
+    <text x="-168" y="0" class="font-reg sz-body c-text">信息流</text>
+</g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

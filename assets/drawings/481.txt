@@ -1,0 +1,171 @@
+<svg width="900" height="650" viewBox="0 0 900 650" xmlns="http://www.w3.org/2000/svg">
+  <!-- 
+    全局样式定义 
+  -->
+  <style>
+    text { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+    .title { font-size: 24px; font-weight: bold; fill: #1f2a44; letter-spacing: 2px; }
+    .label-left { font-size: 16px; font-weight: bold; fill: #000000; text-anchor: end; alignment-baseline: middle; }
+    .box-text { font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; alignment-baseline: middle; }
+    .section-header { font-size: 14px; font-weight: bold; fill: #ffffff; text-anchor: middle; alignment-baseline: middle; }
+    
+    /* 颜色定义 */
+    .bg-light-purple { fill: #ceb3ea; } /* 浅紫 */
+    .bg-deep-purple { fill: #8b5cf6; }  /* 深紫 */
+    .bg-blue { fill: #8ecafc; }         /* 蓝 */
+    .box-white { fill: #ffffff; rx: 2; ry: 2; filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.1)); }
+    .arrow-green { fill: none; stroke: #4ade80; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <!-- 画布背景 -->
+  <rect width="900" height="650" fill="white" class=""></rect>
+
+  <!-- ==========================================
+       顶部标题区域
+       ========================================== -->
+  
+  
+  <text x="306" y="40" class="title">Orion 智能制造生产运营全景图</text>
+
+  <!-- ==========================================
+       第一层：终端展现 (原：数据应用)
+       ========================================== -->
+  <text x="110" y="100" class="label-left">终端展现</text>
+  <rect x="130" y="70" width="750" height="60" class="bg-light-purple"></rect>
+  <rect x="172" y="80" width="111" height="40" class="box-white"></rect> <text x="227.5" y="101" class="box-text">Web门户</text>
+  <rect x="350" y="80" width="127" height="40" class="box-white"></rect> <text x="413.5" y="101" class="box-text">监控大屏</text>
+  <rect x="536" y="80" width="126" height="40" class="box-white"></rect> <text x="599" y="101" class="box-text">手持PDA</text>
+  <rect x="728" y="80" width="113" height="40" class="box-white"></rect> <text x="784.5" y="101" class="box-text">工业APP</text>
+
+  <!-- ==========================================
+       第二层：统计分析 (原：预算分析)
+       ========================================== -->
+  <text x="110" y="175" class="label-left">统计分析</text>
+  <rect x="130" y="145" width="750" height="60" class="bg-light-purple"></rect>
+  <rect x="173" y="155" width="92" height="40" class="box-white"></rect> <text x="219" y="176" class="box-text">产能分析</text>
+  <rect x="288" y="155" width="92" height="40" class="box-white"></rect> <text x="334" y="176" class="box-text">良率统计</text>
+  <rect x="403" y="155" width="92" height="40" class="box-white"></rect> <text x="449" y="176" class="box-text">工单追踪</text>
+  <rect x="518" y="155" width="92" height="40" class="box-white"></rect> <text x="564" y="176" class="box-text">能耗报表</text>
+  <rect x="633" y="155" width="92" height="40" class="box-white"></rect> <text x="679" y="176" class="box-text">设备OEE</text>
+  <rect x="748" y="155" width="92" height="40" class="box-white"></rect> <text x="794" y="176" class="box-text">绩效看板</text>
+
+  <!-- ==========================================
+       第三层：生产运营 (原：预算编制)
+       ========================================== -->
+  <text x="110" y="315" class="label-left">生产运营</text>
+
+  <!-- 计划排程 (原：业务预算) -->
+  <rect x="130" y="220" width="270" height="190" class="bg-deep-purple"></rect>
+  <text x="265" y="245" class="section-header">计划排程</text>
+  <rect x="135" y="265" width="82" height="35" class="box-white"></rect> <text x="176" y="283.5" class="box-text">主计划</text>
+  <rect x="224" y="265" width="82" height="35" class="box-white"></rect> <text x="265" y="283.5" class="box-text">物料需求</text>
+  <rect x="312" y="265" width="82" height="35" class="box-white"></rect> <text x="353" y="283.5" class="box-text">粗产能</text>
+  <rect x="135" y="313" width="82" height="35" class="box-white"></rect> <text x="176" y="331.5" class="box-text">细排程</text>
+  <rect x="224" y="313" width="82" height="35" class="box-white"></rect> <text x="265" y="331.5" class="box-text">工艺路线</text>
+  <rect x="312" y="313" width="82" height="35" class="box-white"></rect> <text x="353" y="331.5" class="box-text">BOM管理</text>
+  <rect x="135" y="361" width="82" height="35" class="box-white"></rect> <text x="176" y="379.5" class="box-text">委外管理</text>
+  <rect x="224" y="361" width="82" height="35" class="box-white"></rect> <text x="265" y="379.5" class="box-text">车间作业</text>
+  <rect x="312" y="361" width="82" height="35" class="box-white"></rect> <text x="353" y="379.5" class="box-text">异常反馈</text>
+
+  <!-- 调度 (原：预算汇总) -->
+  <rect x="403" y="220" width="67" height="190" class="bg-deep-purple"></rect>
+  <rect x="411" y="290" width="51" height="50" class="box-white"></rect>
+  <text x="436" y="308" class="box-text">任务</text> <text x="436" y="325" class="box-text">分发</text>
+
+  <!-- 质量管理 (原：资金预算) -->
+  <rect x="473" y="220" width="94" height="190" class="bg-deep-purple"></rect>
+  <text x="520" y="245" class="section-header">质量管理</text>
+  <rect x="478" y="265" width="84" height="35" class="box-white"></rect> <text x="520" y="283.5" class="box-text">来料检验</text>
+  <rect x="478" y="313" width="84" height="35" class="box-white"></rect> <text x="520" y="331.5" class="box-text">制程巡检</text>
+  <rect x="478" y="361" width="84" height="40" class="box-white"></rect> <text x="520" y="373" class="box-text" style="font-size:11px;">成品抽检</text> <text x="520" y="388" class="box-text" style="font-size:11px;">不合格品</text>
+
+  <!-- 设备管理 (原：固定资产) -->
+  <rect x="570" y="220" width="75" height="190" class="bg-deep-purple"></rect>
+  <rect x="576" y="290" width="63" height="50" class="box-white"></rect>
+  <text x="607" y="308" class="box-text">设备</text> <text x="607" y="325" class="box-text">台账</text>
+
+  <!-- 仓储物流 (原：财务预算) -->
+  <rect x="648" y="220" width="94" height="190" class="bg-deep-purple"></rect>
+  <text x="695" y="245" class="section-header">仓储物流</text>
+  <rect x="653" y="265" width="84" height="38" class="box-white"></rect> <text x="695" y="278" class="box-text" style="font-size:11px;">原料</text> <text x="695" y="291" class="box-text" style="font-size:11px;">入库</text>
+  <rect x="653" y="313" width="84" height="35" class="box-white"></rect> <text x="695" y="331.5" class="box-text">生产领料</text>
+  <rect x="653" y="361" width="84" height="40" class="box-white"></rect> <text x="695" y="373" class="box-text" style="font-size:11px;">完工</text> <text x="695" y="388" class="box-text" style="font-size:11px;">入库</text>
+
+  <!-- 箭头与外部系统 -->
+  
+  
+  <path d="M786 315 L776 305 M786 315 L776 325" class="arrow-green"></path>
+  <path d="M798 315 L788 305 M798 315 L788 325" class="arrow-green" transform="translate(-29,0)"></path>
+  <rect x="803" y="220" width="75" height="190" class="bg-deep-purple"></rect>
+  <rect x="809" y="290" width="63" height="50" class="box-white"></rect> <text x="840" y="308" class="box-text">外部</text> <text x="840" y="325" class="box-text">协同</text>
+
+  <!-- ==========================================
+       第四层：数据中台 (原：数据仓库)
+       ========================================== -->
+  <rect x="130" y="425" width="750" height="50" class="bg-blue"></rect>
+  <rect x="412" y="433" width="12" height="14" fill="none" stroke="#1f2a44" stroke-width="2"></rect>
+  <rect x="412" y="447" width="12" height="12" fill="none" stroke="#1f2a44" stroke-width="2"></rect>
+  <rect x="428" y="440" width="12" height="24" fill="none" stroke="#1f2a44" stroke-width="2"></rect>
+  
+  <text x="488" y="455" class="title selected" style="font-size: 20px;">数据中台</text>
+
+  <!-- ==========================================
+       第五层：服务总线 (原：数据整合)
+       ========================================== -->
+  <text x="110" y="520" class="label-left">服务总线</text>
+  
+  <rect x="130" y="490" width="750" height="60" class="bg-deep-purple"></rect>
+  
+  <!-- Left Box: ESB/API -->
+  <rect x="145" y="502" width="435" height="36" class="box-white"></rect>
+  <text x="362.5" y="521" class="box-text" style="font-size:12px;">ESB 总线 / API 网关</text>
+  
+  <!-- Right Box: MQ -->
+  <rect x="605" y="502" width="260" height="36" class="box-white"></rect>
+  <text x="735" y="521" class="box-text">Message Queue</text>
+
+
+  <!-- ==========================================
+       第六层：设备感知 (原：数据来源)
+       ========================================== -->
+  <text x="110" y="600" class="label-left">设备感知</text>
+  
+  <rect x="130" y="570" width="750" height="60" class="bg-deep-purple"></rect>
+
+  <!-- 8个功能块 -->
+  <!-- 1. PLC -->
+  <rect x="142" y="582" width="90" height="36" class="box-white"></rect>
+  <text x="187" y="601" class="box-text">PLC</text>
+
+  <!-- 2. SCADA -->
+  <rect x="241" y="582" width="90" height="36" class="box-white"></rect>
+  <text x="286" y="601" class="box-text">SCADA</text>
+
+  <!-- 3. Sensors -->
+  <rect x="340" y="582" width="90" height="36" class="box-white"></rect>
+  <text x="385" y="601" class="box-text">传感器</text>
+  
+  <!-- 4. RFID -->
+  <rect x="439" y="582" width="90" height="36" class="box-white"></rect>
+  <text x="484" y="601" class="box-text">RFID</text>
+
+  <!-- 5. CNC -->
+  <rect x="538" y="582" width="90" height="36" class="box-white"></rect>
+  <text x="583" y="601" class="box-text">数控机床</text>
+  
+  <!-- 6. AGV -->
+  <rect x="637" y="582" width="90" height="36" class="box-white"></rect>
+  <text x="682" y="601" class="box-text">AGV</text>
+
+  <!-- 7. Barcode -->
+  <rect x="736" y="582" width="90" height="36" class="box-white"></rect>
+  <text x="781" y="601" class="box-text">扫码枪</text>
+
+  <!-- 8. ...... -->
+  <rect x="835" y="582" width="35" height="36" class="box-white"></rect>
+  <text x="852.5" y="601" class="box-text">......</text>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

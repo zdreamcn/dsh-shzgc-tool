@@ -1,0 +1,245 @@
+<svg width="800" height="650" viewBox="0 0 800 650" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 灰色箭头 -->
+    <marker id="arrow-grey" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#999" />
+    </marker>
+    <!-- 绿色箭头 -->
+    <marker id="arrow-green" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#1b5e46" />
+    </marker>
+    <!-- 蓝色箭头 -->
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#4682B4" />
+    </marker>
+    <!-- 阴影滤镜 -->
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
+      <feOffset dx="1" dy="1" result="offsetblur"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"/>
+      </feComponentTransfer>
+      <feMerge> 
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/> 
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="100%" height="100%" fill="white" />
+
+  <!-- === 阶段2背景底色装饰 === -->
+  <ellipse cx="180" cy="300" rx="110" ry="90" fill="#FFF5E0" stroke="none" opacity="0.6" />
+  <ellipse cx="620" cy="300" rx="110" ry="90" fill="#E0F0FF" stroke="none" opacity="0.6" />
+
+  <!-- === 阶段3：外环大循环箭头 (底层) === -->
+  <g fill="none" stroke="#66cdaa" stroke-width="2">
+    <!-- 左上 -> 右上 -->
+    <path d="M260,110 Q400,50 540,110" marker-end="url(#arrow-green)"/>
+    <!-- 右上 -> 右下 -->
+    <path d="M600,160 Q650,300 600,440" marker-end="url(#arrow-green)"/>
+    <!-- 右下 -> 左下 -->
+    <path d="M540,490 Q400,550 260,490" marker-end="url(#arrow-green)"/>
+    <!-- 左下 -> 左上 -->
+    <path d="M200,440 Q150,300 200,160" marker-end="url(#arrow-green)"/>
+  </g>
+
+  <!-- === 阶段3：内向连接路径文字 === -->
+  <g font-family="SimHei, sans-serif" font-size="10" fill="#1b5e46" font-weight="bold" text-anchor="middle">
+     <!-- 左上 -->
+     <text transform="translate(300, 180) rotate(-45)">理念引导</text>
+     <text transform="translate(300, 192) rotate(-45)">驱动</text>
+     <path d="M260,140 L360,180" stroke="#66cdaa" stroke-width="1" stroke-dasharray="3,2" fill="none" marker-end="url(#arrow-green)"/>
+     <!-- 右上 -->
+     <text transform="translate(500, 180) rotate(45)">核心素养</text>
+     <text transform="translate(500, 192) rotate(45)">培育体系</text>
+     <path d="M540,140 L440,180" stroke="#66cdaa" stroke-width="1" stroke-dasharray="3,2" fill="none" marker-end="url(#arrow-green)"/>
+     <!-- 左下 -->
+     <text transform="translate(300, 420) rotate(45)">潜能挖掘</text>
+     <text transform="translate(300, 432) rotate(45)">塑造</text>
+     <path d="M260,460 L360,420" stroke="#66cdaa" stroke-width="1" stroke-dasharray="3,2" fill="none" marker-end="url(#arrow-green)"/>
+     <!-- 右下 -->
+     <text transform="translate(500, 420) rotate(-45)">生涯规划</text>
+     <text transform="translate(500, 432) rotate(-45)">与发展</text>
+     <path d="M540,460 L440,420" stroke="#66cdaa" stroke-width="1" stroke-dasharray="3,2" fill="none" marker-end="url(#arrow-green)"/>
+  </g>
+
+  <!-- === 阶段1：核心计算范式 === -->
+  <g transform="translate(400, 300)">
+    <path d="M-30,-30 A 40,40 0 0,1 30,-30" fill="none" stroke="#ccc" stroke-width="4" marker-end="url(#arrow-grey)"/>
+    <path d="M30,-30 A 40,40 0 0,1 30,30" fill="none" stroke="#ccc" stroke-width="4" marker-end="url(#arrow-grey)"/>
+    <path d="M30,30 A 40,40 0 0,1 -30,30" fill="none" stroke="#ccc" stroke-width="4" marker-end="url(#arrow-grey)"/>
+    <path d="M-30,30 A 40,40 0 0,1 -30,-30" fill="none" stroke="#ccc" stroke-width="4" marker-end="url(#arrow-grey)"/>
+    <text x="0" y="-10" font-family="SimHei, sans-serif" font-size="20" fill="#A52A2A" text-anchor="middle" font-weight="bold">未来</text>
+    <text x="0" y="15" font-family="SimHei, sans-serif" font-size="20" fill="#A52A2A" text-anchor="middle" font-weight="bold">教育</text>
+  </g>
+
+  <!-- 阶段1：内环虚线 -->
+  <g stroke="#87CEEB" stroke-width="1.5" stroke-dasharray="5,3" fill="none">
+    <path d="M310,300 L400,190" />
+    <path d="M400,190 L490,300" />
+    <path d="M490,300 L400,410" />
+    <path d="M400,410 L310,300" />
+  </g>
+  
+  <!-- 阶段2：内部连接线 -->
+  <g stroke="#999" stroke-width="1" stroke-dasharray="3,2">
+    <path d="M275,300 L240,240" />
+    <path d="M270,300 L250,300" />
+    <path d="M275,300 L240,360" />
+    <path d="M525,300 L560,240" />
+    <path d="M530,300 L550,300" />
+    <path d="M525,300 L560,360" />
+  </g>
+
+  <!-- === 阶段3：绿色功能节点 === -->
+  <!-- 上中：感知网络 -->
+  <g transform="translate(400, 130)">
+    <rect x="-40" y="-20" width="80" height="40" fill="#1b5e46" filter="url(#dropShadow)" />
+    <text x="0" y="-2" font-family="SimHei, sans-serif" font-size="14" fill="white" text-anchor="middle" font-weight="bold">智慧</text>
+    <text x="0" y="14" font-family="SimHei, sans-serif" font-size="14" fill="white" text-anchor="middle" font-weight="bold">校园</text>
+  </g>
+  <!-- 下中：材料计算 -->
+  <g transform="translate(400, 470)">
+    <rect x="-40" y="-20" width="80" height="40" fill="#1b5e46" filter="url(#dropShadow)" />
+    <text x="0" y="5" font-family="SimHei, sans-serif" font-size="14" fill="white" text-anchor="middle" font-weight="bold">综合实践</text>
+  </g>
+  <!-- 左上：群体通信 -->
+  <g transform="translate(240, 120)">
+    <circle r="35" fill="#1b5e46" filter="url(#dropShadow)" />
+    <text x="0" y="-5" font-family="SimHei, sans-serif" font-size="14" fill="white" text-anchor="middle" font-weight="bold">教师</text>
+    <text x="0" y="12" font-family="SimHei, sans-serif" font-size="14" fill="white" text-anchor="middle" font-weight="bold">成长</text>
+  </g>
+  <text x="200" y="100" font-family="SimHei, sans-serif" font-size="12" fill="#333" text-anchor="end">
+    <tspan x="200" dy="0">提升专业教学技能促进</tspan>
+    <tspan x="200" dy="14">师生共同进步</tspan>
+  </text>
+  <!-- 右上：协同运动 -->
+  <g transform="translate(560, 120)">
+    <circle r="35" fill="#1b5e46" filter="url(#dropShadow)" />
+    <text x="0" y="-5" font-family="SimHei, sans-serif" font-size="14" fill="white" text-anchor="middle" font-weight="bold">家校</text>
+    <text x="0" y="12" font-family="SimHei, sans-serif" font-size="14" fill="white" text-anchor="middle" font-weight="bold">共育</text>
+  </g>
+  <text x="600" y="100" font-family="SimHei, sans-serif" font-size="12" fill="#333" text-anchor="start">
+    <tspan x="600" dy="0">搭建沟通协作桥梁形成</tspan>
+    <tspan x="600" dy="14">全方位育人合力</tspan>
+  </text>
+  <!-- 左下：重构形态 -->
+  <g transform="translate(240, 480)">
+    <circle r="35" fill="#1b5e46" filter="url(#dropShadow)" />
+    <text x="0" y="-5" font-family="SimHei, sans-serif" font-size="14" fill="white" text-anchor="middle" font-weight="bold">课程</text>
+    <text x="0" y="12" font-family="SimHei, sans-serif" font-size="14" fill="white" text-anchor="middle" font-weight="bold">体系</text>
+  </g>
+  <text x="200" y="470" font-family="SimHei, sans-serif" font-size="12" fill="#333" text-anchor="end">
+    <tspan x="200" dy="0">动态调整教学内容优化</tspan>
+    <tspan x="200" dy="14">知识结构设计</tspan>
+  </text>
+  <!-- 右下：系统集成 -->
+  <g transform="translate(560, 480)">
+    <circle r="35" fill="#1b5e46" filter="url(#dropShadow)" />
+    <text x="0" y="-5" font-family="SimHei, sans-serif" font-size="14" fill="white" text-anchor="middle" font-weight="bold">环境</text>
+    <text x="0" y="12" font-family="SimHei, sans-serif" font-size="14" fill="white" text-anchor="middle" font-weight="bold">建设</text>
+  </g>
+  <text x="600" y="470" font-family="SimHei, sans-serif" font-size="12" fill="#333" text-anchor="start">
+    <tspan x="600" dy="0">打造优质学习空间营造</tspan>
+    <tspan x="600" dy="14">积极向上的氛围</tspan>
+  </text>
+
+  <!-- === 阶段4新增：顶部与底部标题框 === -->
+  
+  <!-- 顶部标题：分布式传感网络 -->
+  <g transform="translate(400, 40)">
+    <!-- 虚线连接 -->
+    <line x1="0" y1="20" x2="0" y2="70" stroke="#ccc" stroke-width="1.5" stroke-dasharray="4,2"/>
+    <!-- 文本框 -->
+    <rect x="-80" y="-15" width="160" height="34" fill="white" stroke="#333" stroke-width="0.5" filter="url(#dropShadow)"/>
+    <text x="0" y="7" font-family="SimHei, sans-serif" font-size="16" fill="#000" text-anchor="middle" font-weight="bold">开放式教育平台</text>
+  </g>
+
+  <!-- 底部标题：本地化信息处理 -->
+  <g transform="translate(400, 550)">
+    <!-- 虚线连接 -->
+    <line x1="0" y1="-20" x2="0" y2="-60" stroke="#ccc" stroke-width="1.5" stroke-dasharray="4,2"/>
+    <!-- 文本框 -->
+    <rect x="-80" y="-15" width="160" height="34" fill="white" stroke="#333" stroke-width="0.5" filter="url(#dropShadow)"/>
+    <text x="0" y="7" font-family="SimHei, sans-serif" font-size="16" fill="#000" text-anchor="middle" font-weight="bold">以学生为中心</text>
+  </g>
+
+  <!-- === 阶段4新增：底部图注 === -->
+  <text x="400" y="620" font-family="SimHei, sans-serif" font-size="14" fill="#000" text-anchor="middle" font-weight="bold">图2.0 现代教育生态体系与全人发展示意图</text>
+
+
+  <!-- === 阶段1：核心圆圈节点 (图层置顶) === -->
+  <g transform="translate(310, 300)">
+    <circle r="40" fill="#8B5A2B" filter="url(#dropShadow)" />
+    <text x="0" y="-8" font-family="SimHei, sans-serif" font-size="16" fill="white" text-anchor="middle" font-weight="bold">品德</text>
+    <text x="0" y="12" font-family="SimHei, sans-serif" font-size="16" fill="white" text-anchor="middle" font-weight="bold">修养</text>
+  </g>
+  <g transform="translate(400, 190)">
+    <circle r="40" fill="#2E8B57" filter="url(#dropShadow)" />
+    <text x="0" y="-8" font-family="SimHei, sans-serif" font-size="16" fill="white" text-anchor="middle" font-weight="bold">智力</text>
+    <text x="0" y="12" font-family="SimHei, sans-serif" font-size="16" fill="white" text-anchor="middle" font-weight="bold">开发</text>
+  </g>
+  <g transform="translate(490, 300)">
+    <circle r="40" fill="#1e3f66" filter="url(#dropShadow)" />
+    <text x="0" y="-8" font-family="SimHei, sans-serif" font-size="16" fill="white" text-anchor="middle" font-weight="bold">身心</text>
+    <text x="0" y="12" font-family="SimHei, sans-serif" font-size="16" fill="white" text-anchor="middle" font-weight="bold">健康</text>
+  </g>
+  <g transform="translate(400, 410)">
+    <circle r="40" fill="#2E8B57" filter="url(#dropShadow)" />
+    <text x="0" y="-8" font-family="SimHei, sans-serif" font-size="16" fill="white" text-anchor="middle" font-weight="bold">审美</text>
+    <text x="0" y="12" font-family="SimHei, sans-serif" font-size="16" fill="white" text-anchor="middle" font-weight="bold">鉴赏</text>
+  </g>
+
+  <!-- === 阶段2：左右侧胶囊群组 (置顶) === -->
+  <g transform="translate(180, 240)">
+    <rect x="-50" y="-15" width="100" height="30" rx="15" fill="#FAF0E6" stroke="#8B5A2B" stroke-width="1.5" />
+    <text x="0" y="5" font-family="SimHei, sans-serif" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">理论学习</text>
+  </g>
+  <g transform="translate(180, 300)">
+    <rect x="-50" y="-15" width="100" height="30" rx="15" fill="#FAF0E6" stroke="#8B5A2B" stroke-width="1.5" />
+    <text x="0" y="5" font-family="SimHei, sans-serif" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">案例分析</text>
+    <g transform="translate(-70, 0)">
+        <circle r="18" fill="#FADBC8" stroke="#CD853F" stroke-width="1"/>
+        <text x="0" y="5" font-family="SimHei, sans-serif" font-size="12" fill="#333" text-anchor="middle">思路</text>
+        <line x1="18" y1="0" x2="20" y2="0" stroke="#999" stroke-width="1" />
+    </g>
+  </g>
+  <g transform="translate(180, 360)">
+    <rect x="-50" y="-15" width="100" height="30" rx="15" fill="#FAF0E6" stroke="#8B5A2B" stroke-width="1.5" />
+    <text x="0" y="5" font-family="SimHei, sans-serif" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">技能实训</text>
+  </g>
+  <path id="leftCurve" d="M90,400 A 300,300 0 0,1 90,200" fill="none" />
+  <text font-family="SimHei, sans-serif" font-size="14" fill="#CD5C5C" font-weight="bold">
+    <textPath href="#leftCurve" startOffset="50%" text-anchor="middle">深度学习路径</textPath>
+  </text>
+  <path d="M120,420 A 250,250 0 0,1 120,180" fill="none" stroke="#CD5C5C" stroke-width="1" marker-start="url(#arrow-grey)" marker-end="url(#arrow-grey)" opacity="0.5"/>
+
+  <g transform="translate(620, 240)">
+    <rect x="-55" y="-15" width="110" height="30" rx="15" fill="#F0F8FF" stroke="#4682B4" stroke-width="1.5" />
+    <text x="0" y="5" font-family="SimHei, sans-serif" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">探究模式</text>
+  </g>
+  <g transform="translate(620, 300)">
+    <rect x="-55" y="-15" width="110" height="30" rx="15" fill="#F0F8FF" stroke="#4682B4" stroke-width="1.5" />
+    <text x="0" y="5" font-family="SimHei, sans-serif" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">项目实践</text>
+    <g transform="translate(75, 0)">
+        <circle r="18" fill="#E6E6FA" stroke="#4682B4" stroke-width="1"/>
+        <text x="0" y="5" font-family="SimHei, sans-serif" font-size="12" fill="#333" text-anchor="middle">团队</text>
+        <line x1="-18" y1="0" x2="-20" y2="0" stroke="#999" stroke-width="1" />
+    </g>
+  </g>
+  <g transform="translate(620, 360)">
+    <rect x="-55" y="-15" width="110" height="30" rx="15" fill="#F0F8FF" stroke="#4682B4" stroke-width="1.5" />
+    <text x="0" y="5" font-family="SimHei, sans-serif" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">成果展示</text>
+  </g>
+  <path id="rightCurve" d="M710,200 A 300,300 0 0,1 710,400" fill="none" />
+  <text font-family="SimHei, sans-serif" font-size="14" fill="#CD5C5C" font-weight="bold">
+    <textPath href="#rightCurve" startOffset="50%" text-anchor="middle">综合素质评价</textPath>
+  </text>
+  <path d="M680,180 A 250,250 0 0,1 680,420" fill="none" stroke="#4682B4" stroke-width="1" marker-start="url(#arrow-grey)" marker-end="url(#arrow-grey)" opacity="0.5"/>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

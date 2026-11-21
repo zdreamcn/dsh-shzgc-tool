@@ -1,0 +1,248 @@
+<svg width="800" height="850" viewBox="0 0 800 850" xmlns="http://www.w3.org/2000/svg">
+  <!-- 
+     3E4L 智慧教育生态体系设计模型 
+     还原策略：严格保持原版坐标、图形路径和颜色样式不变。
+     修复策略：仅调整元素代码在 SVG 中的上下顺序，解决虚线和圆盘错误遮盖主体的图层透视问题。
+  -->
+  <defs>
+    <!-- 箭头标记 -->
+    <marker id="arrow-end" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#000"></path>
+    </marker>
+    <marker id="arrow-start" markerWidth="10" markerHeight="10" refX="0" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M9,0 L9,6 L0,3 z" fill="#000"></path>
+    </marker>
+
+    <!-- 渐变定义：模拟圆柱体和球体的3D光影 -->
+    <linearGradient id="grad-cylinder" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#f0f0f0;stop-opacity:1"></stop>
+      <stop offset="20%" style="stop-color:#ffffff;stop-opacity:1"></stop>
+      <stop offset="50%" style="stop-color:#e0e0e0;stop-opacity:1"></stop>
+      <stop offset="80%" style="stop-color:#d0d0d0;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#c0c0c0;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <linearGradient id="grad-lid" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#999;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#777;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"></feGaussianBlur>
+      <feOffset dx="1" dy="1" result="offsetblur"></feOffset>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"></feFuncA>
+      </feComponentTransfer>
+      <feMerge> 
+        <feMergeNode></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- 样式定义 -->
+  <style>
+    .text-main { font-family: "SimHei", "Heiti SC", sans-serif; font-size: 14px; text-anchor: middle; fill: #000; font-weight: bold; }
+    .text-sub { font-family: "Arial", sans-serif; font-size: 10px; text-anchor: middle; fill: #333; }
+    .text-label { font-family: "SimHei", sans-serif; font-size: 12px; text-anchor: middle; fill: #000; }
+    .text-pill { font-family: "SimHei", sans-serif; font-size: 10px; text-anchor: middle; fill: #fff; }
+    .text-outer { font-family: "SimHei", sans-serif; font-size: 12px; text-anchor: middle; fill: #000; font-weight: bold;}
+    .line-dash { stroke: #666; stroke-width: 1; stroke-dasharray: 4,4; fill: none; }
+    .line-solid { stroke: #333; stroke-width: 1.5; fill: none; }
+    .shape-stroke { stroke: #000; stroke-width: 1.5; }
+    .pill-bg { fill: #000; rx: 8; ry: 8; }
+  </style>
+
+  <!-- === 层级修复：将向中心汇聚的虚线连线提前绘制，避免遮挡中心的立体柱子 === -->
+  <g stroke="#666" stroke-width="1" stroke-dasharray="4,4">
+    <!-- Top Left to Center -->
+    <line x1="260" y1="280" x2="400" y2="300"></line>
+    <!-- Top Right to Center -->
+    <line x1="540" y1="280" x2="400" y2="300"></line>
+    <!-- Middle Left to Center -->
+    <line x1="260" y1="380" x2="400" y2="400"></line>
+    <!-- Middle Right to Center -->
+    <line x1="540" y1="380" x2="400" y2="400"></line>
+    <!-- Bottom Left to Center -->
+    <line x1="260" y1="460" x2="400" y2="500"></line>
+    <!-- Bottom Right to Center -->
+    <line x1="540" y1="460" x2="400" y2="500"></line>
+  </g>
+
+  <!-- === 层级修复：将中部大透明圆盘背景提前绘制，避免把底部的柱体顶部切割遮盖 === -->
+  <g transform="translate(400, 400)">
+    <ellipse cx="0" cy="0" rx="300" ry="80" fill="#f0f0f0" fill-opacity="0.5" stroke="#999" stroke-width="1" stroke-dasharray="5,5"></ellipse>
+  </g>
+
+  <!-- === 第一部分：最外层圆环与环境 === -->
+  <g id="outer-layer" transform="translate(400, 400)">
+    <!-- 大圆轮廓 -->
+    <circle cx="0" cy="0" r="350" fill="none" stroke="#000" stroke-width="1.5"></circle>
+    
+    <!-- 外部环境箭头路径 -->
+    <path d="M-200,-280 A340,340 0 0,0 -330,-80" fill="none" stroke="#000" stroke-width="1" marker-end="url(#arrow-end)" marker-start="url(#arrow-start)"></path>
+    <path d="M200,-280 A340,340 0 0,1 330,-80" fill="none" stroke="#000" stroke-width="1" marker-end="url(#arrow-end)" marker-start="url(#arrow-start)"></path>
+    <path d="M-330,80 A340,340 0 0,0 -200,280" fill="none" stroke="#000" stroke-width="1" marker-end="url(#arrow-end)" marker-start="url(#arrow-start)"></path>
+    <path d="M330,80 A340,340 0 0,1 200,280" fill="none" stroke="#000" stroke-width="1" marker-end="url(#arrow-end)" marker-start="url(#arrow-start)"></path>
+
+    <!-- 顶部和底部的"知识共创" -->
+    <rect x="-40" y="-360" width="80" height="24" rx="12" fill="#000"></rect>
+    <text x="0" y="-344" class="text-pill">知识共创</text>
+    
+    <rect x="-40" y="336" width="80" height="24" rx="12" fill="#000"></rect>
+    <text x="0" y="352" class="text-pill">知识共创</text>
+
+    <!-- 环上的黑色胶囊标签 (泛在学习) -->
+    <g transform="translate(-230, -130) rotate(-60)">
+       <rect x="-30" y="-10" width="60" height="20" rx="10" fill="#000"></rect>
+       <text x="0" y="4" class="text-pill">泛在学习</text>
+    </g>
+    <g transform="translate(230, -130) rotate(60)">
+       <rect x="-30" y="-10" width="60" height="20" rx="10" fill="#000"></rect>
+       <text x="0" y="4" class="text-pill">泛在学习</text>
+    </g>
+    <g transform="translate(-230, 130) rotate(60)">
+       <rect x="-30" y="-10" width="60" height="20" rx="10" fill="#000"></rect>
+       <text x="0" y="4" class="text-pill">泛在学习</text>
+    </g>
+    <g transform="translate(230, 130) rotate(-60)">
+       <rect x="-30" y="-10" width="60" height="20" rx="10" fill="#000"></rect>
+       <text x="0" y="4" class="text-pill">泛在学习</text>
+    </g>
+
+    <!-- 环上的文字标签 -->
+    <text x="-260" y="-180" class="text-outer" transform="rotate(-30, -260, -180)">智慧校园环境</text>
+    <text x="260" y="-180" class="text-outer" transform="rotate(30, 260, -180)">智慧物联设施</text>
+    <text x="-260" y="180" class="text-outer" transform="rotate(30, -260, 180)">智慧互动空间</text>
+    <text x="260" y="180" class="text-outer" transform="rotate(-30, 260, 180)">智慧教学环境</text>
+  </g>
+
+  <!-- === 第二部分：中心柱体结构 === -->
+  <!-- 注意：严格自下而上的绘制顺序以保持正确的三维透视 -->
+  
+  <!-- 2.1 底部：用户体验层 (Bottom Layer) -->
+  <g transform="translate(400, 560)">
+    <!-- 底部圆锥体主体 -->
+    <path d="M-130,-40 L-90,60 A90,20 0 0,0 90,60 L130,-40" fill="url(#grad-cylinder)" stroke="#000" stroke-width="1.5"></path>
+    <path d="M-130,-40 A130,30 0 0,0 130,-40" fill="none" stroke="#000" stroke-width="1.5" opacity="0.3"></path> <!-- 底部上缘虚线感 -->
+    
+    <!-- 底部盖子 (深色) -->
+    <ellipse cx="0" cy="60" rx="130" ry="30" fill="#999" stroke="#000" stroke-width="1.5"></ellipse>
+    <text x="0" y="75" class="text-main" style="font-size:20px;">用户体验层</text>
+
+    <!-- 内部文字 -->
+    <text x="0" y="-15" class="text-label" dy="0">需求感知反馈</text>
+    <text x="0" y="-15" class="text-label" dy="15">个性化学习规划</text>
+  </g>
+
+  <!-- 2.2 中部：核心应用层 (Middle Layer) -->
+  <g transform="translate(400, 400)">
+    <!-- 中部主体 -->
+    <path d="M-130,-40 L-130,40 A130,30 0 0,0 130,40 L130,-40 A130,30 0 0,0 -130,-40" fill="url(#grad-cylinder)" stroke="#000" stroke-width="1.5"></path>
+    
+    <!-- 中部盖子 (深色) -->
+    <ellipse cx="0" cy="0" rx="95" ry="25" fill="#999" stroke="#000" stroke-width="1.5"></ellipse>
+    <text x="0" y="5" class="text-main" style="font-size:18px;">核心应用层</text>
+
+    <!-- 内部文字 (下方) -->
+    <text x="0" y="46" class="text-label" dy="0">教与学协同机制</text>
+    <text x="0" y="46" class="text-label" dy="15">教育资源调配</text>
+    <!-- 黑色胶囊 -->
+    <rect x="-40" y="80" width="80" height="16" rx="8" fill="#000"></rect>
+    <text x="0" y="91" class="text-pill">智慧教学平台</text>
+  </g>
+
+  <!-- 2.3 顶部：数据基座层 (Top Layer) -->
+  <g transform="translate(400, 200)">
+    <!-- 顶部倒圆锥主体 -->
+    <path d="M-90,60 L-130,-20 A130,30 0 0,1 130,-20 L90,60 A90,20 0 0,1 -90,60" fill="url(#grad-cylinder)" stroke="#000" stroke-width="1.5"></path>
+    
+    <!-- 顶部盖子 (深色) -->
+    <ellipse cx="0" cy="-20" rx="130" ry="30" fill="#999" stroke="#000" stroke-width="1.5"></ellipse>
+    <text x="0" y="-10" class="text-main" style="font-size:20px;">数据基座层</text>
+
+    <!-- 内部文字 -->
+    <text x="0" y="55" class="text-label multi-selected" dy="0">数据流转分发</text>
+    <text x="0" y="55" class="text-label multi-selected" dy="15">学情分析计算</text>
+    <!-- 黑色胶囊 -->
+    <rect x="-40" y="125" width="80" height="16" rx="8" fill="#000"></rect>
+    <text x="0" y="136" class="text-pill">智能决策引擎</text>
+  </g>
+
+  <!-- === 第三部分：外围卫星节点 === -->
+  <g>
+    <!-- Top Left: 顶层设计方 -->
+    <g transform="translate(230, 290)">
+      <circle cx="0" cy="0" r="32" fill="#fff" stroke="#000" stroke-width="1.5"></circle>
+      <text x="0" y="-5" class="text-label">顶层</text>
+      <text x="0" y="10" class="text-label">设计方</text>
+    </g>
+
+    <!-- Top Right: 学术指导方 -->
+    <g transform="translate(570, 290)">
+      <circle cx="0" cy="0" r="32" fill="#fff" stroke="#000" stroke-width="1.5"></circle>
+      <text x="0" y="-5" class="text-label">学术</text>
+      <text x="0" y="10" class="text-label">指导方</text>
+    </g>
+
+    <!-- Middle Left: 数字资源层 -->
+    <g transform="translate(220, 380)">
+      <ellipse cx="0" cy="0" rx="55" ry="30" fill="#f0f0f0" stroke="#000" stroke-width="1.5"></ellipse>
+      <text x="0" y="-5" class="text-label" style="font-size:11px;">数字资源层</text>
+      <rect x="-30" y="5" width="60" height="14" rx="7" fill="#000"></rect>
+      <text x="0" y="15" class="text-pill">智能助教</text>
+    </g>
+
+    <!-- Middle Right: 实体装备层 -->
+    <g transform="translate(580, 380)">
+      <ellipse cx="0" cy="0" rx="55" ry="30" fill="#f0f0f0" stroke="#000" stroke-width="1.5"></ellipse>
+      <text x="0" y="-5" class="text-label" style="font-size:11px;">实体装备层</text>
+      <rect x="-30" y="5" width="60" height="14" rx="7" fill="#000"></rect>
+      <text x="0" y="15" class="text-pill">智能硬件</text>
+    </g>
+
+    <!-- Bottom Left: 产教融合方 -->
+    <g transform="translate(235, 460)">
+      <circle cx="0" cy="0" r="30" fill="#fff" stroke="#000" stroke-width="1.5"></circle>
+      <text x="0" y="-5" class="text-label">产教</text>
+      <text x="0" y="10" class="text-label">融合方</text>
+    </g>
+
+    <!-- Bottom Right: 技术支持方 -->
+    <g transform="translate(565, 460)">
+      <circle cx="0" cy="0" r="30" fill="#fff" stroke="#000" stroke-width="1.5"></circle>
+      <text x="0" y="-5" class="text-label">技术</text>
+      <text x="0" y="10" class="text-label">支持方</text>
+    </g>
+  </g>
+
+  <!-- === 第四部分：最底层的三个教育基石 === -->
+  <g transform="translate(400, 640)">
+    <!-- 左：素养提升 -->
+    <g transform="translate(-130, 0)">
+      <ellipse cx="1" cy="30" rx="65" ry="25" fill="#f9f9f9" stroke="#000" stroke-width="1.5" class=""></ellipse>
+      <text x="1" y="28" class="text-label">素养提升</text>
+      <text x="1" y="40" class="text-sub">Core Competence</text>
+    </g>
+
+    <!-- 右：创新实践 -->
+    <g transform="translate(130, 0)">
+      <ellipse cx="1" cy="30" rx="65" ry="25" fill="#f9f9f9" stroke="#000" stroke-width="1.5" class=""></ellipse>
+      <text x="1" y="28" class="text-label">创新实践</text>
+      <text x="1" y="40" class="text-sub">Innovation Practice</text>
+    </g>
+
+    <!-- 中：终身成长 (保持放在最后绘制，正确覆盖左右的一部分) -->
+    <g transform="translate(0, 20)">
+      <ellipse cx="1" cy="30" rx="65" ry="25" fill="#fff" stroke="#000" stroke-width="1.5" class=""></ellipse>
+      <text x="1" y="28" class="text-label">终身成长</text>
+      <text x="1" y="40" class="text-sub">Lifelong Growth</text>
+    </g>
+  </g>
+
+  <!-- 底部标题 -->
+  <text x="400" y="820" class="text-main" style="font-size:16px;">图 3.5 “3E4L” 智慧教育生态体系设计模型</text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

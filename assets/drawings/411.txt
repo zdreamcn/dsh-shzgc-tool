@@ -1,0 +1,76 @@
+<svg width="750" height="310" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 310">
+  <!-- 定义样式 -->
+  <defs>
+    <style>
+      .rect-center {
+        fill: white;
+        stroke: black;
+        stroke-width: 2;
+      }
+      .ellipse-node {
+        fill: white;
+        stroke: black;
+        stroke-width: 1.2;
+      }
+      .connecting-line {
+        stroke: black;
+        stroke-width: 1;
+        fill: none;
+      }
+      .text-style {
+        font-family: "Microsoft YaHei", "SimHei", sans-serif;
+        font-size: 15px;
+        text-anchor: middle;
+        dominant-baseline: middle;
+      }
+    </style>
+  </defs>
+  
+  <!-- 中心矩形框：在线留言 -->
+  
+  
+  
+  <!-- 左上：用户姓名 -->
+  <ellipse cx="165" cy="45" rx="65" ry="28" class="ellipse-node"></ellipse>
+  <text x="165" y="45" class="text-style">用户姓名</text>
+  <line x1="215" y1="64" x2="300" y2="163" class="connecting-line"></line>
+  
+  <!-- 右上：图片 -->
+  <ellipse cx="575" cy="45" rx="50" ry="28" class="ellipse-node"></ellipse>
+  <text x="575" y="45" class="text-style">图片</text>
+  <line x1="535" y1="62" x2="450" y2="163" class="connecting-line"></line>
+  
+  <!-- 左侧第二个：用户ID -->
+  <ellipse cx="95" cy="120" rx="50" ry="28" class="ellipse-node"></ellipse>
+  <text x="95" y="120" class="text-style">用户ID</text>
+  <line x1="145" y1="120" x2="285" y2="175" class="connecting-line"></line>
+  
+  <!-- 右侧第二个：发布时间 -->
+  <ellipse cx="655" cy="120" rx="65" ry="28" class="ellipse-node"></ellipse>
+  <text x="655" y="120" class="text-style">发布时间</text>
+  <line x1="595" y1="120" x2="465" y2="175" class="connecting-line"></line>
+  
+  <!-- 左侧第三个：ID -->
+  <ellipse cx="70" cy="190" rx="38" ry="28" class="ellipse-node"></ellipse>
+  <text x="70" y="190" class="text-style">ID</text>
+  <line x1="108" y1="190" x2="285" y2="190" class="connecting-line"></line>
+  
+  <!-- 右侧第三个：内容 -->
+  <ellipse cx="680" cy="190" rx="45" ry="28" class="ellipse-node"></ellipse>
+  <text x="680" y="190" class="text-style">内容</text>
+  <line x1="635" y1="190" x2="465" y2="190" class="connecting-line"></line>
+  
+  <!-- 左下：标题 -->
+  <ellipse cx="95" cy="260" rx="45" ry="28" class="ellipse-node"></ellipse>
+  <text x="95" y="260" class="text-style">标题</text>
+  <line x1="138" y1="250" x2="288" y2="215" class="connecting-line"></line>
+  
+  <!-- 右下：状态 -->
+  <ellipse cx="655" cy="260" rx="45" ry="28" class="ellipse-node"></ellipse>
+  <text x="655" y="260" class="text-style">状态</text>
+  <line x1="612" y1="250" x2="462" y2="215" class="connecting-line"></line>
+  
+<rect x="282" y="162" width="180" height="60" class="rect-center"></rect><text x="371" y="194" class="text-style selected">在线留言</text></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

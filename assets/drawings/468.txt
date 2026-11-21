@@ -1,0 +1,145 @@
+<svg width="800" height="850" viewBox="-400 -400 800 850" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <!-- 字体样式定义 -->
+    <style>
+      .title-main { font-family: "SimHei", "Microsoft YaHei", sans-serif; fill: white; text-anchor: middle; font-weight: bold; font-size: 16px; }
+      .text-ring-inner { font-family: "SimHei", "Microsoft YaHei", sans-serif; fill: #333; text-anchor: middle; font-size: 13px; font-weight: bold; }
+      .text-ring-mid { font-family: "SimHei", "Microsoft YaHei", sans-serif; fill: #000; text-anchor: middle; font-size: 14px; font-weight: bold; letter-spacing: 1px;}
+      .text-ring-outer { font-family: "SimHei", "Microsoft YaHei", sans-serif; fill: #333; text-anchor: middle; font-size: 11px; font-weight: bold; }
+      .text-ring-final { font-family: "SimHei", "Microsoft YaHei", sans-serif; fill: #555; text-anchor: middle; font-size: 11px; font-weight: bold; }
+      .text-long-left { font-family: "SimHei", "Microsoft YaHei", sans-serif; fill: #555; text-anchor: middle; font-size: 11px; font-weight: bold; letter-spacing: -0.5px; }
+      .circle-text-main { font-family: "SimHei", "Microsoft YaHei", sans-serif; fill: #000; text-anchor: middle; font-size: 13px; font-weight: bold; }
+      .circle-text-sub { font-family: "Arial", sans-serif; fill: #333; text-anchor: middle; font-size: 10px; }
+      .pill-text { font-family: "Arial", sans-serif; fill: white; text-anchor: middle; font-weight: bold; font-size: 12px; }
+      .caption { font-family: "SimHei", "Microsoft YaHei", sans-serif; fill: #000; text-anchor: middle; font-size: 16px; font-weight: bold; }
+    </style>
+    
+    <!-- 内环路径 -->
+    <path id="arc-inner-left" d="M -80 20 A 85 85 0 0 1 -20 -80" transform="rotate(-15)"></path>
+    <path id="arc-inner-right" d="M 20 -80 A 85 85 0 0 1 80 20" transform="rotate(-15)"></path>
+    <path id="arc-inner-bottom" d="M -70 70 A 90 90 0 0 0 70 70"></path>
+
+    <!-- 中环路径 -->
+    <path id="arc-mid-tl1" d="M -115 -75 A 140 140 0 0 1 -35 -135"></path> 
+    <!-- 核心素养融合路径已修正为顺时针 -->
+    <path id="arc-mid-tl2" d="M -121.2 70 A 140 140 0 0 1 -121.2 -70"></path>
+    <path id="arc-mid-tr1" d="M 40 -135 A 140 140 0 0 1 120 -60"></path>
+    <path id="arc-mid-tr2" d="M 125 -55 A 140 140 0 0 1 125 55" transform="rotate(-5)"></path>
+
+    <!-- 外围路径 -->
+    <path id="path-outer-tl" d="M -216 -125 A 250 250 0 0 1 0 -250"></path>
+    <path id="path-outer-tr" d="M 0 -250 A 250 250 0 0 1 216 -125"></path>
+    <path id="path-outer-l-adjusted" d="M -100 229 A 250 250 0 0 1 -235 -85" fill="none"></path> 
+  </defs>
+
+  <!-- 画布背景 -->
+  <rect x="-401" y="-402" width="800" height="850" fill="#fff"></rect>
+
+  <!-- 第一阶段：核心 -->
+  <g stroke="white" stroke-width="4">
+    <path d="M 0 0 L 0 -105 A 105 105 0 0 1 90.9 52.5 Z" fill="#d9d9d9"></path>
+    <path d="M 0 0 L 90.9 52.5 A 105 105 0 0 1 -90.9 52.5 Z" fill="#f0f0f0"></path>
+    <path d="M 0 0 L -90.9 52.5 A 105 105 0 0 1 0 -105 Z" fill="#d9d9d9"></path>
+  </g>
+  <circle cx="0" cy="0" r="65" fill="black" stroke="white" stroke-width="3"></circle>
+  <text x="0" y="-15" class="title-main">未来教育</text>
+  <text x="0" y="5" class="title-main">生态构建</text>
+  <text x="0" y="25" class="title-main">顶层设计</text>
+
+  <text class="text-ring-inner"><textPath xlink:href="#arc-inner-left" startOffset="50%">人才培养目标</textPath></text>
+  <text class="text-ring-inner"><textPath xlink:href="#arc-inner-right" startOffset="50%">社会赋能价值</textPath></text>
+  <text class="text-ring-inner" font-size="12"><textPath xlink:href="#arc-inner-bottom" startOffset="50%">3C4L教育模式模型</textPath></text>
+
+  <!-- 第二阶段：中环 -->
+  <g stroke="white" stroke-width="3" fill="#cccccc">
+      <path d="M 0 -108 A 108 108 0 0 0 -93.5 -54 L -138.5 -80 A 160 160 0 0 1 0 -160 Z" fill="#bfbfbf"></path>
+      <path d="M -93.5 -54 A 108 108 0 0 0 -93.5 54 L -138.5 80 A 160 160 0 0 1 -138.5 -80 Z" fill="#bfbfbf"></path>
+      <path d="M 0 -108 A 108 108 0 0 1 93.5 -54 L 138.5 -80 A 160 160 0 0 0 0 -160 Z" fill="#bfbfbf"></path>
+      <path d="M 93.5 -54 A 108 108 0 0 1 93.5 54 L 138.5 80 A 160 160 0 0 0 138.5 -80 Z" fill="#bfbfbf"></path>
+      <path d="M 93.5 54 A 108 108 0 0 1 -93.5 54 L -138.5 80 A 160 160 0 0 0 138.5 80 Z" fill="#e6e6e6"></path>
+  </g>
+  
+  <text class="text-ring-mid"><textPath xlink:href="#arc-mid-tl1" startOffset="50%">教学场景分层</textPath></text>
+  <text class="text-ring-mid"><textPath xlink:href="#arc-mid-tl2" startOffset="50%">核心素养融合</textPath></text>
+  <text class="text-ring-mid"><textPath xlink:href="#arc-mid-tr1" startOffset="50%">家校共育机制</textPath></text>
+  <text class="text-ring-mid"><textPath xlink:href="#arc-mid-tr2" startOffset="50%">成长评价维度</textPath></text>
+
+  <!-- 第三阶段：外环扇形 -->
+  <g stroke="white" stroke-width="2" fill="#e6e6e6">
+      <!-- 扇形路径保持不变 -->
+      <path d="M 0 -160 L 0 -230 A 230 230 0 0 0 -59.5 -222.1 L -41.4 -154.5 A 160 160 0 0 1 0 -160 Z"></path>
+      <path d="M -41.4 -154.5 L -59.5 -222.1 A 230 230 0 0 0 -115 -199.1 L -80 -138.5 A 160 160 0 0 1 -41.4 -154.5 Z"></path>
+      <path d="M -80 -138.5 L -115 -199.1 A 230 230 0 0 0 -162.6 -162.6 L -113.1 -113.1 A 160 160 0 0 1 -80 -138.5 Z"></path>
+      <path d="M -113.1 -113.1 L -162.6 -162.6 A 230 230 0 0 0 -199.1 -115 L -138.5 -80 A 160 160 0 0 1 -113.1 -113.1 Z"></path>
+      <path d="M -138.5 -80 L -199.1 -115 A 230 230 0 0 0 -218.7 -71 L -152.1 -49.4 A 160 160 0 0 1 -138.5 -80 Z"></path>
+      <path d="M -152.1 -49.4 L -218.7 -71 A 230 230 0 0 0 -228.7 -24 L -159.1 -16.7 A 160 160 0 0 1 -152.1 -49.4 Z"></path>
+      <path d="M -159.1 -16.7 L -228.7 -24 A 230 230 0 0 0 -228.7 24 L -159.1 16.7 A 160 160 0 0 1 -159.1 -16.7 Z"></path>
+      <path d="M -159.1 16.7 L -228.7 24 A 230 230 0 0 0 -218.7 71 L -152.1 49.4 A 160 160 0 0 1 -159.1 16.7 Z"></path>
+      <path d="M -152.1 49.4 L -218.7 71 A 230 230 0 0 0 -199.1 115 L -138.5 80 A 160 160 0 0 1 -152.1 49.4 Z"></path>
+      <path d="M 0 -160 L 0 -230 A 230 230 0 0 1 115 -199.1 L 80 -138.5 A 160 160 0 0 0 0 -160 Z"></path>
+      <path d="M 80 -138.5 L 115 -199.1 A 230 230 0 0 1 199.1 -115 L 138.5 -80 A 160 160 0 0 0 80 -138.5 Z"></path>
+      <path d="M 138.5 -80 L 199.1 -115 A 230 230 0 0 1 226.5 -39.9 L 157.5 -27.7 A 160 160 0 0 0 138.5 -80 Z"></path>
+      <path d="M 157.5 -27.7 L 226.5 -39.9 A 230 230 0 0 1 226.5 39.9 L 157.5 27.7 A 160 160 0 0 0 157.5 -27.7 Z"></path>
+      <path d="M 157.5 27.7 L 226.5 39.9 A 230 230 0 0 1 199.1 115 L 138.5 80 A 160 160 0 0 0 157.5 27.7 Z"></path>
+  </g>
+
+  <!-- 第三环文字：左侧/上方 -->
+  <g class="text-ring-outer">
+      <text transform="rotate(-97.5) translate(195, 0) rotate(90)">云端<tspan x="0" dy="14">资源层</tspan></text>
+      <text transform="rotate(-112.5) translate(195, 0) rotate(90)">数字<tspan x="0" dy="14">教学层</tspan></text>
+      <text transform="rotate(-127.5) translate(195, 0) rotate(90)">实体<tspan x="0" dy="14">课堂层</tspan></text>
+      <text transform="rotate(-142.5) translate(195, 0) rotate(90)">师生<tspan x="0" dy="14">互动层</tspan></text>
+      <text transform="rotate(-156) translate(195, 0) rotate(90)">课程<tspan x="0" dy="14">基石</tspan></text>
+      <text transform="rotate(-168) translate(195, 0) rotate(90)">知识<tspan x="0" dy="14">共享</tspan></text>
+      <text transform="rotate(-180) translate(195, 0) rotate(90)">文化<tspan x="0" dy="14">共融</tspan></text>
+      <text transform="rotate(-192) translate(195, 0) rotate(90)">实践<tspan x="0" dy="14">内容</tspan></text>
+      <text transform="rotate(-204) translate(195, 0) rotate(90)">参与<tspan x="0" dy="14">主体</tspan></text>
+      <text transform="rotate(-75) translate(195, 0) rotate(90)">课内教学闭环</text>
+      <text transform="rotate(-45) translate(195, 0) rotate(90)">课外拓展延伸</text>
+  </g>
+  
+  <!-- 修正处：右下角文字 (rotate 改为 90) -->
+  <g class="text-ring-outer">
+      <text transform="rotate(-20) translate(195, 0) rotate(90)">个性<tspan x="0" dy="14">成长</tspan></text>
+      <text transform="rotate(0) translate(195, 0) rotate(90)">终身<tspan x="0" dy="14">学习</tspan></text>
+      <text transform="rotate(20) translate(195, 0) rotate(90)">知行<tspan x="0" dy="14">合一</tspan></text>
+  </g>
+
+  <!-- 第四阶段：外围长文字 -->
+  <text class="text-ring-final"><textPath xlink:href="#path-outer-tl" startOffset="50%">构建全域多维教育融合逻辑、搭建智慧学习空间</textPath></text>
+  <text class="text-ring-final"><textPath xlink:href="#path-outer-tr" startOffset="50%">明确共育机制内容，确立核心素养培养路径</textPath></text>
+  <path id="path-outer-r-adjusted" d="M 225 -100 A 240 225 0 0 1 240 80" fill="none"></path>
+  <text class="text-ring-final"><textPath xlink:href="#path-outer-r-adjusted" startOffset="50%">明确教学评测机制与人才发展实现逻辑</textPath></text>
+  <text class="text-long-left"><textPath xlink:href="#path-outer-l-adjusted" startOffset="80%">打造校园多元文化共生创新活力圈</textPath></text>
+
+  <!-- 下方 3C/4L 组件 -->
+  <rect x="-20" y="113" width="40" height="20" rx="10" ry="10" fill="#333"></rect>
+  <text x="0" y="129" class="pill-text">3C</text>
+  <g transform="translate(-80, 140)">
+      <circle r="38" fill="#e0e0e0" stroke="white" stroke-width="2"></circle>
+      <text y="-5" class="circle-text-main">认知能力</text>
+      <text y="10" class="circle-text-sub">Cognitive Ability</text>
+  </g>
+  <g transform="translate(80, 140)">
+      <circle r="38" fill="#e0e0e0" stroke="white" stroke-width="2"></circle>
+      <text y="-5" class="circle-text-main">合作精神</text>
+      <text y="10" class="circle-text-sub">Social Co-op</text>
+  </g>
+  <g transform="translate(0, 180)">
+      <circle r="38" fill="#e0e0e0" stroke="white" stroke-width="2"></circle>
+      <text y="-5" class="circle-text-main">创新思维</text>
+      <text y="10" class="circle-text-sub">Creative Mind</text>
+  </g>
+
+  <rect x="-25" y="302" width="50" height="20" rx="10" ry="10" fill="#333"></rect>
+  <text x="0" y="316" class="pill-text">4L</text>
+  <g transform="translate(-140, 220)"><circle r="35" fill="white" stroke="#999" stroke-width="2"/><text y="-5" class="circle-text-main">主动学习</text><text y="10" class="circle-text-sub">Active</text></g>
+  <g transform="translate(-50, 255)"><circle r="35" fill="white" stroke="#999" stroke-width="2"/><text y="-5" class="circle-text-main">深度学习</text><text y="10" class="circle-text-sub">Deep</text></g>
+  <g transform="translate(50, 255)"><circle r="35" fill="white" stroke="#999" stroke-width="2"/><text y="-5" class="circle-text-main">泛在学习</text><text y="10" class="circle-text-sub">Ubiq</text></g>
+  <g transform="translate(140, 220)"><circle r="35" fill="white" stroke="#999" stroke-width="2"/><text y="-5" class="circle-text-main">探究学习</text><text y="10" class="circle-text-sub">Inquiry</text></g>
+
+  <text x="0" y="400" class="caption">图 3.2 未来智慧教育生态体系结构 图片来源：笔者自制</text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

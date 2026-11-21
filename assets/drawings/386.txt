@@ -1,0 +1,560 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-216.66 -113.3 844.413 687.664" width="844.413px" height="687.664px">
+  <defs>
+    <style>
+      .white-box { fill: rgb(255, 255, 255); stroke: rgb(102, 102, 102); stroke-width: 1.5; }
+      .green-box { fill: rgb(45, 90, 45); stroke-width: 1; }
+      .light-green-box { fill: rgb(200, 230, 201); stroke: rgb(102, 102, 102); stroke-width: 1.5; }
+      .line { fill: none; stroke: rgb(74, 124, 89); stroke-width: 2; }
+      .arrow { fill: rgb(74, 124, 89); stroke-width: 1; }
+      .text-dark { fill: rgb(51, 51, 51); font-family: "Microsoft YaHei", SimHei, sans-serif; font-size: 12.6px; white-space: pre; }
+      .text-white { fill: rgb(255, 255, 255); font-family: "Microsoft YaHei", SimHei, sans-serif; font-weight: 700; font-size: 15.5px; white-space: pre; }
+      .text-title { fill: rgb(51, 51, 51); font-family: "Microsoft YaHei", SimHei, sans-serif; font-size: 23px; white-space: pre; }
+    </style>
+  </defs>
+  
+  <rect x="-216.66" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="-187.57" y="-96.821" text-anchor="middle" class="text-dark">观察</text>
+  <rect x="-129.41" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="-100.32" y="-96.821" text-anchor="middle" class="text-dark">实验</text>
+  <rect x="-42.151" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="-13.071" y="-96.821" text-anchor="middle" class="text-dark">记录</text>
+  <line x1="-187.57" y1="-89.061" x2="-187.57" y2="-69.671" class="line"/>
+  <line x1="-100.32" y1="-89.061" x2="-100.32" y2="-69.671" class="line"/>
+  <line x1="-13.071" y1="-89.061" x2="-13.071" y2="-69.671" class="line"/>
+  <line x1="-187.57" y1="-69.671" x2="-13.071" y2="-69.671" class="line"/>
+  <line x1="-100.32" y1="-69.671" x2="-100.32" y2="-55.131" class="line"/>
+  <polygon points="-100.32 -52.221 -105.17 -59.981 -95.471 -59.981" class="arrow"/>
+  <rect x="-148.8" y="-50.281" width="96.949" height="43.627" rx="8" class="green-box"/>
+  <text x="-100.32" y="-30.891" text-anchor="middle" class="text-white">有观察</text>
+  <text x="-100.32" y="-14.411" text-anchor="middle" class="text-white">(科学方法)</text>
+  
+  <rect x="64.489" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="93.569" y="-96.821" text-anchor="middle" class="text-dark">假设</text>
+  <rect x="151.739" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="180.829" y="-96.821" text-anchor="middle" class="text-dark">验证</text>
+  <rect x="238.999" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="268.079" y="-96.821" text-anchor="middle" class="text-dark">结论</text>
+  <line x1="93.569" y1="-89.061" x2="93.569" y2="-69.671" class="line"/>
+  <line x1="180.829" y1="-89.061" x2="180.829" y2="-69.671" class="line"/>
+  <line x1="268.079" y1="-89.061" x2="268.079" y2="-69.671" class="line"/>
+  <line x1="93.569" y1="-69.671" x2="268.079" y2="-69.671" class="line"/>
+  <line x1="180.829" y1="-69.671" x2="180.829" y2="-55.131" class="line"/>
+  <polygon points="180.829 -52.221 175.979 -59.981 185.679 -59.981" class="arrow"/>
+  <rect x="132.359" y="-50.281" width="96.949" height="43.627" rx="8" class="green-box"/>
+  <text x="180.829" y="-30.891" text-anchor="middle" class="text-white">懂思考</text>
+  <text x="180.829" y="-14.411" text-anchor="middle" class="text-white">(结论建立)</text>
+  
+  <rect x="345.638" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="374.722" y="-96.821" text-anchor="middle" class="text-dark">创新</text>
+  <rect x="432.892" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="461.976" y="-96.821" text-anchor="middle" class="text-dark">应用</text>
+  <rect x="520.145" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="549.23" y="-96.821" text-anchor="middle" class="text-dark">分享</text>
+  <line x1="374.722" y1="-89.061" x2="374.722" y2="-69.671" class="line"/>
+  <line x1="461.976" y1="-89.061" x2="461.976" y2="-69.671" class="line"/>
+  <line x1="549.23" y1="-89.061" x2="549.23" y2="-69.671" class="line"/>
+  <line x1="374.722" y1="-69.671" x2="549.23" y2="-69.671" class="line"/>
+  <line x1="461.976" y1="-69.671" x2="461.976" y2="-55.131" class="line"/>
+  <polygon points="461.976 -52.221 457.129 -59.981 466.824 -59.981" class="arrow"/>
+  <rect x="413.502" y="-50.281" width="96.949" height="43.627" rx="8" class="green-box"/>
+  <text x="461.976" y="-30.891" text-anchor="middle" class="text-white">能创造</text>
+  <text x="461.976" y="-14.411" text-anchor="middle" class="text-white">(实践应用)</text>
+  
+  <rect x="-216.66" y="56.359" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="72.84" text-anchor="middle" class="text-dark">观察自然</text>
+  <rect x="-216.66" y="90.291" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="106.772" text-anchor="middle" class="text-dark">探索物质</text>
+  <rect x="-216.66" y="124.223" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="140.704" text-anchor="middle" class="text-dark">认识规律</text>
+  <line x1="-148.8" y1="67.993" x2="-119.71" y2="67.993" class="line"/>
+  <line x1="-148.8" y1="101.925" x2="-119.71" y2="101.925" class="line"/>
+  <line x1="-148.8" y1="135.857" x2="-119.71" y2="135.857" class="line"/>
+  <line x1="-119.71" y1="67.993" x2="-119.71" y2="135.857" class="line"/>
+  <line x1="-119.71" y1="101.925" x2="-110.02" y2="101.925" class="line"/>
+  <polygon points="-107.11 101.925 -114.86 97.077 -114.86 106.772" class="arrow"/>
+  <rect x="-105.17" y="80.596" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="-47.001" y="97.077" text-anchor="middle" class="text-white">儿童与自然</text>
+  <text x="-53.791" y="113.559" text-anchor="middle" class="text-white">——我是小科学家</text>
+  
+  <rect x="-216.66" y="167.85" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="184.331" text-anchor="middle" class="text-dark">基础实验</text>
+  <rect x="-216.66" y="201.782" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="218.263" text-anchor="middle" class="text-dark">综合探究</text>
+  <line x1="-148.8" y1="179.484" x2="-119.71" y2="179.484" class="line"/>
+  <line x1="-148.8" y1="213.416" x2="-119.71" y2="213.416" class="line"/>
+  <line x1="-119.71" y1="179.484" x2="-119.71" y2="213.416" class="line"/>
+  <line x1="-119.71" y1="196.934" x2="-110.02" y2="196.934" class="line"/>
+  <polygon points="-107.11 196.934 -114.86 192.087 -114.86 201.782" class="arrow"/>
+  <rect x="-105.17" y="175.606" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="-47.001" y="192.087" text-anchor="middle" class="text-white">儿童与实验</text>
+  <text x="-47.001" y="208.568" text-anchor="middle" class="text-white">——科学小实验</text>
+  
+  <rect x="-216.66" y="262.859" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="279.341" text-anchor="middle" class="text-dark">科技应用</text>
+  <rect x="-216.66" y="296.791" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="313.273" text-anchor="middle" class="text-dark">创新实践</text>
+  <rect x="-216.66" y="330.723" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="347.205" text-anchor="middle" class="text-dark">未来展望</text>
+  <line x1="-148.8" y1="274.493" x2="-119.71" y2="274.493" class="line"/>
+  <line x1="-148.8" y1="308.425" x2="-119.71" y2="308.425" class="line"/>
+  <line x1="-148.8" y1="342.357" x2="-119.71" y2="342.357" class="line"/>
+  <line x1="-119.71" y1="274.493" x2="-119.71" y2="342.357" class="line"/>
+  <line x1="-119.71" y1="308.425" x2="-110.02" y2="308.425" class="line"/>
+  <polygon points="-107.11 308.425 -114.86 303.578 -114.86 313.273" class="arrow"/>
+  <rect x="-105.17" y="287.097" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="-47.001" y="303.578" text-anchor="middle" class="text-white">儿童与科技</text>
+  <text x="-52.821" y="320.006" text-anchor="middle" class="text-white">——小小发明家</text>
+  
+  <rect x="74.189" y="51.512" width="213.287" height="300.541" rx="15" class="white-box" fill="rgba(255,255,255,0)"/>
+  <ellipse cx="180.829" cy="54.48" rx="48.474" ry="27.146" class="light-green-box"/>
+  <text x="180.829" y="51.572" text-anchor="middle" class="text-dark">课程</text>
+  <text x="180.829" y="66.114" text-anchor="middle" class="text-dark">目标</text>
+  <ellipse cx="83.869" cy="194.995" rx="48.474" ry="27.146" class="light-green-box"/>
+  <text x="83.869" y="192.087" text-anchor="middle" class="text-dark">课程</text>
+  <text x="83.869" y="206.629" text-anchor="middle" class="text-dark">内容</text>
+  <ellipse cx="273.889" cy="194.995" rx="48.474" ry="27.146" class="light-green-box"/>
+  <text x="273.889" y="192.087" text-anchor="middle" class="text-dark">课程</text>
+  <text x="273.889" y="206.629" text-anchor="middle" class="text-dark">评价</text>
+  <ellipse cx="180.829" cy="341.388" rx="48.474" ry="27.146" class="light-green-box"/>
+  <text x="180.829" y="338.479" text-anchor="middle" class="text-dark">课程</text>
+  <text x="180.829" y="353.022" text-anchor="middle" class="text-dark">实施</text>
+  <text x="182.829" y="148.412" text-anchor="middle" class="text-title" font-weight="bold">"小科学家"</text>
+  <text x="182.829" y="183.698" text-anchor="middle" class="text-title">科学</text>
+  <text x="182.829" y="215.455" text-anchor="middle" class="text-title">探索</text>
+  <text x="182.829" y="247.212" text-anchor="middle" class="text-title">课程</text>
+  
+  <line x1="-100.32" y1="-6.661" x2="-100.32" y2="22.427" class="line"/>
+  <line x1="461.976" y1="-6.661" x2="461.976" y2="22.427" class="line"/>
+  <line x1="-100.32" y1="22.427" x2="461.976" y2="22.427" class="line"/>
+  <line x1="180.829" y1="-6.661" x2="180.829" y2="22.427" class="line"/>
+  <polygon points="180.829 27.335 175.979 19.579 185.679 19.579" class="arrow"/>
+  
+  <rect x="351.45" y="157.67" width="77.559" height="67.864" rx="8" class="green-box"/>
+  <text x="390.229" y="188.694" text-anchor="middle" class="text-white">多维</text>
+  <text x="390.229" y="210.022" text-anchor="middle" class="text-white">评价</text>
+  <line x1="322.365" y1="196.45" x2="346.602" y2="196.45" class="line"/>
+  <polygon points="349.511 196.45 341.755 191.602 341.755 201.297" class="arrow"/>
+  
+  <rect x="550.194" y="70.417" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="588.974" y="86.898" text-anchor="middle" class="text-dark">多元观察</text>
+  <rect x="550.194" y="104.349" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="588.974" y="120.83" text-anchor="middle" class="text-dark">实验记录</text>
+  <rect x="550.194" y="138.281" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="588.974" y="154.762" text-anchor="middle" class="text-dark">还原真实</text>
+  <line x1="429.009" y1="167.365" x2="516.262" y2="82.05" class="line"/>
+  <line x1="429.009" y1="181.907" x2="516.262" y2="115.982" class="line"/>
+  <line x1="429.009" y1="196.45" x2="516.262" y2="149.914" class="line"/>
+  <line x1="516.262" y1="82.05" x2="545.347" y2="82.05" class="line"/>
+  <line x1="516.262" y1="115.982" x2="545.347" y2="115.982" class="line"/>
+  <line x1="516.262" y1="149.914" x2="545.347" y2="149.914" class="line"/>
+  <polygon points="548.255 82.05 540.5 77.203 540.5 86.898" class="arrow"/>
+  <polygon points="548.255 115.982 540.5 111.135 540.5 120.83" class="arrow"/>
+  <polygon points="548.255 149.914 540.5 145.067 540.5 154.762" class="arrow"/>
+  
+  <rect x="458.093" y="244.924" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="496.873" y="261.405" text-anchor="middle" class="text-dark">自我评价</text>
+  <rect x="458.093" y="278.856" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="496.873" y="295.337" text-anchor="middle" class="text-dark">小组互评</text>
+  <rect x="458.093" y="312.788" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="496.873" y="329.269" text-anchor="middle" class="text-dark">家长反馈</text>
+  <rect x="458.093" y="346.72" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="496.873" y="363.201" text-anchor="middle" class="text-dark">教师评估</text>
+  <line x1="429.009" y1="210.992" x2="448.398" y2="256.558" class="line"/>
+  <line x1="429.009" y1="215.839" x2="448.398" y2="290.49" class="line"/>
+  <line x1="429.009" y1="220.687" x2="448.398" y2="324.422" class="line"/>
+  <line x1="429.009" y1="225.534" x2="448.398" y2="358.354" class="line"/>
+  <line x1="448.398" y1="256.558" x2="453.246" y2="256.558" class="line"/>
+  <line x1="448.398" y1="290.49" x2="453.246" y2="290.49" class="line"/>
+  <line x1="448.398" y1="324.422" x2="453.246" y2="324.422" class="line"/>
+  <line x1="448.398" y1="358.354" x2="453.246" y2="358.354" class="line"/>
+  <polygon points="456.154 256.558 448.398 251.71 448.398 261.405" class="arrow"/>
+  <polygon points="456.154 290.49 448.398 285.642 448.398 295.337" class="arrow"/>
+  <polygon points="456.154 324.422 448.398 319.574 448.398 329.269" class="arrow"/>
+  <polygon points="456.154 358.354 448.398 353.506 448.398 363.201" class="arrow"/>
+  
+  <rect x="550.194" y="181.907" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="588.974" y="198.389" text-anchor="middle" class="text-dark">形成评价</text>
+  <rect x="550.194" y="215.839" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="588.974" y="232.321" text-anchor="middle" class="text-dark">动态评估</text>
+  <line x1="429.009" y1="201.297" x2="516.262" y2="193.541" class="line"/>
+  <line x1="429.009" y1="206.145" x2="516.262" y2="227.473" class="line"/>
+  <line x1="516.262" y1="193.541" x2="545.347" y2="193.541" class="line"/>
+  <line x1="516.262" y1="227.473" x2="545.347" y2="227.473" class="line"/>
+  <polygon points="548.255 193.541 540.5 188.694 540.5 198.389" class="arrow"/>
+  <polygon points="548.255 227.473 540.5 222.626 540.5 232.321" class="arrow"/>
+  
+  <line x1="179.639" y1="368.533" x2="179.639" y2="399.857" class="line"/>
+  <line x1="-27.601" y1="399.857" x2="379.58" y2="399.857" class="line"/>
+  <line x1="-27.601" y1="399.857" x2="-27.601" y2="414.399" class="line"/>
+  <polygon points="-27.601 417.307 -32.451 409.551 -22.751 409.551" class="arrow"/>
+  
+  <rect x="-85.771" y="419.246" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="-27.601" y="438.636" text-anchor="middle" class="text-white">实验体验</text>
+  <rect x="-83.071" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="-66.591" y="504.805" text-anchor="middle" class="text-dark">等</text>
+  <text x="-66.591" y="519.347" text-anchor="middle" class="text-dark">级</text>
+  <text x="-66.591" y="533.89" text-anchor="middle" class="text-dark">体</text>
+  <text x="-66.591" y="548.432" text-anchor="middle" class="text-dark">验</text>
+  <rect x="-42.361" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="-25.871" y="504.805" text-anchor="middle" class="text-dark">交</text>
+  <text x="-25.871" y="519.347" text-anchor="middle" class="text-dark">往</text>
+  <text x="-25.871" y="533.89" text-anchor="middle" class="text-dark">体</text>
+  <text x="-25.871" y="548.432" text-anchor="middle" class="text-dark">验</text>
+  <rect x="-1.631" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="14.839" y="504.805" text-anchor="middle" class="text-dark">民</text>
+  <text x="14.839" y="519.347" text-anchor="middle" class="text-dark">俗</text>
+  <text x="14.839" y="533.89" text-anchor="middle" class="text-dark">体</text>
+  <text x="14.839" y="548.432" text-anchor="middle" class="text-dark">验</text>
+  <line x1="-66.591" y1="462.873" x2="-66.591" y2="472.568" class="line"/>
+  <line x1="-25.871" y1="462.873" x2="-25.871" y2="472.568" class="line"/>
+  <line x1="14.839" y1="462.873" x2="14.839" y2="472.568" class="line"/>
+  <polygon points="-66.591 475.476 -71.441 467.721 -61.751 467.721" class="arrow"/>
+  <polygon points="-25.871 475.476 -30.721 467.721 -21.031 467.721" class="arrow"/>
+  <polygon points="14.839 475.476 10.009 467.721 19.689 467.721" class="arrow"/>
+  
+  <line x1="108.129" y1="399.857" x2="108.129" y2="414.399" class="line"/>
+  <polygon points="108.129 417.307 103.279 409.551 112.969 409.551" class="arrow"/>
+  <rect x="49.959" y="419.246" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="108.129" y="438.636" text-anchor="middle" class="text-white">观察记录</text>
+  <rect x="68.649" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="85.129" y="504.805" text-anchor="middle" class="text-dark">抽</text>
+  <text x="85.129" y="519.347" text-anchor="middle" class="text-dark">卡</text>
+  <text x="85.129" y="533.89" text-anchor="middle" class="text-dark">观</text>
+  <text x="85.129" y="548.432" text-anchor="middle" class="text-dark">察</text>
+  <rect x="109.369" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="125.849" y="504.805" text-anchor="middle" class="text-dark">随</text>
+  <text x="125.849" y="519.347" text-anchor="middle" class="text-dark">机</text>
+  <text x="125.849" y="533.89" text-anchor="middle" class="text-dark">体</text>
+  <text x="125.849" y="548.432" text-anchor="middle" class="text-dark">验</text>
+  <line x1="85.129" y1="462.873" x2="85.129" y2="472.568" class="line"/>
+  <line x1="125.849" y1="462.873" x2="125.849" y2="472.568" class="line"/>
+  <polygon points="85.129 475.476 80.289 467.721 89.979 467.721" class="arrow"/>
+  <polygon points="125.849 475.476 121.009 467.721 130.699 467.721" class="arrow"/>
+  
+  <line x1="243.859" y1="399.857" x2="243.859" y2="414.399" class="line"/>
+  <polygon points="243.859 417.307 239.009 409.551 248.699 409.551" class="arrow"/>
+  <rect x="185.689" y="419.246" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="243.859" y="438.636" text-anchor="middle" class="text-white">探究实践</text>
+  <rect x="203.139" y="477.415" width="38.779" height="96.949" rx="5" class="white-box"/>
+  <text x="222.529" y="496.805" text-anchor="middle" class="text-dark">全</text>
+  <text x="222.529" y="511.347" text-anchor="middle" class="text-dark">目</text>
+  <text x="222.529" y="525.89" text-anchor="middle" class="text-dark">要</text>
+  <text x="222.529" y="540.432" text-anchor="middle" class="text-dark">群</text>
+  <text x="222.529" y="554.974" text-anchor="middle" class="text-dark">析</text>
+  <rect x="248.699" y="477.415" width="38.779" height="96.949" rx="5" class="white-box"/>
+  <text x="268.089" y="496.805" text-anchor="middle" class="text-dark">郭</text>
+  <text x="268.089" y="511.347" text-anchor="middle" class="text-dark">境</text>
+  <text x="268.089" y="525.89" text-anchor="middle" class="text-dark">区</text>
+  <text x="268.089" y="540.432" text-anchor="middle" class="text-dark">域</text>
+  <text x="268.089" y="554.974" text-anchor="middle" class="text-dark">评</text>
+  <line x1="222.529" y1="462.873" x2="222.529" y2="472.568" class="line"/>
+  <line x1="268.089" y1="462.873" x2="268.089" y2="472.568" class="line"/>
+  <polygon points="222.529 475.476 217.679 467.721 227.369 467.721" class="arrow"/>
+  <polygon points="268.089 475.476 263.239 467.721 272.939 467.721" class="arrow"/>
+  
+  <line x1="379.58" y1="399.857" x2="379.58" y2="414.399" class="line"/>
+  <polygon points="379.58 417.307 374.732 409.551 384.427 409.551" class="arrow"/>
+  <rect x="321.41" y="419.246" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="379.58" y="438.636" text-anchor="middle" class="text-white">成长档案</text>
+  <rect x="331.105" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="347.586" y="510.805" text-anchor="middle" class="text-dark">分</text>
+  <text x="347.586" y="525.347" text-anchor="middle" class="text-dark">会</text>
+  <text x="347.586" y="539.89" text-anchor="middle" class="text-dark">儿</text>
+  <rect x="371.824" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="388.305" y="510.805" text-anchor="middle" class="text-dark">家</text>
+  <text x="388.305" y="525.347" text-anchor="middle" class="text-dark">系</text>
+  <rect x="412.542" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="429.023" y="510.805" text-anchor="middle" class="text-dark">历</text>
+  <text x="429.023" y="525.347" text-anchor="middle" class="text-dark">九</text>
+  <text x="429.023" y="539.89" text-anchor="middle" class="text-dark">等</text>
+  <line x1="347.586" y1="462.873" x2="347.586" y2="472.568" class="line"/>
+  <line x1="388.305" y1="462.873" x2="388.305" y2="472.568" class="line"/>
+  <line x1="429.023" y1="462.873" x2="429.023" y2="472.568" class="line"/>
+  <polygon points="347.586 475.476 342.739 467.721 352.434 467.721" class="arrow"/>
+  <polygon points="388.305 475.476 383.457 467.721 393.152 467.721" class="arrow"/>
+  <polygon points="429.023 475.476 424.176 467.721 433.871 467.721" class="arrow"/>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-216.66 -113.3 844.413 687.664" width="844.413px" height="687.664px">
+  <defs>
+    <style>
+      .white-box { fill: rgb(255, 255, 255); stroke: rgb(102, 102, 102); stroke-width: 1.5; }
+      .green-box { fill: rgb(45, 90, 45); stroke-width: 1; }
+      .light-green-box { fill: rgb(200, 230, 201); stroke: rgb(102, 102, 102); stroke-width: 1.5; }
+      .line { fill: none; stroke: rgb(74, 124, 89); stroke-width: 2; }
+      .arrow { fill: rgb(74, 124, 89); stroke-width: 1; }
+      .text-dark { fill: rgb(51, 51, 51); font-family: "Microsoft YaHei", SimHei, sans-serif; font-size: 12.6px; white-space: pre; }
+      .text-white { fill: rgb(255, 255, 255); font-family: "Microsoft YaHei", SimHei, sans-serif; font-weight: 700; font-size: 15.5px; white-space: pre; }
+      .text-title { fill: rgb(51, 51, 51); font-family: "Microsoft YaHei", SimHei, sans-serif; font-size: 23px; white-space: pre; }
+    </style>
+  </defs>
+  
+  <rect x="-216.66" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="-187.57" y="-96.821" text-anchor="middle" class="text-dark">观察</text>
+  <rect x="-129.41" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="-100.32" y="-96.821" text-anchor="middle" class="text-dark">实验</text>
+  <rect x="-42.151" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="-13.071" y="-96.821" text-anchor="middle" class="text-dark">记录</text>
+  <line x1="-187.57" y1="-89.061" x2="-187.57" y2="-69.671" class="line"/>
+  <line x1="-100.32" y1="-89.061" x2="-100.32" y2="-69.671" class="line"/>
+  <line x1="-13.071" y1="-89.061" x2="-13.071" y2="-69.671" class="line"/>
+  <line x1="-187.57" y1="-69.671" x2="-13.071" y2="-69.671" class="line"/>
+  <line x1="-100.32" y1="-69.671" x2="-100.32" y2="-55.131" class="line"/>
+  <polygon points="-100.32 -52.221 -105.17 -59.981 -95.471 -59.981" class="arrow"/>
+  <rect x="-148.8" y="-50.281" width="96.949" height="43.627" rx="8" class="green-box"/>
+  <text x="-100.32" y="-30.891" text-anchor="middle" class="text-white">有观察</text>
+  <text x="-100.32" y="-14.411" text-anchor="middle" class="text-white">(科学方法)</text>
+  
+  <rect x="64.489" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="93.569" y="-96.821" text-anchor="middle" class="text-dark">假设</text>
+  <rect x="151.739" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="180.829" y="-96.821" text-anchor="middle" class="text-dark">验证</text>
+  <rect x="238.999" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="268.079" y="-96.821" text-anchor="middle" class="text-dark">结论</text>
+  <line x1="93.569" y1="-89.061" x2="93.569" y2="-69.671" class="line"/>
+  <line x1="180.829" y1="-89.061" x2="180.829" y2="-69.671" class="line"/>
+  <line x1="268.079" y1="-89.061" x2="268.079" y2="-69.671" class="line"/>
+  <line x1="93.569" y1="-69.671" x2="268.079" y2="-69.671" class="line"/>
+  <line x1="180.829" y1="-69.671" x2="180.829" y2="-55.131" class="line"/>
+  <polygon points="180.829 -52.221 175.979 -59.981 185.679 -59.981" class="arrow"/>
+  <rect x="132.359" y="-50.281" width="96.949" height="43.627" rx="8" class="green-box"/>
+  <text x="180.829" y="-30.891" text-anchor="middle" class="text-white">懂思考</text>
+  <text x="180.829" y="-14.411" text-anchor="middle" class="text-white">(结论建立)</text>
+  
+  <rect x="345.638" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="374.722" y="-96.821" text-anchor="middle" class="text-dark">创新</text>
+  <rect x="432.892" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="461.976" y="-96.821" text-anchor="middle" class="text-dark">应用</text>
+  <rect x="520.145" y="-113.3" width="58.169" height="24.237" rx="12" class="white-box"/>
+  <text x="549.23" y="-96.821" text-anchor="middle" class="text-dark">分享</text>
+  <line x1="374.722" y1="-89.061" x2="374.722" y2="-69.671" class="line"/>
+  <line x1="461.976" y1="-89.061" x2="461.976" y2="-69.671" class="line"/>
+  <line x1="549.23" y1="-89.061" x2="549.23" y2="-69.671" class="line"/>
+  <line x1="374.722" y1="-69.671" x2="549.23" y2="-69.671" class="line"/>
+  <line x1="461.976" y1="-69.671" x2="461.976" y2="-55.131" class="line"/>
+  <polygon points="461.976 -52.221 457.129 -59.981 466.824 -59.981" class="arrow"/>
+  <rect x="413.502" y="-50.281" width="96.949" height="43.627" rx="8" class="green-box"/>
+  <text x="461.976" y="-30.891" text-anchor="middle" class="text-white">能创造</text>
+  <text x="461.976" y="-14.411" text-anchor="middle" class="text-white">(实践应用)</text>
+  
+  <rect x="-216.66" y="56.359" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="72.84" text-anchor="middle" class="text-dark">观察自然</text>
+  <rect x="-216.66" y="90.291" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="106.772" text-anchor="middle" class="text-dark">探索物质</text>
+  <rect x="-216.66" y="124.223" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="140.704" text-anchor="middle" class="text-dark">认识规律</text>
+  <line x1="-148.8" y1="67.993" x2="-119.71" y2="67.993" class="line"/>
+  <line x1="-148.8" y1="101.925" x2="-119.71" y2="101.925" class="line"/>
+  <line x1="-148.8" y1="135.857" x2="-119.71" y2="135.857" class="line"/>
+  <line x1="-119.71" y1="67.993" x2="-119.71" y2="135.857" class="line"/>
+  <line x1="-119.71" y1="101.925" x2="-110.02" y2="101.925" class="line"/>
+  <polygon points="-107.11 101.925 -114.86 97.077 -114.86 106.772" class="arrow"/>
+  <rect x="-105.17" y="80.596" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="-47.001" y="97.077" text-anchor="middle" class="text-white">儿童与自然</text>
+  <text x="-53.791" y="113.559" text-anchor="middle" class="text-white">——我是小科学家</text>
+  
+  <rect x="-216.66" y="167.85" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="184.331" text-anchor="middle" class="text-dark">基础实验</text>
+  <rect x="-216.66" y="201.782" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="218.263" text-anchor="middle" class="text-dark">综合探究</text>
+  <line x1="-148.8" y1="179.484" x2="-119.71" y2="179.484" class="line"/>
+  <line x1="-148.8" y1="213.416" x2="-119.71" y2="213.416" class="line"/>
+  <line x1="-119.71" y1="179.484" x2="-119.71" y2="213.416" class="line"/>
+  <line x1="-119.71" y1="196.934" x2="-110.02" y2="196.934" class="line"/>
+  <polygon points="-107.11 196.934 -114.86 192.087 -114.86 201.782" class="arrow"/>
+  <rect x="-105.17" y="175.606" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="-47.001" y="192.087" text-anchor="middle" class="text-white">儿童与实验</text>
+  <text x="-47.001" y="208.568" text-anchor="middle" class="text-white">——科学小实验</text>
+  
+  <rect x="-216.66" y="262.859" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="279.341" text-anchor="middle" class="text-dark">科技应用</text>
+  <rect x="-216.66" y="296.791" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="313.273" text-anchor="middle" class="text-dark">创新实践</text>
+  <rect x="-216.66" y="330.723" width="67.864" height="24.237" rx="12" class="white-box"/>
+  <text x="-182.73" y="347.205" text-anchor="middle" class="text-dark">未来展望</text>
+  <line x1="-148.8" y1="274.493" x2="-119.71" y2="274.493" class="line"/>
+  <line x1="-148.8" y1="308.425" x2="-119.71" y2="308.425" class="line"/>
+  <line x1="-148.8" y1="342.357" x2="-119.71" y2="342.357" class="line"/>
+  <line x1="-119.71" y1="274.493" x2="-119.71" y2="342.357" class="line"/>
+  <line x1="-119.71" y1="308.425" x2="-110.02" y2="308.425" class="line"/>
+  <polygon points="-107.11 308.425 -114.86 303.578 -114.86 313.273" class="arrow"/>
+  <rect x="-105.17" y="287.097" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="-47.001" y="303.578" text-anchor="middle" class="text-white">儿童与科技</text>
+  <text x="-52.821" y="320.006" text-anchor="middle" class="text-white">——小小发明家</text>
+  
+  <rect x="74.189" y="51.512" width="213.287" height="300.541" rx="15" class="white-box" fill="rgba(255,255,255,0)"/>
+  <ellipse cx="180.829" cy="54.48" rx="48.474" ry="27.146" class="light-green-box"/>
+  <text x="180.829" y="51.572" text-anchor="middle" class="text-dark">课程</text>
+  <text x="180.829" y="66.114" text-anchor="middle" class="text-dark">目标</text>
+  <ellipse cx="83.869" cy="194.995" rx="48.474" ry="27.146" class="light-green-box"/>
+  <text x="83.869" y="192.087" text-anchor="middle" class="text-dark">课程</text>
+  <text x="83.869" y="206.629" text-anchor="middle" class="text-dark">内容</text>
+  <ellipse cx="273.889" cy="194.995" rx="48.474" ry="27.146" class="light-green-box"/>
+  <text x="273.889" y="192.087" text-anchor="middle" class="text-dark">课程</text>
+  <text x="273.889" y="206.629" text-anchor="middle" class="text-dark">评价</text>
+  <ellipse cx="180.829" cy="341.388" rx="48.474" ry="27.146" class="light-green-box"/>
+  <text x="180.829" y="338.479" text-anchor="middle" class="text-dark">课程</text>
+  <text x="180.829" y="353.022" text-anchor="middle" class="text-dark">实施</text>
+  <text x="182.829" y="148.412" text-anchor="middle" class="text-title" font-weight="bold">"小科学家"</text>
+  <text x="182.829" y="183.698" text-anchor="middle" class="text-title">科学</text>
+  <text x="182.829" y="215.455" text-anchor="middle" class="text-title">探索</text>
+  <text x="182.829" y="247.212" text-anchor="middle" class="text-title">课程</text>
+  
+  <line x1="-100.32" y1="-6.661" x2="-100.32" y2="22.427" class="line"/>
+  <line x1="461.976" y1="-6.661" x2="461.976" y2="22.427" class="line"/>
+  <line x1="-100.32" y1="22.427" x2="461.976" y2="22.427" class="line"/>
+  <line x1="180.829" y1="-6.661" x2="180.829" y2="22.427" class="line"/>
+  <polygon points="180.829 27.335 175.979 19.579 185.679 19.579" class="arrow"/>
+  
+  <rect x="351.45" y="157.67" width="77.559" height="67.864" rx="8" class="green-box"/>
+  <text x="390.229" y="188.694" text-anchor="middle" class="text-white">多维</text>
+  <text x="390.229" y="210.022" text-anchor="middle" class="text-white">评价</text>
+  <line x1="322.365" y1="196.45" x2="346.602" y2="196.45" class="line"/>
+  <polygon points="349.511 196.45 341.755 191.602 341.755 201.297" class="arrow"/>
+  
+  <rect x="550.194" y="70.417" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="588.974" y="86.898" text-anchor="middle" class="text-dark">多元观察</text>
+  <rect x="550.194" y="104.349" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="588.974" y="120.83" text-anchor="middle" class="text-dark">实验记录</text>
+  <rect x="550.194" y="138.281" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="588.974" y="154.762" text-anchor="middle" class="text-dark">还原真实</text>
+  <line x1="429.009" y1="167.365" x2="516.262" y2="82.05" class="line"/>
+  <line x1="429.009" y1="181.907" x2="516.262" y2="115.982" class="line"/>
+  <line x1="429.009" y1="196.45" x2="516.262" y2="149.914" class="line"/>
+  <line x1="516.262" y1="82.05" x2="545.347" y2="82.05" class="line"/>
+  <line x1="516.262" y1="115.982" x2="545.347" y2="115.982" class="line"/>
+  <line x1="516.262" y1="149.914" x2="545.347" y2="149.914" class="line"/>
+  <polygon points="548.255 82.05 540.5 77.203 540.5 86.898" class="arrow"/>
+  <polygon points="548.255 115.982 540.5 111.135 540.5 120.83" class="arrow"/>
+  <polygon points="548.255 149.914 540.5 145.067 540.5 154.762" class="arrow"/>
+  
+  <rect x="458.093" y="244.924" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="496.873" y="261.405" text-anchor="middle" class="text-dark">自我评价</text>
+  <rect x="458.093" y="278.856" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="496.873" y="295.337" text-anchor="middle" class="text-dark">小组互评</text>
+  <rect x="458.093" y="312.788" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="496.873" y="329.269" text-anchor="middle" class="text-dark">家长反馈</text>
+  <rect x="458.093" y="346.72" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="496.873" y="363.201" text-anchor="middle" class="text-dark">教师评估</text>
+  <line x1="429.009" y1="210.992" x2="448.398" y2="256.558" class="line"/>
+  <line x1="429.009" y1="215.839" x2="448.398" y2="290.49" class="line"/>
+  <line x1="429.009" y1="220.687" x2="448.398" y2="324.422" class="line"/>
+  <line x1="429.009" y1="225.534" x2="448.398" y2="358.354" class="line"/>
+  <line x1="448.398" y1="256.558" x2="453.246" y2="256.558" class="line"/>
+  <line x1="448.398" y1="290.49" x2="453.246" y2="290.49" class="line"/>
+  <line x1="448.398" y1="324.422" x2="453.246" y2="324.422" class="line"/>
+  <line x1="448.398" y1="358.354" x2="453.246" y2="358.354" class="line"/>
+  <polygon points="456.154 256.558 448.398 251.71 448.398 261.405" class="arrow"/>
+  <polygon points="456.154 290.49 448.398 285.642 448.398 295.337" class="arrow"/>
+  <polygon points="456.154 324.422 448.398 319.574 448.398 329.269" class="arrow"/>
+  <polygon points="456.154 358.354 448.398 353.506 448.398 363.201" class="arrow"/>
+  
+  <rect x="550.194" y="181.907" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="588.974" y="198.389" text-anchor="middle" class="text-dark">形成评价</text>
+  <rect x="550.194" y="215.839" width="77.559" height="24.237" rx="12" class="white-box"/>
+  <text x="588.974" y="232.321" text-anchor="middle" class="text-dark">动态评估</text>
+  <line x1="429.009" y1="201.297" x2="516.262" y2="193.541" class="line"/>
+  <line x1="429.009" y1="206.145" x2="516.262" y2="227.473" class="line"/>
+  <line x1="516.262" y1="193.541" x2="545.347" y2="193.541" class="line"/>
+  <line x1="516.262" y1="227.473" x2="545.347" y2="227.473" class="line"/>
+  <polygon points="548.255 193.541 540.5 188.694 540.5 198.389" class="arrow"/>
+  <polygon points="548.255 227.473 540.5 222.626 540.5 232.321" class="arrow"/>
+  
+  <line x1="179.639" y1="368.533" x2="179.639" y2="399.857" class="line"/>
+  <line x1="-27.601" y1="399.857" x2="379.58" y2="399.857" class="line"/>
+  <line x1="-27.601" y1="399.857" x2="-27.601" y2="414.399" class="line"/>
+  <polygon points="-27.601 417.307 -32.451 409.551 -22.751 409.551" class="arrow"/>
+  
+  <rect x="-85.771" y="419.246" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="-27.601" y="438.636" text-anchor="middle" class="text-white">实验体验</text>
+  <rect x="-83.071" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="-66.591" y="504.805" text-anchor="middle" class="text-dark">等</text>
+  <text x="-66.591" y="519.347" text-anchor="middle" class="text-dark">级</text>
+  <text x="-66.591" y="533.89" text-anchor="middle" class="text-dark">体</text>
+  <text x="-66.591" y="548.432" text-anchor="middle" class="text-dark">验</text>
+  <rect x="-42.361" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="-25.871" y="504.805" text-anchor="middle" class="text-dark">交</text>
+  <text x="-25.871" y="519.347" text-anchor="middle" class="text-dark">往</text>
+  <text x="-25.871" y="533.89" text-anchor="middle" class="text-dark">体</text>
+  <text x="-25.871" y="548.432" text-anchor="middle" class="text-dark">验</text>
+  <rect x="-1.631" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="14.839" y="504.805" text-anchor="middle" class="text-dark">民</text>
+  <text x="14.839" y="519.347" text-anchor="middle" class="text-dark">俗</text>
+  <text x="14.839" y="533.89" text-anchor="middle" class="text-dark">体</text>
+  <text x="14.839" y="548.432" text-anchor="middle" class="text-dark">验</text>
+  <line x1="-66.591" y1="462.873" x2="-66.591" y2="472.568" class="line"/>
+  <line x1="-25.871" y1="462.873" x2="-25.871" y2="472.568" class="line"/>
+  <line x1="14.839" y1="462.873" x2="14.839" y2="472.568" class="line"/>
+  <polygon points="-66.591 475.476 -71.441 467.721 -61.751 467.721" class="arrow"/>
+  <polygon points="-25.871 475.476 -30.721 467.721 -21.031 467.721" class="arrow"/>
+  <polygon points="14.839 475.476 10.009 467.721 19.689 467.721" class="arrow"/>
+  
+  <line x1="108.129" y1="399.857" x2="108.129" y2="414.399" class="line"/>
+  <polygon points="108.129 417.307 103.279 409.551 112.969 409.551" class="arrow"/>
+  <rect x="49.959" y="419.246" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="108.129" y="438.636" text-anchor="middle" class="text-white">观察记录</text>
+  <rect x="68.649" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="85.129" y="504.805" text-anchor="middle" class="text-dark">抽</text>
+  <text x="85.129" y="519.347" text-anchor="middle" class="text-dark">卡</text>
+  <text x="85.129" y="533.89" text-anchor="middle" class="text-dark">观</text>
+  <text x="85.129" y="548.432" text-anchor="middle" class="text-dark">察</text>
+  <rect x="109.369" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="125.849" y="504.805" text-anchor="middle" class="text-dark">随</text>
+  <text x="125.849" y="519.347" text-anchor="middle" class="text-dark">机</text>
+  <text x="125.849" y="533.89" text-anchor="middle" class="text-dark">体</text>
+  <text x="125.849" y="548.432" text-anchor="middle" class="text-dark">验</text>
+  <line x1="85.129" y1="462.873" x2="85.129" y2="472.568" class="line"/>
+  <line x1="125.849" y1="462.873" x2="125.849" y2="472.568" class="line"/>
+  <polygon points="85.129 475.476 80.289 467.721 89.979 467.721" class="arrow"/>
+  <polygon points="125.849 475.476 121.009 467.721 130.699 467.721" class="arrow"/>
+  
+  <line x1="243.859" y1="399.857" x2="243.859" y2="414.399" class="line"/>
+  <polygon points="243.859 417.307 239.009 409.551 248.699 409.551" class="arrow"/>
+  <rect x="185.689" y="419.246" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="243.859" y="438.636" text-anchor="middle" class="text-white">探究实践</text>
+  <rect x="203.139" y="477.415" width="38.779" height="96.949" rx="5" class="white-box"/>
+  <text x="222.529" y="496.805" text-anchor="middle" class="text-dark">全</text>
+  <text x="222.529" y="511.347" text-anchor="middle" class="text-dark">目</text>
+  <text x="222.529" y="525.89" text-anchor="middle" class="text-dark">要</text>
+  <text x="222.529" y="540.432" text-anchor="middle" class="text-dark">群</text>
+  <text x="222.529" y="554.974" text-anchor="middle" class="text-dark">析</text>
+  <rect x="248.699" y="477.415" width="38.779" height="96.949" rx="5" class="white-box"/>
+  <text x="268.089" y="496.805" text-anchor="middle" class="text-dark">郭</text>
+  <text x="268.089" y="511.347" text-anchor="middle" class="text-dark">境</text>
+  <text x="268.089" y="525.89" text-anchor="middle" class="text-dark">区</text>
+  <text x="268.089" y="540.432" text-anchor="middle" class="text-dark">域</text>
+  <text x="268.089" y="554.974" text-anchor="middle" class="text-dark">评</text>
+  <line x1="222.529" y1="462.873" x2="222.529" y2="472.568" class="line"/>
+  <line x1="268.089" y1="462.873" x2="268.089" y2="472.568" class="line"/>
+  <polygon points="222.529 475.476 217.679 467.721 227.369 467.721" class="arrow"/>
+  <polygon points="268.089 475.476 263.239 467.721 272.939 467.721" class="arrow"/>
+  
+  <line x1="379.58" y1="399.857" x2="379.58" y2="414.399" class="line"/>
+  <polygon points="379.58 417.307 374.732 409.551 384.427 409.551" class="arrow"/>
+  <rect x="321.41" y="419.246" width="116.338" height="43.627" rx="8" class="green-box"/>
+  <text x="379.58" y="438.636" text-anchor="middle" class="text-white">成长档案</text>
+  <rect x="331.105" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="347.586" y="510.805" text-anchor="middle" class="text-dark">分</text>
+  <text x="347.586" y="525.347" text-anchor="middle" class="text-dark">会</text>
+  <text x="347.586" y="539.89" text-anchor="middle" class="text-dark">儿</text>
+  <rect x="371.824" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="388.305" y="510.805" text-anchor="middle" class="text-dark">家</text>
+  <text x="388.305" y="525.347" text-anchor="middle" class="text-dark">系</text>
+  <rect x="412.542" y="477.415" width="33.932" height="96.949" rx="5" class="white-box"/>
+  <text x="429.023" y="510.805" text-anchor="middle" class="text-dark">历</text>
+  <text x="429.023" y="525.347" text-anchor="middle" class="text-dark">九</text>
+  <text x="429.023" y="539.89" text-anchor="middle" class="text-dark">等</text>
+  <line x1="347.586" y1="462.873" x2="347.586" y2="472.568" class="line"/>
+  <line x1="388.305" y1="462.873" x2="388.305" y2="472.568" class="line"/>
+  <line x1="429.023" y1="462.873" x2="429.023" y2="472.568" class="line"/>
+  <polygon points="347.586 475.476 342.739 467.721 352.434 467.721" class="arrow"/>
+  <polygon points="388.305 475.476 383.457 467.721 393.152 467.721" class="arrow"/>
+  <polygon points="429.023 475.476 424.176 467.721 433.871 467.721" class="arrow"/>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

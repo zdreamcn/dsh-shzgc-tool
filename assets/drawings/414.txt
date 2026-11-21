@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 529 700" width="529" height="700">
+  <defs>
+    <!-- 定义箭头标记 -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333" class="" transform="translate(18,0)"></polygon>
+    </marker>
+    
+    <!-- 定义阴影效果 -->
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"></feGaussianBlur>
+      <feOffset dx="0" dy="1" result="offsetblur"></feOffset>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"></feFuncA>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- 细胞轮廓 (外层蓝色椭圆) -->
+  <ellipse cx="268" cy="350" rx="259" ry="313" fill="none" stroke="#5B8DB8" stroke-width="4" class="selected"></ellipse>
+  
+  <!-- 细胞核 (紫色区域) -->
+  <ellipse cx="268" cy="520" rx="180" ry="140" fill="#E6D9F0" stroke="#9B8CB5" stroke-width="2.5" class=""></ellipse>
+  
+  <!-- 核标签 -->
+  <text x="98" y="520" font-family="Arial, sans-serif" font-size="18" fill="#333" font-style="italic" class="">Nucleus</text>
+  
+  <!-- 第1层：顶部 - Cytosolic DNA -->
+  <text x="110" y="85" font-family="Arial, sans-serif" font-size="16" fill="#333" class="selected">Cytosolic</text>
+  <text x="123" y="105" font-family="Arial, sans-serif" font-size="16" fill="#333" class="">DNA</text>
+  
+  <!-- DNA 螺旋图形 -->
+  <g transform="translate(248,70)" class="">
+    <!-- DNA双螺旋 -->
+    <path d="M 0,0 Q 5,-8 10,0 T 20,0" stroke="#D85050" stroke-width="2.5" fill="none" class="" transform="translate(18,0)"></path>
+    <path d="M 0,8 Q 5,0 10,8 T 20,8" stroke="#D85050" stroke-width="2.5" fill="none" class="" transform="translate(18,0)"></path>
+    <path d="M 5,0 Q 7.5,4 10,8" stroke="#D85050" stroke-width="1.5" fill="none" class="" transform="translate(18,0)"></path>
+    <path d="M 15,0 Q 12.5,4 10,8" stroke="#D85050" stroke-width="1.5" fill="none" class="" transform="translate(18,0)"></path>
+    
+    <path d="M 22,0 Q 27,-8 32,0 T 42,0" stroke="#D85050" stroke-width="2.5" fill="none" class="" transform="translate(18,0)"></path>
+    <path d="M 22,8 Q 27,0 32,8 T 42,8" stroke="#D85050" stroke-width="2.5" fill="none" class="" transform="translate(18,0)"></path>
+    <path d="M 27,0 Q 29.5,4 32,8" stroke="#D85050" stroke-width="1.5" fill="none" class="" transform="translate(18,0)"></path>
+    <path d="M 37,0 Q 34.5,4 32,8" stroke="#D85050" stroke-width="1.5" fill="none" class="" transform="translate(18,0)"></path>
+  </g>
+  
+  <!-- 箭头：DNA到cGAS -->
+  <line x1="268" y1="95" x2="268" y2="125" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" class=""></line>
+  
+  <!-- cGAS 椭圆 -->
+  <ellipse cx="268" cy="150" rx="45" ry="25" fill="#B8D4E8" stroke="#5B8DB8" stroke-width="2.5" filter="url(#shadow)" class=""></ellipse>
+  <text x="268" y="155" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" text-anchor="middle" class="">cGAS</text>
+  
+  <!-- dsDNA detection 和 cGAMP production 标签 -->
+  <text x="268" y="195" font-family="Arial, sans-serif" font-size="13" fill="#555" text-anchor="middle" class="">dsDNA detection</text>
+  <text x="268" y="210" font-family="Arial, sans-serif" font-size="13" fill="#555" text-anchor="middle" class="">and cGAMP production</text>
+  
+  <!-- 箭头：cGAS到STING -->
+  <line x1="268" y1="215" x2="268" y2="245" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" class=""></line>
+  
+  <!-- STING 椭圆 -->
+  <ellipse cx="268" cy="270" rx="48" ry="25" fill="#F4D68A" stroke="#D4A83A" stroke-width="2.5" filter="url(#shadow)" class=""></ellipse>
+  <text x="268" y="277" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" text-anchor="middle" class="">STING</text>
+  
+  <!-- ER-to-Golgi trafficking 标签 -->
+  <text x="268" y="310" font-family="Arial, sans-serif" font-size="13" fill="#555" text-anchor="middle" font-style="italic" class="">ER-to-Golgi</text>
+  <text x="268" y="325" font-family="Arial, sans-serif" font-size="13" fill="#555" text-anchor="middle" class="">trafficking</text>
+  
+  <!-- 箭头：STING到TBK1 -->
+  <line x1="268" y1="330" x2="268" y2="360" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" class=""></line>
+  
+  <!-- TBK1 椭圆 -->
+  <ellipse cx="268" cy="385" rx="45" ry="25" fill="#F4B88A" stroke="#D48A3A" stroke-width="2.5" filter="url(#shadow)" class=""></ellipse>
+  <text x="268" y="392" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" text-anchor="middle" class="">TBK1</text>
+  
+  <!-- Phosphorylation and dimerization 标签 -->
+  <text x="133" y="410" font-family="Arial, sans-serif" font-size="13" fill="#555" class="">Phosphorylation</text>
+  <text x="138" y="425" font-family="Arial, sans-serif" font-size="13" fill="#555" class="">and dimerization</text>
+  
+  <!-- 箭头：TBK1到IRF3 -->
+  <line x1="268" y1="410" x2="268" y2="440" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" class=""></line>
+  
+  <!-- IRF3 椭圆 -->
+  <ellipse cx="268" cy="465" rx="40" ry="23" fill="#C8E6C9" stroke="#6BAA6E" stroke-width="2.5" filter="url(#shadow)" class=""></ellipse>
+  <text x="268" y="472" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" text-anchor="middle" class="">IRF3</text>
+  
+  <!-- 箭头：IRF3到核 -->
+  <line x1="268" y1="488" x2="268" y2="520" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" class=""></line>
+  
+  <!-- IFN-β 在核内 -->
+  <rect x="218" y="495" width="100" height="35" rx="5" fill="#A8D8E8" stroke="#5B8DB8" stroke-width="2.5" filter="url(#shadow)" class=""></rect>
+  <text x="268" y="517" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#333" text-anchor="middle" class="">IFN-β</text>
+  
+  <!-- 箭头：IFN-β向下 -->
+  <line x1="268" y1="530" x2="268" y2="565" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" class=""></line>
+  
+  <!-- Immune cells recruitment 方框 -->
+  <rect x="183" y="570" width="170" height="50" rx="5" fill="#F4C8A8" stroke="#D48A3A" stroke-width="2.5" filter="url(#shadow)" class=""></rect>
+  <text x="268" y="592" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#333" text-anchor="middle" class="">Immune cells</text>
+  <text x="268" y="610" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#333" text-anchor="middle" class="">recruitment</text>
+  
+  <!-- Secretion 标签 -->
+  <text x="328" y="515" font-family="Arial, sans-serif" font-size="13" fill="#555" class="">Secretion</text>
+  
+  <!-- IFNAR 标签 (右侧) -->
+  <text x="375" y="316" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333" class="">IFNAR</text>
+  
+  <!-- 大弧形箭头：从STING到IFNAR -->
+  <path d="M 298,270 Q 380,200 385,300" stroke="#333" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)" class="" transform="translate(18,0)"></path>
+  
+  <!-- 大弧形箭头：从IFNAR回到IRF3 -->
+  <path d="M 385,325 Q 360,400 290,462" stroke="#333" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)" class="" transform="translate(18,0)"></path>
+  
+  <!-- Autocrine / paracrine 标签 (右侧上方) -->
+  <text x="384" y="396" font-family="Arial, sans-serif" font-size="13" fill="#555" class="">Autocrine /</text>
+  <text x="451" y="395" font-family="Arial, sans-serif" font-size="13" fill="#555" class="">paracrine</text>
+  
+  <!-- Autocrine / paracrine 标签 (右侧下方) -->
+  <text x="311" y="558" font-family="Arial, sans-serif" font-size="13" fill="#555" class="">Autocrine /</text>
+  <text x="379" y="557" font-family="Arial, sans-serif" font-size="13" fill="#555" class="">paracrine</text>
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

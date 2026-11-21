@@ -1,0 +1,304 @@
+<svg width="1200" height="696" viewBox="0 0 1200 696" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  <rect width="1200" height="650" fill="#f4f7fa"></rect>
+
+  <!-- 顶部导航栏 (Top Header) -->
+  <g transform="translate(90, 10)">
+    <rect x="0" y="0" width="180" height="40" rx="4" fill="#e9f0f9"></rect>
+    <text x="90" y="25" font-family="Microsoft YaHei, Arial" font-size="14" fill="#335da5" text-anchor="middle">📊 智能看板</text>
+    
+    <rect x="195" y="0" width="180" height="40" rx="4" fill="#e9f0f9"></rect>
+    <text x="285" y="25" font-family="Microsoft YaHei, Arial" font-size="14" fill="#335da5" text-anchor="middle">⚙️ 分布式算力</text>
+    
+    <rect x="390" y="0" width="180" height="40" rx="4" fill="#e9f0f9"></rect>
+    <text x="480" y="25" font-family="Microsoft YaHei, Arial" font-size="14" fill="#335da5" text-anchor="middle">☁️ 弹性计算架构</text>
+    
+    <rect x="585" y="0" width="180" height="40" rx="4" fill="#e9f0f9"></rect>
+    <text x="675" y="25" font-family="Microsoft YaHei, Arial" font-size="14" fill="#335da5" text-anchor="middle">⏱️ 毫秒级推理</text>
+    
+    <rect x="780" y="0" width="180" height="40" rx="4" fill="#e9f0f9" class=""></rect>
+    <text x="870" y="25" font-family="Microsoft YaHei, Arial" font-size="14" fill="#335da5" text-anchor="middle">🌐 算法生态</text>
+  </g>
+
+  <!-- 左侧深蓝侧边栏 (Left Dark Blue Sidebar) -->
+  <g transform="translate(5, 80)">
+    <!-- 结构化数据 -->
+    <rect x="0" y="0" width="65" height="140" rx="4" fill="#2b65d9"></rect>
+    <path d="M32.5 50 a15 5 0 1 0 0.1 0 Z" stroke="white" stroke-width="2" fill="none"></path>
+    <path d="M17.5 50 v15 a15 5 0 0 0 30 0 v-15" stroke="white" stroke-width="2" fill="none"></path>
+    <text x="32.5" y="105" font-family="Microsoft YaHei" font-size="14" fill="white" text-anchor="middle">结构化</text>
+    
+    <!-- 非结构化 -->
+    <rect x="0" y="150" width="65" height="140" rx="4" fill="#2b65d9"></rect>
+    <circle cx="32.5" cy="200" r="12" stroke="white" stroke-width="2" fill="none"></circle>
+    <path d="M32.5 200 L40 200" stroke="white" stroke-width="2"></path>
+    <text x="32.5" y="255" font-family="Microsoft YaHei" font-size="14" fill="white" text-anchor="middle">非结构</text>
+    
+    <!-- 传感器 -->
+    <rect x="0" y="300" width="65" height="140" rx="4" fill="#2b65d9"></rect>
+    <rect x="22" y="340" width="20" height="20" stroke="white" stroke-width="1.5" fill="none"></rect>
+    <path d="M22 350 L10 350 M42 350 L54 350" stroke="white" stroke-width="1.5"></path>
+    <text x="32.5" y="405" font-family="Microsoft YaHei" font-size="14" fill="white" text-anchor="middle">传感器</text>
+    
+    <!-- 模态组 -->
+    <rect x="0" y="450" width="65" height="140" rx="4" fill="#2b65d9"></rect>
+    <rect x="20" y="475" width="25" height="15" fill="#5c8ef2" rx="2"></rect>
+    <text x="32.5" y="487" font-family="Microsoft YaHei" font-size="8" fill="white" text-anchor="middle">GPU</text>
+    <text x="32.5" y="525" font-family="Microsoft YaHei" font-size="14" fill="white" text-anchor="middle">图像</text>
+    <text x="32.5" y="560" font-family="Microsoft YaHei" font-size="14" fill="white" text-anchor="middle">语音</text>
+    
+    <!-- 指向右侧的箭头 -->
+    <path d="M75 70 L85 75 L75 80 Z" fill="#93b9f3"></path>
+    <path d="M75 220 L85 225 L75 230 Z" fill="#93b9f3"></path>
+    <path d="M75 370 L85 375 L75 380 Z" fill="#93b9f3"></path>
+    <path d="M75 520 L85 525 L75 530 Z" fill="#93b9f3"></path>
+  </g>
+
+  <!-- 智算OS基础底座 (Infrastructure Column) -->
+  <g transform="translate(90, 80)">
+    <rect x="0" y="0" width="160" height="567" rx="8" fill="white" stroke="#d9e4f5" stroke-width="1" class=""></rect>
+    <line x1="20" y1="25" x2="50" y2="25" stroke="#335da5" stroke-width="1"></line>
+    <text x="80" y="30" font-family="Microsoft YaHei" font-size="12" fill="#335da5" text-anchor="middle">算法团队</text>
+    <line x1="110" y1="25" x2="140" y2="25" stroke="#335da5" stroke-width="1"></line>
+    
+    <text x="80" y="70" font-family="Microsoft YaHei" font-size="18" font-weight="bold" fill="#335da5" text-anchor="middle">智算OS</text>
+    <text x="80" y="95" font-family="Microsoft YaHei" font-size="18" font-weight="bold" fill="#335da5" text-anchor="middle">核心底座</text>
+    
+    <!-- 引擎列表 -->
+    <g transform="translate(15, 120)">
+      <rect x="1" y="38" width="130" height="40" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="66" y="63" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle">计算引擎</text>
+      
+      <rect x="1" y="88" width="130" height="40" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="66" y="63" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle" transform="translate(0, 50)">向量处理引擎</text>
+      
+      <rect x="1" y="138" width="130" height="40" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="66" y="63" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle" transform="translate(0, 100)">训练调度器</text>
+      
+      <rect x="1" y="188" width="130" height="40" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="66" y="63" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle" transform="translate(0, 150)">特征提取引擎</text>
+      
+      <rect x="1" y="238" width="130" height="40" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="66" y="63" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle" transform="translate(0, 200)">算子编辑器</text>
+      
+      <rect x="1" y="288" width="130" height="40" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="66" y="63" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle" transform="translate(0, 250)">权重回溯</text>
+      
+      <rect x="1" y="338" width="130" height="40" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="65" y="63" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle" transform="translate(0, 300)">自定义算子</text>
+      
+      <rect x="0" y="388" width="130" height="40" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="65" y="63" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle" transform="translate(0, 350)">特征库管理</text>
+    </g>
+  </g>
+
+  <!-- 中间核心堆栈 (Center Core Stack) -->
+  <g transform="translate(260, 80)">
+    
+    <!-- 第一层：应用端 -->
+    <rect x="0" y="0" width="665" height="90" rx="8" fill="white" stroke="#2b65d9" stroke-width="1"></rect>
+    <text x="332" y="30" font-family="Microsoft YaHei" font-size="14" fill="#333" text-anchor="middle">交互终端、移动端、机器人</text>
+    <text x="645" y="30" font-family="Microsoft YaHei" font-size="10" fill="#999" text-anchor="end">终端用户 —</text>
+    
+    <g transform="translate(10, 45)">
+      <rect x="0" y="0" width="155" height="35" rx="4" fill="#e9f2ff"></rect>
+      <text x="77" y="15" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">模型调优</text>
+      <text x="77" y="30" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">智能决策支撑</text>
+      
+      <rect x="165" y="0" width="130" height="35" rx="4" fill="#e9f2ff"></rect>
+      <text x="230" y="22" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">缩短响应时间</text>
+      
+      <rect x="305" y="0" width="145" height="35" rx="4" fill="#e9f2ff"></rect>
+      <text x="377" y="22" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">增强识别精度</text>
+      
+      <rect x="460" y="0" width="130" height="35" rx="4" fill="#e9f2ff"></rect>
+      <text x="525" y="22" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">自动化交互</text>
+    </g>
+
+    <!-- 第二层：智能推理服务平台 (Dark Blue) -->
+    <rect x="0" y="105" width="665" height="175" rx="8" fill="#2b65d9"></rect>
+    <text x="332" y="130" font-family="Microsoft YaHei" font-size="16" font-weight="bold" fill="white" text-anchor="middle">智能推理服务平台</text>
+    <text x="645" y="130" font-family="Microsoft YaHei" font-size="10" fill="#cbdcfd" text-anchor="end">算法&amp;工程团队 —</text>
+    
+    <!-- 功能卡片 -->
+    <g transform="translate(10, 150)">
+      <rect x="31" y="0" width="85" height="40" rx="4" fill="white" fill-opacity="0.9" class="multi-selected"></rect>
+      <text x="73" y="25" font-family="Microsoft YaHei" font-size="11" fill="#333" text-anchor="middle" class="multi-selected">推理模型</text>
+      
+      <rect x="126" y="0" width="85" height="40" rx="4" fill="white" fill-opacity="0.9" class="multi-selected"></rect>
+      <text x="168" y="25" font-family="Microsoft YaHei" font-size="11" fill="#333" text-anchor="middle" class="multi-selected">算子脚本</text>
+      
+      <rect x="221" y="0" width="85" height="40" rx="4" fill="white" fill-opacity="0.9" class="multi-selected"></rect>
+      <text x="263" y="25" font-family="Microsoft YaHei" font-size="11" fill="#333" text-anchor="middle" class="multi-selected">提示词工程</text>
+      
+      <rect x="316" y="0" width="85" height="40" rx="4" fill="white" fill-opacity="0.9" class="multi-selected"></rect>
+      <text x="358" y="25" font-family="Microsoft YaHei" font-size="11" fill="#333" text-anchor="middle" class="multi-selected">参数管理</text>
+      
+      <rect x="411" y="0" width="85" height="40" rx="4" fill="white" fill-opacity="0.9" class="multi-selected"></rect>
+      <text x="453" y="25" font-family="Microsoft YaHei" font-size="11" fill="#333" text-anchor="middle" class="multi-selected">接口部署</text>
+    </g>
+    
+    <rect x="41" y="200" width="455" height="35" rx="4" fill="white" fill-opacity="0.9" class="multi-selected"></rect>
+    <text x="268" y="222" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="middle" class="multi-selected">模型服务仓库</text>
+    
+    <rect x="41" y="245" width="455" height="30" rx="4" fill="white" fill-opacity="0.9" class="multi-selected"></rect>
+    <text x="268" y="265" font-family="Microsoft YaHei" font-size="11" fill="#333" text-anchor="middle" class="multi-selected">访问权限控制、模型运行状态及日志监控</text>
+    
+    <!-- 右侧辅助面板 (MLOps etc) -->
+    <g transform="translate(475, 150)">
+      <rect x="71" y="0" width="105" height="35" rx="4" fill="white" fill-opacity="0.9" class=""></rect>
+      <text x="123" y="22" font-family="Microsoft YaHei" font-size="11" fill="#333" text-anchor="middle" class="">协同训练</text>
+      
+      <rect x="71" y="45" width="105" height="35" rx="4" fill="white" fill-opacity="0.9" class=""></rect>
+      <text x="123" y="22" font-family="Microsoft YaHei" font-size="11" font-weight="bold" fill="#333" text-anchor="middle" transform="translate(0,45)" class="">MLOPS</text>
+      
+      <rect x="71" y="90" width="105" height="35" rx="4" fill="white" fill-opacity="0.9" class=""></rect>
+      <text x="123" y="22" font-family="Microsoft YaHei" font-size="11" fill="#333" text-anchor="middle" transform="translate(0,90)" class="">资源分配</text>
+    </g>
+
+    <!-- 第三层：样本库/数据集 (Warehouse) -->
+    <rect x="0" y="295" width="665" height="130" rx="8" fill="white" stroke="#335da5" stroke-dasharray="2,1"></rect>
+    <text x="332" y="315" font-family="Microsoft YaHei" font-size="14" fill="#333" text-anchor="middle">训练场/样本库</text>
+    <text x="645" y="315" font-family="Microsoft YaHei" font-size="10" fill="#999" text-anchor="end">标注工程师 —</text>
+    
+    <g transform="translate(10, 330)">
+      <rect x="0" y="0" width="90" height="35" rx="4" fill="#e9f2ff"></rect>
+      <text x="45" y="22" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">噪声过滤</text>
+      
+      <rect x="100" y="0" width="90" height="35" rx="4" fill="#e9f2ff"></rect>
+      <text x="145" y="22" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">标签管理</text>
+      
+      <rect x="200" y="0" width="90" height="35" rx="4" fill="#e9f2ff"></rect>
+      <text x="250" y="22" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">格式对齐</text>
+      
+      <rect x="300" y="0" width="70" height="45" rx="4" fill="#e9f2ff"></rect>
+      <text x="335" y="18" font-family="Microsoft YaHei" font-size="10" fill="#335da5" text-anchor="middle">语料管</text>
+      <text x="335" y="32" font-family="Microsoft YaHei" font-size="10" fill="#335da5" text-anchor="middle">理</text>
+      
+      <rect x="380" y="0" width="60" height="35" rx="4" fill="#e9f2ff"></rect>
+      <text x="410" y="22" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">模型拓扑</text>
+      
+      <rect x="450" y="0" width="60" height="35" rx="4" fill="#e9f2ff"></rect>
+      <text x="480" y="22" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">隔离沙箱</text>
+      
+      <rect x="520" y="0" width="70" height="35" rx="4" fill="#e9f2ff"></rect>
+      <text x="555" y="22" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">隐私增强</text>
+    </g>
+    
+    <g transform="translate(10, 385)">
+      <rect x="0" y="0" width="70" height="30" rx="4" fill="#e9f2ff"></rect>
+      <text x="35" y="20" font-family="Microsoft YaHei" font-size="12" fill="#335da5" text-anchor="middle">TRAIN</text>
+      
+      <rect x="80" y="0" width="70" height="30" rx="4" fill="#e9f2ff"></rect>
+      <text x="115" y="20" font-family="Microsoft YaHei" font-size="12" fill="#335da5" text-anchor="middle">TEST</text>
+      
+      <rect x="160" y="0" width="70" height="30" rx="4" fill="#e9f2ff"></rect>
+      <text x="195" y="20" font-family="Microsoft YaHei" font-size="12" fill="#335da5" text-anchor="middle">EVAL</text>
+      
+      <rect x="240" y="0" width="70" height="30" rx="4" fill="#e9f2ff"></rect>
+      <text x="275" y="20" font-family="Microsoft YaHei" font-size="12" fill="#335da5" text-anchor="middle">VAL</text>
+      
+      <rect x="320" y="0" width="100" height="30" rx="4" fill="#e9f2ff"></rect>
+      <text x="370" y="20" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">超参数集</text>
+      
+      <rect x="430" y="0" width="100" height="30" rx="4" fill="#e9f2ff"></rect>
+      <text x="480" y="20" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">架构模型</text>
+      
+      <rect x="540" y="0" width="100" height="30" rx="4" fill="#e9f2ff"></rect>
+      <text x="590" y="20" font-family="Microsoft YaHei" font-size="11" fill="#335da5" text-anchor="middle">算力映射</text>
+    </g>
+
+    <!-- 第四层：训练集成平台 (Integration) -->
+    <rect x="0" y="440" width="665" height="90" rx="8" fill="#93b9f3"></rect>
+    <text x="332" y="465" font-family="Microsoft YaHei" font-size="16" font-weight="bold" fill="white" text-anchor="middle">训练集成平台</text>
+    <text x="645" y="465" font-family="Microsoft YaHei" font-size="10" fill="#e9f2ff" text-anchor="end">算法工程师 —</text>
+    
+    <g transform="translate(10, 485)">
+      <rect x="0" y="0" width="165" height="35" rx="4" fill="white" fill-opacity="0.8"></rect>
+      <text x="82" y="15" font-family="Microsoft YaHei" font-size="10" fill="#333" text-anchor="middle">离线微调训练</text>
+      <text x="82" y="28" font-family="Microsoft YaHei" font-size="10" fill="#333" text-anchor="middle">(Fine-tuning)</text>
+      
+      <rect x="175" y="0" width="160" height="35" rx="4" fill="white" fill-opacity="0.8"></rect>
+      <text x="255" y="15" font-family="Microsoft YaHei" font-size="10" fill="#333" text-anchor="middle">实时检索增强</text>
+      <text x="255" y="28" font-family="Microsoft YaHei" font-size="10" fill="#333" text-anchor="middle">RAG</text>
+      
+      <rect x="345" y="0" width="160" height="35" rx="4" fill="white" fill-opacity="0.8"></rect>
+      <text x="425" y="15" font-family="Microsoft YaHei" font-size="10" fill="#333" text-anchor="middle">外部模型集成</text>
+      <text x="425" y="28" font-family="Microsoft YaHei" font-size="10" fill="#333" text-anchor="middle">API Hub</text>
+      
+      <rect x="515" y="0" width="130" height="35" rx="4" fill="white" fill-opacity="0.8"></rect>
+      <text x="580" y="15" font-family="Microsoft YaHei" font-size="10" fill="#333" text-anchor="middle">任务流水线</text>
+      <text x="580" y="28" font-family="Microsoft YaHei" font-size="10" fill="#333" text-anchor="middle">训练自动排程</text>
+    </g>
+
+    <!-- 最底层：基础资源 -->
+    <g transform="translate(10, 550)">
+      <rect x="0" y="0" width="220" height="50" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="110" y="30" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle">样本集与系统日志</text>
+      
+      <rect x="235" y="0" width="220" height="50" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="345" y="30" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle">实时语料流</text>
+      
+      <rect x="470" y="0" width="175" height="50" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="557" y="30" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle">边缘端、云算力中心</text>
+    </g>
+  </g>
+
+  <!-- 右侧：AI-Hub共享市场 (Market Column) -->
+  <g transform="translate(945, 80)">
+    <rect x="0" y="0" width="160" height="510" rx="8" fill="white" stroke="#d9e4f5" stroke-width="1"></rect>
+    <line x1="20" y1="25" x2="50" y2="25" stroke="#335da5" stroke-width="1"></line>
+    <text x="80" y="30" font-family="Microsoft YaHei" font-size="12" fill="#335da5" text-anchor="middle">交付专家</text>
+    <line x1="110" y1="25" x2="140" y2="25" stroke="#335da5" stroke-width="1"></line>
+    
+    <text x="80" y="70" font-family="Microsoft YaHei" font-size="18" font-weight="bold" fill="#335da5" text-anchor="middle">智算AI</text>
+    <text x="80" y="95" font-family="Microsoft YaHei" font-size="18" font-weight="bold" fill="#335da5" text-anchor="middle">模型共享市场</text>
+    
+    <g transform="translate(15, 120)">
+      <rect x="0" y="0" width="130" height="60" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="65" y="35" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle">技能开发</text>
+      
+      <rect x="0" y="75" width="130" height="60" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="65" y="110" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle">编排设计</text>
+      
+      <rect x="0" y="150" width="130" height="60" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="65" y="185" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle">能效监控</text>
+      
+      <rect x="0" y="225" width="130" height="60" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="65" y="260" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle">算法论坛</text>
+      
+      <rect x="0" y="300" width="130" height="60" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="65" y="335" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle">环境部署</text>
+      
+      <rect x="0" y="375" width="130" height="60" rx="4" fill="white" stroke="#e1e8f0"></rect>
+      <text x="65" y="410" font-family="Microsoft YaHei" font-size="12" fill="#555" text-anchor="middle">插件扩展</text>
+    </g>
+  </g>
+
+  <!-- 最右侧角色栏 (Far Right Roles) -->
+  <g transform="translate(1120, 80)">
+    <!-- 个人开发者 -->
+    <rect x="0" y="0" width="80" height="210" rx="4" fill="#2b65d9"></rect>
+    <path d="M40 50 m-12 25 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0 M22 95 Q40 75 58 95" stroke="white" stroke-width="2" fill="none"></path>
+    <text x="40" y="130" font-family="Microsoft YaHei" font-size="16" fill="white" text-anchor="middle">独立</text>
+    <text x="40" y="155" font-family="Microsoft YaHei" font-size="16" fill="white" text-anchor="middle">创作者</text>
+    
+    <!-- 合作伙伴 -->
+    <rect x="0" y="220" width="80" height="210" rx="4" fill="#2b65d9"></rect>
+    <path d="M30 270 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 M50 270 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0" stroke="white" stroke-width="2" fill="none"></path>
+    <text x="40" y="350" font-family="Microsoft YaHei" font-size="16" fill="white" text-anchor="middle">企业</text>
+    <text x="40" y="375" font-family="Microsoft YaHei" font-size="16" fill="white" text-anchor="middle">客户</text>
+    
+    <!-- 技术支持 -->
+    <rect x="0" y="440" width="80" height="150" rx="4" fill="#2b65d9"></rect>
+    <circle cx="40" cy="485" r="10" stroke="white" stroke-width="2" fill="none"></circle>
+    <text x="40" y="525" font-family="Microsoft YaHei" font-size="16" fill="white" text-anchor="middle">智算</text>
+    <text x="40" y="550" font-family="Microsoft YaHei" font-size="14" fill="white" text-anchor="middle">技术支持</text>
+    
+    <rect x="45" y="565" width="25" height="10" rx="5" fill="#1a4eb2"></rect>
+    <text x="57.5" y="573" font-family="Arial" font-size="6" fill="white" text-anchor="middle">知识库</text>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

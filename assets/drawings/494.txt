@@ -1,0 +1,316 @@
+<svg width="1200" height="750" viewBox="0 0 1200 750" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .container-dashed { fill: #F9FAFC; stroke: #D9D9D9; stroke-width: 1.5; stroke-dasharray: 5,5; }
+      .container-solid-light { fill: #F0F5FF; }
+      .container-panel { fill: #F0F5FF; stroke: #E6F7FF; stroke-width: 1; } /* 子系统面板背景 */
+      
+      .text-title { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 16px; font-weight: bold; fill: #333333; }
+      .text-subtitle { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; font-weight: bold; fill: #333333; }
+      .text-desc { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 12px; fill: #666666; text-anchor: middle; }
+      .text-btn { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; fill: #FFFFFF; text-anchor: middle; dominant-baseline: middle; }
+      .text-btn-dark { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 12px; fill: #333333; text-anchor: middle; dominant-baseline: middle; }
+      .text-btn-light { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 12px; fill: #FFFFFF; text-anchor: middle; dominant-baseline: middle; }
+      .text-footer { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; fill: #333333; dominant-baseline: middle; }
+
+      /* Colors */
+      .btn-blue { fill: #5B8FF9; }
+      .btn-red { fill: #FF7D59; }
+      .btn-orange { fill: #FFA940; }
+      .btn-green { fill: #73D13D; }
+      .btn-light-blue { fill: #D6E4FF; stroke: #ADC6FF; stroke-width: 0.5; } 
+      .btn-dark-blue { fill: #1D39C4; stroke: #10239E; stroke-width: 0.5; } 
+      .btn-royal-blue { fill: #2F54EB; } /* 决策中心顶部深蓝按钮 */
+      .btn-gray-blue { fill: #DEE4F0; } /* 决策中心内部浅灰按钮 */
+
+      .icon-blue { fill: #5B8FF9; }
+      .icon-server { fill: #699EF5; }
+      .icon-footer { fill: #5B8FF9; }
+      
+      /* Arrows */
+      .arrow-orange { fill: none; stroke: #FF9C6E; stroke-width: 3; marker-end: url(#arrowhead-orange); }
+      .arrow-blue { fill: none; stroke: #5B8FF9; stroke-width: 2; marker-end: url(#arrowhead-blue); }
+    </style>
+    
+    <marker id="arrowhead-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#FF9C6E"></polygon>
+    </marker>
+    <marker id="arrowhead-blue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#5B8FF9"></polygon>
+    </marker>
+  </defs>
+
+  <!-- 全局背景 -->
+  <rect width="100%" height="100%" fill="#F0F2F5"></rect>
+  <rect x="10" y="10" width="1180" height="730" fill="#FFFFFF" rx="4" ry="4"></rect>
+
+  <!-- ========================================== -->
+  <!-- 左侧与顶部区域 (Stages 1-3 复用) -->
+  <!-- ========================================== -->
+  
+  <!-- Top Left: 业务应用 -->
+  <g transform="translate(30, 30)">
+    <rect x="0" y="0" width="640" height="80" class="container-dashed"></rect>
+    <text x="25" y="45" class="text-title">在线教学</text>
+    <rect x="110" y="15" width="160" height="50" class="btn-blue" rx="2"></rect>
+    <text x="190" y="41" class="text-btn">课前预习</text>
+    <rect x="285" y="15" width="160" height="50" class="btn-blue" rx="2"></rect>
+    <text x="365" y="41" class="text-btn">课中互动</text>
+    <rect x="460" y="15" width="160" height="50" class="btn-blue" rx="2"></rect>
+    <text x="540" y="41" class="text-btn">课后作业</text>
+  </g>
+
+  <!-- Top Right: 风险处置 -->
+  <g transform="translate(690, 30)">
+    <rect x="0" y="0" width="490" height="80" class="container-dashed"></rect>
+    <text x="17" y="45" class="text-title">学习评估</text>
+    <rect x="93" y="15" width="115" height="50" class="btn-red" rx="2"></rect>
+    <text x="150.5" y="41" class="text-btn">需重修</text>
+    <rect x="228" y="15" width="115" height="50" class="btn-orange" rx="2"></rect>
+    <text x="285.5" y="41" class="text-btn">待批改</text>
+    <rect x="363" y="15" width="115" height="50" class="btn-green" rx="2"></rect>
+    <text x="420.5" y="41" class="text-btn">已通过</text>
+  </g>
+
+  <!-- Left Column: 农担系统 & 三方数据 -->
+  <g transform="translate(30, 130)">
+    <rect x="0" y="0" width="200" height="190" class="container-dashed"></rect>
+    <rect x="15" y="15" width="170" height="160" class="container-solid-light" rx="2"></rect>
+    <text x="100" y="40" class="text-subtitle" text-anchor="middle">智慧校园平台</text>
+    <g transform="translate(45, 70)">
+        <circle cx="10" cy="5" r="7" class="icon-blue"></circle>
+        <path d="M0 25 Q10 12 20 25 V30 H0 Z" class="icon-blue"></path>
+        <line x1="35" y1="15" x2="65" y2="15" class="arrow-orange"></line>
+        <rect x="80" y="0" width="30" height="22" rx="2" class="icon-blue"></rect>
+        <path d="M85 22 L82 28 H108 L105 22 Z" class="icon-blue"></path>
+    </g>
+    <text x="100" y="130" class="text-desc">教务管理系统</text>
+    <text x="100" y="150" class="text-desc">教学资源中心</text>
+  </g>
+
+  <g transform="translate(30, 340)">
+    <rect x="0" y="0" width="200" height="300" class="container-dashed"></rect>
+    <text x="100" y="35" class="text-subtitle" text-anchor="middle">外部资源接入</text>
+    <g transform="translate(50, 70)">
+        <path d="M-10 10 A10 10 0 0 1 0 0 A12 12 0 0 1 20 5 A8 8 0 0 1 25 15 L-10 15 Z" fill="#5B8FF9" transform="translate(0,0) scale(1.2)"></path>
+        <text x="10" y="45" class="text-desc">数字图书馆</text>
+    </g>
+    <g transform="translate(140, 70)">
+        <rect x="-15" y="0" width="30" height="6" rx="1" class="icon-server"></rect>
+        <rect x="-15" y="8" width="30" height="6" rx="1" class="icon-server"></rect>
+        <rect x="-15" y="16" width="30" height="6" rx="1" class="icon-server"></rect>
+        <circle cx="10" cy="3" r="1" fill="#FFF"></circle>
+        <circle cx="10" cy="11" r="1" fill="#FFF"></circle>
+        <circle cx="10" cy="19" r="1" fill="#FFF"></circle>
+        <text x="0" y="45" class="text-desc">公共课件</text>
+    </g>
+    <g transform="translate(50, 160)">
+        <path d="M-12 5 Q0 10 12 5 Q0 0 -12 5" class="icon-server multi-selected" transform="translate(8,0)"></path>
+        <path d="M-12 5 V12 Q0 17 12 12 V5" class="icon-server multi-selected" fill-opacity="0.8" transform="translate(8,0)"></path>
+        <path d="M-12 12 V19 Q0 24 12 19 V12" class="icon-server multi-selected" fill-opacity="0.6" transform="translate(8,0)"></path>
+        <text x="8" y="45" class="text-desc multi-selected">竞赛数据</text>
+    </g>
+    <g transform="translate(140, 160)">
+        <path d="M-12 5 Q0 10 12 5 Q0 0 -12 5" class="icon-server"></path>
+        <path d="M-12 5 V12 Q0 17 12 12 V5" class="icon-server" fill-opacity="0.8"></path>
+        <path d="M-12 12 V19 Q0 24 12 19 V12" class="icon-server" fill-opacity="0.6"></path>
+        <text x="0" y="45" class="text-desc">综合素质</text>
+    </g>
+  </g>
+
+  <!-- Middle Column: 前置服务/外部数据/指标 -->
+  <g transform="translate(250, 130)">
+    <!-- 前置服务 -->
+    <rect x="0" y="0" width="200" height="190" class="container-dashed"></rect>
+    <text x="100" y="30" class="text-subtitle" text-anchor="middle">基础服务</text>
+    <g transform="translate(15, 50)">
+      <rect x="0" y="0" width="80" height="30" class="btn-light-blue" rx="2"></rect> <text x="40" y="16" class="text-btn-dark">用户服务</text>
+      <rect x="90" y="0" width="80" height="30" class="btn-light-blue" rx="2"></rect> <text x="130" y="16" class="text-btn-dark">终端适配</text>
+      <rect x="0" y="40" width="80" height="30" class="btn-light-blue" rx="2"></rect> <text x="40" y="56" class="text-btn-dark">登录认证</text>
+      <rect x="90" y="40" width="80" height="30" class="btn-light-blue" rx="2"></rect> <text x="130" y="56" class="text-btn-dark">课表配置</text>
+      <rect x="0" y="80" width="80" height="30" class="btn-light-blue" rx="2"></rect> <text x="40" y="96" class="text-btn-dark">问卷管理</text>
+      <rect x="90" y="80" width="80" height="30" class="btn-light-blue" rx="2"></rect> <text x="130" y="96" class="text-btn-dark">消息集成</text>
+    </g>
+
+    <!-- 外部数据管理 -->
+    <g transform="translate(0, 210)">
+        <rect x="0" y="0" width="200" height="180" class="container-dashed"></rect>
+        <text x="100" y="30" class="text-subtitle" text-anchor="middle">资源接入管理</text>
+        <g transform="translate(15, 50)">
+            <rect x="0" y="0" width="80" height="30" class="btn-dark-blue" rx="2"></rect> <text x="40" y="16" class="text-btn-light">版权方管理</text>
+            <rect x="90" y="0" width="80" height="30" class="btn-dark-blue" rx="2"></rect> <text x="130" y="16" class="text-btn-light">下载接口</text>
+            <rect x="0" y="40" width="80" height="30" class="btn-dark-blue" rx="2"></rect> <text x="40" y="56" class="text-btn-light">资源调度</text>
+            <rect x="90" y="40" width="80" height="30" class="btn-dark-blue" rx="2"></rect> <text x="130" y="56" class="text-btn-light">用量统计</text>
+            <rect x="0" y="80" width="80" height="30" class="btn-dark-blue" rx="2"></rect> <text x="40" y="96" class="text-btn-light">活跃分析</text>
+            <rect x="90" y="80" width="80" height="30" class="btn-dark-blue" rx="2"></rect> <text x="130" y="96" class="text-btn-light">内容缓存</text>
+        </g>
+    </g>
+
+    <!-- 三方指标计算 -->
+    <g transform="translate(0, 400)">
+        <rect x="0" y="0" width="200" height="110" class="container-dashed"></rect>
+        <text x="100" y="20" class="text-subtitle" text-anchor="middle">学情数据分析</text>
+        <g transform="translate(15, 50)">
+            <rect x="0" y="-18" width="80" height="30" class="btn-light-blue" rx="2"></rect> <text x="40" y="-2" class="text-btn-dark">日志管理</text>
+            <rect x="90" y="-18" width="80" height="30" class="btn-light-blue" rx="2"></rect> <text x="130" y="-2" class="text-btn-dark">成绩计算</text>
+            <rect x="0" y="22" width="80" height="30" class="btn-light-blue" rx="2"></rect> <text x="40" y="38" class="text-btn-dark">报告模板</text>
+            <rect x="90" y="22" width="80" height="30" class="btn-light-blue" rx="2"></rect> <text x="130" y="38" class="text-btn-dark">趋势分析</text>
+        </g>
+    </g>
+    
+    <!-- 中间垂直连接 -->
+    <line x1="146" y1="190" x2="146" y2="208" class="arrow-blue"></line>
+    <line x1="50" y1="210" x2="50" y2="192" class="arrow-blue"></line>
+    <line x1="62" y1="382" x2="62" y2="390" class="arrow-blue"></line>
+    <line x1="145" y1="386" x2="145" y2="378" class="arrow-blue"></line>
+  </g>
+
+  <!-- 跨区域连接 (Left -> Middle) -->
+  <line x1="230" y1="215" x2="248" y2="215" class="arrow-blue"></line>
+  <line x1="250" y1="265" x2="232" y2="265" class="arrow-blue"></line>
+  <line x1="230" y1="445" x2="248" y2="445" class="arrow-blue"></line>
+  <line x1="250" y1="500" x2="232" y2="500" class="arrow-blue"></line>
+
+  <!-- ========================================== -->
+  <!-- 4. 决策中心 (Right Column - STAGE 4) -->
+  <!-- ========================================== -->
+  <g transform="translate(470, 130)">
+    <!-- 大虚线框 -->
+    <rect x="0" y="0" width="710" height="510" class="container-dashed"></rect>
+    <text x="355" y="30" class="text-title" text-anchor="middle">教学分析中心</text>
+
+    <!-- Top Blue Buttons Area -->
+    <g transform="translate(30, 60)">
+        <!-- Row 1 -->
+        <rect x="0" y="0" width="124" height="40" class="btn-royal-blue" rx="2"></rect> <text x="62" y="21" class="text-btn">知识点解析</text>
+        <rect x="130" y="0" width="124" height="40" class="btn-royal-blue" rx="2"></rect> <text x="192" y="21" class="text-btn">教学大纲</text>
+        <rect x="260" y="0" width="124" height="40" class="btn-royal-blue" rx="2"></rect> <text x="322" y="21" class="text-btn">培养方案</text>
+        <rect x="390" y="0" width="124" height="40" class="btn-royal-blue" rx="2"></rect> <text x="452" y="21" class="text-btn">课程实施</text>
+        <rect x="520" y="0" width="124" height="40" class="btn-royal-blue" rx="2"></rect> <text x="582" y="21" class="text-btn">教学评价</text>
+        
+        <!-- Row 2 -->
+        <rect x="0" y="50" width="124" height="40" class="btn-royal-blue" rx="2"></rect> <text x="62" y="71" class="text-btn">算法库</text>
+        <rect x="130" y="50" width="124" height="40" class="btn-royal-blue" rx="2"></rect> <text x="192" y="71" class="text-btn">教学工具</text>
+        <rect x="260" y="50" width="124" height="40" class="btn-royal-blue" rx="2"></rect> <text x="322" y="71" class="text-btn">测评中心</text>
+        <rect x="390" y="50" width="124" height="40" class="btn-royal-blue" rx="2"></rect> <text x="452" y="71" class="text-btn">历史版本</text>
+        <rect x="520" y="50" width="124" height="40" class="btn-royal-blue" rx="2"></rect> <text x="582" y="71" class="text-btn">多级审核</text>
+    </g>
+
+    <!-- 6个子系统面板 -->
+    <g transform="translate(15, 190)">
+        <!-- 1. 系统驾驶舱 -->
+        <rect x="0" y="0" width="220" height="140" class="container-panel" rx="2"></rect>
+        <text x="110" y="25" class="text-subtitle" text-anchor="middle">教学驾驶舱</text>
+        <g transform="translate(10, 45)">
+            <rect x="0" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="18.5" class="text-btn-dark">知识图谱</text>
+            <rect x="105" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="18.5" class="text-btn-dark">访问记录</text>
+            <rect x="0" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="63.5" class="text-btn-dark">掌握统计</text>
+            <rect x="105" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="63.5" class="text-btn-dark">活跃统计</text>
+        </g>
+
+        <!-- 2. 进件管理 -->
+        <g transform="translate(230, 0)">
+            <rect x="0" y="0" width="220" height="140" class="container-panel" rx="2"></rect>
+            <text x="110" y="25" class="text-subtitle" text-anchor="middle">学员管理</text>
+            <g transform="translate(10, 45)">
+                <rect x="0" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="18.5" class="text-btn-dark">新生录入</text>
+                <rect x="105" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="18.5" class="text-btn-dark">学籍档案</text>
+                <rect x="0" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="63.5" class="text-btn-dark">考勤核查</text>
+                <rect x="105" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="63.5" class="text-btn-dark">预警事件</text>
+            </g>
+        </g>
+
+        <!-- 3. 模型中心 -->
+        <g transform="translate(460, 0)">
+            <rect x="0" y="0" width="220" height="140" class="container-panel" rx="2"></rect>
+            <text x="110" y="25" class="text-subtitle" text-anchor="middle">分析模型</text>
+            <g transform="translate(10, 45)">
+                <rect x="0" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="18.5" class="text-btn-dark">模型维护</text>
+                <rect x="105" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="18.5" class="text-btn-dark">模型运行</text>
+                <rect x="0" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="63.5" class="text-btn-dark">效果监控</text>
+                <rect x="105" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="63.5" class="text-btn-dark">模型上传</text>
+            </g>
+        </g>
+
+        <!-- 4. 数据中心 -->
+        <g transform="translate(0, 155)">
+            <rect x="0" y="0" width="220" height="140" class="container-panel" rx="2"></rect>
+            <text x="110" y="25" class="text-subtitle" text-anchor="middle">内容中心</text>
+            <g transform="translate(10, 45)">
+                <rect x="0" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="18.5" class="text-btn-dark">题目集</text>
+                <rect x="105" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="18.5" class="text-btn-dark">视频资料</text>
+                <rect x="0" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="63.5" class="text-btn-dark">外部检索</text>
+                <rect x="105" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="63.5" class="text-btn-dark">浏览记录</text>
+            </g>
+        </g>
+
+        <!-- 5. 业务管理 -->
+        <g transform="translate(230, 155)">
+            <rect x="0" y="0" width="220" height="140" class="container-panel" rx="2"></rect>
+            <text x="110" y="25" class="text-subtitle" text-anchor="middle">教务管理</text>
+            <g transform="translate(10, 45)">
+                <rect x="0" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="18.5" class="text-btn-dark">教案版本</text>
+                <rect x="105" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="18.5" class="text-btn-dark">排课管理</text>
+                <rect x="0" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="63.5" class="text-btn-dark">数据迁移</text>
+                <rect x="105" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="63.5" class="text-btn-dark">引用查询</text>
+            </g>
+        </g>
+
+        <!-- 6. 系统管理 -->
+        <g transform="translate(460, 155)">
+            <rect x="0" y="0" width="220" height="140" class="container-panel" rx="2"></rect>
+            <text x="110" y="25" class="text-subtitle" text-anchor="middle">平台设置</text>
+            <g transform="translate(10, 45)">
+                <rect x="0" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="18.5" class="text-btn-dark">角色权限</text>
+                <rect x="105" y="0" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="18.5" class="text-btn-dark">院校管理</text>
+                <rect x="0" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="47.5" y="63.5" class="text-btn-dark">科目管理</text>
+                <rect x="105" y="45" width="95" height="35" class="btn-gray-blue" rx="2"></rect><text x="152.5" y="63.5" class="text-btn-dark">参数配置</text>
+            </g>
+        </g>
+    </g>
+  </g>
+  
+  <!-- Middle -> Right 连接箭头 -->
+  <line x1="450" y1="170" x2="470" y2="170" class="arrow-blue"></line>
+  <line x1="470" y1="230" x2="450" y2="230" class="arrow-blue"></line>
+
+  <!-- ========================================== -->
+  <!-- 5. 底部图标栏 (Footer) -->
+  <!-- ========================================== -->
+  <g transform="translate(100, 660)">
+    <!-- 模板 -->
+    <defs>
+        <g id="icon-drawer">
+            <rect x="0" y="0" width="30" height="26" rx="2" class="icon-footer"></rect>
+            <line x1="8" y1="8" x2="22" y2="8" stroke="white" stroke-width="2"></line>
+            <line x1="8" y1="18" x2="22" y2="18" stroke="white" stroke-width="2"></line>
+        </g>
+    </defs>
+    
+    <g transform="translate(0, 0)">
+        <use href="#icon-drawer" x="0" y="-8"></use>
+        <text x="40" y="5" class="text-footer">习题库</text>
+    </g>
+    <g transform="translate(220, 0)">
+        <use href="#icon-drawer" x="0" y="-8"></use>
+        <text x="40" y="5" class="text-footer">课程库</text>
+    </g>
+    <g transform="translate(440, 0)">
+        <use href="#icon-drawer" x="0" y="-8"></use>
+        <text x="40" y="5" class="text-footer">路径库</text>
+    </g>
+    <g transform="translate(660, 0)">
+        <use href="#icon-drawer" x="0" y="-8"></use>
+        <text x="40" y="5" class="text-footer">案例库</text>
+    </g>
+    <g transform="translate(880, 0)">
+        <use href="#icon-drawer" x="0" y="-8"></use>
+        <text x="40" y="5" class="text-footer">档案库</text>
+    </g>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

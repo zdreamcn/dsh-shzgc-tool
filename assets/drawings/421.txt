@@ -1,0 +1,471 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1003 914" style="background: white;">
+  <defs>
+    <!-- 定义渐变和标记 -->
+    <marker id="arrowhead" markerwidth="1003" markerheight="914" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333" />
+    </marker>
+    <marker id="arrowhead-green" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#4CAF50" />
+    </marker>
+    <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#708090;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#C0C0C0;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#708090;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- ========== 图A部分：顶部合成示意图 ========== -->
+  
+  <!-- A标签 -->
+  <text x="20" y="30" font-size="24" font-weight="bold" fill="#000">A</text>
+  
+  <!-- 左侧：植物和EGCG -->
+  <g id="plant-section">
+    <!-- 边框 -->
+    <rect x="40" y="20" width="220" height="140" fill="none" stroke="#999" stroke-width="2" rx="10"/>
+    
+    <!-- 植物叶子 -->
+    <g transform="translate(70, 50)">
+      <!-- 茎 -->
+      <line x1="30" y1="90" x2="30" y2="10" stroke="#6B8E23" stroke-width="4"/>
+      <!-- 叶子 -->
+      <ellipse cx="15" cy="70" rx="18" ry="12" fill="#4CAF50" transform="rotate(-30 15 70)"/>
+      <ellipse cx="45" cy="70" rx="18" ry="12" fill="#4CAF50" transform="rotate(30 45 70)"/>
+      <ellipse cx="15" cy="50" rx="18" ry="12" fill="#5CB85C" transform="rotate(-25 15 50)"/>
+      <ellipse cx="45" cy="50" rx="18" ry="12" fill="#5CB85C" transform="rotate(25 45 50)"/>
+      <ellipse cx="15" cy="30" rx="18" ry="12" fill="#66BB6A" transform="rotate(-20 15 30)"/>
+      <ellipse cx="45" cy="30" rx="18" ry="12" fill="#66BB6A" transform="rotate(20 45 30)"/>
+      <ellipse cx="20" cy="15" rx="16" ry="11" fill="#76C776" transform="rotate(-10 20 15)"/>
+      <ellipse cx="40" cy="15" rx="16" ry="11" fill="#76C776" transform="rotate(10 40 15)"/>
+    </g>
+    
+    <!-- EGCG化学结构圆圈 -->
+    <circle cx="180" cy="80" r="40" fill="#C8E6C9" opacity="0.6"/>
+    
+    <!-- 化学结构式 -->
+    <g transform="translate(155, 60)">
+      <!-- 简化的EGCG结构 -->
+      <text x="0" y="10" font-size="10" fill="#333">OH</text>
+      <line x1="10" y1="12" x2="20" y2="20" stroke="#333" stroke-width="1.5"/>
+      <circle cx="25" cy="25" r="3" fill="none" stroke="#333" stroke-width="1.5"/>
+      <line x1="30" y1="25" x2="40" y2="25" stroke="#333" stroke-width="1.5"/>
+      <circle cx="45" cy="25" r="3" fill="none" stroke="#333" stroke-width="1.5"/>
+      <line x1="45" y1="20" x2="45" y2="15" stroke="#333" stroke-width="1.5"/>
+      <text x="42" y="12" font-size="10" fill="#333">OH</text>
+      <text x="20" y="40" font-size="9" fill="#333">O</text>
+    </g>
+    
+    <!-- EGCG文字标签 -->
+    <text x="130" y="155" font-size="18" font-weight="bold" fill="#000">EGCG</text>
+  </g>
+  
+  <!-- 加号 -->
+  <text x="280" y="95" font-size="36" font-weight="bold" fill="#4CAF50">+</text>
+  
+  <!-- 中间：液态金属 -->
+  <g id="liquid-metal-section">
+    <circle cx="380" cy="85" r="50" fill="#F5F5F5" stroke="#999" stroke-width="2"/>
+    <ellipse cx="380" cy="75" rx="30" ry="35" fill="url(#metalGrad)"/>
+    <ellipse cx="375" cy="70" rx="8" ry="12" fill="#E8E8E8" opacity="0.6"/>
+    
+    <text x="320" y="155" font-size="16" font-weight="600" fill="#000">Liquid metal</text>
+  </g>
+  
+  <!-- 箭头和文字 -->
+  <line x1="440" y1="85" x2="480" y2="85" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+  <text x="460" y="65" font-size="14" font-weight="600" fill="#000">One-pot</text>
+  <text x="450" y="80" font-size="14" font-weight="600" fill="#000">Ultrasonic</text>
+  <text x="450" y="95" font-size="14" font-weight="600" fill="#000">treatment</text>
+  
+  <!-- 右侧：LM-EGCG -->
+  <g id="lm-egcg-section">
+    <!-- 外层绿色圆圈（虚线） -->
+    <circle cx="570" cy="85" r="45" fill="none" stroke="#4CAF50" stroke-width="3" stroke-dasharray="5,5"/>
+    <!-- 内层金属球 -->
+    <circle cx="570" cy="90" r="28" fill="#8B7355"/>
+    <ellipse cx="565" cy="85" rx="10" ry="15" fill="#A0826D" opacity="0.4"/>
+    
+    <!-- 周围的小黄点（Ga3+） -->
+    <circle cx="545" cy="70" r="5" fill="#FFD700"/>
+    <circle cx="595" cy="70" r="5" fill="#FFD700"/>
+    <circle cx="545" cy="105" r="5" fill="#FFD700"/>
+    <circle cx="595" cy="105" r="5" fill="#FFD700"/>
+    
+    <text x="530" y="155" font-size="16" font-weight="bold" fill="#000">LM-EGCG</text>
+  </g>
+  
+  <!-- 注射器和小鼠 -->
+  <g id="injection-section">
+    <!-- 虚线箭头 -->
+    <path d="M 620 85 Q 680 60, 740 80" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#arrowhead)"/>
+    <path d="M 620 95 Q 680 120, 740 100" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#arrowhead)"/>
+    
+    <!-- 注射器（简化） -->
+    <g transform="translate(670, 30)">
+      <rect x="0" y="10" width="40" height="8" fill="#E0E0E0" stroke="#999" stroke-width="1"/>
+      <rect x="40" y="8" width="15" height="12" fill="#DDD" stroke="#999" stroke-width="1"/>
+      <line x1="55" y1="14" x2="75" y2="14" stroke="#999" stroke-width="3"/>
+      <polygon points="75,10 85,14 75,18" fill="#C0C0C0" stroke="#999" stroke-width="1"/>
+    </g>
+    
+    <!-- 小鼠（简化） -->
+    <g transform="translate(750, 80)">
+      <!-- 身体 -->
+      <ellipse cx="30" cy="15" rx="35" ry="18" fill="#87CEEB"/>
+      <!-- 头部 -->
+      <ellipse cx="0" cy="12" rx="15" ry="13" fill="#87CEEB"/>
+      <!-- 耳朵 -->
+      <ellipse cx="-8" cy="5" rx="6" ry="8" fill="#87CEEB"/>
+      <ellipse cx="8" cy="5" rx="6" ry="8" fill="#87CEEB"/>
+      <!-- 尾巴 -->
+      <path d="M 60 20 Q 75 15, 80 25" fill="none" stroke="#87CEEB" stroke-width="3"/>
+      <!-- 腿 -->
+      <ellipse cx="15" cy="30" rx="4" ry="8" fill="#FFC0CB"/>
+      <ellipse cx="35" cy="30" rx="4" ry="8" fill="#FFC0CB"/>
+      <ellipse cx="25" cy="32" rx="4" ry="7" fill="#FFC0CB"/>
+      <ellipse cx="45" cy="32" rx="4" ry="7" fill="#FFC0CB"/>
+    </g>
+  </g>
+
+  <!-- ========== 图B部分：底部机制图 ========== -->
+  
+  <!-- B标签 -->
+  <text x="20" y="220" font-size="24" font-weight="bold" fill="#000">B</text>
+  
+  <!-- 虚线大框：重组过程 -->
+  <rect x="200" y="240" width="480" height="180" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="8,4" rx="5"/>
+  <text x="280" y="230" font-size="14" font-weight="600" fill="#000">Reassembly of EGCG and Ga³⁺</text>
+  
+  <!-- 左侧：pH 1-2.5 胃部 -->
+  <g id="stomach-section">
+    <text x="50" y="260" font-size="16" font-weight="600" fill="#000">pH 1–2.5</text>
+    
+    <!-- 放大镜 -->
+    <circle cx="90" cy="310" r="35" fill="none" stroke="#666" stroke-width="3"/>
+    <line x1="115" y1="335" x2="135" y2="355" stroke="#666" stroke-width="4"/>
+    
+    <!-- 放大镜内的细菌 -->
+    <g transform="translate(80, 300)">
+      <ellipse cx="0" cy="0" rx="8" ry="4" fill="#4CAF50" opacity="0.6" transform="rotate(30)"/>
+      <ellipse cx="10" cy="8" rx="8" ry="4" fill="#4CAF50" opacity="0.6" transform="rotate(-20)"/>
+      <ellipse cx="15" cy="-5" rx="8" ry="4" fill="#4CAF50" opacity="0.6" transform="rotate(10)"/>
+    </g>
+    
+    <!-- LM-EGCG球体降解 -->
+    <g transform="translate(70, 370)">
+      <circle cx="0" cy="0" r="22" fill="#C8E6C9" opacity="0.7"/>
+      <circle cx="0" cy="0" r="15" fill="#8B7355"/>
+      <!-- 周围黄点 -->
+      <circle cx="-20" cy="-10" r="4" fill="#FFD700"/>
+      <circle cx="20" cy="-10" r="4" fill="#FFD700"/>
+      <circle cx="-15" cy="15" r="4" fill="#FFD700"/>
+      <circle cx="18" cy="12" r="4" fill="#FFD700"/>
+    </g>
+    
+    <!-- 标签 -->
+    <text x="30" y="450" font-size="14" fill="#000">Mucus</text>
+    
+    <!-- 粘膜层图示 -->
+    <g transform="translate(30, 460)">
+      <rect x="0" y="0" width="15" height="25" fill="#FFE4B5" opacity="0.7"/>
+      <rect x="15" y="0" width="15" height="25" fill="#FFDAB9" opacity="0.7"/>
+      <rect x="30" y="0" width="15" height="25" fill="#FFE4B5" opacity="0.7"/>
+      <rect x="45" y="0" width="15" height="25" fill="#FFDAB9" opacity="0.7"/>
+      <rect x="60" y="0" width="15" height="25" fill="#FFE4B5" opacity="0.7"/>
+    </g>
+    
+    <text x="30" y="525" font-size="16" font-weight="600" fill="#000">Degradation</text>
+    
+    <!-- 胃图示 -->
+    <g transform="translate(40, 545)">
+      <path d="M 0 0 Q 20 -10, 40 0 L 50 40 Q 45 60, 30 65 Q 15 60, 10 40 Z" fill="#F5DEB3" opacity="0.5" stroke="#999" stroke-width="2"/>
+    </g>
+    
+    <text x="30" y="650" font-size="16" font-weight="600" fill="#000">Stomach</text>
+  </g>
+  
+  <!-- 重组过程内部 -->
+  <g id="reassembly-process">
+    <!-- 左侧：ROS清除 -->
+    <g transform="translate(220, 280)">
+      <text x="0" y="-15" font-size="12" fill="#000">ROS</text>
+      <!-- EGCG分子 -->
+      <path d="M 0 0 Q 10 -5, 20 0 Q 15 10, 5 10 Z" fill="#4CAF50" opacity="0.7"/>
+      <circle cx="10" cy="5" r="2" fill="#333"/>
+      
+      <!-- ROS -->
+      <circle cx="35" cy="5" r="8" fill="#FF6B6B"/>
+      <text x="30" y="9" font-size="10" fill="white" font-weight="bold">O₂</text>
+      
+      <!-- 箭头 -->
+      <line x1="50" y1="5" x2="70" y2="5" stroke="#4CAF50" stroke-width="2" marker-end="url(#arrowhead-green)"/>
+      
+      <!-- EGCG -->
+      <text x="75" y="0" font-size="11" font-weight="600" fill="#000">EGCG</text>
+      <text x="75" y="15" font-size="10" fill="#666">ROS</text>
+      <text x="75" y="25" font-size="10" fill="#666">scavenging</text>
+    </g>
+    
+    <!-- 中间上部：Ga3+组装 -->
+    <g transform="translate(420, 290)">
+      <!-- EGCG和Ga3+复合物 -->
+      <circle cx="0" cy="0" r="25" fill="#C8E6C9" opacity="0.5"/>
+      <path d="M -10 0 Q 0 -8, 10 0 Q 0 8, -10 0" fill="#4CAF50" opacity="0.7"/>
+      <circle cx="-8" cy="-3" r="4" fill="#FFD700"/>
+      <circle cx="8" cy="-3" r="4" fill="#FFD700"/>
+      <circle cx="0" cy="8" r="4" fill="#FFD700"/>
+      <circle cx="-8" cy="3" r="4" fill="#FFD700"/>
+      <circle cx="8" cy="3" r="4" fill="#FFD700"/>
+      
+      <!-- 标签 -->
+      <text x="-15" y="-35" font-size="11" fill="#000">EGCG</text>
+      <text x="25" y="5" font-size="11" fill="#000">Ga³⁺</text>
+    </g>
+    
+    <!-- 右侧：生长抑制 -->
+    <g transform="translate(550, 320)">
+      <text x="0" y="-20" font-size="11" fill="#000">Growth</text>
+      <text x="0" y="-8" font-size="11" fill="#000">inhibition</text>
+      
+      <!-- 抑制箭头 -->
+      <line x1="15" y1="5" x2="15" y2="35" stroke="#FF6B6B" stroke-width="2"/>
+      <line x1="10" y1="30" x2="15" y2="35" stroke="#FF6B6B" stroke-width="2"/>
+      <line x1="20" y1="30" x2="15" y2="35" stroke="#FF6B6B" stroke-width="2"/>
+      
+      <!-- 细菌 -->
+      <ellipse cx="5" cy="45" rx="4" ry="2" fill="#FF69B4"/>
+      <ellipse cx="15" cy="48" rx="5" ry="2.5" fill="#FF69B4"/>
+      <ellipse cx="25" cy="45" rx="4" ry="2" fill="#FF69B4"/>
+    </g>
+  </g>
+  
+  <!-- 中下部：结肠粘膜层详细机制 -->
+  <g id="colon-mechanism">
+    <!-- 粘膜上皮细胞层 -->
+    <g transform="translate(200, 460)">
+      <!-- 正常上皮细胞 -->
+      <rect x="0" y="0" width="20" height="35" fill="#FFE4B5" stroke="#999" stroke-width="1"/>
+      <rect x="20" y="0" width="20" height="35" fill="#FFDAB9" stroke="#999" stroke-width="1"/>
+      <rect x="40" y="0" width="20" height="35" fill="#FFE4B5" stroke="#999" stroke-width="1"/>
+      <rect x="60" y="0" width="20" height="35" fill="#FFDAB9" stroke="#999" stroke-width="1"/>
+      <rect x="80" y="0" width="20" height="35" fill="#FFE4B5" stroke="#999" stroke-width="1"/>
+    </g>
+    
+    <!-- EGCG和Ga3+在粘膜层 -->
+    <g transform="translate(230, 440)">
+      <!-- 绿色EGCG -->
+      <path d="M 0 0 Q 8 -4, 15 0 L 12 8 L 3 8 Z" fill="#4CAF50" opacity="0.7" transform="rotate(20)"/>
+      <path d="M 40 5 Q 48 1, 55 5 L 52 13 L 43 13 Z" fill="#4CAF50" opacity="0.7" transform="rotate(-15)"/>
+      <path d="M 80 -5 Q 88 -9, 95 -5 L 92 3 L 83 3 Z" fill="#4CAF50" opacity="0.7" transform="rotate(30)"/>
+      
+      <!-- 黄色Ga3+ -->
+      <circle cx="25" cy="5" r="4" fill="#FFD700"/>
+      <circle cx="65" cy="8" r="4" fill="#FFD700"/>
+      <circle cx="105" cy="2" r="4" fill="#FFD700"/>
+      <circle cx="45" cy="-3" r="4" fill="#FFD700"/>
+      <circle cx="85" cy="10" r="4" fill="#FFD700"/>
+    </g>
+    
+    <!-- ROS清除过程 -->
+    <g transform="translate(250, 420)">
+      <circle cx="0" cy="0" r="6" fill="#FF6B6B" opacity="0.3"/>
+      <text x="-4" y="4" font-size="8" fill="#FF6B6B">O₂</text>
+      
+      <circle cx="50" cy="5" r="6" fill="#FF6B6B" opacity="0.3"/>
+      <text x="46" y="9" font-size="8" fill="#FF6B6B">O₂</text>
+      
+      <!-- 箭头指向EGCG -->
+      <path d="M 8 0 L 18 -5" stroke="#4CAF50" stroke-width="1.5" marker-end="url(#arrowhead-green)"/>
+    </g>
+  </g>
+  
+  <!-- 左侧中部：治疗后结肠 -->
+  <g id="treated-colon">
+    <text x="200" y="630" font-size="14" font-weight="600" fill="#000">Inflamed colon treated with LM-EGCG</text>
+    
+    <!-- 上皮细胞层 -->
+    <g transform="translate(200, 640)">
+      <!-- 部分受损的上皮 -->
+      <rect x="0" y="0" width="18" height="32" fill="#FFB6C1" stroke="#999" stroke-width="1"/>
+      <rect x="18" y="0" width="18" height="32" fill="#FFC0CB" stroke="#999" stroke-width="1"/>
+      <rect x="36" y="0" width="18" height="32" fill="#FFB6C1" stroke="#999" stroke-width="1"/>
+      <rect x="54" y="0" width="18" height="32" fill="#FFC0CB" stroke="#999" stroke-width="1"/>
+      <rect x="72" y="0" width="18" height="32" fill="#FFB6C1" stroke="#999" stroke-width="1"/>
+      <rect x="90" y="0" width="18" height="32" fill="#FFC0CB" stroke="#999" stroke-width="1"/>
+      <rect x="108" y="0" width="18" height="32" fill="#FFB6C1" stroke="#999" stroke-width="1"/>
+      <rect x="126" y="0" width="18" height="32" fill="#FFC0CB" stroke="#999" stroke-width="1"/>
+      <rect x="144" y="0" width="18" height="32" fill="#FFB6C1" stroke="#999" stroke-width="1"/>
+      <rect x="162" y="0" width="18" height="32" fill="#FFC0CB" stroke="#999" stroke-width="1"/>
+      <rect x="180" y="0" width="18" height="32" fill="#FFB6C1" stroke="#999" stroke-width="1"/>
+      <rect x="198" y="0" width="18" height="32" fill="#FFC0CB" stroke="#999" stroke-width="1"/>
+    </g>
+    
+    <!-- 益生菌（绿色） -->
+    <g transform="translate(220, 620)">
+      <ellipse cx="0" cy="0" rx="6" ry="3" fill="#4CAF50" opacity="0.7"/>
+      <ellipse cx="15" cy="3" rx="6" ry="3" fill="#4CAF50" opacity="0.7"/>
+      <ellipse cx="30" cy="-2" rx="6" ry="3" fill="#4CAF50" opacity="0.7"/>
+      <ellipse cx="50" cy="2" rx="6" ry="3" fill="#4CAF50" opacity="0.7"/>
+      <ellipse cx="70" cy="-1" rx="6" ry="3" fill="#4CAF50" opacity="0.7"/>
+    </g>
+    
+    <!-- 细胞因子（绿色=抗炎） -->
+    <g transform="translate(220, 690)">
+      <text x="0" y="0" font-size="11" fill="#4CAF50" font-weight="600">IL-10 ↑</text>
+      <text x="60" y="0" font-size="11" fill="#4CAF50" font-weight="600">TGF-β ↑</text>
+      
+      <!-- 免疫细胞（紫色） -->
+      <g transform="translate(20, 15)">
+        <path d="M 0 0 L 3 -8 L 8 -3 L 8 3 L 3 8 L -3 8 L -8 3 L -8 -3 Z" fill="#9C27B0" opacity="0.6"/>
+        <circle cx="0" cy="0" r="3" fill="#BA68C8"/>
+      </g>
+      <g transform="translate(50, 20)">
+        <circle cx="0" cy="0" r="2" fill="#4CAF50" opacity="0.5"/>
+        <circle cx="5" cy="0" r="2" fill="#4CAF50" opacity="0.5"/>
+        <circle cx="10" cy="0" r="2" fill="#4CAF50" opacity="0.5"/>
+      </g>
+    </g>
+  </g>
+  
+  <!-- 右侧：未治疗的炎症结肠 -->
+  <g id="inflamed-colon">
+    <rect x="720" y="580" width="280" height="220" fill="#FFB6C1" opacity="0.3"/>
+    
+    <text x="770" y="610" font-size="16" font-weight="bold" fill="#C62828">IBD-inducing microbiota ↑</text>
+    <text x="780" y="635" font-size="14" fill="#C62828">Harmful bacteria ↑</text>
+    <text x="780" y="655" font-size="14" fill="#C62828">ROS ↑</text>
+    <text x="780" y="680" font-size="14" fill="#4CAF50">Probiotics ↓</text>
+    
+    <!-- 有害细菌（粉红色） -->
+    <g transform="translate(750, 700)">
+      <ellipse cx="0" cy="0" rx="8" ry="4" fill="#FF69B4"/>
+      <ellipse cx="20" cy="5" rx="8" ry="4" fill="#FF69B4"/>
+      <ellipse cx="40" cy="-3" rx="8" ry="4" fill="#FF69B4"/>
+      <ellipse cx="100" cy="2" rx="8" ry="4" fill="#FF69B4"/>
+      <ellipse cx="120" cy="-2" rx="8" ry="4" fill="#FF69B4"/>
+      <ellipse cx="140" cy="4" rx="8" ry="4" fill="#FF69B4"/>
+    </g>
+    
+    <!-- ROS -->
+    <g transform="translate(770, 720)">
+      <circle cx="0" cy="0" r="8" fill="#FF6B6B"/>
+      <text x="-5" y="4" font-size="8" fill="white">O₂</text>
+      
+      <circle cx="40" cy="5" r="8" fill="#FF6B6B"/>
+      <text x="35" y="9" font-size="8" fill="white">O₂</text>
+      
+      <circle cx="80" cy="-5" r="8" fill="#FF6B6B"/>
+      <text x="75" y="-1" font-size="8" fill="white">O₂</text>
+    </g>
+    
+    <!-- 受损上皮细胞层 -->
+    <g transform="translate(720, 745)">
+      <rect x="0" y="0" width="18" height="30" fill="#CD5C5C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="18" y="0" width="18" height="30" fill="#DC143C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="36" y="0" width="18" height="30" fill="#CD5C5C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="54" y="0" width="18" height="30" fill="#DC143C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="72" y="0" width="18" height="30" fill="#CD5C5C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="90" y="0" width="18" height="30" fill="#DC143C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="108" y="0" width="18" height="30" fill="#CD5C5C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="126" y="0" width="18" height="30" fill="#DC143C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="144" y="0" width="18" height="30" fill="#CD5C5C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="162" y="0" width="18" height="30" fill="#DC143C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="180" y="0" width="18" height="30" fill="#CD5C5C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="198" y="0" width="18" height="30" fill="#DC143C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="216" y="0" width="18" height="30" fill="#CD5C5C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="234" y="0" width="18" height="30" fill="#DC143C" stroke="#8B0000" stroke-width="1"/>
+      <rect x="252" y="0" width="18" height="30" fill="#CD5C5C" stroke="#8B0000" stroke-width="1"/>
+    </g>
+    
+    <!-- 炎症细胞因子 -->
+    <g transform="translate(750, 790)">
+      <text x="0" y="0" font-size="11" fill="#C62828" font-weight="600">IL-6 ↓</text>
+      <text x="50" y="0" font-size="11" fill="#C62828" font-weight="600">IL-1β ↓</text>
+      <text x="110" y="0" font-size="11" fill="#C62828" font-weight="600">TNF-α ↓</text>
+      
+      <!-- 免疫细胞 -->
+      <g transform="translate(20, 15)">
+        <path d="M 0 0 L 3 -8 L 8 -3 L 8 3 L 3 8 L -3 8 L -8 3 L -8 -3 Z" fill="#9C27B0" opacity="0.7"/>
+        <circle cx="0" cy="0" r="3" fill="#BA68C8"/>
+      </g>
+      <g transform="translate(80, 20)">
+        <path d="M 0 0 L 2 -6 L 6 -2 L 6 2 L 2 6 L -2 6 L -6 2 L -6 -2 Z" fill="#9C27B0" opacity="0.7"/>
+        <circle cx="0" cy="0" r="2.5" fill="#BA68C8"/>
+      </g>
+      <g transform="translate(140, 18)">
+        <path d="M 0 0 L 3 -7 L 7 -2 L 7 2 L 3 7 L -3 7 L -7 2 L -7 -2 Z" fill="#9C27B0" opacity="0.7"/>
+        <circle cx="0" cy="0" r="3" fill="#BA68C8"/>
+      </g>
+    </g>
+    
+    <!-- 通透性标签 -->
+    <text x="800" y="830" font-size="12" fill="#C62828" font-weight="600">↑ Permeability</text>
+    
+    <!-- 箭头指示通透性 -->
+    <path d="M 900 835 Q 920 850, 930 870" fill="none" stroke="#C62828" stroke-width="2" stroke-dasharray="3,3"/>
+    
+    <!-- 底部标签 -->
+    <text x="770" y="785" font-size="14" font-weight="bold" fill="#8B0000">Inflamed colon</text>
+  </g>
+  
+  <!-- 底部图例 -->
+  <g id="legend" transform="translate(50, 850)">
+    <!-- Ga3+ -->
+    <circle cx="0" cy="0" r="6" fill="#FFD700"/>
+    <text x="12" y="5" font-size="12" fill="#000">Ga³⁺</text>
+    
+    <!-- EGCG -->
+    <path d="M 80 -5 Q 88 -8, 95 -5 L 92 3 L 83 3 Z" fill="#4CAF50" opacity="0.7"/>
+    <text x="105" y="5" font-size="12" fill="#000">EGCG</text>
+    
+    <!-- ROS -->
+    <circle cx="175" cy="0" r="7" fill="#FF6B6B"/>
+    <text x="169" y="4" font-size="8" fill="white">O₂</text>
+    <text x="188" y="5" font-size="12" fill="#000">ROS</text>
+    
+    <!-- Probiotics -->
+    <ellipse cx="250" cy="0" rx="8" ry="4" fill="#4CAF50" opacity="0.7" transform="rotate(20 250 0)"/>
+    <text x="263" y="5" font-size="12" fill="#000">Probiotics</text>
+    
+    <!-- Harmful bacteria -->
+    <ellipse cx="360" cy="0" rx="10" ry="5" fill="#FF69B4"/>
+    <text x="375" y="5" font-size="12" fill="#000">Harmful bacteria</text>
+    
+    <!-- Innate immune cells -->
+    <g transform="translate(530, 0)">
+      <path d="M 0 0 L 3 -7 L 7 -2 L 7 2 L 3 7 L -3 7 L -7 2 L -7 -2 Z" fill="#9C27B0" opacity="0.7"/>
+      <circle cx="0" cy="0" r="3" fill="#BA68C8"/>
+    </g>
+    <text x="545" y="5" font-size="12" fill="#000">Innate immune cells</text>
+  </g>
+  
+  <g id="legend-2" transform="translate(50, 880)">
+    <!-- Epithelium -->
+    <rect x="0" y="-10" width="15" height="15" fill="#FFE4B5" stroke="#999" stroke-width="1"/>
+    <text x="20" y="3" font-size="12" fill="#000">Epithelium</text>
+    
+    <!-- Injured epithelium -->
+    <rect x="130" y="-10" width="15" height="15" fill="#CD5C5C" stroke="#8B0000" stroke-width="1"/>
+    <text x="150" y="3" font-size="12" fill="#000">Injured epithelium</text>
+    
+    <!-- Pro-inflammatory cytokine -->
+    <g transform="translate(310, -3)">
+      <circle cx="0" cy="0" r="2" fill="#FF6B6B" opacity="0.5"/>
+      <circle cx="5" cy="0" r="2" fill="#FF6B6B" opacity="0.5"/>
+      <circle cx="10" cy="0" r="2" fill="#FF6B6B" opacity="0.5"/>
+    </g>
+    <text x="325" y="3" font-size="12" fill="#000">Pro-inflammatory cytokine</text>
+    
+    <!-- Anti-inflammatory cytokine -->
+    <g transform="translate(540, -3)">
+      <circle cx="0" cy="0" r="2" fill="#4CAF50" opacity="0.5"/>
+      <circle cx="5" cy="0" r="2" fill="#4CAF50" opacity="0.5"/>
+      <circle cx="10" cy="0" r="2" fill="#4CAF50" opacity="0.5"/>
+    </g>
+    <text x="555" y="3" font-size="12" fill="#000">Anti-inflammatory cytokine</text>
+  </g>
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

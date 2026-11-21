@@ -1,0 +1,586 @@
+<svg width="1200" height="1600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600">
+  <!-- 定义箭头标记 -->
+  <defs>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#4A90E2"></polygon>
+    </marker>
+    <marker id="arrowGray" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#666"></polygon>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#5A8F5A"></polygon>
+    </marker>
+    <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#7B68A6"></polygon>
+    </marker>
+    <!-- 双向箭头 -->
+    <marker id="arrowStart" markerWidth="10" markerHeight="10" refX="1" refY="3" orient="auto">
+      <polygon points="10 0, 10 6, 0 3" fill="#666"></polygon>
+    </marker>
+  </defs>
+
+  <!-- 整体外框 -->
+  <rect x="20" y="20" width="1160" height="1560" fill="none" stroke="#8B7D6B" stroke-width="3" stroke-dasharray="15,8"></rect>
+
+  <!-- ========== 第1层：顶部标题层 ========== -->
+  <g id="layer1-title">
+    <!-- 主标题框 -->
+    <rect x="172" y="50" width="840" height="65" fill="#A8C8E1" stroke="#5A7BA8" stroke-width="2" class=""></rect>
+    <text x="600" y="88" font-family="Arial, sans-serif" font-size="26" font-weight="bold" text-anchor="middle" fill="#2C3E50">
+      人工智能驱动的产业转型路径研究
+    </text>
+
+    <!-- 三个基础要素 -->
+    <rect x="60" y="145" width="320" height="55" fill="#E8D4F8" stroke="#7B68A6" stroke-width="2"></rect>
+    <text x="220" y="167" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">
+      技术演进识别
+    </text>
+    <text x="220" y="187" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#555">
+      (AI算法迭代与突破)
+    </text>
+
+    <rect x="440" y="145" width="320" height="55" fill="#E8D4F8" stroke="#7B68A6" stroke-width="2"></rect>
+    <text x="600" y="167" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">
+      产业格局重构
+    </text>
+    <text x="600" y="187" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#555">
+      (价值链与竞争态势)
+    </text>
+
+    <rect x="820" y="145" width="320" height="55" fill="#E8D4F8" stroke="#7B68A6" stroke-width="2"></rect>
+    <text x="980" y="167" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">
+      转型路径探索
+    </text>
+    <text x="980" y="187" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#555">
+      (战略与实施机制)
+    </text>
+  </g>
+
+  <!-- 向下箭头 -->
+  <line x1="600" y1="200" x2="600" y2="240" stroke="#4A90E2" stroke-width="3" marker-end="url(#arrowBlue)"></line>
+
+  <!-- ========== 第2层：问题驱动层 ========== -->
+  <g id="layer2-problems">
+    <!-- 问题提出总框 -->
+    <rect x="50" y="250" width="1100" height="45" fill="#F4C7C3" stroke="#C85A54" stroke-width="2"></rect>
+    <text x="600" y="278" font-family="Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#333">
+      核心研究问题矩阵
+    </text>
+
+    <!-- 四个并列问题框 -->
+    <rect x="60" y="320" width="250" height="80" fill="#FFE4C8" stroke="#D4A574" stroke-width="2"></rect>
+    <text x="185" y="345" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">
+      问题1
+    </text>
+    <text x="185" y="365" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      AI技术如何突破
+    </text>
+    <text x="185" y="383" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      传统产业边界?
+    </text>
+
+    <rect x="340" y="320" width="250" height="80" fill="#FFE4C8" stroke="#D4A574" stroke-width="2"></rect>
+    <text x="465" y="345" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">
+      问题2
+    </text>
+    <text x="465" y="365" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      产业转型存在哪些
+    </text>
+    <text x="465" y="383" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      关键制约因素?
+    </text>
+
+    <rect x="620" y="320" width="250" height="80" fill="#FFE4C8" stroke="#D4A574" stroke-width="2"></rect>
+    <text x="745" y="345" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">
+      问题3
+    </text>
+    <text x="745" y="365" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      不同行业的AI应用
+    </text>
+    <text x="745" y="383" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      路径有何差异?
+    </text>
+
+    <rect x="900" y="320" width="250" height="80" fill="#FFE4C8" stroke="#D4A574" stroke-width="2"></rect>
+    <text x="1025" y="345" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">
+      问题4
+    </text>
+    <text x="1025" y="365" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      如何构建可持续的
+    </text>
+    <text x="1025" y="383" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      AI产业生态系统?
+    </text>
+
+    <!-- 虚线归组框 -->
+    <rect x="50" y="310" width="1100" height="100" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="6,4"></rect>
+  </g>
+
+  <!-- 左侧阶段标识 -->
+  <g id="left-labels">
+    
+    
+  </g>
+
+  <!-- 向下多条箭头 -->
+  <line x1="185" y1="400" x2="185" y2="440" stroke="#666" stroke-width="2" marker-end="url(#arrowGray)"></line>
+  <line x1="465" y1="400" x2="465" y2="440" stroke="#666" stroke-width="2" marker-end="url(#arrowGray)"></line>
+  <line x1="745" y1="400" x2="745" y2="440" stroke="#666" stroke-width="2" marker-end="url(#arrowGray)"></line>
+  <line x1="1025" y1="400" x2="1025" y2="440" stroke="#666" stroke-width="2" marker-end="url(#arrowGray)"></line>
+
+  <!-- ========== 第3层：五列矩阵展开层 ========== -->
+  <g id="layer3-matrix">
+    <!-- 列标题 -->
+    <rect x="60" y="450" width="150" height="40" fill="#B3D9F2" stroke="#5A7BA8" stroke-width="2"></rect>
+    <text x="135" y="475" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">
+      理论基础
+    </text>
+
+    <rect x="240" y="450" width="180" height="40" fill="#D4E8D4" stroke="#6B8E6B" stroke-width="2"></rect>
+    <text x="330" y="475" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">
+      技术架构
+    </text>
+
+    <rect x="450" y="450" width="180" height="40" fill="#F5DEB3" stroke="#C8A871" stroke-width="2"></rect>
+    <text x="540" y="475" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">
+      实证内容
+    </text>
+
+    <rect x="660" y="450" width="180" height="40" fill="#FFE4E1" stroke="#D4A5A5" stroke-width="2"></rect>
+    <text x="750" y="475" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">
+      案例分析
+    </text>
+
+    <rect x="870" y="450" width="270" height="40" fill="#E6D8F5" stroke="#9B7BB8" stroke-width="2" class=""></rect>
+    <text x="1005" y="475" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">
+      研究方法与工具
+    </text>
+
+    <!-- 第一行内容 -->
+    <rect x="60" y="510" width="150" height="65" fill="#E3F2FD" stroke="#5A7BA8" stroke-width="1"></rect>
+    <text x="135" y="530" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      破坏性创新
+    </text>
+    <text x="135" y="548" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      理论
+    </text>
+    <text x="135" y="566" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#666">
+      (Christensen)
+    </text>
+
+    <rect x="240" y="510" width="180" height="65" fill="#E8F5E9" stroke="#6B8E6B" stroke-width="1"></rect>
+    <text x="330" y="530" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      深度学习框架
+    </text>
+    <text x="330" y="548" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      TensorFlow
+    </text>
+    <text x="330" y="563" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      PyTorch
+    </text>
+
+    <rect x="450" y="510" width="180" height="65" fill="#FFF9E6" stroke="#C8A871" stroke-width="1"></rect>
+    <text x="540" y="530" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      制造业智能化
+    </text>
+    <text x="540" y="548" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      水平测度
+    </text>
+    <text x="540" y="563" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      (300+样本)
+    </text>
+
+    <rect x="660" y="510" width="180" height="65" fill="#FFF0F0" stroke="#D4A5A5" stroke-width="1"></rect>
+    <text x="750" y="530" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      特斯拉
+    </text>
+    <text x="750" y="548" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      智能制造
+    </text>
+    <text x="750" y="563" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      转型路径
+    </text>
+
+    <rect x="870" y="510" width="270" height="65" fill="#F3E8FA" stroke="#9B7BB8" stroke-width="1"></rect>
+    <text x="1005" y="530" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      文献计量分析
+    </text>
+    <text x="1005" y="548" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      CiteSpace / VOSviewer
+    </text>
+    <text x="1005" y="563" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      知识图谱构建
+    </text>
+
+    <!-- 第二行内容 -->
+    <rect x="60" y="595" width="150" height="65" fill="#E3F2FD" stroke="#5A7BA8" stroke-width="1"></rect>
+    <text x="135" y="615" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      技术接受
+    </text>
+    <text x="135" y="633" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      模型TAM
+    </text>
+    <text x="135" y="651" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#666">
+      (Davis, 1989)
+    </text>
+
+    <rect x="240" y="595" width="180" height="65" fill="#E8F5E9" stroke="#6B8E6B" stroke-width="1"></rect>
+    <text x="330" y="615" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      计算机视觉
+    </text>
+    <text x="330" y="633" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      目标检测
+    </text>
+    <text x="330" y="648" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      图像分割
+    </text>
+
+    <rect x="450" y="595" width="180" height="65" fill="#FFF9E6" stroke="#C8A871" stroke-width="1"></rect>
+    <text x="540" y="615" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      服务业AI渗透
+    </text>
+    <text x="540" y="633" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      效率提升
+    </text>
+    <text x="540" y="648" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      实证测算
+    </text>
+
+    <rect x="660" y="595" width="180" height="65" fill="#FFF0F0" stroke="#D4A5A5" stroke-width="1"></rect>
+    <text x="750" y="615" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      阿里巴巴
+    </text>
+    <text x="750" y="633" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      电商智能化
+    </text>
+    <text x="750" y="648" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      应用场景
+    </text>
+
+    <rect x="870" y="595" width="270" height="65" fill="#F3E8FA" stroke="#9B7BB8" stroke-width="1"></rect>
+    <text x="1005" y="615" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      结构方程模型SEM
+    </text>
+    <text x="1005" y="633" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      AMOS / SmartPLS
+    </text>
+    <text x="1005" y="648" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      路径系数检验
+    </text>
+
+    <!-- 第三行内容 -->
+    <rect x="60" y="680" width="150" height="65" fill="#E3F2FD" stroke="#5A7BA8" stroke-width="1"></rect>
+    <text x="135" y="700" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      资源基础
+    </text>
+    <text x="135" y="718" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      理论RBV
+    </text>
+    <text x="135" y="736" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#666">
+      (Barney, 1991)
+    </text>
+
+    <rect x="240" y="680" width="180" height="65" fill="#E8F5E9" stroke="#6B8E6B" stroke-width="1"></rect>
+    <text x="330" y="700" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      自然语言处理
+    </text>
+    <text x="330" y="718" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      BERT / GPT
+    </text>
+    <text x="330" y="733" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      语义理解
+    </text>
+
+    <rect x="450" y="680" width="180" height="65" fill="#FFF9E6" stroke="#C8A871" stroke-width="1"></rect>
+    <text x="540" y="700" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      金融科技
+    </text>
+    <text x="540" y="718" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      风险管理
+    </text>
+    <text x="540" y="733" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      优化效果
+    </text>
+
+    <rect x="660" y="680" width="180" height="65" fill="#FFF0F0" stroke="#D4A5A5" stroke-width="1"></rect>
+    <text x="750" y="700" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      平安集团
+    </text>
+    <text x="750" y="718" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      AI+金融
+    </text>
+    <text x="750" y="733" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      创新实践
+    </text>
+
+    <rect x="870" y="680" width="270" height="65" fill="#F3E8FA" stroke="#9B7BB8" stroke-width="1"></rect>
+    <text x="1005" y="700" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      面板数据回归
+    </text>
+    <text x="1005" y="718" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      固定效应 / 随机效应
+    </text>
+    <text x="1005" y="733" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      Stata / EViews
+    </text>
+
+    <!-- 虚线列归组 -->
+    <rect x="50" y="440" width="1100" height="320" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="8,5"></rect>
+  </g>
+
+  <!-- 左侧标识2 -->
+  
+  
+
+  <!-- 向下箭头组 -->
+  <line x1="300" y1="760" x2="300" y2="800" stroke="#5A8F5A" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  <line x1="600" y1="760" x2="600" y2="800" stroke="#5A8F5A" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  <line x1="900" y1="760" x2="900" y2="800" stroke="#5A8F5A" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+
+  <!-- ========== 第4层：三路径并行分析层 ========== -->
+  <g id="layer4-paths">
+    <!-- 总标题 -->
+    <rect x="350" y="810" width="500" height="45" fill="#D4A8D4" stroke="#8B6B8B" stroke-width="2"></rect>
+    <text x="600" y="838" font-family="Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#333">
+      AI产业转型三维路径分析
+    </text>
+
+    <!-- 路径1：技术创新路径 -->
+    <rect x="60" y="880" width="310" height="50" fill="#B3E0FF" stroke="#5A90C8" stroke-width="2"></rect>
+    <text x="215" y="910" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">
+      路径一：技术创新驱动
+    </text>
+
+    <rect x="60" y="950" width="310" height="140" fill="none" stroke="#5A90C8" stroke-width="2" stroke-dasharray="6,3"></rect>
+    
+    <rect x="80" y="965" width="130" height="45" fill="#E3F2FD" stroke="#5A90C8" stroke-width="1"></rect>
+    <text x="145" y="983" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      算法优化
+    </text>
+    <text x="145" y="1000" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      (效率提升40%)
+    </text>
+
+    <rect x="220" y="965" width="130" height="45" fill="#E3F2FD" stroke="#5A90C8" stroke-width="1"></rect>
+    <text x="285" y="983" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      数据治理
+    </text>
+    <text x="285" y="1000" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      (质量保障)
+    </text>
+
+    <rect x="80" y="1025" width="130" height="45" fill="#E3F2FD" stroke="#5A90C8" stroke-width="1"></rect>
+    <text x="145" y="1043" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      模型迭代
+    </text>
+    <text x="145" y="1060" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      (持续学习)
+    </text>
+
+    <rect x="220" y="1025" width="130" height="45" fill="#E3F2FD" stroke="#5A90C8" stroke-width="1"></rect>
+    <text x="285" y="1043" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      平台搭建
+    </text>
+    <text x="285" y="1060" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      (生态赋能)
+    </text>
+
+    <!-- 路径2：经济价值路径 -->
+    <rect x="445" y="880" width="310" height="50" fill="#C8E6C9" stroke="#6B9B6B" stroke-width="2"></rect>
+    <text x="600" y="910" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">
+      路径二：经济价值重构
+    </text>
+
+    <rect x="445" y="950" width="310" height="140" fill="none" stroke="#6B9B6B" stroke-width="2" stroke-dasharray="6,3"></rect>
+
+    <!-- 中心圆形机制 -->
+    <circle cx="600" cy="1020" r="55" fill="#F0F8F0" stroke="#6B9B6B" stroke-width="2"></circle>
+    <text x="600" y="1010" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#333">
+      价值链
+    </text>
+    <text x="600" y="1028" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#333">
+      重组
+    </text>
+    <text x="600" y="1043" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#555">
+      机制
+    </text>
+
+    <!-- 四个环绕框 -->
+    <rect x="470" y="960" width="100" height="35" fill="#E8F5E9" stroke="#6B9B6B" stroke-width="1"></rect>
+    <text x="520" y="982" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#333">
+      成本降低
+    </text>
+
+    <rect x="630" y="960" width="100" height="35" fill="#E8F5E9" stroke="#6B9B6B" stroke-width="1"></rect>
+    <text x="680" y="982" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#333">
+      效率提升
+    </text>
+
+    <rect x="470" y="1045" width="100" height="35" fill="#E8F5E9" stroke="#6B9B6B" stroke-width="1"></rect>
+    <text x="520" y="1067" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#333">
+      收益增长
+    </text>
+
+    <rect x="630" y="1045" width="100" height="35" fill="#E8F5E9" stroke="#6B9B6B" stroke-width="1"></rect>
+    <text x="680" y="1067" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#333">
+      模式创新
+    </text>
+
+    <!-- 连接线 -->
+    <line x1="570" y1="977" x2="565" y2="990" stroke="#666" stroke-width="1.5"></line>
+    <line x1="630" y1="977" x2="635" y2="990" stroke="#666" stroke-width="1.5"></line>
+    <line x1="570" y1="1063" x2="565" y2="1050" stroke="#666" stroke-width="1.5"></line>
+    <line x1="630" y1="1063" x2="635" y2="1050" stroke="#666" stroke-width="1.5"></line>
+
+    <!-- 路径3：社会治理路径 -->
+    <rect x="830" y="880" width="310" height="50" fill="#FFE4B3" stroke="#C8A871" stroke-width="2"></rect>
+    <text x="985" y="910" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">
+      路径三：社会治理协同
+    </text>
+
+    <rect x="830" y="950" width="310" height="140" fill="none" stroke="#C8A871" stroke-width="2" stroke-dasharray="6,3"></rect>
+
+    <!-- 阶梯结构 -->
+    <rect x="850" y="965" width="120" height="30" fill="#FFF9E6" stroke="#C8A871" stroke-width="1"></rect>
+    <text x="910" y="985" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#333">
+      伦理规范制定
+    </text>
+
+    <rect x="870" y="1005" width="120" height="30" fill="#FFF9E6" stroke="#C8A871" stroke-width="1"></rect>
+    <text x="930" y="1025" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#333">
+      数据安全保障
+    </text>
+
+    <rect x="890" y="1045" width="120" height="30" fill="#FFF9E6" stroke="#C8A871" stroke-width="1"></rect>
+    <text x="950" y="1065" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#333">
+      就业结构调整
+    </text>
+
+    <rect x="1000" y="965" width="120" height="110" fill="#FFF3D9" stroke="#C8A871" stroke-width="1"></rect>
+    <text x="1060" y="990" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      政府监管
+    </text>
+    <text x="1060" y="1008" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      ↕
+    </text>
+    <text x="1060" y="1026" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      市场自律
+    </text>
+    <text x="1060" y="1044" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      ↕
+    </text>
+    <text x="1060" y="1062" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#333">
+      社会参与
+    </text>
+
+    <!-- 三路径汇聚箭头 -->
+    <line x1="215" y1="1090" x2="485" y2="1140" stroke="#7B68A6" stroke-width="2" marker-end="url(#arrowPurple)"></line>
+    <line x1="600" y1="1090" x2="570" y2="1140" stroke="#7B68A6" stroke-width="2" marker-end="url(#arrowPurple)"></line>
+    <line x1="985" y1="1090" x2="655" y2="1140" stroke="#7B68A6" stroke-width="2" marker-end="url(#arrowPurple)"></line>
+
+    <!-- 汇聚框 -->
+    <rect x="430" y="1150" width="340" height="55" fill="#E8D4F8" stroke="#7B68A6" stroke-width="2"></rect>
+    <text x="600" y="1173" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">
+      多维路径协同作用机制
+    </text>
+    <text x="600" y="1193" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      (技术×经济×社会的耦合效应)
+    </text>
+
+    <!-- 大虚线框 -->
+    <rect x="50" y="870" width="1100" height="350" fill="none" stroke="#8B7D6B" stroke-width="2" stroke-dasharray="10,6"></rect>
+  </g>
+
+  <!-- 左侧标识3 -->
+  
+  
+
+  <!-- 向下箭头 -->
+  <line x1="600" y1="1220" x2="600" y2="1270" stroke="#4A90E2" stroke-width="3" marker-end="url(#arrowBlue)"></line>
+
+  <!-- ========== 第5层：闭环结论层 ========== -->
+  <g id="layer5-conclusion">
+    <!-- 回归主题框 -->
+    <rect x="250" y="1280" width="700" height="50" fill="#A8C8E1" stroke="#5A7BA8" stroke-width="2"></rect>
+    <text x="600" y="1310" font-family="Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#333">
+      AI驱动产业转型的战略闭环
+    </text>
+
+    <!-- 三个结论/建议框 -->
+    <rect x="70" y="1360" width="320" height="100" fill="#C8E6C9" stroke="#5A8F5A" stroke-width="2"></rect>
+    <text x="230" y="1385" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">
+      政策建议一
+    </text>
+    <text x="230" y="1407" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      加强AI基础设施建设
+    </text>
+    <text x="230" y="1425" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      完善算力网络布局
+    </text>
+    <text x="230" y="1443" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      推动开源生态发展
+    </text>
+
+    <rect x="440" y="1360" width="320" height="100" fill="#C8E6C9" stroke="#5A8F5A" stroke-width="2"></rect>
+    <text x="600" y="1385" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">
+      政策建议二
+    </text>
+    <text x="600" y="1407" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      构建产学研协同机制
+    </text>
+    <text x="600" y="1425" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      促进技术成果转化
+    </text>
+    <text x="600" y="1443" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      培育AI应用场景
+    </text>
+
+    <rect x="810" y="1360" width="320" height="100" fill="#C8E6C9" stroke="#5A8F5A" stroke-width="2"></rect>
+    <text x="970" y="1385" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">
+      政策建议三
+    </text>
+    <text x="970" y="1407" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      健全法律法规体系
+    </text>
+    <text x="970" y="1425" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      保障数据安全隐私
+    </text>
+    <text x="970" y="1443" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      引导负责任创新
+    </text>
+
+    <!-- 底部研究价值框 -->
+    <rect x="180" y="1490" width="840" height="70" fill="#F0E6D2" stroke="#8B7D6B" stroke-width="2"></rect>
+    <text x="600" y="1515" font-family="Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">
+      研究贡献与未来展望
+    </text>
+    <text x="600" y="1535" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      理论贡献：构建了AI产业转型的多维分析框架  |  实践价值：为政府和企业提供决策参考
+    </text>
+    <text x="600" y="1553" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555">
+      未来方向：动态演化机制追踪  |  跨国比较研究  |  长期影响评估
+    </text>
+
+    <!-- 闭环箭头 -->
+    <path d="M 1020 1410 Q 1080 1300, 1020 1200 L 1020 150 Q 1020 80, 950 80 L 250 80" fill="none" stroke="#C85A54" stroke-width="2.5" stroke-dasharray="8,4" marker-end="url(#arrowGray)" class="" transform="translate(107,0)"></path>
+    <text x="1055" y="1000" font-family="Arial, sans-serif" font-size="11" fill="#C85A54">
+      反馈
+    </text>
+    <text x="1055" y="1015" font-family="Arial, sans-serif" font-size="11" fill="#C85A54" class="">
+      与
+    </text>
+    <text x="1055" y="1030" font-family="Arial, sans-serif" font-size="11" fill="#C85A54">
+      迭代
+    </text>
+  </g>
+
+  <!-- 右侧学科支撑标识 -->
+  
+  
+
+  
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

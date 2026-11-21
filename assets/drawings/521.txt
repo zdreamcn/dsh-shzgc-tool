@@ -1,0 +1,118 @@
+<svg width="1000" height="500" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+  <!-- 滤镜定义 -->
+  <defs>
+    <filter id="shadow" x="-5%" y="-5%" width="115%" height="115%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.5"></feGaussianBlur>
+      <feOffset dx="1" dy="1" result="offsetblur"></feOffset>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"></feFuncA>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    .bg-grid { stroke: #e1e8f0; stroke-width: 0.8; }
+    .box-left { fill: #1a3c5e; } /* 深蓝色 */
+    .text-left { fill: #ffffff; font-family: "Microsoft YaHei", sans-serif; font-size: 13px; line-height: 1.6; }
+    .box-mid { fill: #f8fafc; stroke: #cfd8dc; stroke-width: 1; }
+    .title-mid { font-family: "Microsoft YaHei", sans-serif; font-weight: 800; font-size: 21px; fill: #1a1a1a; letter-spacing: 0.5px; }
+    .highlight { fill: #c0392b; } /* 稳重的警示红 */
+    .desc-mid { font-family: "Microsoft YaHei", sans-serif; font-size: 14.5px; fill: #34495e; }
+    .arrow { fill: #1a3c5e; }
+    .box-right { fill: #34495e; } /* 石板灰蓝 */
+    .text-right { fill: #ffffff; font-family: "Microsoft YaHei", "SimHei", sans-serif; font-size: 27px; font-weight: 600; letter-spacing: 1.5px; }
+  </style>
+
+  <!-- 背景 -->
+  <rect width="1000" height="500" fill="#ffffff" x="0" y="0"></rect>
+  <g class="bg-grid">
+    <line x1="100" y1="0" x2="100" y2="500"></line>
+    <line x1="750" y1="0" x2="750" y2="500"></line>
+    <line x1="0" y1="165" x2="1000" y2="165"></line>
+    <line x1="0" y1="335" x2="1000" y2="335"></line>
+    <rect x="780" y="350" width="30" height="60" fill="none" stroke="#e1e8f0" stroke-width="0.5"></rect>
+    <rect x="850" y="30" width="100" height="150" fill="none" stroke="#e1e8f0" stroke-width="0.5"></rect>
+  </g>
+
+  <!-- 第一行：知识体系 -->
+  <g id="row1" transform="translate(15, 40)">
+    <rect x="0" y="30" width="155" height="78" rx="2" class="box-left"></rect>
+    <text x="12" y="55" class="text-left">
+      <tspan x="12" dy="0">掌握基础编程语法,</tspan>
+      <tspan x="12" dy="22">但逻辑思维深度不足。</tspan>
+    </text>
+
+    <rect x="170" y="0" width="530" height="135" rx="14" class="box-mid"></rect>
+    <text x="435" y="42" text-anchor="middle" class="title-mid">
+      课程内容<tspan class="highlight">脱离</tspan>前沿演进
+    </text>
+    <text x="435" y="78" text-anchor="middle" class="desc-mid">
+      <tspan x="435" dy="0">碎片化的语法讲解导致知识的“孤岛效应”,</tspan>
+      <tspan x="435" dy="28">难以建立“算法逻辑、底层架构、工程应用”的深度链接。</tspan>
+    </text>
+
+    <path d="M 715 67 L 745 67 L 745 62 L 758 70 L 745 78 L 745 73 L 715 73 Z" class="arrow"></path>
+
+    <g filter="url(#shadow)">
+      <rect x="775" y="42" width="195" height="55" rx="5" class="box-right"></rect>
+      <text x="872" y="80" text-anchor="middle" class="text-right" font-size="26">知识迁移力弱</text>
+    </g>
+  </g>
+
+  <!-- 第二行：实践应用 -->
+  <g id="row2" transform="translate(15, 205)">
+    <rect x="0" y="30" width="155" height="78" rx="2" class="box-left"></rect>
+    <text x="12" y="55" class="text-left">
+      <tspan x="12" dy="0">实践环节中, 对新技术</tspan>
+      <tspan x="12" dy="22">感到畏难或盲目依赖。</tspan>
+    </text>
+
+    <rect x="170" y="0" width="530" height="135" rx="14" class="box-mid"></rect>
+    <text x="435" y="42" text-anchor="middle" class="title-mid">
+      工程实践<tspan class="highlight">滞后于</tspan>行业需求
+    </text>
+    <text x="435" y="78" text-anchor="middle" class="desc-mid">
+      <tspan x="435" dy="0">传统教学忽视了自动化工具与云端的深度融合,</tspan>
+      <tspan x="435" dy="28">学生缺乏在复杂场景下“手脑协同”解决Bug的综合能力。</tspan>
+    </text>
+
+    <path d="M 715 67 L 745 67 L 745 62 L 758 70 L 745 78 L 745 73 L 715 73 Z" class="arrow"></path>
+
+    <g filter="url(#shadow)">
+      <rect x="775" y="42" width="195" height="55" rx="5" class="box-right"></rect>
+      <text x="873" y="80" text-anchor="middle" class="text-right" font-size="26">产研协同力弱</text>
+    </g>
+  </g>
+
+  <!-- 第三行：成长评估 -->
+  <g id="row3" transform="translate(15, 365)">
+    <rect x="0" y="30" width="155" height="78" rx="2" class="box-left"></rect>
+    <text x="12" y="55" class="text-left">
+      <tspan x="12" dy="0">完成项目极快, 但缺乏</tspan>
+      <tspan x="12" dy="22">对思维过程的复盘。</tspan>
+    </text>
+
+    <rect x="170" y="0" width="530" height="135" rx="14" class="box-mid"></rect>
+    <text x="435" y="42" text-anchor="middle" class="title-mid">
+      单一评估<tspan class="highlight">受限于</tspan>最终结果
+    </text>
+    <text x="435" y="78" text-anchor="middle" class="desc-mid">
+      <tspan x="435" dy="0">过度关注代码运行是否正确, 而忽视了在长周期项目</tspan>
+      <tspan x="435" dy="28">开发中“逻辑架构设计、错误追踪、迭代思维”的隐性成长。</tspan>
+    </text>
+
+    <path d="M 715 67 L 745 67 L 745 62 L 758 70 L 745 78 L 745 73 L 715 73 Z" class="arrow"></path>
+
+    <g filter="url(#shadow)">
+      <rect x="775" y="42" width="195" height="55" rx="5" class="box-right"></rect>
+      <text x="872" y="80" text-anchor="middle" class="text-right" font-size="26">逻辑复盘力弱</text>
+    </g>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

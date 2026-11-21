@@ -1,0 +1,218 @@
+<svg width="1000" height="650" viewBox="0 0 1000 650" xmlns="http://www.w3.org/2000/svg">
+
+<!-- 0. 定义样式与滤镜 -->
+<defs>
+    <!-- 主色调渐变 -->
+    <linearGradient id="mainGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" style="stop-color:#2a7483;stop-opacity:1"></stop>
+        <stop offset="100%" style="stop-color:#84c9d5;stop-opacity:1"></stop>
+    </linearGradient>
+    <!-- 浅色背景渐变 -->
+    <linearGradient id="lightGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" style="stop-color:#f0f4f5;stop-opacity:1"></stop>
+        <stop offset="100%" style="stop-color:#ffffff;stop-opacity:1"></stop>
+    </linearGradient>
+    <!-- 灰色渐变 -->
+    <linearGradient id="greyGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#e9e9e9;stop-opacity:1"></stop>
+        <stop offset="100%" style="stop-color:#d0d0d0;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <!-- 箭头标记 -->
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#5a7d9a"></path>
+    </marker>
+    
+    <!-- 常用字体样式 -->
+    <style>
+        .title-text { font-family: "Microsoft YaHei", sans-serif; font-size: 20px; font-weight: bold; fill: #000; text-anchor: middle; }
+        .sub-title { font-family: "Microsoft YaHei", sans-serif; font-size: 16px; font-weight: bold; fill: #2a7483; text-anchor: middle; }
+        .body-text { font-family: "Microsoft YaHei", sans-serif; font-size: 13px; fill: #333; text-anchor: middle; }
+        .label-text { font-family: "Microsoft YaHei", sans-serif; font-size: 12px; fill: #555; text-anchor: start; }
+        .grid-line { stroke: #e0e0e0; stroke-width: 1; }
+        .connect-line { stroke: #5a7d9a; stroke-width: 1.5; fill: none; stroke-dasharray: 4,4; }
+        .solid-line { stroke: #2a7483; stroke-width: 2; fill: none; }
+    </style>
+</defs>
+
+<!-- 1. 背景网格 (营造空间感) -->
+<rect width="1000" height="650" fill="#ffffff"></rect>
+<g transform="translate(500, 400) scale(1, 0.6)">
+    <circle cx="0" cy="0" r="300" stroke="#f0f0f0" stroke-width="2" fill="none"></circle>
+    <circle cx="0" cy="0" r="200" stroke="#f0f0f0" stroke-width="2" fill="none"></circle>
+    <circle cx="0" cy="0" r="100" stroke="#f0f0f0" stroke-width="2" fill="none"></circle>
+    <line x1="-350" y1="0" x2="350" y2="0" stroke="#f0f0f0" stroke-width="2"></line>
+    <line x1="0" y1="-350" x2="0" y2="350" stroke="#f0f0f0" stroke-width="2"></line>
+</g>
+
+<!-- 标题区域 -->
+<text x="500" y="50" class="title-text" font-size="24">数字孪生与多维协同架构</text>
+<text x="500" y="80" class="body-text" fill="#666">Digital Twin &amp; Multi-Dimensional Collaboration Framework</text>
+<line x1="400" y1="90" x2="600" y2="90" stroke="#2a7483" stroke-width="3"></line>
+
+
+<!-- =================== 2. 核心架构：离散六边形堆栈 =================== -->
+
+<!-- 辅助计算：中心点 x=500. 每一层垂直间距 y=120. 六边形宽约220 -->
+
+<!-- 底部连接线 (贯穿) -->
+<line x1="500" y1="180" x2="500" y2="520" stroke="#ccc" stroke-width="1" stroke-dasharray="5,5"></line>
+
+<!-- === 底层：物理感知层 (Physical Layer) === -->
+<g transform="translate(500, 480)">
+    <!-- 阴影/底座 -->
+    <polygon points="-120,0 -60,-35 60,-35 120,0 60,35 -60,35" fill="#f0f0f0" stroke="#ccc" stroke-width="1"></polygon>
+    <!-- 实体 -->
+    <polygon points="-100,0 -50,-25 50,-25 100,0 50,25 -50,25" fill="#333" stroke="#000" stroke-width="2" opacity="0.9"></polygon>
+    <!-- 侧面厚度感 -->
+    <polygon points="-50,25 0,35 50,25 50,-25 0,-15 -50,-25" fill="none" stroke="#555" stroke-width="1" opacity="0.5"></polygon>
+    
+    <text x="0" y="4" class="sub-title" fill="#fff" style="fill: #fff;">物理感知基座</text>
+    <text x="0" y="55" class="body-text">传感器群组 | 边缘计算 | 实时数据捕获</text>
+    
+    <!-- 装饰点 -->
+    <circle cx="-100" cy="0" r="4" fill="#2a7483"></circle>
+    <circle cx="100" cy="0" r="4" fill="#2a7483"></circle>
+</g>
+
+<!-- === 中层：数据融合层 (Data Fusion Layer) === -->
+<g transform="translate(500, 330)">
+    <!-- 虚线连接到底层 -->
+    <line x1="-100" y1="0" x2="-100" y2="150" class="connect-line"></line>
+    <line x1="100" y1="0" x2="100" y2="150" class="connect-line"></line>
+
+    <!-- 六边形主体 -->
+    <polygon points="-110,0 -55,-30 55,-30 110,0 55,30 -55,30" fill="url(#barGradient)" stroke="#2a7483" stroke-width="2"></polygon>
+    
+    <!-- 内部结构 (类似芯片纹理) -->
+    <polyline points="-55,-30 -20,0 -55,30" fill="none" stroke="#fff" stroke-width="1" opacity="0.3"></polyline>
+    <polyline points="55,-30 20,0 55,30" fill="none" stroke="#fff" stroke-width="1" opacity="0.3"></polyline>
+    <rect x="-20" y="-10" width="40" height="20" fill="#fff" fill-opacity="0.2" stroke="#fff" stroke-width="1"></rect>
+
+    <text x="0" y="5" class="sub-title" style="fill: #fff; font-size: 18px;">逻辑演算中枢</text>
+    
+    <!-- 两侧说明 -->
+    <g transform="translate(140, 0)">
+        <path d="M0,0 L20,0" stroke="#333" stroke-width="1"></path>
+        <text x="25" y="-9" class="label-text selected" font-weight="bold">算法模型库</text>
+        <text x="25" y="20" class="label-text" font-size="11">AI Inference</text>
+    </g>
+    <g transform="translate(-140, 0)">
+        <path d="M0,0 L-20,0" stroke="#333" stroke-width="1"></path>
+        <text x="-96" y="-14" class="label-text" font-weight="bold">全生命周期映射</text>
+        <text x="-95" y="20" class="label-text" font-size="11">Data Mapping</text>
+    </g>
+</g>
+
+<!-- === 顶层：应用交互层 (Application Layer) === -->
+<g transform="translate(500, 180)">
+    <!-- 虚线连接到中层 -->
+    <line x1="-100" y1="0" x2="-110" y2="150" class="connect-line"></line>
+    <line x1="100" y1="0" x2="110" y2="150" class="connect-line"></line>
+
+    <!-- 六边形主体 (空心感) -->
+    <polygon points="-100,0 -50,-25 50,-25 100,0 50,25 -50,25" fill="#fff" stroke="#2a7483" stroke-width="3"></polygon>
+    <polygon points="-90,0 -45,-20 45,-20 90,0 45,20 -45,20" fill="url(#lightGradient)" opacity="0.5"></polygon>
+
+    <text x="0" y="5" class="sub-title">智能决策终端</text>
+    
+    <!-- 顶部发射信号 -->
+    <line x1="0" y1="-25" x2="0" y2="-50" stroke="#2a7483" stroke-width="1.5"></line>
+    <circle cx="0" cy="-55" r="5" fill="none" stroke="#2a7483" stroke-width="2"></circle>
+    <path d="M-10,-65 A 15,15 0 0 1 10,-65" fill="none" stroke="#2a7483" stroke-width="2" stroke-linecap="round"></path>
+</g>
+
+
+<!-- =================== 3. 左右两侧：功能模块卫星 =================== -->
+
+<!-- 左侧：输入流 (Resource Input) -->
+<g transform="translate(180, 330)">
+    <!-- 背景框 -->
+    <rect x="-100" y="-80" width="180" height="160" rx="10" fill="#fff" stroke="#d0d0d0" stroke-width="1"></rect>
+    <!-- 装饰顶条 -->
+    <rect x="-100" y="-80" width="180" height="6" rx="3" fill="#333"></rect>
+    
+    <text x="-10" y="-50" class="title-text" font-size="16">多源数据输入</text>
+    
+    <!-- 列表项 -->
+    <g transform="translate(-80, -20)">
+        <rect x="0" y="0" width="140" height="25" rx="4" fill="#f4f4f4"></rect>
+        <rect x="0" y="0" width="5" height="25" fill="#2a7483" rx="1"></rect>
+        <text x="15" y="17" class="label-text">结构化业务数据</text>
+    </g>
+    <g transform="translate(-80, 15)">
+        <rect x="0" y="0" width="140" height="25" rx="4" fill="#f4f4f4"></rect>
+        <rect x="0" y="0" width="5" height="25" fill="#5a7d9a" rx="1"></rect>
+        <text x="15" y="17" class="label-text">非结构化日志</text>
+    </g>
+    <g transform="translate(-80, 50)">
+        <rect x="0" y="0" width="140" height="25" rx="4" fill="#f4f4f4"></rect>
+        <rect x="0" y="0" width="5" height="25" fill="#84c9d5" rx="1"></rect>
+        <text x="15" y="17" class="label-text">IoT 时序流数据</text>
+    </g>
+    
+    <!-- 连接到中心的箭头 -->
+    <path d="M80,0 C150,0 150,0 200,0" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)" fill="none"></path>
+</g>
+
+<!-- 右侧：输出流 (Value Output) -->
+<g transform="translate(820, 330)">
+    <!-- 背景框 -->
+    <rect x="-80" y="-80" width="180" height="160" rx="10" fill="#fff" stroke="#d0d0d0" stroke-width="1"></rect>
+    <!-- 装饰顶条 -->
+    <rect x="-80" y="-80" width="180" height="6" rx="3" fill="#2a7483"></rect>
+    
+    <text x="10" y="-50" class="title-text" font-size="16">价值赋能输出</text>
+    
+    <!-- 列表项 -->
+    <g transform="translate(-60, -20)">
+        <circle cx="0" cy="12" r="6" fill="#2a7483"></circle>
+        <text x="15" y="17" class="label-text" font-weight="bold">预测性维护</text>
+    </g>
+    <line x1="-60" y1="10" x2="80" y2="10" stroke="#eee" stroke-width="1"></line>
+    
+    <g transform="translate(-60, 15)">
+        <circle cx="0" cy="12" r="6" fill="#46a8b7"></circle>
+        <text x="15" y="17" class="label-text" font-weight="bold">能耗最优调度</text>
+    </g>
+    <line x1="-60" y1="45" x2="80" y2="45" stroke="#eee" stroke-width="1"></line>
+    
+    <g transform="translate(-60, 50)">
+        <circle cx="0" cy="12" r="6" fill="#84c9d5"></circle>
+        <text x="15" y="17" class="label-text" font-weight="bold">良品率归因</text>
+    </g>
+    
+    <!-- 连接中心的箭头 (从中心出来) -->
+    <path d="M-200,0 C-150,0 -150,0 -80,0" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)" fill="none"></path>
+</g>
+
+<!-- =================== 4. 环绕连接与注释 =================== -->
+
+<!-- 左上角注释：协议 -->
+<g transform="translate(250, 150)">
+    <line x1="0" y1="0" x2="140" y2="30" stroke="#999" stroke-width="1" stroke-dasharray="2,2"></line>
+    <circle cx="0" cy="0" r="3" fill="#333"></circle>
+    <text x="-10" y="-10" class="label-text" text-anchor="end">API / SDK 接口层</text>
+</g>
+
+<!-- 右下角注释：安全 -->
+<g transform="translate(750, 520)">
+    <line x1="0" y1="0" x2="-140" y2="-40" stroke="#999" stroke-width="1" stroke-dasharray="2,2"></line>
+    <circle cx="0" cy="0" r="3" fill="#333"></circle>
+    <text x="10" y="15" class="label-text">区块链存证与安全</text>
+</g>
+
+<!-- 动态循环箭头 (围绕中心) -->
+<path d="M400,330 A 100,60 0 0 1 600,330" fill="none" stroke="#2a7483" stroke-width="1" stroke-dasharray="5,5" opacity="0.3"></path>
+<path d="M600,330 A 100,60 0 0 1 400,330" fill="none" stroke="#2a7483" stroke-width="1" stroke-dasharray="5,5" opacity="0.3"></path>
+
+<!-- 补充装饰性图块 -->
+<rect x="420" y="270" width="10" height="10" fill="#2a7483" opacity="0.8"></rect>
+<rect x="570" y="380" width="10" height="10" fill="#2a7483" opacity="0.8"></rect>
+<circle cx="350" cy="330" r="4" fill="#ccc"></circle>
+<circle cx="650" cy="330" r="4" fill="#ccc"></circle>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,286 @@
+<svg width="1100" height="1650" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1650">
+  <!-- 定义箭头标记 -->
+  <defs>
+    <!-- 普通箭头 -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0,0 10,3 0,6" fill="#2C5282"></polygon>
+    </marker>
+    
+    <!-- 反馈箭头 -->
+    <marker id="arrowhead-feedback" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0,0 10,3 0,6" fill="#4A5568"></polygon>
+    </marker>
+    
+    <!-- 虚线箭头 -->
+    <marker id="arrowhead-dash" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0,0 10,3 0,6" fill="#718096"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- 整体标题 -->
+  <rect x="250" y="30" width="600" height="55" fill="#4A5568" stroke="#2D3748" stroke-width="2"></rect>
+  <text x="550" y="62" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="24" font-weight="bold" fill="#FFFFFF">智能制造系统集成与优化研究</text>
+  
+  <!-- ==================== 左侧竖向标签列 ==================== -->
+  
+  <!-- 第一个竖向标签 - 对应第一层 -->
+  <rect x="50" y="150" width="80" height="220" fill="#90A4AE" stroke="#546E7A" stroke-width="2"></rect>
+  <text x="90" y="190" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">系</text>
+  <text x="90" y="215" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">统</text>
+  <text x="90" y="240" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">输</text>
+  <text x="90" y="265" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">入</text>
+  <text x="90" y="290" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">层</text>
+  
+  <!-- 第二个竖向标签 - 对应第二层 -->
+  <rect x="50" y="580" width="80" height="220" fill="#90A4AE" stroke="#546E7A" stroke-width="2"></rect>
+  <text x="90" y="620" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">实</text>
+  <text x="90" y="645" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">时</text>
+  <text x="90" y="670" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">监</text>
+  <text x="90" y="695" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">控</text>
+  <text x="90" y="720" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">层</text>
+  
+  <!-- 第三个竖向标签 - 对应第三层 -->
+  <rect x="50" y="1050" width="80" height="220" fill="#90A4AE" stroke="#546E7A" stroke-width="2"></rect>
+  <text x="90" y="1090" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">性</text>
+  <text x="90" y="1115" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">能</text>
+  <text x="90" y="1140" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">评</text>
+  <text x="90" y="1165" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">估</text>
+  <text x="90" y="1190" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="18" fill="#1A202C">层</text>
+  
+  <!-- 竖向标签之间的连接箭头 -->
+  <line x1="90" y1="370" x2="90" y2="430" stroke="#546E7A" stroke-width="3" marker-end="url(#arrowhead)"></line>
+  <line x1="90" y1="430" x2="90" y2="580" stroke="#546E7A" stroke-width="3" marker-end="url(#arrowhead)"></line>
+  <line x1="90" y1="800" x2="90" y2="900" stroke="#546E7A" stroke-width="3" marker-end="url(#arrowhead)"></line>
+  <line x1="90" y1="900" x2="90" y2="1050" stroke="#546E7A" stroke-width="3" marker-end="url(#arrowhead)"></line>
+  
+  <!-- ==================== 第一层：数据采集与预处理层（并行结构）==================== -->
+  
+  <!-- 第一层背景区域 -->
+  <rect x="180" y="130" width="870" height="280" fill="#E2E8F0" stroke="none" class=""></rect>
+  
+  <!-- 第一层标题 -->
+  <rect x="200" y="145" width="830" height="40" fill="#4A90A4" stroke="#2C5F6F" stroke-width="2"></rect>
+  <text x="615" y="172" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="20" font-weight="bold" fill="#FFFFFF">第一层：数据采集与预处理（并行多源采集）</text>
+  
+  <!-- 左侧起始节点 -->
+  <rect x="220" y="220" width="140" height="55" fill="#B0BEC5" stroke="#607D8B" stroke-width="2"></rect>
+  <text x="290" y="252" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="16" fill="#1A202C">数据源</text>
+  
+  <!-- 并行的7个数据采集模块 -->
+  <!-- 第一排：4个模块 -->
+  <rect x="420" y="210" width="130" height="50" fill="#B3CDD1" stroke="#5B8A93" stroke-width="1.5"></rect>
+  <text x="485" y="240" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">传感器数据</text>
+  
+  <rect x="570" y="210" width="130" height="50" fill="#B3CDD1" stroke="#5B8A93" stroke-width="1.5"></rect>
+  <text x="635" y="240" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">设备状态</text>
+  
+  <rect x="720" y="210" width="130" height="50" fill="#B3CDD1" stroke="#5B8A93" stroke-width="1.5"></rect>
+  <text x="785" y="240" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">工艺参数</text>
+  
+  <rect x="870" y="210" width="130" height="50" fill="#B3CDD1" stroke="#5B8A93" stroke-width="1.5"></rect>
+  <text x="935" y="240" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">环境监测</text>
+  
+  <!-- 第二排：3个模块 -->
+  <rect x="495" y="285" width="130" height="50" fill="#B3CDD1" stroke="#5B8A93" stroke-width="1.5" class=""></rect>
+  <text x="560" y="315" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C" class="">质量检测</text>
+  
+  <rect x="645" y="285" width="130" height="50" fill="#B3CDD1" stroke="#5B8A93" stroke-width="1.5"></rect>
+  <text x="710" y="315" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">能耗监控</text>
+  
+  <rect x="795" y="285" width="130" height="50" fill="#B3CDD1" stroke="#5B8A93" stroke-width="1.5"></rect>
+  <text x="860" y="315" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">物流追踪</text>
+  
+  <!-- 右侧汇聚节点 -->
+  <rect x="220" y="355" width="140" height="50" fill="#9099A2" stroke="#5F6A72" stroke-width="2"></rect>
+  <text x="290" y="385" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="16" fill="#1A202C">数据预处理</text>
+  
+  <!-- 连接线：从起始到7个模块 -->
+  <line x1="360" y1="247" x2="420" y2="235" stroke="#607D8B" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  
+  
+  
+  
+  
+  
+  <!-- 连接线：从7个模块到汇聚节点 -->
+  <line x1="485" y1="260" x2="290" y2="355" stroke="#607D8B" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="635" y1="260" x2="290" y2="355" stroke="#607D8B" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="785" y1="260" x2="290" y2="355" stroke="#607D8B" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="935" y1="260" x2="290" y2="355" stroke="#607D8B" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="560" y1="335" x2="290" y2="355" stroke="#607D8B" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="710" y1="335" x2="290" y2="355" stroke="#607D8B" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="860" y1="335" x2="290" y2="355" stroke="#607D8B" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- 从左侧标签到第一层的连接 -->
+  <line x1="130" y1="260" x2="220" y2="247" stroke="#546E7A" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  
+  <!-- ==================== 第一层到第二层的过渡箭头 ==================== -->
+  <polygon points="290,405 310,405 310,460 330,460 305,490 280,460 290,460" fill="#2C5282" stroke="#1A365D" stroke-width="2"></polygon>
+  
+  <!-- ==================== 第二层：智能分析与决策层（循环反馈结构）==================== -->
+  
+  <!-- 第二层背景区域 -->
+  <rect x="180" y="520" width="870" height="350" fill="#E8EAF6" stroke="none"></rect>
+  
+  <!-- 第二层标题 -->
+  <rect x="200" y="535" width="830" height="40" fill="#5C6BC0" stroke="#3949AB" stroke-width="2"></rect>
+  <text x="615" y="562" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="20" font-weight="bold" fill="#FFFFFF">第二层：智能分析与决策（循环优化反馈）</text>
+  
+  <!-- 主循环流程 -->
+  <!-- 第一个节点：特征提取 -->
+  <rect x="240" y="610" width="150" height="55" fill="#9FA8DA" stroke="#5C6BC0" stroke-width="2"></rect>
+  <text x="315" y="642" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="15" fill="#1A202C">特征提取</text>
+  
+  <!-- 第二个节点：模式识别 -->
+  <rect x="440" y="610" width="150" height="55" fill="#9FA8DA" stroke="#5C6BC0" stroke-width="2"></rect>
+  <text x="515" y="642" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="15" fill="#1A202C">模式识别</text>
+  
+  <!-- 第三个节点：异常检测 -->
+  <rect x="640" y="610" width="150" height="55" fill="#9FA8DA" stroke="#5C6BC0" stroke-width="2"></rect>
+  <text x="715" y="642" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="15" fill="#1A202C">异常检测</text>
+  
+  <!-- 第四个节点：预测建模 -->
+  <rect x="840" y="610" width="150" height="55" fill="#9FA8DA" stroke="#5C6BC0" stroke-width="2"></rect>
+  <text x="915" y="642" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="15" fill="#1A202C">预测建模</text>
+  
+  <!-- 第五个节点：决策生成 -->
+  <rect x="840" y="705" width="150" height="55" fill="#7986CB" stroke="#5C6BC0" stroke-width="2"></rect>
+  <text x="915" y="737" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="15" fill="#FFFFFF">决策生成</text>
+  
+  <!-- 第六个节点：方案评估 -->
+  <rect x="640" y="705" width="150" height="55" fill="#9FA8DA" stroke="#5C6BC0" stroke-width="2"></rect>
+  <text x="715" y="737" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="15" fill="#1A202C">方案评估</text>
+  
+  <!-- 第七个节点：优化迭代 -->
+  <rect x="440" y="705" width="150" height="55" fill="#9FA8DA" stroke="#5C6BC0" stroke-width="2"></rect>
+  <text x="515" y="737" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="15" fill="#1A202C">优化迭代</text>
+  
+  <!-- 第八个节点：决策输出 -->
+  <rect x="240" y="705" width="150" height="55" fill="#7986CB" stroke="#5C6BC0" stroke-width="2"></rect>
+  <text x="315" y="737" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="15" fill="#FFFFFF">决策输出</text>
+  
+  <!-- 判断节点 -->
+  <polygon points="515,800 565,825 515,850 465,825" fill="#C5CAE9" stroke="#5C6BC0" stroke-width="2"></polygon>
+  <text x="515" y="832" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="13" fill="#1A202C">是否收敛</text>
+  
+  <!-- 主流程连接线 -->
+  <line x1="390" y1="637" x2="440" y2="637" stroke="#3949AB" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  <line x1="590" y1="637" x2="640" y2="637" stroke="#3949AB" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  <line x1="790" y1="637" x2="840" y2="637" stroke="#3949AB" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  <line x1="915" y1="665" x2="915" y2="705" stroke="#3949AB" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  <line x1="840" y1="732" x2="790" y2="732" stroke="#3949AB" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  <line x1="640" y1="732" x2="590" y2="732" stroke="#3949AB" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  <line x1="440" y1="732" x2="390" y2="732" stroke="#3949AB" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  <line x1="315" y1="760" x2="515" y2="800" stroke="#3949AB" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  
+  <!-- 反馈循环线（虚线） -->
+  <line x1="465" y1="825" x2="315" y2="825" stroke="#4A5568" stroke-width="2" stroke-dasharray="5,3"></line>
+  <line x1="315" y1="825" x2="315" y2="665" stroke="#4A5568" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowhead-feedback)"></line>
+  
+  <!-- 标注反馈 -->
+  <text x="340" y="810" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="12" fill="#4A5568">否：反馈优化</text>
+  
+  <!-- 继续流程（是） -->
+  <line x1="565" y1="825" x2="615" y2="825" stroke="#3949AB" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  <text x="575" y="815" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="12" fill="#3949AB">是</text>
+  
+  <!-- 最终输出节点 -->
+  <rect x="615" y="800" width="140" height="50" fill="#7986CB" stroke="#5C6BC0" stroke-width="2"></rect>
+  <text x="685" y="830" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="15" fill="#FFFFFF">优化方案</text>
+  
+  <!-- 从左侧标签到第二层的连接 -->
+  <line x1="130" y1="690" x2="240" y2="637" stroke="#546E7A" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  
+  <!-- ==================== 第二层到第三层的过渡箭头 ==================== -->
+  <polygon points="685,850 705,850 705,930 725,930 700,965 675,930 685,930" fill="#2C5282" stroke="#1A365D" stroke-width="2"></polygon>
+  
+  <!-- ==================== 第三层：执行优化层（线性流程）==================== -->
+  
+  <!-- 第三层背景区域 -->
+  <rect x="180" y="990" width="870" height="350" fill="#F5F5F5" stroke="none"></rect>
+  
+  <!-- 第三层标题 -->
+  <rect x="200" y="1005" width="830" height="40" fill="#607D8B" stroke="#455A64" stroke-width="2"></rect>
+  <text x="615" y="1032" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="20" font-weight="bold" fill="#FFFFFF">第三层：执行优化（线性执行链）</text>
+  
+  <!-- 线性流程的6个模块 -->
+  <rect x="220" y="1085" width="150" height="60" fill="#B0BEC5" stroke="#78909C" stroke-width="2"></rect>
+  <text x="295" y="1110" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">生产调度</text>
+  <text x="295" y="1130" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">优化</text>
+  
+  <rect x="410" y="1085" width="150" height="60" fill="#B0BEC5" stroke="#78909C" stroke-width="2"></rect>
+  <text x="485" y="1110" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">设备参数</text>
+  <text x="485" y="1130" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">调整</text>
+  
+  <rect x="600" y="1085" width="150" height="60" fill="#B0BEC5" stroke="#78909C" stroke-width="2"></rect>
+  <text x="675" y="1110" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">质量控制</text>
+  <text x="675" y="1130" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">执行</text>
+  
+  <rect x="790" y="1085" width="150" height="60" fill="#B0BEC5" stroke="#78909C" stroke-width="2"></rect>
+  <text x="865" y="1110" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">能耗优化</text>
+  <text x="865" y="1130" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">实施</text>
+  
+  <rect x="415" y="1190" width="150" height="60" fill="#B0BEC5" stroke="#78909C" stroke-width="2"></rect>
+  <text x="490" y="1215" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">物流配送</text>
+  <text x="490" y="1235" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#1A202C">协调</text>
+  
+  <rect x="605" y="1190" width="150" height="60" fill="#90A4AE" stroke="#78909C" stroke-width="2"></rect>
+  <text x="680" y="1215" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#FFFFFF">系统反馈</text>
+  <text x="680" y="1235" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="14" fill="#FFFFFF">与监控</text>
+  
+  <!-- 线性连接线 -->
+  <line x1="370" y1="1115" x2="410" y2="1115" stroke="#455A64" stroke-width="3" marker-end="url(#arrowhead)"></line>
+  <line x1="560" y1="1115" x2="600" y2="1115" stroke="#455A64" stroke-width="3" marker-end="url(#arrowhead)"></line>
+  <line x1="750" y1="1115" x2="790" y2="1115" stroke="#455A64" stroke-width="3" marker-end="url(#arrowhead)"></line>
+  
+  <line x1="295" y1="1145" x2="295" y2="1165" stroke="#455A64" stroke-width="2.5"></line>
+  <line x1="295" y1="1165" x2="415" y2="1220" stroke="#455A64" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  
+  <line x1="865" y1="1145" x2="865" y2="1165" stroke="#455A64" stroke-width="2.5"></line>
+  <line x1="865" y1="1165" x2="755" y2="1220" stroke="#455A64" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  
+  <line x1="565" y1="1220" x2="605" y2="1220" stroke="#455A64" stroke-width="3" marker-end="url(#arrowhead)"></line>
+  
+  <!-- 从左侧标签到第三层的连接 -->
+  <line x1="130" y1="1160" x2="220" y2="1115" stroke="#546E7A" stroke-width="2.5" marker-end="url(#arrowhead)"></line>
+  
+  <!-- 虚线反馈回路（从第三层反馈到第二层） -->
+  <path d="M 680 1190 L 680 1170 L 1020 1170 L 1020 690 L 990 690" stroke="#718096" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowhead-dash)" fill="none"></path>
+  <text x="1025" y="930" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="13" fill="#718096">全局</text>
+  <text x="1025" y="948" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="13" fill="#718096">反馈</text>
+  
+  <!-- ==================== 底部总结框 ==================== -->
+  <rect x="250" y="1390" width="600" height="80" fill="#ECEFF1" stroke="#607D8B" stroke-width="2" stroke-dasharray="8,4"></rect>
+  <text x="550" y="1420" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="17" font-weight="bold" fill="#37474F">系统集成框架说明</text>
+  <text x="550" y="1445" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="13" fill="#546E7A">通过三层架构实现数据驱动的智能制造：</text>
+  <text x="550" y="1463" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="13" fill="#546E7A">数据采集→智能分析→优化执行的闭环控制系统</text>
+  
+  <!-- 图例说明 -->
+  <rect x="250" y="1510" width="270" height="110" fill="#FFFFFF" stroke="#90A4AE" stroke-width="1.5"></rect>
+  <text x="385" y="1530" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="15" font-weight="bold" fill="#37474F">图例</text>
+  
+  <line x1="270" y1="1550" x2="310" y2="1550" stroke="#455A64" stroke-width="3" marker-end="url(#arrowhead)"></line>
+  <text x="320" y="1555" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="12" fill="#37474F">主流程</text>
+  
+  <line x1="270" y1="1575" x2="310" y2="1575" stroke="#4A5568" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowhead-feedback)"></line>
+  <text x="320" y="1580" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="12" fill="#37474F">反馈循环</text>
+  
+  <line x1="270" y1="1600" x2="310" y2="1600" stroke="#718096" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowhead-dash)"></line>
+  <text x="320" y="1605" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="12" fill="#37474F">全局反馈</text>
+  
+  <rect x="580" y="1510" width="270" height="110" fill="#FFFFFF" stroke="#90A4AE" stroke-width="1.5"></rect>
+  <text x="715" y="1530" text-anchor="middle" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="15" font-weight="bold" fill="#37474F">关键特征</text>
+  
+  <rect x="600" y="1545" width="20" height="15" fill="#B3CDD1" stroke="#5B8A93" stroke-width="1"></rect>
+  <text x="630" y="1557" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="12" fill="#37474F">数据处理节点</text>
+  
+  <rect x="600" y="1570" width="20" height="15" fill="#9FA8DA" stroke="#5C6BC0" stroke-width="1"></rect>
+  <text x="630" y="1582" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="12" fill="#37474F">分析决策节点</text>
+  
+  <rect x="600" y="1595" width="20" height="15" fill="#B0BEC5" stroke="#78909C" stroke-width="1"></rect>
+  <text x="630" y="1607" font-family="SimHei, Microsoft YaHei, sans-serif" font-size="12" fill="#37474F">执行优化节点</text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

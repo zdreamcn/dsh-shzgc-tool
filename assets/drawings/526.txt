@@ -1,0 +1,184 @@
+<svg width="1000" height="700" viewBox="0 0 1000 700" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <!-- 背景定义 -->
+  <defs>
+    <linearGradient id="boxGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#e6effa;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#f8fbff;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="arrowGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#99b9e6;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#4a76ad;stop-opacity:1"></stop>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"></feGaussianBlur>
+      <feOffset dx="1" dy="1" result="offsetblur"></feOffset>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.2"></feFuncA>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- === 1. 上部宏观时间线 (1950s - 2014) === -->
+  <!-- 主轴 -->
+  <line x1="100" y1="130" x2="950" y2="130" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"></line>
+  <path d="M 945 122 L 965 130 L 945 138 Z" fill="#4a76ad"></path>
+
+  <!-- 1950s -->
+  <circle cx="130" cy="130" r="10" fill="white" stroke="#94a3b8" stroke-width="2"></circle>
+  <circle cx="130" cy="130" r="5" fill="#94a3b8"></circle>
+  <text x="130" y="155" text-anchor="middle" font-weight="bold" font-size="14">1950s</text>
+  <text x="130" y="30" text-anchor="middle" font-size="12">“程序教学”</text>
+  <text x="130" y="48" text-anchor="middle" font-size="12">理念奠基</text>
+  <line x1="130" y1="60" x2="130" y2="120" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+
+  <!-- 1960s -->
+  <circle cx="230" cy="130" r="10" fill="white" stroke="#94a3b8" stroke-width="2"></circle>
+  <circle cx="230" cy="130" r="5" fill="#94a3b8"></circle>
+  <text x="230" y="155" text-anchor="middle" font-weight="bold" font-size="14">1960s</text>
+  <text x="230" y="30" text-anchor="middle" font-size="12">早期计算机</text>
+  <text x="230" y="48" text-anchor="middle" font-size="12">辅助教学实验</text>
+  <line x1="230" y1="60" x2="230" y2="120" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+
+  <!-- 1980s -->
+  <circle cx="380" cy="130" r="10" fill="white" stroke="#94a3b8" stroke-width="2"></circle>
+  <circle cx="380" cy="130" r="5" fill="#94a3b8"></circle>
+  <text x="380" y="155" text-anchor="middle" font-weight="bold" font-size="14">1980s</text>
+  <text x="380" y="30" text-anchor="middle" font-size="12">多媒体技术</text>
+  <text x="380" y="48" text-anchor="middle" font-size="12">进入传统课堂</text>
+  <line x1="380" y1="60" x2="380" y2="120" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+
+  <!-- 1990s -->
+  <circle cx="480" cy="130" r="10" fill="white" stroke="#94a3b8" stroke-width="2"></circle>
+  <circle cx="480" cy="130" r="5" fill="#94a3b8"></circle>
+  <text x="480" y="155" text-anchor="middle" font-weight="bold" font-size="14">1990s</text>
+  <text x="480" y="12" text-anchor="middle" font-size="12">万维网开启</text>
+  <text x="480" y="30" text-anchor="middle" font-size="12">数字化远程</text>
+  <text x="480" y="48" text-anchor="middle" font-size="12">教学新模式</text>
+  <line x1="480" y1="60" x2="480" y2="120" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+
+  <!-- 2014 (Top) -->
+  <circle cx="630" cy="130" r="10" fill="white" stroke="#4a76ad" stroke-width="2"></circle>
+  <circle cx="630" cy="130" r="5" fill="#4a76ad"></circle>
+  <text x="630" y="155" text-anchor="middle" font-weight="bold" font-size="14" fill="#4a76ad">2014</text>
+  <text x="680" y="85" text-anchor="middle" font-size="12" fill="#4a76ad" font-weight="bold">大规模在线开放</text>
+  <text x="680" y="103" text-anchor="middle" font-size="12" fill="#4a76ad" font-weight="bold">课程(MOOC)爆发</text>
+
+  <!-- === 2. 过渡扩张区域 === -->
+  <path d="M 630 160 Q 630 210 960 210 L 960 630 L 40 630 L 40 210 Q 630 210 630 160" fill="url(#boxGradient)" fill-opacity="0.6"></path>
+  <!-- 扩张后的圆角主容器 -->
+  <rect x="40" y="210" width="920" height="420" rx="20" fill="url(#boxGradient)" stroke="#d1d5db" stroke-width="1"></rect>
+
+  <!-- === 3. 详细时间线 (2014 - 2024) === -->
+  <!-- 底部时间轴 -->
+  <line x1="60" y1="340" x2="940" y2="340" stroke="#94a3b8" stroke-width="3"></line>
+  <path d="M 935 334 L 950 340 L 935 346 Z" fill="#94a3b8"></path>
+
+  <!-- 2014 (Detail) -->
+  <circle cx="95" cy="340" r="8" fill="white" stroke="#4a76ad" stroke-width="2"></circle>
+  <circle cx="95" cy="340" r="4" fill="#4a76ad"></circle>
+  <text x="95" y="360" text-anchor="middle" font-weight="bold" font-size="13" fill="#4a76ad">2014</text>
+  <text x="95" y="415" text-anchor="middle" font-size="12" font-weight="bold">翻转课堂模式</text>
+  <text x="95" y="433" text-anchor="middle" font-size="12" font-weight="bold">在全球范围内流行</text>
+  <text x="95" y="450" text-anchor="middle" font-size="11" fill="#666">教育创新者</text>
+  <line x1="95" y1="375" x2="95" y2="400" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+
+  <!-- 2016 -->
+  <circle cx="210" cy="340" r="8" fill="white" stroke="#4a76ad" stroke-width="2"></circle>
+  <circle cx="210" cy="340" r="4" fill="#4a76ad"></circle>
+  <text x="210" y="360" text-anchor="middle" font-weight="bold" font-size="13">2016</text>
+  <text x="210" y="245" text-anchor="middle" font-size="12" font-weight="bold">自适应学习系统</text>
+  <text x="210" y="263" text-anchor="middle" font-size="12" font-weight="bold">(Adaptive Learning)</text>
+  <text x="210" y="280" text-anchor="middle" font-size="11" fill="#666">科技实验室</text>
+  <line x1="210" y1="290" x2="210" y2="315" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+
+  <!-- 2018 -->
+  <circle cx="330" cy="340" r="8" fill="white" stroke="#4a76ad" stroke-width="2"></circle>
+  <circle cx="330" cy="340" r="4" fill="#4a76ad"></circle>
+  <text x="330" y="360" text-anchor="middle" font-weight="bold" font-size="13">2018</text>
+  <text x="330" y="245" text-anchor="middle" font-size="12" font-weight="bold">创客教育与</text>
+  <text x="330" y="263" text-anchor="middle" font-size="12" font-weight="bold">STEAM教育普及</text>
+  <text x="330" y="280" text-anchor="middle" font-size="11" fill="#666">教育研究机构</text>
+  <line x1="330" y1="290" x2="330" y2="315" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+
+  <!-- 2019 -->
+  <circle cx="420" cy="340" r="8" fill="white" stroke="#4a76ad" stroke-width="2"></circle>
+  <circle cx="420" cy="340" r="4" fill="#4a76ad"></circle>
+  <text x="420" y="360" text-anchor="middle" font-weight="bold" font-size="13">2019</text>
+  <text x="420" y="415" text-anchor="middle" font-size="12" font-weight="bold">5G+超高清</text>
+  <text x="420" y="433" text-anchor="middle" font-size="12" font-weight="bold">远程直播互动</text>
+  <text x="420" y="450" text-anchor="middle" font-size="11" fill="#666">教育科技中心</text>
+  <line x1="420" y1="375" x2="420" y2="400" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+
+  <!-- 2021 -->
+  <circle cx="550" cy="340" r="8" fill="white" stroke="#4a76ad" stroke-width="2"></circle>
+  <circle cx="550" cy="340" r="4" fill="#4a76ad"></circle>
+  <text x="550" y="360" text-anchor="middle" font-weight="bold" font-size="13">2021</text>
+  <!-- CLIP -> VR -->
+  <text x="550" y="245" text-anchor="middle" font-size="12" font-weight="bold">虚实结合</text>
+  <text x="550" y="263" text-anchor="middle" font-size="12" font-weight="bold">VR/AR沉浸教学</text>
+  <text x="550" y="280" text-anchor="middle" font-size="11" fill="#666">技术实验室</text>
+  <line x1="550" y1="290" x2="550" y2="315" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+  <!-- DALL·E -> Cloud Ed -->
+  <text x="550" y="415" text-anchor="middle" font-size="12" font-weight="bold">双师课堂</text>
+  <text x="550" y="433" text-anchor="middle" font-size="12" font-weight="bold">全国规模化</text>
+  <text x="550" y="450" text-anchor="middle" font-size="11" fill="#666">教育云平台</text>
+  <line x1="550" y1="375" x2="550" y2="400" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+
+  <!-- 2022 -->
+  <circle cx="650" cy="340" r="8" fill="white" stroke="#4a76ad" stroke-width="2"></circle>
+  <circle cx="650" cy="340" r="4" fill="#4a76ad"></circle>
+  <text x="650" y="360" text-anchor="middle" font-weight="bold" font-size="13">2022</text>
+  <!-- Midjourney -> Smart Campus -->
+  <text x="650" y="245" text-anchor="middle" font-size="12" font-weight="bold">智慧校园</text>
+  <text x="650" y="263" text-anchor="middle" font-size="12" font-weight="bold">全面集成方案</text>
+  <text x="650" y="280" text-anchor="middle" font-size="11" fill="#666">智慧云服务</text>
+  <line x1="650" y1="290" x2="650" y2="315" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+  <!-- DALL·E 2 -> Interdisciplinary -->
+  <text x="700" y="395" text-anchor="start" font-size="12" font-weight="bold">跨学科</text>
+  <text x="700" y="413" text-anchor="start" font-size="12" font-weight="bold">融合创新</text>
+  <text x="700" y="430" text-anchor="start" font-size="11" fill="#666">高校研究院</text>
+  <!-- Stable Diffusion -> Collab Space -->
+  <text x="700" y="475" text-anchor="start" font-size="12" font-weight="bold">协作式</text>
+  <text x="700" y="493" text-anchor="start" font-size="12" font-weight="bold">学习空间</text>
+  <text x="700" y="511" text-anchor="start" font-size="12" font-weight="bold">概念落成</text>
+  <text x="700" y="528" text-anchor="start" font-size="11" fill="#666">创新设计院</text>
+  <!-- GPT-3.5 -> Credit Bank -->
+  <text x="700" y="565" text-anchor="start" font-size="12" font-weight="bold">学分银行</text>
+  <text x="700" y="583" text-anchor="start" font-size="12" font-weight="bold">互认机制</text>
+  <text x="700" y="600" text-anchor="start" font-size="11" fill="#666">教育管理署</text>
+  <line x1="650" y1="365" x2="650" y2="580" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+
+  <!-- 2023 -->
+  <circle cx="790" cy="340" r="8" fill="white" stroke="#4a76ad" stroke-width="2"></circle>
+  <circle cx="790" cy="340" r="4" fill="#4a76ad"></circle>
+  <text x="790" y="360" text-anchor="middle" font-weight="bold" font-size="13">2023</text>
+  <!-- GPT-4 -> Lifelong -->
+  <text x="800" y="405" text-anchor="start" font-size="12" font-weight="bold">终身学习</text>
+  <text x="800" y="423" text-anchor="start" font-size="12" font-weight="bold">数字档案</text>
+  <text x="800" y="440" text-anchor="start" font-size="11" fill="#666">人才培养部</text>
+  <!-- DALL·E 3 -> PBL -->
+  <text x="800" y="485" text-anchor="start" font-size="12" font-weight="bold">PBL项目式</text>
+  <text x="800" y="503" text-anchor="start" font-size="12" font-weight="bold">学习法推广</text>
+  <text x="800" y="520" text-anchor="start" font-size="11" fill="#666">实践基地</text>
+  <!-- Gemini -> Edu Brain -->
+  <text x="800" y="565" text-anchor="start" font-size="12" font-weight="bold">教育大脑</text>
+  <text x="800" y="583" text-anchor="start" font-size="12" font-weight="bold">智能决策中心</text>
+  <text x="800" y="600" text-anchor="start" font-size="11" fill="#666">智联教育</text>
+  <text x="800" y="615" text-anchor="start" font-size="11" fill="#666">科研小组</text>
+  <line x1="790" y1="365" x2="790" y2="580" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"></line>
+
+  <!-- 2024 -->
+  <circle cx="890" cy="340" r="8" fill="white" stroke="#4a76ad" stroke-width="2"></circle>
+  <circle cx="890" cy="340" r="4" fill="#4a76ad"></circle>
+  <text x="890" y="360" text-anchor="middle" font-weight="bold" font-size="13">2024</text>
+  <!-- Claude 3 -> Digital Lit -->
+  <text x="915" y="404" text-anchor="middle" font-size="12" font-weight="bold" class="selected multi-selected">未来数字</text>
+  <text x="915" y="422" text-anchor="middle" font-size="12" font-weight="bold" class="multi-selected">素养培养纲要</text>
+  </svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

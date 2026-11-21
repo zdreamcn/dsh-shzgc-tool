@@ -1,0 +1,234 @@
+<svg width="1200" height="622" viewBox="0 0 1200 622" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 基础样式定义 -->
+    <style>
+      .font-base { font-family: "Microsoft YaHei", "SimHei", sans-serif; }
+      
+      /* 顶部与侧边栏样式 */
+      .title-box { fill: #3468b1; filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.15)); }
+      .title-text { font-size: 18px; font-weight: bold; fill: white; text-anchor: middle; dominant-baseline: middle; }
+      .list-text { font-size: 14px; fill: #333; dominant-baseline: middle; }
+      
+      .left-tab { fill: #2b7d53; }
+      .left-bg { fill: #e7f5ee; }
+      .left-label { font-size: 18px; font-weight: bold; fill: white; writing-mode: tb; text-anchor: middle; letter-spacing: 4px; }
+      
+      .right-tab { fill: #7b1fa2; }
+      .right-bg { fill: #f3e5f5; }
+      .right-label { font-size: 18px; font-weight: bold; fill: white; writing-mode: tb; text-anchor: middle; letter-spacing: 4px; }
+      
+      /* 核心区域样式 */
+      .core-green { fill: #2b7d53; stroke: white; stroke-width: 5; }
+      .core-text { font-size: 28px; font-weight: bold; fill: white; text-anchor: middle; dominant-baseline: middle; }
+      
+      /* 扇形块颜色 */
+      .sector-pink { fill: #ead1dc; stroke: white; stroke-width: 2; }
+      .sector-blue { fill: #3468b1; stroke: white; stroke-width: 2; }
+      
+      /* 扇形内文字 */
+      .sector-text { font-size: 16px; font-weight: bold; text-anchor: middle; dominant-baseline: middle; }
+      .text-dark { fill: #333; }
+      .text-white { fill: #fff; }
+
+      /* 红色环绕文字 */
+      .red-curve-text { font-size: 18px; font-weight: 900; fill: #c62828; letter-spacing: 2px; text-anchor: middle; }
+      
+      /* 箭头 */
+      .cycle-arrow { fill: #d0e1f5; }
+      .big-outer-arrow { fill: #d0e1f5; opacity: 0.8; } 
+    </style>
+    
+    <path id="check" d="M0,5 L3,8 L8,1" fill="none" stroke="#333" stroke-width="1.5"></path>
+    <path id="header-arrow" d="M0,0 L10,10 L0,20 M10,0 L20,10 L10,20" fill="none" stroke="#2b7d53" stroke-width="3"></path>
+  </defs>
+
+  <rect width="1200" height="700" fill="#ffffff" class=""></rect>
+
+  <!-- =========================================
+       1. 顶部标题栏
+       ========================================= -->
+  <g transform="translate(50, 20)" class="font-base">
+    <rect x="0" y="0" width="310" height="50" rx="5" class="title-box"></rect>
+    <text x="155" y="27" class="title-text">文博-讲解目标（专业维度）</text>
+    <use href="#header-arrow" x="330" y="15"></use>
+    <rect x="370" y="0" width="310" height="50" rx="5" class="title-box"></rect>
+    <text x="525" y="27" class="title-text">文化-传承目标（价值维度）</text>
+    <use href="#header-arrow" x="700" y="15"></use>
+    <rect x="740" y="0" width="310" height="50" rx="5" class="title-box"></rect>
+    <text x="895" y="27" class="title-text">创新-传播目标（综合维度）</text>
+  </g>
+
+  <!-- =========================================
+       2. 左侧栏
+       ========================================= -->
+  <g transform="translate(50, 90)" class="font-base">
+    <g>
+      <rect x="45" y="0" width="205" height="140" class="left-bg"></rect>
+      <rect x="0" y="0" width="45" height="140" class="left-tab"></rect>
+      <text x="22.5" y="70" class="left-label">基础层</text>
+      <g transform="translate(55, 20)">
+        <use href="#check" x="0" y="0"></use> <text x="15" y="4" class="list-text">熟悉历史文化脉络</text>
+        <use href="#check" x="0" y="25"></use> <text x="15" y="29" class="list-text">文物鉴赏基础知识</text>
+        <use href="#check" x="0" y="65"></use> <text x="15" y="69" class="list-text">掌握标准普通话</text>
+        <use href="#check" x="0" y="90"></use> <text x="15" y="94" class="list-text">讲解礼仪与规范</text>
+      </g>
+    </g>
+    <g transform="translate(0, 160)">
+      <rect x="45" y="0" width="205" height="140" class="left-bg"></rect>
+      <rect x="0" y="0" width="45" height="140" class="left-tab"></rect>
+      <text x="22.5" y="70" class="left-label">应用层</text>
+      <g transform="translate(55, 20)">
+        <use href="#check" x="0" y="0"></use> <text x="15" y="4" class="list-text">能撰写导游词脚本</text>
+        <use href="#check" x="0" y="25"></use> <text x="15" y="29" class="list-text">短视频拍摄与剪辑</text>
+        <use href="#check" x="0" y="65"></use> <text x="15" y="69" class="list-text">具备线路规划</text>
+        <use href="#check" x="0" y="90"></use> <text x="15" y="94" class="list-text">现场控场与互动能力</text>
+      </g>
+    </g>
+    <g transform="translate(0, 320)">
+      <rect x="45" y="0" width="205" height="140" class="left-bg"></rect>
+      <rect x="0" y="0" width="45" height="140" class="left-tab"></rect>
+      <text x="22.5" y="70" class="left-label">拓展层</text>
+      <g transform="translate(55, 20)">
+        <use href="#check" x="0" y="0"></use> <text x="15" y="4" class="list-text">了解数字展馆技术</text>
+        <use href="#check" x="0" y="25"></use> <text x="15" y="29" class="list-text">文创IP孵化运营</text>
+        <use href="#check" x="0" y="65"></use> <text x="15" y="69" class="list-text">掌握智慧旅游数据</text>
+        <text x="15" y="94" class="list-text">分析流程</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- =========================================
+       3. 右侧栏
+       ========================================= -->
+  <g transform="translate(860, 90)" class="font-base">
+    <g>
+      <rect x="45" y="0" width="245" height="140" class="right-bg"></rect>
+      <rect x="0" y="0" width="45" height="140" class="right-tab"></rect>
+      <text x="22.5" y="70" class="right-label">职业操守</text>
+      <g transform="translate(55, 20)">
+        <use href="#check" x="0" y="0"></use> <text x="15" y="4" class="list-text">能辨析野史与正史区别</text><text x="15" y="25" class="list-text">并确立正确史观</text>
+        <use href="#check" x="0" y="55"></use> <text x="15" y="59" class="list-text">遵守《导游服务规范》</text><text x="15" y="80" class="list-text">行业标准与公约</text>
+      </g>
+    </g>
+    <g transform="translate(0, 160)">
+      <rect x="45" y="0" width="245" height="140" class="right-bg"></rect>
+      <rect x="0" y="0" width="45" height="140" class="right-tab"></rect>
+      <text x="22.5" y="70" class="right-label">匠心精神</text>
+      <g transform="translate(55, 20)">
+        <use href="#check" x="0" y="0"></use> <text x="15" y="4" class="list-text">在讲解内容中体现精益</text><text x="15" y="25" class="list-text">求精的态度</text>
+        <use href="#check" x="0" y="60"></use> <text x="15" y="64" class="list-text">养成查证严谨</text>
+        <use href="#check" x="0" y="85"></use> <text x="15" y="89" class="list-text">终身学习的职业习惯</text>
+      </g>
+    </g>
+    <g transform="translate(0, 320)">
+      <rect x="45" y="0" width="245" height="140" class="right-bg"></rect>
+      <rect x="0" y="0" width="45" height="140" class="right-tab"></rect>
+      <text x="22.5" y="70" class="right-label">社会关怀</text>
+      <g transform="translate(55, 20)">
+        <use href="#check" x="0" y="0"></use> <text x="15" y="4" class="list-text">设计游览路线时考虑</text><text x="15" y="25" class="list-text">老年与特殊群体</text>
+        <use href="#check" x="0" y="60"></use> <text x="15" y="64" class="list-text">评估旅游开发对环境</text>
+        <use href="#check" x="0" y="85"></use> <text x="15" y="89" class="list-text">文物的潜在影响</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- =========================================
+       4. 核心系统 (Center Core System)
+       ========================================= -->
+  <g transform="translate(580, 325)" class="font-base">
+
+    <!-- B. 浅蓝循环箭头 (中间层) -->
+    <g opacity="1.0">
+       <path d="M40,-160 A160,160 0 0,0 -120,-110 L-130,-130 L-170,-95 L-130,-60 L-120,-80 A130,130 0 0,1 40,-130 Z" class="cycle-arrow"></path>
+       <path d="M-160,-40 A160,160 0 0,0 -110,120 L-130,130 L-95,170 L-60,130 L-80,120 A130,130 0 0,1 -130,-40 Z" class="cycle-arrow"></path>
+       <path d="M-40,160 A160,160 0 0,0 120,110 L130,130 L170,95 L130,60 L120,80 A130,130 0 0,1 -40,130 Z" class="cycle-arrow"></path>
+       <path d="M160,40 A160,160 0 0,0 110,-120 L130,-130 L95,-170 L60,-130 L80,-120 A130,130 0 0,1 130,40 Z" class="cycle-arrow"></path>
+    </g>
+
+    <!-- C. 红色弯曲文字 (Top Layer) -->
+    <defs>
+        <path id="curveTL_S" d="M-185,0 A185,185 0 0,1 0,-185"></path>
+        <path id="curveTR_S" d="M0,-185 A185,185 0 0,1 185,0"></path>
+        <path id="path_BR_Final" d="M10,185 A185,185 0 0,0 185,10"></path> 
+        <path id="path_BL_Final" d="M-185,10 A185,185 0 0,0 -10,185"></path> 
+    </defs>
+    <text class="red-curve-text"><textPath href="#curveTL_S" startOffset="50%">多元文化整合</textPath></text>
+    <text class="red-curve-text"><textPath href="#curveTR_S" startOffset="50%">史实严谨性审核</textPath></text>
+    <text class="red-curve-text"><textPath href="#path_BR_Final" startOffset="50%" side="left">游客需求洞察</textPath></text>
+    <text class="red-curve-text"><textPath href="#path_BL_Final" startOffset="50%" side="left">文化传播影响力</textPath></text>
+
+
+    <!-- D. 内部扇形 -->
+    <g>
+      <!-- 1. 左上 (Pink) -->
+      <path d="M-4.5,-65 L-9,-129.5 A130,130 0 0,0 -129.5,-9 L-65,-4.5 A65,65 0 0,1 -4.5,-65 Z" class="sector-pink"></path>
+      <text x="-70" y="-70" class="sector-text text-dark">
+          <tspan x="-70" dy="-10">文化价值</tspan><tspan x="-70" dy="20">挖掘</tspan>
+      </text>
+
+      <!-- 2. 右上 (Blue) -->
+      <path d="M4.5,-65 L9,-129.5 A130,130 0 0,1 129.5,-9 L65,-4.5 A65,65 0 0,0 4.5,-65 Z" class="sector-blue"></path>
+      <text x="70" y="-70" class="sector-text text-white">
+          <tspan x="70" dy="-10">数字资源</tspan><tspan x="70" dy="20">转化</tspan>
+      </text>
+
+      <!-- 3. 右下 (Pink) -->
+      <path d="M4.5,65 L9,129.5 A130,130 0 0,0 129.5,9 L65,4.5 A65,65 0 0,1 4.5,65 Z" class="sector-pink"></path>
+      <text x="70" y="70" class="sector-text text-dark">
+          <tspan x="70" dy="-10">创意内容</tspan><tspan x="70" dy="20">策划</tspan>
+      </text>
+
+      <!-- 4. 左下 (Blue) -->
+      <path d="M-4.5,65 L-9,129.5 A130,130 0 0,1 -129.5,9 L-65,4.5 A65,65 0 0,0 -4.5,65 Z" class="sector-blue"></path>
+      <text x="-70" y="70" class="sector-text text-white">
+          <tspan x="-70" dy="-10">跨媒传播</tspan><tspan x="-70" dy="20">协同</tspan>
+      </text>
+    </g>
+
+    <!-- E. 中心圆 (Center Circle) -->
+    <circle r="60" class="core-green"></circle>
+    <text class="core-text">
+        <tspan x="0" dy="-15">核心</tspan>
+        <tspan x="0" dy="35">素养</tspan>
+    </text>
+
+  </g>
+
+  <!-- =========================================
+       5. 悬浮框 (Satellites)
+       ========================================= -->
+  <g class="font-base">
+    <!-- 左上 -->
+    <g transform="translate(310, 90)">
+      <path d="M0,0 H100 L115,15 L100,30 H0 V0 Z" fill="#d0e1f5" stroke="#8cb5e5"></path>
+      <text x="50" y="15" font-size="12" text-anchor="middle" dominant-baseline="middle">基础阶段</text>
+      <rect x="0" y="30" width="120" height="35" fill="white" stroke="#ccc"></rect>
+      <text x="60" y="48" font-size="14" text-anchor="middle" dominant-baseline="middle">文旅概论</text>
+    </g>
+    <!-- 右上 -->
+    <g transform="translate(725, 90)">
+      <path d="M0,0 H100 L115,15 L100,30 H0 V0 Z" fill="#d0e1f5" stroke="#8cb5e5"></path>
+      <text x="50" y="15" font-size="12" text-anchor="middle" dominant-baseline="middle">模拟演练</text>
+      <rect x="0" y="30" width="120" height="35" fill="white" stroke="#ccc"></rect>
+      <text x="60" y="48" font-size="14" text-anchor="middle" dominant-baseline="middle">导游词创作</text>
+    </g>
+    <!-- 左下 -->
+    <g transform="translate(310, 520)">
+      <path d="M0,0 H100 L115,15 L100,30 H0 V0 Z" fill="#d0e1f5" stroke="#8cb5e5"></path>
+      <text x="50" y="15" font-size="12" text-anchor="middle" dominant-baseline="middle">专项实训</text>
+      <rect x="0" y="30" width="120" height="35" fill="white" stroke="#ccc"></rect>
+      <text x="60" y="48" font-size="14" text-anchor="middle" dominant-baseline="middle">视频制作</text>
+    </g>
+    <!-- 右下 -->
+    <g transform="translate(725, 520)">
+      <path d="M0,0 H100 L115,15 L100,30 H0 V0 Z" fill="#d0e1f5" stroke="#8cb5e5"></path>
+      <text x="50" y="15" font-size="12" text-anchor="middle" dominant-baseline="middle">实岗操作</text>
+      <rect x="0" y="30" width="120" height="35" fill="white" stroke="#ccc"></rect>
+      <text x="60" y="48" font-size="14" text-anchor="middle" dominant-baseline="middle">智慧展馆运营</text>
+    </g>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

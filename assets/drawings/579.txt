@@ -1,0 +1,246 @@
+<svg width="1000" height="680" viewBox="0 0 1000 680" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .title-text { font-family: "Microsoft YaHei", SimHei, sans-serif; font-size: 24px; font-weight: bold; fill: white; text-anchor: middle; dominant-baseline: middle; }
+      .bubble-text { font-family: "Microsoft YaHei", SimHei, sans-serif; font-size: 16px; font-weight: bold; fill: white; text-anchor: middle; dominant-baseline: middle; }
+      .section-title { font-family: "Microsoft YaHei", SimHei, sans-serif; font-size: 20px; font-weight: bold; fill: #2B4E8C; text-anchor: middle; dominant-baseline: middle; }
+      .label-text { font-family: "Microsoft YaHei", SimHei, sans-serif; font-size: 18px; font-weight: bold; fill: white; text-anchor: middle; dominant-baseline: middle; }
+      .box-text { font-family: "Microsoft YaHei", SimHei, sans-serif; font-size: 14px; fill: #333; text-anchor: middle; dominant-baseline: middle; }
+      .shadow { opacity: 0.2; fill: url(#shadowGradient); }
+    </style>
+
+    <radialGradient id="shadowGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:black;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:white;stop-opacity:0"></stop>
+    </radialGradient>
+
+    <linearGradient id="gradTitle" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#5D8BDA;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#3A60A0;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradYellow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#F5C045;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#E89A1C;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradTeal" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#4AB6A3;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#2E7D71;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#4A7BD0;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#2A5096;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradGrey" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#8C92A3;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#656A78;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradRed" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#CD504E;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#A33030;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradPurple" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#AC6CBF;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#854999;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradRowBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#5A85C5;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#345899;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradRowGreen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#56AA8D;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#387A65;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradArrow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#8FB8EA;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#5D8BDA;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradPlate" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#EBF4FF;stop-opacity:1"></stop>
+      <stop offset="50%" style="stop-color:#D0E6FF;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#FFFFFF;stop-opacity:0"></stop>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="500" cy="340" rx="480" ry="280" fill="white" stroke="#9ABBE8" stroke-width="2"></ellipse>
+  <ellipse cx="500" cy="340" rx="475" ry="275" fill="url(#gradPlate)" opacity="0.6"></ellipse>
+
+  <ellipse cx="500" cy="70" rx="160" ry="35" fill="#CDE2F9"></ellipse>
+  <ellipse cx="500" cy="65" rx="140" ry="25" fill="#8FB8EA"></ellipse>
+  
+  <g transform="translate(500, 45)">
+    <rect x="-100" y="-10" width="200" height="20" fill="#3A60A0" rx="10"></rect>
+    <circle cx="-75" cy="0" r="28" fill="white" stroke="#3A60A0" stroke-width="2"></circle>
+    <circle cx="-75" cy="0" r="24" fill="url(#gradTitle)"></circle>
+    <text x="-75" y="2" class="title-text">融</text>
+    <circle cx="-25" cy="0" r="28" fill="white" stroke="#3A60A0" stroke-width="2"></circle>
+    <circle cx="-25" cy="0" r="24" fill="url(#gradTitle)"></circle>
+    <text x="-25" y="2" class="title-text">合</text>
+    <circle cx="25" cy="0" r="28" fill="white" stroke="#3A60A0" stroke-width="2"></circle>
+    <circle cx="25" cy="0" r="24" fill="url(#gradTitle)"></circle>
+    <text x="25" y="2" class="title-text">课</text>
+    <circle cx="75" cy="0" r="28" fill="white" stroke="#3A60A0" stroke-width="2"></circle>
+    <circle cx="75" cy="0" r="24" fill="url(#gradTitle)"></circle>
+    <text x="75" y="2" class="title-text">堂</text>
+  </g>
+
+  <text x="500" y="130" class="section-title">四阶段闭环学习流</text>
+
+  <g transform="translate(180, 185)">
+    <ellipse cx="0" cy="35" rx="50" ry="10" fill="url(#shadowGradient)" opacity="0.4"></ellipse>
+    <rect x="-65" y="-35" width="130" height="70" rx="35" ry="35" fill="url(#gradYellow)"></rect>
+    <text x="0" y="-10" class="bubble-text">线上导学</text>
+    <text x="0" y="12" class="bubble-text">目标定锚</text>
+  </g>
+
+  <g transform="translate(265, 170)">
+    <path d="M 0 0 L 15 15 L 0 30" fill="none" stroke="#8DAEE5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+    <path d="M 15 0 L 30 15 L 15 30" fill="none" stroke="#8DAEE5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+  </g>
+
+  <g transform="translate(393, 185)">
+    <ellipse cx="0" cy="35" rx="50" ry="10" fill="url(#shadowGradient)" opacity="0.4"></ellipse>
+    <rect x="-65" y="-35" width="130" height="70" rx="35" ry="35" fill="url(#gradTeal)"></rect>
+    <text x="0" y="-10" class="bubble-text">协作探究</text>
+    <text x="0" y="12" class="bubble-text">建构新知</text>
+  </g>
+
+  <g transform="translate(485, 170)">
+    <path d="M 0 0 L 15 15 L 0 30" fill="none" stroke="#8DAEE5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+    <path d="M 15 0 L 30 15 L 15 30" fill="none" stroke="#8DAEE5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+  </g>
+
+  <g transform="translate(607, 185)">
+    <ellipse cx="0" cy="35" rx="50" ry="10" fill="url(#shadowGradient)" opacity="0.4"></ellipse>
+    <rect x="-65" y="-35" width="130" height="70" rx="35" ry="35" fill="url(#gradBlue)"></rect>
+    <text x="0" y="-10" class="bubble-text">深度互动</text>
+    <text x="0" y="12" class="bubble-text">内化提升</text>
+  </g>
+
+  <g transform="translate(705, 170)">
+    <path d="M 0 0 L 15 15 L 0 30" fill="none" stroke="#8DAEE5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+    <path d="M 15 0 L 30 15 L 15 30" fill="none" stroke="#8DAEE5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+  </g>
+
+  <g transform="translate(820, 185)">
+    <ellipse cx="0" cy="35" rx="50" ry="10" fill="url(#shadowGradient)" opacity="0.4"></ellipse>
+    <rect x="-65" y="-35" width="130" height="70" rx="35" ry="35" fill="url(#gradPurple)"></rect>
+    <text x="0" y="-10" class="bubble-text">评价反馈</text>
+    <text x="0" y="12" class="bubble-text">巩固拓展</text>
+  </g>
+
+  <g transform="translate(260, 245)">
+    <path d="M 0 0 L 30 0 L 15 25 Z" fill="#8DAEE5" stroke="#fff"></path>
+    <rect x="10" y="-35" width="10" height="35" fill="url(#gradPlate)" opacity="0.5"></rect> 
+  </g>
+  <g transform="translate(710, 245)">
+    <path d="M 0 0 L 30 0 L 15 25 Z" fill="#8DAEE5" stroke="#fff"></path>
+    <rect x="10" y="-35" width="10" height="35" fill="url(#gradPlate)" opacity="0.5"></rect> 
+  </g>
+
+  <text x="500" y="285" class="section-title">双主体交互机制</text>
+
+  <g transform="translate(60, 310)">
+    <rect x="0" y="0" width="410" height="130" rx="10" ry="10" fill="#FFF8F8" stroke="#E6A8A8" stroke-width="2" stroke-dasharray="8,5" opacity="0.9"></rect>
+    <rect x="130" y="-15" width="150" height="30" rx="15" ry="15" fill="url(#gradRed)"></rect>
+    <text x="205" y="0" class="bubble-text">教师侧：引导与监控</text>
+    
+    <g transform="translate(20, 35)">
+      <rect x="0" y="0" width="115" height="70" rx="6" ry="6" fill="#FFF2F2" stroke="#DCA2A2" stroke-width="1"></rect>
+      <text x="57.5" y="25" class="box-text" style="font-weight:bold;">课前发布</text>
+      <text x="57.5" y="48" class="box-text">学习微课清单</text>
+
+      <rect x="127" y="0" width="115" height="70" rx="6" ry="6" fill="#FFF2F2" stroke="#DCA2A2" stroke-width="1"></rect>
+      <text x="184.5" y="25" class="box-text" style="font-weight:bold;">过程追踪</text>
+      <text x="184.5" y="48" class="box-text">分析学情数据</text>
+
+      <rect x="254" y="0" width="115" height="70" rx="6" ry="6" fill="#FFF2F2" stroke="#DCA2A2" stroke-width="1"></rect>
+      <text x="311.5" y="25" class="box-text" style="font-weight:bold;">精准指导</text>
+      <text x="311.5" y="48" class="box-text">突破共性难点</text>
+    </g>
+  </g>
+
+  <g transform="translate(500, 375)">
+    <circle cx="0" cy="0" r="22" fill="#8FB8EA" stroke="#fff" stroke-width="3"></circle>
+    <text x="0" y="0" class="bubble-text" style="font-size:14px;">协同</text>
+    <path d="M -25 0 L -35 0 M 25 0 L 35 0" stroke="#8FB8EA" stroke-width="3" stroke-dasharray="4,2"></path>
+  </g>
+
+  <g transform="translate(530, 310)">
+    <rect x="0" y="0" width="410" height="130" rx="10" ry="10" fill="#F2FFF9" stroke="#A8D6C4" stroke-width="2" stroke-dasharray="8,5" opacity="0.9"></rect>
+    <rect x="130" y="-15" width="150" height="30" rx="15" ry="15" fill="url(#gradTeal)"></rect>
+    <text x="205" y="0" class="bubble-text">学生侧：探究与创新</text>
+    
+    <g transform="translate(20, 35)">
+      <rect x="0" y="0" width="115" height="70" rx="6" ry="6" fill="#E8F8F0" stroke="#90CBB8" stroke-width="1"></rect>
+      <text x="57.5" y="25" class="box-text" style="font-weight:bold;">自主预习</text>
+      <text x="57.5" y="48" class="box-text">完成基础闯关</text>
+
+      <rect x="127" y="0" width="115" height="70" rx="6" ry="6" fill="#E8F8F0" stroke="#90CBB8" stroke-width="1"></rect>
+      <text x="184.5" y="25" class="box-text" style="font-weight:bold;">项目攻坚</text>
+      <text x="184.5" y="48" class="box-text">合作交流互助</text>
+
+      <rect x="254" y="0" width="115" height="70" rx="6" ry="6" fill="#E8F8F0" stroke="#90CBB8" stroke-width="1"></rect>
+      <text x="311.5" y="25" class="box-text" style="font-weight:bold;">成果输出</text>
+      <text x="311.5" y="48" class="box-text">班级汇报展示</text>
+    </g>
+  </g>
+
+  <g transform="translate(500, 455)">
+    <path d="M -8 0 L -8 15 L -16 15 L 0 30 L 16 15 L 8 15 L 8 0 Z" fill="#8DAEE5"></path>
+  </g>
+
+  <text x="500" y="505" class="section-title">全方位保障体系</text>
+
+  <rect x="30" y="530" width="940" height="135" rx="10" ry="10" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="8,5" opacity="0.4"></rect>
+
+  <g transform="translate(45, 545)">
+    <rect x="0" y="0" width="230" height="50" rx="10" ry="10" fill="url(#gradRowBlue)"></rect>
+    <rect x="5" y="5" width="220" height="40" rx="8" ry="8" fill="none" stroke="white" stroke-width="1" stroke-dasharray="4,2" opacity="0.7"></rect>
+    <text x="115" y="25" class="label-text">多元综合评价</text>
+    
+    <g transform="translate(245, 10)">
+      <path d="M 0 0 L 10 15 L 0 30" fill="none" stroke="#999" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+      <path d="M 10 0 L 20 15 L 10 30" fill="none" stroke="#999" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+    </g>
+
+    <g transform="translate(285, 0)">
+      <rect x="0" y="0" width="200" height="50" rx="5" ry="5" fill="#F2F7FF" stroke="#A0C0E0" stroke-width="1"></rect>
+      <text x="100" y="25" class="box-text">过程性动态评价</text>
+      
+      <rect x="210" y="0" width="200" height="50" rx="5" ry="5" fill="#F2F7FF" stroke="#A0C0E0" stroke-width="1"></rect>
+      <text x="310" y="25" class="box-text">增值性素养评价</text>
+      
+      <rect x="420" y="0" width="200" height="50" rx="5" ry="5" fill="#F2F7FF" stroke="#A0C0E0" stroke-width="1"></rect>
+      <text x="520" y="25" class="box-text">多主体协同评价</text>
+    </g>
+  </g>
+
+  <g transform="translate(45, 605)">
+    <rect x="0" y="0" width="230" height="50" rx="10" ry="10" fill="url(#gradGrey)"></rect>
+    <rect x="5" y="5" width="220" height="40" rx="8" ry="8" fill="none" stroke="white" stroke-width="1" stroke-dasharray="4,2" opacity="0.7"></rect>
+    <text x="115" y="25" class="label-text">智慧硬件环境</text>
+    
+    <g transform="translate(245, 10)">
+      <path d="M 0 0 L 10 15 L 0 30" fill="none" stroke="#999" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+      <path d="M 10 0 L 20 15 L 10 30" fill="none" stroke="#999" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+    </g>
+
+    <g transform="translate(285, 0)">
+      <rect x="0" y="0" width="145" height="50" rx="5" ry="5" fill="#F5F5F7" stroke="#B0B4C0" stroke-width="1"></rect>
+      <text x="72.5" y="25" class="box-text">智能推荐题库</text>
+      
+      <rect x="158" y="0" width="145" height="50" rx="5" ry="5" fill="#F5F5F7" stroke="#B0B4C0" stroke-width="1"></rect>
+      <text x="230.5" y="25" class="box-text">多维学情看板</text>
+      
+      <rect x="316" y="0" width="145" height="50" rx="5" ry="5" fill="#F5F5F7" stroke="#B0B4C0" stroke-width="1"></rect>
+      <text x="388.5" y="25" class="box-text">无感签到设备</text>
+      
+      <rect x="474" y="0" width="146" height="50" rx="5" ry="5" fill="#F5F5F7" stroke="#B0B4C0" stroke-width="1"></rect>
+      <text x="547" y="25" class="box-text">云端资源图谱</text>
+    </g>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

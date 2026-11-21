@@ -1,0 +1,261 @@
+<svg width="1200" height="1493" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1493">
+  <!-- 定义箭头标记 -->
+  <defs>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#2C5282"></polygon>
+    </marker>
+    <marker id="arrowGray" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"></polygon>
+    </marker>
+    <marker id="arrowDark" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#1A365D"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- 最外层虚线框 -->
+  <rect x="30" y="30" width="1140" height="1460" fill="none" stroke="#555" stroke-width="3" stroke-dasharray="10,5" class=""></rect>
+  
+  <!-- 主标题 -->
+  <rect x="300" y="60" width="600" height="60" fill="#2C5282" stroke="#1A365D" stroke-width="2"></rect>
+  <text x="600" y="95" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="26" font-weight="bold" fill="#FFF">深度学习模型开发与优化研究</text>
+  
+  <!-- ========== 左侧纵向标签列 ========== -->
+  <!-- 数据准备阶段标签 -->
+  <rect x="60" y="190" width="80" height="280" fill="#E8F4F8" stroke="#2C5282" stroke-width="2"></rect>
+  <text x="100" y="220" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">数</text>
+  <text x="100" y="245" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">据</text>
+  <text x="100" y="270" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">准</text>
+  <text x="100" y="295" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">备</text>
+  <text x="100" y="320" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">阶</text>
+  <text x="100" y="345" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">段</text>
+  
+  <!-- 模型构建阶段标签 -->
+  <rect x="60" y="590" width="80" height="280" fill="#E8F4F8" stroke="#2C5282" stroke-width="2"></rect>
+  <text x="100" y="620" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">模</text>
+  <text x="100" y="645" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">型</text>
+  <text x="100" y="670" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">构</text>
+  <text x="100" y="695" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">建</text>
+  <text x="100" y="720" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">阶</text>
+  <text x="100" y="745" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">段</text>
+  
+  <!-- 模型优化阶段标签 -->
+  <rect x="60" y="1000" width="80" height="280" fill="#E8F4F8" stroke="#2C5282" stroke-width="2"></rect>
+  <text x="100" y="1030" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">模</text>
+  <text x="100" y="1055" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">型</text>
+  <text x="100" y="1080" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">优</text>
+  <text x="100" y="1105" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">化</text>
+  <text x="100" y="1130" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">阶</text>
+  <text x="100" y="1155" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1A365D">段</text>
+  
+  <!-- 左侧标签之间的箭头 -->
+  <line x1="100" y1="475" x2="100" y2="585" stroke="#2C5282" stroke-width="3" marker-end="url(#arrowBlue)"></line>
+  <line x1="100" y1="875" x2="100" y2="995" stroke="#2C5282" stroke-width="3" marker-end="url(#arrowBlue)"></line>
+  
+  <!-- ========== 第一层：数据准备阶段（线性流程） ========== -->
+  <g id="layer1">
+    <!-- 层次背景 -->
+    <rect x="170" y="160" width="990" height="340" fill="#F0F8FF" stroke="none"></rect>
+    
+    <!-- 层次虚线框 -->
+    <rect x="170" y="160" width="990" height="340" fill="none" stroke="#2C5282" stroke-width="2" stroke-dasharray="8,4"></rect>
+    
+    <!-- 层次标题 -->
+    <rect x="200" y="175" width="200" height="40" fill="#4A90B5" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="300" y="200" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="18" font-weight="bold" fill="#FFF">第一阶段：数据准备</text>
+    
+    <!-- 数据采集模块 -->
+    <rect x="220" y="240" width="160" height="70" fill="#B4D7E8" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="300" y="265" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#1A365D">数据采集</text>
+    <text x="300" y="285" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#333">多源数据获取</text>
+    <text x="300" y="300" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#333">数据格式统一</text>
+    
+    <!-- 箭头1 -->
+    <line x1="385" y1="275" x2="435" y2="275" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    
+    <!-- 数据清洗模块 -->
+    <rect x="440" y="240" width="160" height="70" fill="#B4D7E8" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="520" y="265" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#1A365D">数据清洗</text>
+    <text x="520" y="285" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#333">异常值处理</text>
+    <text x="520" y="300" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#333">缺失值填充</text>
+    
+    <!-- 箭头2 -->
+    <line x1="605" y1="275" x2="655" y2="275" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    
+    <!-- 特征工程模块 -->
+    <rect x="660" y="240" width="160" height="70" fill="#B4D7E8" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="740" y="265" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#1A365D">特征工程</text>
+    <text x="740" y="285" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#333">特征提取</text>
+    <text x="740" y="300" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#333">特征选择</text>
+    
+    <!-- 箭头3 -->
+    <line x1="825" y1="275" x2="875" y2="275" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    
+    <!-- 数据标注模块 -->
+    <rect x="880" y="240" width="160" height="70" fill="#B4D7E8" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="960" y="265" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#1A365D">数据标注</text>
+    <text x="960" y="285" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#333">标签生成</text>
+    <text x="960" y="300" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#333">质量检验</text>
+    
+    <!-- 数据集划分（下方） -->
+    <rect x="440" y="360" width="380" height="70" fill="#B4D7E8" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="630" y="385" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#1A365D">数据集划分</text>
+    <text x="630" y="405" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#333">训练集（70%） | 验证集（15%） | 测试集（15%）</text>
+    <text x="630" y="420" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" fill="#333">数据增强与平衡处理</text>
+    
+    <!-- 向下汇聚箭头 -->
+    <line x1="740" y1="315" x2="630" y2="355" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    <line x1="520" y1="315" x2="630" y2="355" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    
+    <!-- 左侧连接线 -->
+    <line x1="145" y1="276" x2="215" y2="276" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)" class=""></line>
+  </g>
+  
+  <!-- 层间大箭头 1->2 -->
+  <polygon points="590,510 610,510 610,550 625,550 600,580 575,550 590,550" fill="#2C5282" stroke="#1A365D" stroke-width="2"></polygon>
+  
+  <!-- ========== 第二层：模型构建阶段（复杂循环流程） ========== -->
+  <g id="layer2">
+    <!-- 层次背景 -->
+    <rect x="170" y="600" width="990" height="300" fill="#FFF8F0" stroke="none"></rect>
+    
+    <!-- 层次虚线框 -->
+    <rect x="170" y="600" width="990" height="300" fill="none" stroke="#2C5282" stroke-width="2" stroke-dasharray="8,4"></rect>
+    
+    <!-- 层次标题 -->
+    <rect x="200" y="615" width="200" height="40" fill="#6B8EA8" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="300" y="640" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="18" font-weight="bold" fill="#FFF">第二阶段：模型构建</text>
+    
+    <!-- 模型选择 -->
+    <rect x="220" y="680" width="160" height="80" fill="#C9D9E5" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="300" y="705" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#1A365D">模型架构选择</text>
+    <text x="300" y="725" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">CNN/RNN/</text>
+    <text x="300" y="740" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">Transformer</text>
+    <text x="300" y="755" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">预训练模型</text>
+    
+    <!-- 箭头 -->
+    <line x1="385" y1="720" x2="435" y2="720" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    
+    <!-- 参数初始化 -->
+    <rect x="440" y="680" width="160" height="80" fill="#C9D9E5" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="520" y="705" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#1A365D">参数初始化</text>
+    <text x="520" y="725" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">权重初始化</text>
+    <text x="520" y="740" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">偏置设置</text>
+    <text x="520" y="755" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">超参数配置</text>
+    
+    <!-- 箭头 -->
+    <line x1="605" y1="720" x2="655" y2="720" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    
+    <!-- 模型训练 -->
+    <rect x="660" y="680" width="160" height="80" fill="#C9D9E5" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="740" y="705" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#1A365D">模型训练</text>
+    <text x="740" y="725" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">前向传播</text>
+    <text x="740" y="740" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">损失计算</text>
+    <text x="740" y="755" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">反向传播</text>
+    
+    <!-- 箭头 -->
+    <line x1="825" y1="720" x2="875" y2="720" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    
+    <!-- 验证评估 -->
+    <rect x="880" y="680" width="160" height="80" fill="#C9D9E5" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="960" y="705" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#1A365D">验证评估</text>
+    <text x="960" y="725" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">性能指标</text>
+    <text x="960" y="740" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">准确率/召回率</text>
+    <text x="960" y="755" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">F1分数</text>
+    
+    <!-- 判断节点 -->
+    <polygon points="960,790 1020,820 960,850 900,820" fill="#E8D4B8" stroke="#2C5282" stroke-width="2"></polygon>
+    <text x="960" y="825" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1A365D">收敛？</text>
+    
+    <!-- 向下箭头（是） -->
+    <line x1="960" y1="765" x2="960" y2="785" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    <text x="975" y="775" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#1A365D">否</text>
+    
+    <!-- 反馈箭头（调整参数） -->
+    <path d="M 900,820 L 820,820 L 820,850 L 520,850 L 520,765" stroke="#666" stroke-width="2" stroke-dasharray="5,3" fill="none" marker-end="url(#arrowGray)"></path>
+    <text x="750" y="840" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#666">参数调整</text>
+    
+    <!-- 左侧连接线 -->
+    <line x1="145" y1="730" x2="215" y2="730" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    
+    <!-- 继续箭头标注 -->
+    <text x="858" y="835" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#1A365D" class="">是</text>
+  </g>
+  
+  <!-- 层间大箭头 2->3 -->
+  <polygon points="590,920 610,920 610,965 625,965 600,995 575,965 590,965" fill="#2C5282" stroke="#1A365D" stroke-width="2"></polygon>
+  
+  <!-- ========== 第三层：模型优化阶段（并行多分支） ========== -->
+  <g id="layer3">
+    <!-- 层次背景 -->
+    <rect x="170" y="1010" width="990" height="310" fill="#F8FFF0" stroke="none"></rect>
+    
+    <!-- 层次虚线框 -->
+    <rect x="170" y="1010" width="990" height="310" fill="none" stroke="#2C5282" stroke-width="2" stroke-dasharray="8,4"></rect>
+    
+    <!-- 层次标题 -->
+    <rect x="200" y="1025" width="200" height="40" fill="#5A7BA8" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="300" y="1050" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="18" font-weight="bold" fill="#FFF">第三阶段：模型优化</text>
+    
+    <!-- 优化入口 -->
+    <rect x="520" y="1085" width="160" height="60" fill="#B8D4C8" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="600" y="1110" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#1A365D">优化策略制定</text>
+    <text x="600" y="1130" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="12" fill="#333">多维度优化方案</text>
+    
+    <!-- 分支1：超参数调优 -->
+    
+    <rect x="220" y="1170" width="160" height="120" fill="#D4E8DC" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="300" y="1195" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1A365D">超参数调优</text>
+    <text x="300" y="1215" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">学习率优化</text>
+    <text x="300" y="1230" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">批量大小调整</text>
+    <text x="300" y="1245" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">网格搜索</text>
+    <text x="300" y="1260" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">贝叶斯优化</text>
+    <text x="300" y="1275" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">遗传算法</text>
+    <line x1="300" y1="1160" x2="300" y2="1170" stroke="#2C5282" stroke-width="2"></line>
+    
+    <!-- 分支2：正则化技术 -->
+    <line x1="600" y1="1150" x2="600" y2="1170" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    <rect x="520" y="1175" width="160" height="115" fill="#D4E8DC" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="600" y="1200" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1A365D">正则化技术</text>
+    <text x="600" y="1220" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">L1/L2正则化</text>
+    <text x="600" y="1235" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">Dropout</text>
+    <text x="600" y="1250" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">批归一化</text>
+    <text x="600" y="1265" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">早停法</text>
+    <text x="600" y="1280" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">数据增强</text>
+    
+    <!-- 分支3：模型压缩 -->
+    <line x1="680" y1="1115" x2="850" y2="1115" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    <rect x="880" y="1170" width="160" height="120" fill="#D4E8DC" stroke="#2C5282" stroke-width="2"></rect>
+    <text x="960" y="1195" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1A365D">模型压缩</text>
+    <text x="960" y="1215" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">知识蒸馏</text>
+    <text x="960" y="1230" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">模型剪枝</text>
+    <text x="960" y="1245" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">量化技术</text>
+    <text x="960" y="1260" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">低秩分解</text>
+    <text x="960" y="1275" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="11" fill="#333">轻量化设计</text>
+    <line x1="960" y1="1160" x2="960" y2="1170" stroke="#2C5282" stroke-width="2"></line>
+    
+    <!-- 汇聚到最终优化 -->
+    <line x1="380" y1="1230" x2="520" y2="1230" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    <line x1="680" y1="1232" x2="850" y2="1232" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+    
+    <!-- 最终优化结果 -->
+    <rect x="795" y="1093" width="330" height="50" fill="#A8C5D8" stroke="#2C5282" stroke-width="2" class=""></rect>
+    <text x="971" y="1126" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="15" font-weight="bold" fill="#1A365D" class="">最终优化模型与性能评估</text>
+    
+    <!-- 左侧连接线 -->
+    <line x1="145" y1="1140" x2="515" y2="1140" stroke="#2C5282" stroke-width="2" marker-end="url(#arrowBlue)"></line>
+  </g>
+  
+  <!-- 底部总结框 -->
+  <rect x="300" y="1380" width="600" height="80" fill="#2C5282" stroke="#1A365D" stroke-width="3"></rect>
+  <text x="600" y="1410" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="18" font-weight="bold" fill="#FFF">模型部署与应用</text>
+  <text x="600" y="1435" text-anchor="middle" font-family="SimHei, Arial, sans-serif" font-size="14" fill="#FFF">生产环境部署 | 实时推理服务 | 持续监控优化</text>
+  
+  <!-- 最终向下箭头 -->
+  <polygon points="590,1330 610,1330 610,1360 625,1360 600,1385 575,1360 590,1360" fill="#2C5282" stroke="#1A365D" stroke-width="2" class="selected" transform="translate(0,-8)"></polygon>
+  
+  <!-- 图表说明 -->
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

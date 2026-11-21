@@ -1,0 +1,144 @@
+<svg width="800" height="800" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 普通箭头标记 -->
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#000"></path>
+    </marker>
+    <!-- 双向箭头起始标记 -->
+    <marker id="arrow-rev" markerWidth="10" markerHeight="10" refX="1" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M9,0 L9,6 L0,3 z" fill="#000"></path>
+    </marker>
+  </defs>
+
+  <!-- 背景白色填充 -->
+  <rect width="800" height="800" fill="white" x="0" y="0"></rect>
+
+  <g transform="translate(400, 400)">
+    <!-- 1. 最外层：大圆、十字对称分界线 -->
+    <circle r="380" fill="none" stroke="black" stroke-width="1.5"></circle>
+    <line x1="-380" y1="0" x2="380" y2="0" stroke="black" stroke-width="0.8" opacity="0.5"></line>
+    <line x1="0" y1="-380" x2="0" y2="380" stroke="black" stroke-width="0.8" opacity="0.5"></line>
+    
+    <!-- 四周双向弧形箭头 -->
+    <path d="M -130 -375 Q 0 -395 130 -375" fill="none" stroke="black" stroke-width="1.2" marker-start="url(#arrow-rev)" marker-end="url(#arrow)"></path>
+    <path d="M -130 375 Q 0 395 130 375" fill="none" stroke="black" stroke-width="1.2" marker-start="url(#arrow-rev)" marker-end="url(#arrow)"></path>
+    <path d="M -375 -130 Q -395 0 -375 130" fill="none" stroke="black" stroke-width="1.2" marker-start="url(#arrow-rev)" marker-end="url(#arrow)"></path>
+    <path d="M 375 -130 Q 395 0 375 130" fill="none" stroke="black" stroke-width="1.2" marker-start="url(#arrow-rev)" marker-end="url(#arrow)"></path>
+
+    <!-- 任务要求：四个关键词挪到箭头之间的中间，并调整角度 -->
+    <!-- 左上角 315° -->
+    <text x="-239" y="-300" font-family="SimHei, sans-serif" font-size="26" font-weight="bold" text-anchor="middle" transform="rotate(-45, -245, -245)" class="">价值引领</text>
+    <!-- 右上角 45° -->
+    <text x="275" y="-295" font-family="SimHei, sans-serif" font-size="26" font-weight="bold" text-anchor="middle" transform="rotate(45, 245, -245)" class="">逻辑支撑</text>
+    <!-- 右下角 135° -->
+    <text x="246" y="326" font-family="SimHei, sans-serif" font-size="26" font-weight="bold" text-anchor="middle" transform="rotate(-45, 245, 245)" class="">实践创新</text>
+    <!-- 左下角 225° -->
+    <text x="-255" y="327" font-family="SimHei, sans-serif" font-size="26" font-weight="bold" text-anchor="middle" transform="rotate(45, -245, 245)" class="">多维整合</text>
+
+    <!-- 2. 中间层：六个圆角矩形环节（顺时针） -->
+    <!-- 顶部 -->
+    <g transform="translate(0, -295)">
+      <rect x="-110" y="-38" width="220" height="76" rx="15" ry="15" fill="white" stroke="black" stroke-width="1.5"></rect>
+      <text y="-8" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">定义核心内涵</text>
+      <text y="22" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">锁定成长关键</text>
+    </g>
+    <!-- 右上 -->
+    <g transform="rotate(60) translate(0, -295)">
+      <rect x="-110" y="-38" width="220" height="76" rx="15" ry="15" fill="white" stroke="black" stroke-width="1.5"></rect>
+      <text y="-8" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">锚定具体课题</text>
+      <text y="22" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">还原真实需求</text>
+    </g>
+    <!-- 右下 -->
+    <g transform="rotate(120) translate(0, -295)">
+      <rect x="-110" y="-38" width="220" height="76" rx="15" ry="15" fill="white" stroke="black" stroke-width="1.5"></rect>
+      <text y="-8" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">构建探究场景</text>
+      <text y="22" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">激活内在驱动</text>
+    </g>
+    <!-- 底部 -->
+    <g transform="translate(0, 295)">
+      <rect x="-110" y="-38" width="220" height="76" rx="15" ry="15" fill="white" stroke="black" stroke-width="1.5"></rect>
+      <text y="-8" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">统合交互手段</text>
+      <text y="22" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">研拟技术路径</text>
+    </g>
+    <!-- 左下 -->
+    <g transform="rotate(240) translate(0, -295)">
+      <rect x="-110" y="-38" width="220" height="76" rx="15" ry="15" fill="white" stroke="black" stroke-width="1.5"></rect>
+      <text y="-8" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">执行团队协作</text>
+      <text y="22" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">达成阶段产出</text>
+    </g>
+    <!-- 左上 -->
+    <g transform="rotate(300) translate(0, -295)">
+      <rect x="-110" y="-38" width="220" height="76" rx="15" ry="15" fill="white" stroke="black" stroke-width="1.5"></rect>
+      <text y="-8" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">进行多元评估</text>
+      <text y="22" text-anchor="middle" font-family="SimHei, sans-serif" font-size="20" font-weight="bold">驱动循环优化</text>
+    </g>
+
+    <!-- 环节间的顺时针循环箭头 -->
+    <g fill="none" stroke="black" stroke-width="1.2" marker-end="url(#arrow)">
+      <path d="M 120 -285 Q 200 -255 240 -190"></path>
+      <path d="M 290 -55 Q 310 0 290 55"></path>
+      <path d="M 240 190 Q 200 255 120 285"></path>
+      <path d="M -120 285 Q -200 255 -240 190"></path>
+      <path d="M -290 55 Q -310 0 -290 -55"></path>
+      <path d="M -240 -190 Q -200 -255 -120 -285"></path>
+    </g>
+
+    <!-- 3. 内层：虚线圆及六个扇区说明 -->
+    <circle r="215" fill="none" stroke="black" stroke-width="1.2" stroke-dasharray="6,4"></circle>
+    <g stroke="black" stroke-width="1" stroke-dasharray="5,5">
+      <line x1="0" y1="-85" x2="0" y2="-215"></line>
+      <line x1="0" y1="85" x2="0" y2="215"></line>
+      
+      
+      
+      
+    </g>
+    
+    <!-- 扇区详细文字 -->
+    <g font-family="SimSun, STSong, serif" font-size="16" font-weight="bold" text-anchor="middle">
+      <text y="-185">立足目标</text><text y="-165">关注差异</text><text y="-145">指向卓越</text>
+      <g transform="translate(145, -85)">
+        <text y="-20">跨域整合</text><text y="0">对标实践</text><text y="20">升华逻辑</text>
+      </g>
+      <g transform="translate(145, 85)">
+        <text y="-20">沉浸情境</text><text y="0">拆解难点</text><text y="20">重构思维</text>
+      </g>
+      <text y="155">协同共创</text><text y="175">动态博弈</text><text y="195">方案迭代</text>
+      <g transform="translate(-145, 85)">
+        <text y="-20">伙伴互助</text><text y="0">动手实践</text><text y="20">效能提升</text>
+      </g>
+      <g transform="translate(-145, -85)">
+        <text y="-20">表现评价</text><text y="0">知识迁移</text><text y="20">批判反思</text>
+      </g>
+    </g>
+
+    <!-- 内圈循环箭头 -->
+    <g fill="none" stroke="black" stroke-width="1" marker-end="url(#arrow)">
+       <path d="M 35 -125 Q 75 -115 110 -85"></path>
+       <path d="M 125 -35 Q 135 0 125 35"></path>
+       <path d="M 110 85 Q 75 115 35 125"></path>
+       <path d="M -35 125 Q -75 115 -110 85"></path>
+       <path d="M -125 35 Q -135 0 -125 -35"></path>
+       <path d="M -110 -85 Q -75 -115 -35 -125"></path>
+    </g>
+
+    <!-- 4. 核心圈：文氏图及中心标题 -->
+    <circle r="110" fill="white" stroke="black" stroke-width="1.8"></circle>
+    <g transform="translate(0, -10)">
+      <circle cx="0" cy="-28" r="52" fill="none" stroke="black" stroke-width="1"></circle>
+      <circle cx="-30" cy="20" r="52" fill="none" stroke="black" stroke-width="1"></circle>
+      <circle cx="30" cy="20" r="52" fill="none" stroke="black" stroke-width="1"></circle>
+      <text y="-42" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">认知力</text>
+      <text x="-52" y="32" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">创造力</text>
+      <text x="52" y="32" font-family="SimHei, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">协同力</text>
+      <text y="14" font-family="SimHei, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">解决问题</text>
+    </g>
+    <g transform="translate(0, 75)">
+      <text text-anchor="middle" font-family="SimHei, sans-serif" font-size="22" font-weight="bold">深度素养</text>
+      <text y="24" text-anchor="middle" font-family="SimHei, sans-serif" font-size="22" font-weight="bold">表现水平</text>
+    </g>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

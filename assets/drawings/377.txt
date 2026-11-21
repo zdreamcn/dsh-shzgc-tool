@@ -1,0 +1,284 @@
+<svg viewBox="-50 -70 1700 1080" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="darkGreenGrad">
+      <stop offset="0%" style="stop-color:#2d7a5e;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#1e5a44;stop-opacity:1"></stop>
+    </radialGradient>
+    <radialGradient id="orangeGrad">
+      <stop offset="0%" style="stop-color:#d97041;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#b85530;stop-opacity:1"></stop>
+    </radialGradient>
+    <linearGradient id="lightOrange" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fce8dc;stop-opacity:0.4"></stop>
+      <stop offset="100%" style="stop-color:#f5d5c5;stop-opacity:0.3"></stop>
+    </linearGradient>
+    <radialGradient id="lightGreenBg">
+      <stop offset="0%" style="stop-color:#d4e8e0;stop-opacity:0.5"></stop>
+      <stop offset="100%" style="stop-color:#c0ddd1;stop-opacity:0.3"></stop>
+    </radialGradient>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#2d7a5e"></polygon>
+    </marker>
+    <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#d97041"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- 最外层虚线椭圆 -->
+  <ellipse cx="800" cy="450" rx="680" ry="400" fill="none" stroke="#b0b0b0" stroke-width="2" stroke-dasharray="8,4" opacity="0.5"></ellipse>
+  
+  <!-- 上方横向椭圆带背景 -->
+  <ellipse cx="800" cy="130" rx="520" ry="95" fill="url(#lightOrange)" opacity="0.7"></ellipse>
+  
+  <!-- 上方横向椭圆带 - 物理实体层 -->
+  <ellipse cx="800" cy="130" rx="180" ry="55" fill="url(#lightGreenBg)" stroke="#d97041" stroke-width="2"></ellipse>
+  <text x="800" y="122" text-anchor="middle" font-size="21" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">物理实体层</text>
+  <text x="800" y="145" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">Physical Entity</text>
+  
+  <!-- 上方左侧小元素 -->
+  <ellipse cx="520" cy="105" rx="85" ry="35" fill="white" stroke="#2d7a5e" stroke-width="2"></ellipse>
+  <text x="520" y="103" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">设备监测</text>
+  <text x="520" y="119" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">状态采集</text>
+  
+  <ellipse cx="520" cy="165" rx="85" ry="35" fill="white" stroke="#2d7a5e" stroke-width="2"></ellipse>
+  <text x="520" y="163" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">传感器</text>
+  <text x="520" y="179" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">网络</text>
+  
+  <!-- 上方右侧小元素 -->
+  <ellipse cx="1080" cy="105" rx="85" ry="35" fill="white" stroke="#2d7a5e" stroke-width="2"></ellipse>
+  <text x="1080" y="103" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">生产线</text>
+  <text x="1080" y="119" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">运行数据</text>
+  
+  <ellipse cx="1080" cy="165" rx="85" ry="35" fill="white" stroke="#2d7a5e" stroke-width="2"></ellipse>
+  <text x="1080" y="163" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">工艺参数</text>
+  <text x="1080" y="179" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">实时反馈</text>
+  
+  <!-- 连接线 -->
+  <line x1="605" y1="115" x2="640" y2="130" stroke="#d97041" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowOrange)"></line>
+  <line x1="995" y1="115" x2="960" y2="130" stroke="#d97041" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowOrange)"></line>
+  
+  <!-- 下方横向椭圆带背景 -->
+  <ellipse cx="800" cy="770" rx="520" ry="95" fill="url(#lightOrange)" opacity="0.7"></ellipse>
+  
+  <!-- 下方横向椭圆带 - 应用服务层 -->
+  <ellipse cx="800" cy="770" rx="180" ry="55" fill="url(#lightGreenBg)" stroke="#d97041" stroke-width="2"></ellipse>
+  <text x="800" y="762" text-anchor="middle" font-size="21" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">应用服务层</text>
+  <text x="800" y="785" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">Application Service</text>
+  
+  <!-- 下方左侧小元素 -->
+  <ellipse cx="520" cy="735" rx="85" ry="35" fill="white" stroke="#2d7a5e" stroke-width="2"></ellipse>
+  <text x="520" y="733" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">优化决策</text>
+  <text x="520" y="749" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">智能调度</text>
+  
+  <ellipse cx="520" cy="805" rx="85" ry="35" fill="white" stroke="#2d7a5e" stroke-width="2"></ellipse>
+  <text x="520" y="803" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">故障诊断</text>
+  <text x="520" y="819" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">预测维护</text>
+  
+  <!-- 下方右侧小元素 -->
+  <ellipse cx="1080" cy="735" rx="85" ry="35" fill="white" stroke="#2d7a5e" stroke-width="2"></ellipse>
+  <text x="1080" y="733" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">能耗分析</text>
+  <text x="1080" y="749" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">效率评估</text>
+  
+  <ellipse cx="1080" cy="805" rx="85" ry="35" fill="white" stroke="#2d7a5e" stroke-width="2"></ellipse>
+  <text x="1080" y="803" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">质量追溯</text>
+  <text x="1080" y="819" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">全程管控</text>
+  
+  <!-- 连接线 -->
+  <line x1="605" y1="755" x2="640" y2="770" stroke="#d97041" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowOrange)"></line>
+  <line x1="995" y1="755" x2="960" y2="770" stroke="#d97041" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowOrange)"></line>
+  
+  <!-- 左侧大椭圆区域 -->
+  <ellipse cx="340" cy="450" rx="130" ry="260" fill="url(#lightGreenBg)" opacity="0.8"></ellipse>
+  
+  <!-- 左侧内容元素 -->
+  <ellipse cx="340" cy="320" rx="95" ry="42" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></ellipse>
+  <text x="340" y="317" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数据采集</text>
+  <text x="340" y="337" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">Data Collect</text>
+  
+  <circle cx="280" cy="430" r="38" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="280" y="427" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">实时</text>
+  <text x="280" y="443" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">采集</text>
+  
+  <circle cx="400" cy="430" r="38" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="400" y="427" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数据</text>
+  <text x="400" y="443" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">清洗</text>
+  
+  <circle cx="340" cy="510" r="38" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="340" y="507" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">格式</text>
+  <text x="340" y="523" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">转换</text>
+  
+  <ellipse cx="340" cy="600" rx="95" ry="42" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></ellipse>
+  <text x="340" y="597" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数据处理</text>
+  <text x="340" y="617" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">Processing</text>
+  
+  <!-- 左侧连接线 -->
+  <line x1="340" y1="362" x2="340" y2="392" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  <line x1="340" y1="548" x2="340" y2="558" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  
+  <!-- 右侧大椭圆区域 -->
+  <ellipse cx="1260" cy="450" rx="130" ry="260" fill="url(#lightGreenBg)" opacity="0.8"></ellipse>
+  
+  <!-- 右侧内容元素 -->
+  <ellipse cx="1260" cy="320" rx="95" ry="42" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></ellipse>
+  <text x="1260" y="317" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">模型构建</text>
+  <text x="1260" y="337" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">Modeling</text>
+  
+  <circle cx="1200" cy="430" r="38" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="1200" y="427" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">几何</text>
+  <text x="1200" y="443" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">建模</text>
+  
+  <circle cx="1320" cy="430" r="38" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="1320" y="427" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">行为</text>
+  <text x="1320" y="443" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">仿真</text>
+  
+  <circle cx="1260" cy="510" r="38" fill="white" stroke="#2d7a5e" stroke-width="2"></circle>
+  <text x="1260" y="507" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">规则</text>
+  <text x="1260" y="523" text-anchor="middle" font-size="14" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">验证</text>
+  
+  <ellipse cx="1260" cy="600" rx="95" ry="42" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></ellipse>
+  <text x="1260" y="597" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">仿真验证</text>
+  <text x="1260" y="617" text-anchor="middle" font-size="19" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">Simulation</text>
+  
+  <!-- 右侧连接线 -->
+  <line x1="1260" y1="362" x2="1260" y2="392" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  <line x1="1260" y1="548" x2="1260" y2="558" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  
+  <!-- 中心区域 - 多个圆围绕核心 -->
+  <ellipse cx="800" cy="450" rx="280" ry="220" fill="url(#lightOrange)" opacity="0.5"></ellipse>
+  
+  <!-- 中心核心 - 数字孪生 -->
+  <ellipse cx="800" cy="450" rx="110" ry="65" fill="url(#orangeGrad)" stroke="#a84020" stroke-width="2"></ellipse>
+  <text x="800" y="440" text-anchor="middle" font-size="26" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数字孪生</text>
+  <text x="800" y="468" text-anchor="middle" font-size="20" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">Digital Twin</text>
+  
+  <!-- 围绕中心的圆 - 上 -->
+  <circle cx="800" cy="310" r="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></circle>
+  <text x="800" y="307" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">三维</text>
+  <text x="800" y="327" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">建模</text>
+  
+  <!-- 围绕中心的圆 - 右上 -->
+  <circle cx="950" cy="360" r="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></circle>
+  <text x="950" y="357" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">实时</text>
+  <text x="950" y="377" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">映射</text>
+  
+  <!-- 围绕中心的圆 - 右 -->
+  <circle cx="980" cy="450" r="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></circle>
+  <text x="980" y="447" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数据</text>
+  <text x="980" y="467" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">同步</text>
+  
+  <!-- 围绕中心的圆 - 右下 -->
+  <circle cx="950" cy="540" r="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></circle>
+  <text x="950" y="537" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">趋势</text>
+  <text x="950" y="557" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">预测</text>
+  
+  <!-- 围绕中心的圆 - 下 -->
+  <circle cx="800" cy="590" r="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></circle>
+  <text x="800" y="587" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">虚实</text>
+  <text x="800" y="607" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">交互</text>
+  
+  <!-- 围绕中心的圆 - 左下 -->
+  <circle cx="650" cy="540" r="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></circle>
+  <text x="650" y="537" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">状态</text>
+  <text x="650" y="557" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">监控</text>
+  
+  <!-- 围绕中心的圆 - 左 -->
+  <circle cx="620" cy="450" r="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></circle>
+  <text x="620" y="447" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">参数</text>
+  <text x="620" y="467" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">优化</text>
+  
+  <!-- 围绕中心的圆 - 左上 -->
+  <circle cx="650" cy="360" r="48" fill="url(#darkGreenGrad)" stroke="#1e5a44" stroke-width="2"></circle>
+  <text x="650" y="357" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">物理</text>
+  <text x="650" y="377" text-anchor="middle" font-size="18" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">仿真</text>
+  
+  <!-- 从外圈连到核心的箭头 -->
+  <line x1="800" y1="358" x2="800" y2="385" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  <line x1="920" y1="385" x2="870" y2="415" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  <line x1="932" y1="450" x2="910" y2="450" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  <line x1="920" y1="515" x2="870" y2="485" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  <line x1="800" y1="542" x2="800" y2="515" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  <line x1="680" y1="515" x2="730" y2="485" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  <line x1="668" y1="450" x2="690" y2="450" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  <line x1="680" y1="385" x2="730" y2="415" stroke="#2d7a5e" stroke-width="2" marker-end="url(#arrowGreen)"></line>
+  
+  <!-- 从左右侧到中心区域的连接 -->
+  <line x1="470" y1="450" x2="540" y2="450" stroke="#2d7a5e" stroke-width="2.5" stroke-dasharray="6,3" marker-end="url(#arrowGreen)"></line>
+  <line x1="1130" y1="450" x2="1060" y2="450" stroke="#2d7a5e" stroke-width="2.5" stroke-dasharray="6,3" marker-end="url(#arrowGreen)"></line>
+  
+  <!-- 从上下到中心的连接 -->
+  <line x1="800" y1="185" x2="800" y2="240" stroke="#d97041" stroke-width="2.5" stroke-dasharray="6,3" marker-end="url(#arrowOrange)"></line>
+  <line x1="800" y1="715" x2="800" y2="660" stroke="#d97041" stroke-width="2.5" stroke-dasharray="6,3" marker-end="url(#arrowOrange)"></line>
+  
+  <!-- 四角橙色标签框 -->
+  <rect x="100" y="-40" width="170" height="40" fill="white" stroke="#d97041" stroke-width="2"></rect>
+  <text x="185" y="-14" text-anchor="middle" font-size="18" font-weight="bold" fill="#d97041" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">物理感知端</text>
+  <line x1="270" y1="-20" x2="350" y2="-20" stroke="#d97041" stroke-width="2" stroke-dasharray="8,4" marker-end="url(#arrowOrange)"></line>
+  
+  <rect x="1330" y="-40" width="170" height="40" fill="white" stroke="#d97041" stroke-width="2"></rect>
+  <text x="1415" y="-14" text-anchor="middle" font-size="18" font-weight="bold" fill="#d97041" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">虚拟仿真端</text>
+  <line x1="1330" y1="-20" x2="1250" y2="-20" stroke="#d97041" stroke-width="2" stroke-dasharray="8,4" marker-end="url(#arrowOrange)"></line>
+  
+  <rect x="100" y="900" width="170" height="40" fill="white" stroke="#d97041" stroke-width="2"></rect>
+  <text x="185" y="926" text-anchor="middle" font-size="18" font-weight="bold" fill="#d97041" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">智能控制端</text>
+  <line x1="270" y1="920" x2="350" y2="920" stroke="#d97041" stroke-width="2" stroke-dasharray="8,4" marker-end="url(#arrowOrange)"></line>
+  
+  <rect x="1330" y="900" width="170" height="40" fill="white" stroke="#d97041" stroke-width="2"></rect>
+  <text x="1415" y="926" text-anchor="middle" font-size="18" font-weight="bold" fill="#d97041" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">决策执行端</text>
+  <line x1="1330" y1="920" x2="1250" y2="920" stroke="#d97041" stroke-width="2" stroke-dasharray="8,4" marker-end="url(#arrowOrange)"></line>
+  
+  <!-- 左侧新样式：多层嵌套椭圆 -->
+  <ellipse cx="95" cy="300" rx="88" ry="45" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2"></ellipse>
+  <text x="95" y="297" text-anchor="middle" font-size="16" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">边缘网关</text>
+  <text x="95" y="315" text-anchor="middle" font-size="16" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">Edge Gateway</text>
+  
+  <ellipse cx="95" cy="380" rx="88" ry="45" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2"></ellipse>
+  <text x="95" y="377" text-anchor="middle" font-size="16" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">协议转换</text>
+  <text x="95" y="395" text-anchor="middle" font-size="16" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">Protocol</text>
+  
+  <ellipse cx="95" cy="485" rx="100" ry="55" fill="#5159a3" stroke="#3d4580" stroke-width="2"></ellipse>
+  <text x="95" y="480" text-anchor="middle" font-size="22" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数据</text>
+  <text x="95" y="503" text-anchor="middle" font-size="22" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">接入</text>
+  
+  <ellipse cx="95" cy="575" rx="88" ry="45" fill="#e8e3f5" stroke="#afa3d1" stroke-width="2"></ellipse>
+  <text x="95" y="572" text-anchor="middle" font-size="16" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">时序数据库</text>
+  <text x="95" y="590" text-anchor="middle" font-size="16" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">TSDB</text>
+  
+  <line x1="95" y1="345" x2="95" y2="355" stroke="#8888aa" stroke-width="2" stroke-dasharray="4,2"></line>
+  <line x1="95" y1="425" x2="95" y2="430" stroke="#8888aa" stroke-width="2" stroke-dasharray="4,2"></line>
+  <line x1="95" y1="540" x2="95" y2="550" stroke="#8888aa" stroke-width="2" stroke-dasharray="4,2"></line>
+  
+  <!-- 右侧新样式：菱形堆叠 -->
+  <path d="M 1505 280 L 1570 355 L 1505 430 L 1440 355 Z" fill="#8b7355" stroke="#6d5a40" stroke-width="2"></path>
+  <text x="1505" y="350" text-anchor="middle" font-size="21" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">模型</text>
+  <text x="1505" y="373" text-anchor="middle" font-size="21" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">训练</text>
+  
+  <ellipse cx="1505" cy="495" rx="75" ry="32" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="1505" y="492" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">机器学习算法</text>
+  <text x="1505" y="510" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">ML Algorithm</text>
+  
+  <ellipse cx="1505" cy="560" rx="75" ry="32" fill="#f5f0e0" stroke="#e8d8a8" stroke-width="2"></ellipse>
+  <text x="1505" y="557" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">深度神经网络</text>
+  <text x="1505" y="575" text-anchor="middle" font-size="15" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">DNN</text>
+  
+  <path d="M 1505 600 L 1560 650 L 1505 700 L 1450 650 Z" fill="#8b7355" stroke="#6d5a40" stroke-width="2"></path>
+  <text x="1505" y="645" text-anchor="middle" font-size="21" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">智能</text>
+  <text x="1505" y="668" text-anchor="middle" font-size="21" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">推理</text>
+  
+  <line x1="1505" y1="430" x2="1505" y2="463" stroke="#9d8b7a" stroke-width="2" stroke-dasharray="4,2"></line>
+  <line x1="1505" y1="527" x2="1505" y2="540" stroke="#9d8b7a" stroke-width="2" stroke-dasharray="4,2"></line>
+  <line x1="1505" y1="592" x2="1505" y2="600" stroke="#9d8b7a" stroke-width="2" stroke-dasharray="4,2"></line>
+  
+  <!-- 顶部标题栏 -->
+  <rect x="350" y="-50" width="900" height="50" fill="#2d7a5e"></rect>
+  <text x="800" y="-19" text-anchor="middle" font-size="26" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">数字孪生系统架构与关键技术</text>
+  
+  <!-- 底部标题栏 -->
+  <rect x="350" y="900" width="900" height="50" fill="#2d7a5e"></rect>
+  <text x="800" y="931" text-anchor="middle" font-size="26" font-weight="bold" fill="white" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">虚实融合智能运维平台</text>
+  
+  <!-- 图表标题 -->
+  <text x="800" y="980" text-anchor="middle" font-size="20" fill="#333" font-family="Source Han Sans CN, Microsoft YaHei, sans-serif">图5.1 基于数字孪生的智能制造系统总体框架</text>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

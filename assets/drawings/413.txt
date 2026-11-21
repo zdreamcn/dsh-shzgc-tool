@@ -1,0 +1,416 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" style="background: white;" width="1400" height="900">
+  <!-- 定义渐变和样式 -->
+  <defs>
+    <!-- Hypoxia-TAM细胞渐变 -->
+    <radialGradient id="cellGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#7ec8e3;stop-opacity:1"></stop>
+      <stop offset="50%" style="stop-color:#5ba8c8;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#4a92b0;stop-opacity:0.9"></stop>
+    </radialGradient>
+    
+    <!-- 内核渐变 -->
+    <radialGradient id="nucleusGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#4a92b0;stop-opacity:0.8"></stop>
+      <stop offset="100%" style="stop-color:#3a7590;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <!-- ADM分子渐变 -->
+    <radialGradient id="admGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#6dd5c3;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#4ab5a3;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <!-- 内皮细胞渐变 -->
+    <radialGradient id="endothelialGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ffd4d4;stop-opacity:1"></stop>
+      <stop offset="50%" style="stop-color:#ffb8b8;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#ffa0a0;stop-opacity:0.9"></stop>
+    </radialGradient>
+    
+    <!-- 拮抗剂渐变 -->
+    <radialGradient id="antagonistGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ff8866;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#dd6644;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <!-- 箭头标记 -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- ============ 左侧：高通透性血管区域 ============ -->
+  <g id="hyperpermeable-section">
+    <!-- 背景虚线框 -->
+    <rect x="20" y="50" width="560" height="620" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="10,5" rx="10"></rect>
+    
+    <!-- 标题 -->
+    <text x="300" y="72" font-size="25" font-weight="bold" font-family="Arial, sans-serif" text-anchor="middle" fill="#333" class="" style="font-size: 25px;">Hyperpermeable vessels</text>
+    
+    <!-- 上层血管结构 -->
+    <g id="upper-vessel-left">
+      <!-- 血管壁 - 粉色背景 -->
+      <rect x="60" y="140" width="480" height="100" fill="#ffd4d4" opacity="0.6" rx="5"></rect>
+      
+      <!-- 内皮细胞 - 上层 -->
+      <ellipse cx="120" cy="170" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="120" cy="170" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="220" cy="175" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="220" cy="175" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="320" cy="170" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="320" cy="170" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <!-- VE-cadherin连接 - 蓝色虚线 -->
+      <line x1="155" y1="172" x2="185" y2="174" stroke="#4a7ba7" stroke-width="3" stroke-dasharray="5,3"></line>
+      <line x1="185" y1="174" x2="192" y2="175" stroke="#4a7ba7" stroke-width="3" stroke-dasharray="5,3"></line>
+      
+      <line x1="255" y1="175" x2="285" y2="172" stroke="#4a7ba7" stroke-width="3" stroke-dasharray="5,3"></line>
+      <line x1="285" y1="172" x2="292" y2="171" stroke="#4a7ba7" stroke-width="3" stroke-dasharray="5,3"></line>
+      
+      <line x1="355" y1="171" x2="390" y2="168" stroke="#4a7ba7" stroke-width="3" stroke-dasharray="5,3"></line>
+      <line x1="425" y1="165" x2="460" y2="162" stroke="#4a7ba7" stroke-width="3" stroke-dasharray="5,3"></line>
+    </g>
+    
+    <!-- 上方的Hypoxia-TAM细胞群 -->
+    <g id="upper-tam-cells-left">
+      <!-- TAM细胞1 -->
+      <path d="M 80 120 Q 65 105 80 90 Q 95 75 115 80 Q 135 85 140 105 Q 135 125 115 130 Q 95 135 80 120 Z" fill="url(#cellGradient)" stroke="#4a92b0" stroke-width="1.5" opacity="0.9"></path>
+      <ellipse cx="105" cy="105" rx="18" ry="18" fill="url(#nucleusGradient)"></ellipse>
+      <ellipse cx="100" cy="100" rx="8" ry="8" fill="#5ba8c8" opacity="0.6"></ellipse>
+      
+      <!-- TAM细胞2 -->
+      <path d="M 380 115 Q 365 100 380 85 Q 395 70 415 75 Q 435 80 440 100 Q 435 120 415 125 Q 395 130 380 115 Z" fill="url(#cellGradient)" stroke="#4a92b0" stroke-width="1.5" opacity="0.9"></path>
+      <ellipse cx="405" cy="100" rx="18" ry="18" fill="url(#nucleusGradient)"></ellipse>
+      <ellipse cx="400" cy="95" rx="8" ry="8" fill="#5ba8c8" opacity="0.6"></ellipse>
+    </g>
+    
+    <!-- ADM分子 - 上方区域 -->
+    <g id="adm-molecules-upper-left">
+      <circle cx="170" cy="130" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="190" cy="125" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="250" cy="135" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="280" cy="128" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="340" cy="132" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="370" cy="127" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="475" cy="135" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="495" cy="128" r="6" fill="url(#admGradient)"></circle>
+    </g>
+    
+    <!-- ADM文字标注 - 上方 -->
+    <text x="240" y="120" font-size="28" font-weight="bold" font-family="Arial, sans-serif" fill="#4ab5a3">ADM</text>
+    
+    <!-- 下层血管结构 -->
+    <g id="lower-vessel-left">
+      <!-- 血管壁 -->
+      <rect x="60" y="430" width="480" height="100" fill="#ffd4d4" opacity="0.6" rx="5"></rect>
+      
+      <!-- 内皮细胞 - 下层 -->
+      <ellipse cx="120" cy="500" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="120" cy="500" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="220" cy="495" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="220" cy="495" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="320" cy="500" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="320" cy="500" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="420" cy="497" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="420" cy="497" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <!-- VE-cadherin连接 - 下层 -->
+      <line x1="155" y1="501" x2="185" y2="496" stroke="#4a7ba7" stroke-width="3" stroke-dasharray="5,3"></line>
+      <line x1="255" y1="495" x2="285" y2="500" stroke="#4a7ba7" stroke-width="3" stroke-dasharray="5,3"></line>
+      <line x1="355" y1="500" x2="385" y2="497" stroke="#4a7ba7" stroke-width="3" stroke-dasharray="5,3"></line>
+      <line x1="455" y1="497" x2="485" y2="495" stroke="#4a7ba7" stroke-width="3" stroke-dasharray="5,3"></line>
+    </g>
+    
+    <!-- 下方的Hypoxia-TAM细胞群 -->
+    <g id="lower-tam-cells-left">
+      <!-- TAM细胞3 -->
+      <path d="M 80 580 Q 65 565 80 550 Q 95 535 115 540 Q 135 545 140 565 Q 135 585 115 590 Q 95 595 80 580 Z" fill="url(#cellGradient)" stroke="#4a92b0" stroke-width="1.5" opacity="0.9"></path>
+      <ellipse cx="105" cy="565" rx="18" ry="18" fill="url(#nucleusGradient)"></ellipse>
+      <ellipse cx="100" cy="560" rx="8" ry="8" fill="#5ba8c8" opacity="0.6"></ellipse>
+      
+      <!-- TAM细胞4 -->
+      <path d="M 380 585 Q 365 570 380 555 Q 395 540 415 545 Q 435 550 440 570 Q 435 590 415 595 Q 395 600 380 585 Z" fill="url(#cellGradient)" stroke="#4a92b0" stroke-width="1.5" opacity="0.9"></path>
+      <ellipse cx="405" cy="570" rx="18" ry="18" fill="url(#nucleusGradient)"></ellipse>
+      <ellipse cx="400" cy="565" rx="8" ry="8" fill="#5ba8c8" opacity="0.6"></ellipse>
+    </g>
+    
+    <!-- ADM分子 - 下方区域 -->
+    <g id="adm-molecules-lower-left">
+      <circle cx="170" cy="560" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="190" cy="555" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="250" cy="565" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="280" cy="558" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="340" cy="562" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="370" cy="557" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="475" cy="565" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="495" cy="558" r="6" fill="url(#admGradient)"></circle>
+    </g>
+  </g>
+  
+  <!-- ============ 中间：Blockade机制 ============ -->
+  <g id="blockade-section">
+    <!-- 背景虚线框 -->
+    <rect x="620" y="200" width="160" height="320" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="10,5" rx="10"></rect>
+    
+    <!-- Blockade箭头和文字 -->
+    <line x1="590" y1="150" x2="810" y2="150" stroke="#333" stroke-width="4" marker-end="url(#arrowhead)"></line>
+    <text x="700" y="145" font-size="25" font-weight="bold" font-family="Arial, sans-serif" text-anchor="middle" fill="#333" class="selected" style="font-size: 25px;">Blockade</text>
+    
+    <!-- TAM细胞 -->
+    <path d="M 660 240 Q 645 225 660 210 Q 675 195 695 200 Q 715 205 720 225 Q 715 245 695 250 Q 675 255 660 240 Z" fill="url(#cellGradient)" stroke="#4a92b0" stroke-width="1.5" opacity="0.9"></path>
+    <ellipse cx="685" cy="225" rx="18" ry="18" fill="url(#nucleusGradient)"></ellipse>
+    <ellipse cx="680" cy="220" rx="8" ry="8" fill="#5ba8c8" opacity="0.6"></ellipse>
+    
+    <!-- ADM分子 -->
+    <circle cx="650" cy="280" r="6" fill="url(#admGradient)"></circle>
+    <circle cx="670" cy="285" r="6" fill="url(#admGradient)"></circle>
+    <circle cx="710" cy="282" r="6" fill="url(#admGradient)"></circle>
+    <circle cx="730" cy="278" r="6" fill="url(#admGradient)"></circle>
+    
+    <!-- ADM受体（蓝色Y型结构） -->
+    <g id="adm-receptor-blockade">
+      <!-- 左侧受体 -->
+      <rect x="643" y="335" width="8" height="25" fill="#5ba8c8" rx="2"></rect>
+      <path d="M 647 335 L 640 325 M 647 335 L 654 325" stroke="#5ba8c8" stroke-width="3" stroke-linecap="round"></path>
+      <circle cx="640" cy="322" r="4" fill="#dd6644"></circle>
+      <circle cx="654" cy="322" r="4" fill="#dd6644"></circle>
+      
+      <!-- 右侧受体 -->
+      <rect x="733" y="335" width="8" height="25" fill="#5ba8c8" rx="2"></rect>
+      <path d="M 737 335 L 730 325 M 737 335 L 744 325" stroke="#5ba8c8" stroke-width="3" stroke-linecap="round"></path>
+      <circle cx="730" cy="322" r="4" fill="#dd6644"></circle>
+      <circle cx="744" cy="322" r="4" fill="#dd6644"></circle>
+    </g>
+    
+    <!-- 内皮细胞层 -->
+    <rect x="635" y="360" width="130" height="60" fill="#ffd4d4" opacity="0.6" rx="5"></rect>
+    
+    <!-- 细胞核 -->
+    <ellipse cx="670" cy="390" rx="25" ry="12" fill="#ffb8b8"></ellipse>
+    <ellipse cx="730" cy="390" rx="25" ry="12" fill="#ffb8b8"></ellipse>
+    
+    <!-- VE-cadherin（蓝色短线，强化连接） -->
+    <line x1="690" y1="375" x2="710" y2="375" stroke="#4a7ba7" stroke-width="4"></line>
+    <line x1="690" y1="385" x2="710" y2="385" stroke="#4a7ba7" stroke-width="4"></line>
+    <line x1="690" y1="395" x2="710" y2="395" stroke="#4a7ba7" stroke-width="4"></line>
+    <line x1="690" y1="405" x2="710" y2="405" stroke="#4a7ba7" stroke-width="4"></line>
+    
+    <!-- 下方的细胞核 -->
+    <ellipse cx="670" cy="470" rx="25" ry="12" fill="#ffb8b8"></ellipse>
+    <ellipse cx="730" cy="470" rx="25" ry="12" fill="#ffb8b8"></ellipse>
+    
+    <!-- 阻断效果 - 红色横线 -->
+    <line x1="640" y1="350" x2="760" y2="350" stroke="#cc3333" stroke-width="5"></line>
+  </g>
+  
+  <!-- ============ 右侧：正常化血管区域 ============ -->
+  <g id="normalized-section">
+    <!-- 背景虚线框 -->
+    <rect x="820" y="50" width="560" height="620" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="10,5" rx="10"></rect>
+    
+    <!-- 标题 -->
+    
+    
+    <!-- 上层血管结构 - 正常化 -->
+    <g id="upper-vessel-right">
+      <!-- 血管壁 -->
+      <rect x="860" y="140" width="480" height="100" fill="#ffd4d4" opacity="0.6" rx="5"></rect>
+      
+      <!-- 内皮细胞 - 排列整齐 -->
+      <ellipse cx="920" cy="170" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="920" cy="170" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="1000" cy="170" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="1000" cy="170" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="1080" cy="170" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="1080" cy="170" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="1160" cy="170" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="1160" cy="170" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="1240" cy="170" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="1240" cy="170" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <!-- VE-cadherin连接 - 强化的蓝色实线 -->
+      <line x1="955" y1="170" x2="965" y2="170" stroke="#4a7ba7" stroke-width="4"></line>
+      <line x1="1035" y1="170" x2="1045" y2="170" stroke="#4a7ba7" stroke-width="4"></line>
+      <line x1="1115" y1="170" x2="1125" y2="170" stroke="#4a7ba7" stroke-width="4"></line>
+      <line x1="1195" y1="170" x2="1205" y2="170" stroke="#4a7ba7" stroke-width="4"></line>
+      
+      <!-- ADM受体与拮抗剂 -->
+      <!-- 受体1 -->
+      <rect x="917" y="152" width="6" height="15" fill="#5ba8c8" rx="1"></rect>
+      <path d="M 920 152 L 915 145 M 920 152 L 925 145" stroke="#5ba8c8" stroke-width="2.5" stroke-linecap="round"></path>
+      <circle cx="915" cy="143" r="3.5" fill="#dd6644"></circle>
+      <circle cx="925" cy="143" r="3.5" fill="#dd6644"></circle>
+      
+      <!-- 受体2 -->
+      <rect x="997" y="152" width="6" height="15" fill="#5ba8c8" rx="1"></rect>
+      <path d="M 1000 152 L 995 145 M 1000 152 L 1005 145" stroke="#5ba8c8" stroke-width="2.5" stroke-linecap="round"></path>
+      <circle cx="995" cy="143" r="3.5" fill="#dd6644"></circle>
+      <circle cx="1005" cy="143" r="3.5" fill="#dd6644"></circle>
+      
+      <!-- 受体3 -->
+      <rect x="1077" y="152" width="6" height="15" fill="#5ba8c8" rx="1"></rect>
+      <path d="M 1080 152 L 1075 145 M 1080 152 L 1085 145" stroke="#5ba8c8" stroke-width="2.5" stroke-linecap="round"></path>
+      <circle cx="1075" cy="143" r="3.5" fill="#dd6644"></circle>
+      <circle cx="1085" cy="143" r="3.5" fill="#dd6644"></circle>
+      
+      <!-- 受体4 -->
+      <rect x="1157" y="152" width="6" height="15" fill="#5ba8c8" rx="1"></rect>
+      <path d="M 1160 152 L 1155 145 M 1160 152 L 1165 145" stroke="#5ba8c8" stroke-width="2.5" stroke-linecap="round"></path>
+      <circle cx="1155" cy="143" r="3.5" fill="#dd6644"></circle>
+      <circle cx="1165" cy="143" r="3.5" fill="#dd6644"></circle>
+      
+      <!-- 受体5 -->
+      <rect x="1237" y="152" width="6" height="15" fill="#5ba8c8" rx="1"></rect>
+      <path d="M 1240 152 L 1235 145 M 1240 152 L 1245 145" stroke="#5ba8c8" stroke-width="2.5" stroke-linecap="round"></path>
+      <circle cx="1235" cy="143" r="3.5" fill="#dd6644"></circle>
+      <circle cx="1245" cy="143" r="3.5" fill="#dd6644"></circle>
+    </g>
+    
+    <!-- ADM antagonist文字标注 -->
+    
+    
+    <!-- 上方的Hypoxia-TAM细胞 -->
+    <g id="upper-tam-cells-right">
+      <path d="M 1180 105 Q 1165 90 1180 75 Q 1195 60 1215 65 Q 1235 70 1240 90 Q 1235 110 1215 115 Q 1195 120 1180 105 Z" fill="url(#cellGradient)" stroke="#4a92b0" stroke-width="1.5" opacity="0.9"></path>
+      <ellipse cx="1205" cy="90" rx="18" ry="18" fill="url(#nucleusGradient)"></ellipse>
+      <ellipse cx="1200" cy="85" rx="8" ry="8" fill="#5ba8c8" opacity="0.6"></ellipse>
+    </g>
+    
+    <!-- ADM分子 - 上方（较少） -->
+    <g id="adm-molecules-upper-right">
+      <circle cx="1120" cy="130" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="1150" cy="125" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="1280" cy="132" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="1310" cy="127" r="6" fill="url(#admGradient)"></circle>
+    </g>
+    
+    <!-- 拮抗剂分子 - 上方 -->
+    <g id="antagonist-upper-right">
+      <circle cx="880" cy="125" r="5" fill="url(#antagonistGradient)"></circle>
+      <circle cx="950" cy="130" r="5" fill="url(#antagonistGradient)"></circle>
+      <circle cx="1020" cy="127" r="5" fill="url(#antagonistGradient)"></circle>
+      <circle cx="1180" cy="132" r="5" fill="url(#antagonistGradient)"></circle>
+      <circle cx="1250" cy="128" r="5" fill="url(#antagonistGradient)"></circle>
+      <circle cx="1320" cy="135" r="5" fill="url(#antagonistGradient)"></circle>
+    </g>
+    
+    <!-- 下层血管结构 - 正常化 -->
+    <g id="lower-vessel-right">
+      <!-- 血管壁 -->
+      <rect x="860" y="430" width="480" height="100" fill="#ffd4d4" opacity="0.6" rx="5"></rect>
+      
+      <!-- 内皮细胞 - 排列整齐 -->
+      <ellipse cx="920" cy="500" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="920" cy="500" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="1000" cy="500" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="1000" cy="500" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="1080" cy="500" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="1080" cy="500" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="1160" cy="500" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="1160" cy="500" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <ellipse cx="1240" cy="500" rx="35" ry="18" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+      <ellipse cx="1240" cy="500" rx="15" ry="8" fill="#ffb8b8" opacity="0.7"></ellipse>
+      
+      <!-- VE-cadherin连接 - 强化 -->
+      <line x1="955" y1="500" x2="965" y2="500" stroke="#4a7ba7" stroke-width="4"></line>
+      <line x1="1035" y1="500" x2="1045" y2="500" stroke="#4a7ba7" stroke-width="4"></line>
+      <line x1="1115" y1="500" x2="1125" y2="500" stroke="#4a7ba7" stroke-width="4"></line>
+      <line x1="1195" y1="500" x2="1205" y2="500" stroke="#4a7ba7" stroke-width="4"></line>
+      
+      <!-- ADM受体与拮抗剂 -->
+      <rect x="917" y="482" width="6" height="15" fill="#5ba8c8" rx="1"></rect>
+      <path d="M 920 482 L 915 475 M 920 482 L 925 475" stroke="#5ba8c8" stroke-width="2.5" stroke-linecap="round"></path>
+      <circle cx="915" cy="473" r="3.5" fill="#dd6644"></circle>
+      <circle cx="925" cy="473" r="3.5" fill="#dd6644"></circle>
+      
+      <rect x="997" y="482" width="6" height="15" fill="#5ba8c8" rx="1"></rect>
+      <path d="M 1000 482 L 995 475 M 1000 482 L 1005 475" stroke="#5ba8c8" stroke-width="2.5" stroke-linecap="round"></path>
+      <circle cx="995" cy="473" r="3.5" fill="#dd6644"></circle>
+      <circle cx="1005" cy="473" r="3.5" fill="#dd6644"></circle>
+      
+      <rect x="1077" y="482" width="6" height="15" fill="#5ba8c8" rx="1"></rect>
+      <path d="M 1080 482 L 1075 475 M 1080 482 L 1085 475" stroke="#5ba8c8" stroke-width="2.5" stroke-linecap="round"></path>
+      <circle cx="1075" cy="473" r="3.5" fill="#dd6644"></circle>
+      <circle cx="1085" cy="473" r="3.5" fill="#dd6644"></circle>
+      
+      <rect x="1157" y="482" width="6" height="15" fill="#5ba8c8" rx="1"></rect>
+      <path d="M 1160 482 L 1155 475 M 1160 482 L 1165 475" stroke="#5ba8c8" stroke-width="2.5" stroke-linecap="round"></path>
+      <circle cx="1155" cy="473" r="3.5" fill="#dd6644"></circle>
+      <circle cx="1165" cy="473" r="3.5" fill="#dd6644"></circle>
+      
+      <rect x="1237" y="482" width="6" height="15" fill="#5ba8c8" rx="1"></rect>
+      <path d="M 1240 482 L 1235 475 M 1240 482 L 1245 475" stroke="#5ba8c8" stroke-width="2.5" stroke-linecap="round"></path>
+      <circle cx="1235" cy="473" r="3.5" fill="#dd6644"></circle>
+      <circle cx="1245" cy="473" r="3.5" fill="#dd6644"></circle>
+    </g>
+    
+    <!-- 下方的Hypoxia-TAM细胞 -->
+    <g id="lower-tam-cells-right">
+      <path d="M 1180 575 Q 1165 560 1180 545 Q 1195 530 1215 535 Q 1235 540 1240 560 Q 1235 580 1215 585 Q 1195 590 1180 575 Z" fill="url(#cellGradient)" stroke="#4a92b0" stroke-width="1.5" opacity="0.9"></path>
+      <ellipse cx="1205" cy="560" rx="18" ry="18" fill="url(#nucleusGradient)"></ellipse>
+      <ellipse cx="1200" cy="555" rx="8" ry="8" fill="#5ba8c8" opacity="0.6"></ellipse>
+    </g>
+    
+    <!-- ADM分子 - 下方 -->
+    <g id="adm-molecules-lower-right">
+      <circle cx="1120" cy="560" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="1150" cy="555" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="1280" cy="562" r="6" fill="url(#admGradient)"></circle>
+      <circle cx="1310" cy="557" r="6" fill="url(#admGradient)"></circle>
+    </g>
+    
+    <!-- 拮抗剂分子 - 下方 -->
+    <g id="antagonist-lower-right">
+      <circle cx="880" cy="555" r="5" fill="url(#antagonistGradient)"></circle>
+      <circle cx="950" cy="560" r="5" fill="url(#antagonistGradient)"></circle>
+      <circle cx="1020" cy="557" r="5" fill="url(#antagonistGradient)"></circle>
+      <circle cx="1180" cy="562" r="5" fill="url(#antagonistGradient)"></circle>
+      <circle cx="1250" cy="558" r="5" fill="url(#antagonistGradient)"></circle>
+      <circle cx="1320" cy="565" r="5" fill="url(#antagonistGradient)"></circle>
+    </g>
+  </g>
+  
+  <!-- ============ 底部：图例说明 ============ -->
+  <g id="legend">
+    <!-- Hypoxia-TAM -->
+    <path d="M 70 730 Q 60 720 70 710 Q 80 700 95 703 Q 110 706 113 720 Q 110 734 95 737 Q 80 740 70 730 Z" fill="url(#cellGradient)" stroke="#4a92b0" stroke-width="1.5" opacity="0.9"></path>
+    <ellipse cx="88" cy="720" rx="12" ry="12" fill="url(#nucleusGradient)"></ellipse>
+    <ellipse cx="85" cy="717" rx="5" ry="5" fill="#5ba8c8" opacity="0.6"></ellipse>
+    <text x="130" y="735" font-size="24" font-family="Arial, sans-serif" fill="#333">Hypoxia-TAM</text>
+    
+    <!-- Endothelial cell -->
+    <ellipse cx="360" cy="720" rx="40" ry="20" fill="url(#endothelialGradient)" stroke="#dd8888" stroke-width="1.5"></ellipse>
+    <ellipse cx="360" cy="720" rx="18" ry="10" fill="#ffb8b8" opacity="0.7"></ellipse>
+    <text x="420" y="735" font-size="24" font-family="Arial, sans-serif" fill="#333">Endothelial cell</text>
+    
+    <!-- VE-cadherin -->
+    <line x1="730" y1="720" x2="800" y2="720" stroke="#4a7ba7" stroke-width="4"></line>
+    <line x1="745" y1="715" x2="755" y2="715" stroke="#4a7ba7" stroke-width="3"></line>
+    <line x1="760" y1="715" x2="770" y2="715" stroke="#4a7ba7" stroke-width="3"></line>
+    <line x1="775" y1="715" x2="785" y2="715" stroke="#4a7ba7" stroke-width="3"></line>
+    <text x="820" y="735" font-size="24" font-family="Arial, sans-serif" fill="#333">VE-cadherin</text>
+    
+    <!-- ADM receptor -->
+    <rect x="1070" y="710" width="7" height="20" fill="#5ba8c8" rx="1"></rect>
+    <path d="M 1073.5 710 L 1067 700 M 1073.5 710 L 1080 700" stroke="#5ba8c8" stroke-width="3" stroke-linecap="round"></path>
+    <circle cx="1067" cy="697" r="4" fill="#dd6644"></circle>
+    <circle cx="1080" cy="697" r="4" fill="#dd6644"></circle>
+    <text x="1100" y="735" font-size="24" font-family="Arial, sans-serif" fill="#333">ADM receptor</text>
+  </g>
+<text x="1052" y="73" font-size="25" font-weight="bold" font-family="Arial, sans-serif" text-anchor="middle" fill="#333" class="" style="font-size: 25px;">Normalized vessels</text><text x="1058" y="111" font-size="25" font-weight="bold" font-family="Arial, sans-serif" text-anchor="middle" fill="#dd6644" class="" style="font-size: 25px;">ADM antagonist</text></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

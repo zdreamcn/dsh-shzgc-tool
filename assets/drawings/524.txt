@@ -1,0 +1,168 @@
+<svg width="1000" height="520" viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg" font-family="'Microsoft YaHei', 'SimHei', sans-serif">
+  <!-- 全局背景 -->
+  <rect width="1000" height="520" fill="#FFFFFF" />
+
+  <!-- 顶部标题行 - 采用深蓝色调 -->
+  <g id="top-headers">
+    <rect x="25" y="10" width="280" height="42" rx="10" stroke="#CFD8DC" stroke-width="1.5" fill="none" />
+    <text x="165" y="38" text-anchor="middle" font-size="18" font-weight="bold">
+      <tspan fill="#1A3C5E">四阶：</tspan><tspan fill="#333">筑基-演练-进阶-发布</tspan>
+    </text>
+    
+    <rect x="325" y="10" width="300" height="42" rx="10" stroke="#CFD8DC" stroke-width="1.5" fill="none" />
+    <text x="475" y="38" text-anchor="middle" font-size="18" font-weight="bold">
+      <tspan fill="#1A3C5E">文档：</tspan><tspan fill="#333">算法设计与逻辑——动脑</tspan>
+    </text>
+
+    <rect x="645" y="10" width="330" height="42" rx="10" stroke="#CFD8DC" stroke-width="1.5" fill="none" />
+    <text x="810" y="38" text-anchor="middle" font-size="18" font-weight="bold">
+      <tspan fill="#1A3C5E">代码：</tspan><tspan fill="#333">程序编写与调试——动手</tspan>
+    </text>
+  </g>
+
+  <!-- 左侧侧边栏标签 (模块, 平台, 评估) - 采用石板灰 -->
+  <g id="left-labels" transform="translate(15, 140)">
+    <!-- Module Label -->
+    <rect x="0" y="0" width="32" height="96" fill="#34495E" />
+    <text x="16" y="48" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="16" font-weight="bold" writing-mode="vertical-rl">模块</text>
+    
+    <!-- Platform Label -->
+    <rect x="0" y="106" width="32" height="96" fill="#34495E" />
+    <text x="16" y="154" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="16" font-weight="bold" writing-mode="vertical-rl">平台</text>
+    
+    <!-- Metrics Label -->
+    <rect x="0" y="212" width="32" height="66" fill="#34495E" />
+    <text x="16" y="245" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="16" font-weight="bold" writing-mode="vertical-rl">评估</text>
+  </g>
+
+  <!-- 水平分割线 (虚线) -->
+  <line x1="20" y1="241" x2="980" y2="241" stroke="#CFD8DC" stroke-dasharray="6,4" />
+  <line x1="20" y1="347" x2="980" y2="347" stroke="#CFD8DC" stroke-dasharray="6,4" />
+
+  <!-- 流程箭头 (>>) - 采用主色蓝 -->
+  <text x="258" y="100" font-size="28" font-weight="bold" fill="#1A3C5E">»</text>
+  <text x="493" y="100" font-size="28" font-weight="bold" fill="#1A3C5E">»</text>
+  <text x="728" y="100" font-size="28" font-weight="bold" fill="#1A3C5E">»</text>
+
+  <!-- 第一阶段: 筑基 (Foundations) -->
+  <g id="stage1" transform="translate(62, 65)">
+    <rect x="0" y="0" width="186" height="46" fill="#1A3C5E" />
+    <text x="10" y="34" fill="white" font-size="30" font-weight="bold">筑基</text>
+    <text x="82" y="20" fill="white" font-size="13">激发逻辑</text>
+    <text x="82" y="38" fill="white" font-size="13">语法筑基</text>
+    <rect x="0" y="46" width="186" height="18" fill="#F0F4F8" stroke="#CFD8DC" />
+    <text x="93" y="60" text-anchor="middle" font-size="12" font-weight="bold">16学时</text>
+
+    <!-- Content (内容) -->
+    <rect x="0" y="75" width="186" height="96" fill="white" stroke="#CFD8DC" />
+    <text x="93" y="100" text-anchor="middle" font-size="14" font-weight="bold">环境搭建体验</text>
+    <text x="93" y="125" text-anchor="middle" font-size="14" font-weight="bold">算法起源 数据构造</text>
+    <text x="93" y="150" text-anchor="middle" font-size="14" font-weight="bold">编程初探</text>
+
+    <!-- Resources (资源) -->
+    <rect x="0" y="181" width="186" height="96" fill="white" stroke="#CFD8DC" />
+    <text x="93" y="215" text-anchor="middle" font-size="14">在线IDE空间</text>
+    <text x="93" y="245" text-anchor="middle" font-size="14">“沙箱+真机”实操环境</text>
+
+    <!-- Evaluation (评价) -->
+    <rect x="0" y="287" width="186" height="66" fill="white" stroke="#CFD8DC" />
+    <text x="10" y="308" font-size="14"><tspan fill="#1A3C5E" font-weight="bold">[文档]</tspan> 逻辑流图笔记</text>
+    <text x="10" y="335" font-size="14"><tspan fill="#455A64" font-weight="bold">[代码]</tspan> 基础语法Demo</text>
+  </g>
+
+  <!-- 第二阶段: 演练 (Architecture) -->
+  <g id="stage2" transform="translate(297, 65)">
+    <rect x="0" y="0" width="186" height="46" fill="#1A3C5E" />
+    <text x="10" y="34" fill="white" font-size="30" font-weight="bold">演练</text>
+    <text x="82" y="20" fill="white" font-size="13">框架演练</text>
+    <text x="82" y="38" fill="white" font-size="13">中间件赋能</text>
+    <rect x="0" y="46" width="186" height="18" fill="#F0F4F8" stroke="#CFD8DC" />
+    <text x="93" y="60" text-anchor="middle" font-size="12" font-weight="bold">32学时</text>
+
+    <!-- Content (内容) -->
+    <rect x="0" y="75" width="186" height="96" fill="white" stroke="#CFD8DC" />
+    <text x="93" y="100" text-anchor="middle" font-size="14" font-weight="bold">后端路由设计</text>
+    <text x="93" y="125" text-anchor="middle" font-size="14" font-weight="bold">数据库建模</text>
+    <text x="93" y="150" text-anchor="middle" font-size="14" font-weight="bold">API接口标准</text>
+
+    <!-- Resources (资源) -->
+    <rect x="0" y="181" width="186" height="96" fill="white" stroke="#CFD8DC" />
+    <text x="93" y="205" text-anchor="middle" font-size="14">项目需求文档库</text>
+    <text x="93" y="230" text-anchor="middle" font-size="14">走进联合实验室</text>
+    <text x="93" y="255" text-anchor="middle" font-size="14">AI辅助开发场景</text>
+
+    <!-- Evaluation (评价) -->
+    <rect x="0" y="287" width="186" height="66" fill="white" stroke="#CFD8DC" />
+    <text x="10" y="308" font-size="14"><tspan fill="#1A3C5E" font-weight="bold">[文档]</tspan> 系统架构拓扑</text>
+    <text x="10" y="335" font-size="14"><tspan fill="#455A64" font-weight="bold">[代码]</tspan> 模块化原型包</text>
+  </g>
+
+  <!-- 第三阶段: 进阶 (Optimization) -->
+  <g id="stage3" transform="translate(532, 65)">
+    <rect x="0" y="0" width="186" height="46" fill="#1A3C5E" />
+    <text x="10" y="34" fill="white" font-size="30" font-weight="bold">进阶</text>
+    <text x="82" y="20" fill="white" font-size="13">并发选择</text>
+    <text x="82" y="38" fill="white" font-size="13">性能精研</text>
+    <rect x="0" y="46" width="186" height="18" fill="#F0F4F8" stroke="#CFD8DC" />
+    <text x="93" y="60" text-anchor="middle" font-size="12" font-weight="bold">16学时</text>
+
+    <!-- Content (内容) -->
+    <rect x="0" y="75" width="186" height="96" fill="white" stroke="#CFD8DC" />
+    <text x="93" y="100" text-anchor="middle" font-size="14" font-weight="bold">安全加密算法</text>
+    <text x="93" y="125" text-anchor="middle" font-size="14" font-weight="bold">开源协议文化</text>
+    <text x="93" y="150" text-anchor="middle" font-size="14" font-weight="bold">DevOps自动化</text>
+
+    <!-- Resources (资源) -->
+    <rect x="0" y="181" width="186" height="96" fill="white" stroke="#CFD8DC" />
+    <text x="93" y="205" text-anchor="middle" font-size="14">灰度发布测试环境</text>
+    <text x="93" y="230" text-anchor="middle" font-size="14">Code Review工作站</text>
+    <text x="93" y="255" text-anchor="middle" font-size="14">专家远程指导平台</text>
+
+    <!-- Evaluation (评价) -->
+    <rect x="0" y="287" width="186" height="66" fill="white" stroke="#CFD8DC" />
+    <text x="10" y="308" font-size="14"><tspan fill="#1A3C5E" font-weight="bold">[文档]</tspan> 负载均衡方案</text>
+    <text x="10" y="335" font-size="14"><tspan fill="#455A64" font-weight="bold">[代码]</tspan> 高可用稳健版本</text>
+  </g>
+
+  <!-- 第四阶段: 发布 (Deployment) -->
+  <g id="stage4" transform="translate(767, 65)">
+    <rect x="0" y="0" width="186" height="46" fill="#1A3C5E" />
+    <text x="10" y="34" fill="white" font-size="30" font-weight="bold">发布</text>
+    <text x="82" y="20" fill="white" font-size="13">工程产出</text>
+    <text x="82" y="38" fill="white" font-size="13">运维监控</text>
+    <rect x="0" y="46" width="186" height="18" fill="#F0F4F8" stroke="#CFD8DC" />
+    <text x="93" y="60" text-anchor="middle" font-size="12" font-weight="bold">1周</text>
+
+    <!-- Content (内容) -->
+    <rect x="0" y="75" width="186" height="96" fill="white" stroke="#CFD8DC" />
+    <text x="93" y="100" text-anchor="middle" font-size="14" font-weight="bold">容器化集成交付</text>
+    <text x="93" y="125" text-anchor="middle" font-size="14" font-weight="bold">技术白皮书</text>
+    <text x="93" y="150" text-anchor="middle" font-size="14" font-weight="bold">智能体集群部署</text>
+
+    <!-- Resources (资源) -->
+    <rect x="0" y="181" width="186" height="96" fill="white" stroke="#CFD8DC" />
+    <text x="93" y="235" text-anchor="middle" font-size="14">版本发布·路演宣讲</text>
+
+    <!-- Evaluation (评价) -->
+    <rect x="0" y="287" width="186" height="66" fill="white" stroke="#CFD8DC" />
+    <text x="10" y="308" font-size="14"><tspan fill="#1A3C5E" font-weight="bold">[文档]</tspan> 工程师画像</text>
+    <text x="10" y="335" font-size="14"><tspan fill="#455A64" font-weight="bold">[代码]</tspan> 全站成品+演示</text>
+  </g>
+
+  <!-- 底部针对性突破区域 -->
+  <g id="bottom-bar" transform="translate(320, 470)">
+    <!-- 靶向图标 -->
+    <circle cx="15" cy="15" r="14" fill="none" stroke="#1A3C5E" stroke-width="1" />
+    <circle cx="15" cy="15" r="9" fill="none" stroke="#1A3C5E" stroke-width="1" />
+    <circle cx="15" cy="15" r="5" fill="#1A3C5E" />
+    <path d="M4,15 L26,15 M15,4 L15,26" stroke="#1A3C5E" stroke-width="1.2" />
+    
+    <text x="40" y="22" fill="#1A3C5E" font-size="18" font-weight="bold">针对突破</text>
+    
+    <rect x="125" y="0" width="180" height="32" rx="16" stroke="#CFD8DC" stroke-width="1.5" fill="none" />
+    <text x="215" y="23" text-anchor="middle" fill="#1A3C5E" font-size="18" font-weight="bold">技术栈更迭难追赶</text>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

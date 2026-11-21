@@ -1,0 +1,144 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 841.9 595.3" style="enable-background:new 0 0 841.9 595.3;" xml:space="preserve" width="841.9" height="595.3">
+<style type="text/css">
+  .st0{fill:#EFEDFC;stroke:#5041D8;stroke-width:2;stroke-miterlimit:10;}
+  .st1{fill:#FEF6E9;stroke:#CEA03A;stroke-width:2;stroke-miterlimit:10;}
+  .st2{fill:#E8F6EF;stroke:#009944;stroke-width:2;stroke-miterlimit:10;}
+  .st3{fill:#5041D8;}
+  .st4{fill:#CEA03A;}
+  .st5{fill:#009944;}
+  .st6{fill:#231815;}
+  .st7{fill:none;stroke:#C30D23;stroke-width:3;stroke-linecap:round;}
+  .st8{fill:none;stroke:#C30D23;stroke-width:2;stroke-linecap:round;stroke-dasharray:8,4;}
+  .st9{fill:#C30D23;}
+  .st10{fill:#FFFFFF;}
+  .st11{font-family:'SourceHanSansCN-Bold';}
+  .st12{font-size:24px;}
+  .st13{font-size:16px;}
+  .st14{font-size:12px;}
+  .st15{fill:none;stroke:#231815;stroke-width:0.5;stroke-dasharray:4,2;}
+  .st16{fill-opacity:0.3;}
+  .st17{fill-opacity:0.5;}
+  .st18{fill-opacity:0.7;}
+</style>
+
+<!-- 主标题 -->
+<text x="420.95" y="50" class="st6 st11 st12" text-anchor="middle">碳达峰碳中和路径层级</text>
+
+<!-- 外层圆环 - 宏观政策 -->
+<circle class="st2 st16" cx="420.95" cy="280" r="200"></circle>
+
+<!-- 中层圆环 - 技术路径 -->
+<circle class="st1 st17" cx="420.95" cy="280" r="140"></circle>
+
+<!-- 内层圆环 - 核心目标 -->
+<circle class="st0 st18" cx="420.95" cy="281" r="80"></circle>
+
+<!-- 中心圆 - 2060碳中和 -->
+<circle class="st9" cx="420.95" cy="280" r="40" opacity="0.9"></circle>
+<text x="420.95" y="276" class="st10 st11 st13" text-anchor="middle">2060</text>
+<text x="420.95" y="292" class="st10 st11 st13" text-anchor="middle">碳中和</text>
+
+<!-- 内层标签 (核心目标) -->
+
+
+
+
+
+<!-- 中层标签 (技术路径) - 使用极坐标分布 -->
+<g transform="translate(420.95,280)">
+  <text x="0" y="-110" class="st6 st11 st14" text-anchor="middle">清洁能源</text>
+  <text x="78" y="-78" class="st6 st11 st14" text-anchor="middle">储能技术</text>
+  <text x="110" y="0" class="st6 st11 st14" text-anchor="middle">CCUS</text>
+  <text x="78" y="78" class="st6 st11 st14" text-anchor="middle">氢能</text>
+  <text x="0" y="110" class="st6 st11 st14" text-anchor="middle">电气化</text>
+  <text x="-78" y="78" class="st6 st11 st14" text-anchor="middle">能效提升</text>
+  <text x="-108" y="-2" class="st6 st11 st14" text-anchor="middle">循环经济</text>
+  <text x="-78" y="-78" class="st6 st11 st14" text-anchor="middle">生态碳汇</text>
+</g>
+
+<!-- 外层标签 (宏观政策) - 分8个扇区 -->
+<g transform="translate(420.95,280)">
+  <text x="0" y="-170" class="st5 st11 st14" text-anchor="middle">碳排放权交易</text>
+  <text x="120" y="-120" class="st5 st11 st14" text-anchor="middle">绿色金融</text>
+  <text x="170" y="0" class="st5 st11 st14" text-anchor="middle" style="opacity: 1;">策略激励</text>
+  <text x="120" y="120" class="st5 st11 st14" text-anchor="middle">技术创新</text>
+  <text x="0" y="170" class="st5 st11 st14" text-anchor="middle">国际合作</text>
+  <text x="-120" y="120" class="st5 st11 st14" text-anchor="middle">标准体系</text>
+  <text x="-170" y="0" class="st5 st11 st14" text-anchor="middle">监管机制</text>
+  <text x="-120" y="-120" class="st5 st11 st14" text-anchor="middle">试点示范</text>
+</g>
+
+<!-- 连接线 - 从中心向外的辐射线 -->
+<g transform="translate(420.95,280)">
+  <line class="st7" x1="0" y1="-40" x2="0" y2="-70"></line>
+  <line class="st7" x1="28" y1="-28" x2="65" y2="-65"></line>
+  <line class="st7" x1="40" y1="0" x2="70" y2="0"></line>
+  <line class="st7" x1="28" y1="28" x2="65" y2="65"></line>
+  <line class="st7" x1="0" y1="40" x2="0" y2="70"></line>
+  <line class="st7" x1="-28" y1="28" x2="-65" y2="65"></line>
+  <line class="st7" x1="-40" y1="0" x2="-70" y2="0"></line>
+  <line class="st7" x1="-28" y1="-28" x2="-65" y2="-65"></line>
+</g>
+
+<!-- 虚线连接 - 中层到外层 -->
+<g transform="translate(420.95,280)">
+  <line class="st8" x1="0" y1="-80" x2="0" y2="-130"></line>
+  <line class="st8" x1="78" y1="-78" x2="100" y2="-100"></line>
+  <line class="st8" x1="80" y1="0" x2="130" y2="0"></line>
+  <line class="st8" x1="78" y1="78" x2="100" y2="100"></line>
+  <line class="st8" x1="0" y1="80" x2="0" y2="130"></line>
+  <line class="st8" x1="-78" y1="78" x2="-100" y2="100"></line>
+  <line class="st8" x1="-80" y1="0" x2="-130" y2="0"></line>
+  <line class="st8" x1="-78" y1="-78" x2="-100" y2="-100"></line>
+</g>
+
+<!-- 左侧时间轴 -->
+<rect class="st15" x="60" y="200" width="100" height="160" rx="3"></rect>
+<text x="110" y="220" class="st6 st11 st14" text-anchor="middle">时间节点</text>
+<line class="st6" x1="80" y1="230" x2="80" y2="340"></line>
+<circle class="st9" cx="80" cy="250" r="3"></circle>
+<text x="90" y="254" class="st6 st11 st14">2025 试点</text>
+<circle class="st9" cx="80" cy="280" r="3"></circle>
+<text x="90" y="284" class="st6 st11 st14">2030 达峰</text>
+<circle class="st9" cx="80" cy="310" r="3"></circle>
+<text x="90" y="314" class="st6 st11 st14">2035 稳降</text>
+<circle class="st9" cx="80" cy="340" r="3"></circle>
+<text x="90" y="344" class="st6 st11 st14">2060 中和</text>
+
+<!-- 右侧关键指标 -->
+<rect class="st15" x="681" y="200" width="100" height="160" rx="3"></rect>
+<text x="731" y="220" class="st6 st11 st14" text-anchor="middle">关键指标</text>
+<text x="691" y="250" class="st6 st11 st14">碳强度</text>
+<text x="736" y="250" class="st4 st11 st14">-65%</text>
+<text x="691" y="280" class="st6 st11 st14">非化石</text>
+<text x="744" y="280" class="st5 st11 st14">80%</text>
+<text x="691" y="310" class="st6 st11 st14">森林率</text>
+<text x="744" y="310" class="st5 st11 st14">26%</text>
+<text x="691" y="340" class="st6 st11 st14">绿色GDP</text>
+<text x="744" y="340" class="st3 st11 st14">95%</text>
+
+<!-- 底部三个核心驱动力 -->
+<g id="drivers">
+  <ellipse class="st1" cx="270" cy="519" rx="60" ry="30"></ellipse>
+  <text x="270" y="525" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">策略驱动</text>
+  
+  <ellipse class="st2" cx="420.95" cy="519" rx="60" ry="30"></ellipse>
+  
+  
+  <ellipse class="st0" cx="570" cy="519" rx="60" ry="30"></ellipse>
+  
+</g>
+
+<!-- 驱动力向上的箭头 -->
+<path class="st9" d="M270,470 l-5,0 l10,-10 l10,10 l-5,0" opacity="0.5" transform="translate(-7,19)"></path>
+<path class="st9" d="M420.95,470 l-5,0 l10,-10 l10,10 l-5,0" opacity="0.5" transform="translate(-3,19)"></path>
+<path class="st9" d="M570,470 l-5,0 l10,-10 l10,10 l-5,0" opacity="0.5" transform="translate(-4,19)"></path>
+
+<!-- 底部图号 -->
+<text x="420.95" y="577" class="st6 st11 st14" text-anchor="middle">图2.5 碳中和路径三层同心圆体系</text>
+
+<text x="417" y="525" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">市场驱动</text><text x="568" y="527" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">技术驱动</text><text x="-80" y="0" class="st6 st11 st14" text-anchor="middle">循环经济</text><text x="-80" y="0" class="st6 st11 st14" text-anchor="middle">循环经济</text><text x="-48" y="-78" class="st6 st11 st14" text-anchor="middle">生态碳汇</text><text x="423" y="358" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">绿色发展</text><text x="421" y="215" class="st6 st11 st14" text-anchor="middle" style="opacity: 1;">2030碳达峰</text></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

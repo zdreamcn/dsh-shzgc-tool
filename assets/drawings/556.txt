@@ -1,0 +1,229 @@
+<svg width="1000" height="650" viewBox="0 0 1000 650" xmlns="http://www.w3.org/2000/svg">
+  
+  <!-- ==================== 定义滤镜与渐变 ==================== -->
+  <defs>
+    <!-- 主背景渐变 -->
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#f8f9fa;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#e9ecef;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- 核心模块：靛蓝渐变 -->
+    <linearGradient id="indigoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#2b2d42;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4a4e69;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- 核心模块：暖红渐变 -->
+    <linearGradient id="coralGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#d90429;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#ef233c;stop-opacity:0.8" />
+    </linearGradient>
+    
+    <!-- 装饰线条阴影 -->
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
+      <feOffset dx="1" dy="1" result="offsetblur"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.2"/>
+      </feComponentTransfer>
+      <feMerge> 
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- 箭头标记 -->
+    <marker id="arrowEnd" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#2b2d42" />
+    </marker>
+    <marker id="arrowEndRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#ef233c" />
+    </marker>
+  </defs>
+
+  <!-- ==================== 0. 全局背景层 ==================== -->
+  <rect width="1000" height="650" fill="url(#bgGradient)"></rect>
+  
+  <!-- 背景装饰网格 (科技感) -->
+  <g stroke="#dee2e6" stroke-width="1">
+    <line x1="100" y1="50" x2="100" y2="600" stroke-dasharray="4,4"/>
+    <line x1="900" y1="50" x2="900" y2="600" stroke-dasharray="4,4"/>
+    <line x1="500" y1="50" x2="500" y2="600" stroke-dasharray="8,8" stroke="#ced4da"/>
+    
+    <line x1="50" y1="150" x2="950" y2="150" stroke-dasharray="4,4"/>
+    <line x1="50" y1="500" x2="950" y2="500" stroke-dasharray="4,4"/>
+  </g>
+
+  <!-- ==================== 1. 顶部标题区域 ==================== -->
+  <g transform="translate(500, 60)">
+    <text x="0" y="0" font-family="Microsoft YaHei" font-size="26" font-weight="bold" fill="#2b2d42" text-anchor="middle">多模态深度学习交互架构</text>
+    <text x="0" y="30" font-family="Arial" font-size="14" fill="#6c757d" text-anchor="middle">MULTIMODAL DEEP LEARNING ARCHITECTURE</text>
+    <line x1="-200" y1="45" x2="200" y2="45" stroke="#ef233c" stroke-width="3"/>
+  </g>
+
+  <!-- ==================== 2. 左侧：输入维度 (INPUT) ==================== -->
+  <!-- 样式：悬浮的卡片堆叠 -->
+  
+  <g transform="translate(80, 180)">
+    <!-- 标题 -->
+    <rect x="0" y="-30" width="220" height="30" rx="5" fill="#2b2d42"></rect>
+    <text x="110" y="-10" font-family="Microsoft YaHei" font-size="16" fill="#fff" text-anchor="middle" font-weight="bold">认知资源输入</text>
+    
+    <!-- 模块1 -->
+    <g transform="translate(10, 10)">
+      <rect x="0" y="0" width="200" height="60" rx="5" fill="#fff" stroke="#adb5bd" stroke-width="1" filter="url(#dropShadow)"></rect>
+      <rect x="0" y="0" width="10" height="60" rx="5" fill="#8d99ae"></rect> <!-- 色条 -->
+      <text x="25" y="25" font-family="Microsoft YaHei" font-size="15" fill="#2b2d42" font-weight="bold">结构化知识图谱</text>
+      <text x="25" y="45" font-family="Microsoft YaHei" font-size="12" fill="#6c757d">知识点关联与逻辑索引</text>
+    </g>
+
+    <!-- 模块2 -->
+    <g transform="translate(10, 85)">
+      <rect x="0" y="0" width="200" height="60" rx="5" fill="#fff" stroke="#adb5bd" stroke-width="1" filter="url(#dropShadow)"></rect>
+      <rect x="0" y="0" width="10" height="60" rx="5" fill="#8d99ae"></rect>
+      <text x="25" y="25" font-family="Microsoft YaHei" font-size="15" fill="#2b2d42" font-weight="bold">情境化脚手架</text>
+      <text x="25" y="45" font-family="Microsoft YaHei" font-size="12" fill="#6c757d">最近发展区辅助支持</text>
+    </g>
+
+    <!-- 模块3 -->
+    <g transform="translate(10, 160)">
+      <rect x="0" y="0" width="200" height="60" rx="5" fill="#fff" stroke="#adb5bd" stroke-width="1" filter="url(#dropShadow)"></rect>
+      <rect x="0" y="0" width="10" height="60" rx="5" fill="#8d99ae"></rect>
+      <text x="25" y="25" font-family="Microsoft YaHei" font-size="15" fill="#2b2d42" font-weight="bold">多维感知通道</text>
+      <text x="25" y="45" font-family="Microsoft YaHei" font-size="12" fill="#6c757d">视听触多模态融合</text>
+    </g>
+    
+    <!-- 连接线：指向中心 -->
+    <path d="M 220,40 C 260,40 260,150 300,180" fill="none" stroke="#2b2d42" stroke-width="2" marker-end="url(#arrowEnd)" stroke-dasharray="5,3"></path>
+    <path d="M 220,115 C 250,115 250,180 300,190" fill="none" stroke="#2b2d42" stroke-width="2" marker-end="url(#arrowEnd)" stroke-dasharray="5,3"></path>
+    <path d="M 220,190 C 260,190 260,220 300,200" fill="none" stroke="#2b2d42" stroke-width="2" marker-end="url(#arrowEnd)" stroke-dasharray="5,3"></path>
+  </g>
+
+  <!-- ==================== 3. 中间：核心交互引擎 (CORE) ==================== -->
+  <!-- 样式：独特的“六边形+梯形”咬合结构 -->
+
+  <g transform="translate(360, 150)">
+    
+    <!-- 底部底座 (梯形) -->
+    <polygon points="0,300 280,300 320,350 -40,350" fill="#e9ecef" stroke="#ced4da" stroke-width="1"></polygon>
+    <text x="140" y="335" font-family="Microsoft YaHei" font-size="14" fill="#6c757d" text-anchor="middle" letter-spacing="2">底层数据支撑环境</text>
+
+    <!-- 核心圆环背景 -->
+    <circle cx="140" cy="150" r="130" fill="none" stroke="#dee2e6" stroke-width="30" opacity="0.5"></circle>
+    <circle cx="140" cy="150" r="130" fill="none" stroke="#2b2d42" stroke-width="1" stroke-dasharray="10,10"></circle>
+
+    <!-- 核心 A：深蓝六边形 (逻辑处理) -->
+    <g transform="translate(60, 40)">
+      <polygon points="80,0 150,40 150,120 80,160 10,120 10,40" fill="url(#indigoGradient)" stroke="#fff" stroke-width="2"></polygon>
+      <text x="80" y="70" font-family="Microsoft YaHei" font-size="16" fill="#fff" text-anchor="middle" font-weight="bold">逻辑内化</text>
+      <text x="80" y="95" font-family="Microsoft YaHei" font-size="12" fill="#ced4da" text-anchor="middle">Internalization</text>
+      <!-- 内部图标装饰 -->
+      <circle cx="80" cy="110" r="4" fill="#fff" opacity="0.6"/>
+      <circle cx="65" cy="125" r="3" fill="#fff" opacity="0.4"/>
+      <circle cx="95" cy="125" r="3" fill="#fff" opacity="0.4"/>
+    </g>
+
+    <!-- 核心 B：暖红倒三角/梯形 (情感交互) - 与六边形叠加 -->
+    <g transform="translate(60, 140)">
+       <path d="M 10,40 L 150,40 L 120,110 L 40,110 Z" fill="url(#coralGradient)" stroke="#fff" stroke-width="2" opacity="0.9"></path>
+       <text x="80" y="75" font-family="Microsoft YaHei" font-size="16" fill="#fff" text-anchor="middle" font-weight="bold">情感共鸣</text>
+       <text x="80" y="95" font-family="Microsoft YaHei" font-size="12" fill="#ffe5d9" text-anchor="middle">Resonance</text>
+    </g>
+    
+    <!-- 卫星节点：围绕核心 -->
+    <!-- 顶部节点 -->
+    <rect x="90" y="-30" width="100" height="30" rx="15" fill="#fff" stroke="#2b2d42" stroke-width="2"></rect>
+    <text x="140" y="-10" font-family="Microsoft YaHei" font-size="12" fill="#2b2d42" text-anchor="middle">元认知监控</text>
+    <line x1="140" y1="0" x2="140" y2="40" stroke="#2b2d42" stroke-width="1"/>
+
+    <!-- 左右装饰弧线 -->
+    <path d="M -20,150 Q -20,50 60,40" fill="none" stroke="#ef233c" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#arrowEndRed)"></path>
+    <text x="-35" y="100" font-family="Microsoft YaHei" font-size="12" fill="#ef233c" transform="rotate(-90, -35, 100)">动态评估</text>
+
+    <path d="M 300,150 Q 300,50 220,40" fill="none" stroke="#ef233c" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#arrowEndRed)"></path>
+     <text x="315" y="100" font-family="Microsoft YaHei" font-size="12" fill="#ef233c" transform="rotate(90, 315, 100)">实时干预</text>
+  </g>
+
+  <!-- ==================== 4. 右侧：输出维度 (OUTPUT) ==================== -->
+  <!-- 样式：蜂窝状/聚合状 -->
+
+  <g transform="translate(700, 180)">
+    <!-- 标题 -->
+    <rect x="0" y="-30" width="220" height="30" rx="5" fill="#ef233c"></rect>
+    <text x="110" y="-10" font-family="Microsoft YaHei" font-size="16" fill="#fff" text-anchor="middle" font-weight="bold">素养能力生成</text>
+
+    <!-- 连接线：从中心来 -->
+    <line x1="-60" y1="50" x2="0" y2="50" stroke="#2b2d42" stroke-width="3" marker-end="url(#arrowEnd)"/>
+    
+    <!-- 输出模块：六边形组合 -->
+    <g transform="translate(10, 20)">
+      <!-- 上 -->
+      <path d="M 25,0 L 75,0 L 100,43 L 75,86 L 25,86 L 0,43 Z" fill="#fff" stroke="#2b2d42" stroke-width="1.5"></path>
+      <text x="50" y="38" font-family="Microsoft YaHei" font-size="13" fill="#2b2d42" text-anchor="middle" font-weight="bold">批判思维</text>
+      <text x="50" y="55" font-family="Microsoft YaHei" font-size="10" fill="#6c757d" text-anchor="middle">Critical</text>
+
+      <!-- 中（错位） -->
+      <g transform="translate(80, 50)">
+         <path d="M 25,0 L 75,0 L 100,43 L 75,86 L 25,86 L 0,43 Z" fill="#2b2d42" stroke="#fff" stroke-width="1.5"></path>
+         <text x="50" y="38" font-family="Microsoft YaHei" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">问题解决</text>
+         <text x="50" y="55" font-family="Microsoft YaHei" font-size="10" fill="#adb5bd" text-anchor="middle">Solving</text>
+      </g>
+
+      <!-- 下 -->
+      <g transform="translate(0, 100)">
+         <path d="M 25,0 L 75,0 L 100,43 L 75,86 L 25,86 L 0,43 Z" fill="#fff" stroke="#2b2d42" stroke-width="1.5"></path>
+         <text x="50" y="38" font-family="Microsoft YaHei" font-size="13" fill="#2b2d42" text-anchor="middle" font-weight="bold">创新实践</text>
+         <text x="50" y="55" font-family="Microsoft YaHei" font-size="10" fill="#6c757d" text-anchor="middle">Creative</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- ==================== 5. 底部：反馈循环 (LOOP) ==================== -->
+  <g transform="translate(0, 520)">
+    <!-- 背景条 -->
+    <rect x="150" y="0" width="700" height="80" rx="40" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1"></rect>
+    
+    <!-- 循环箭头路径 -->
+    <path d="M 800,40 L 200,40" fill="none" stroke="#adb5bd" stroke-width="4" marker-end="url(#arrowEnd)"></path>
+    
+    <!-- 节点1 -->
+    <circle cx="700" cy="40" r="25" fill="#fff" stroke="#ef233c" stroke-width="2"></circle>
+    <text x="700" y="45" font-family="Microsoft YaHei" font-size="12" fill="#ef233c" text-anchor="middle">成效</text>
+    
+    <!-- 节点2 -->
+    <circle cx="500" cy="40" r="25" fill="#fff" stroke="#6c757d" stroke-width="2"></circle>
+    <text x="500" y="45" font-family="Microsoft YaHei" font-size="12" fill="#6c757d" text-anchor="middle">分析</text>
+
+    <!-- 节点3 -->
+    <circle cx="300" cy="40" r="25" fill="#fff" stroke="#2b2d42" stroke-width="2"></circle>
+    <text x="300" y="45" font-family="Microsoft YaHei" font-size="12" fill="#2b2d42" text-anchor="middle">迭代</text>
+    
+    <!-- 说明文字 -->
+    <text x="500" y="75" font-family="Microsoft YaHei" font-size="14" fill="#2b2d42" text-anchor="middle" font-weight="bold">全周期数据驱动反馈迭代闭环</text>
+  </g>
+
+  <!-- ==================== 6. 装饰性细节增强 (Richness) ==================== -->
+  
+  <!-- 左侧连接点的点缀 -->
+  <circle cx="300" cy="200" r="4" fill="#ef233c" />
+  <circle cx="300" cy="230" r="4" fill="#ef233c" />
+  
+  <!-- 右侧发散的小颗粒 -->
+  <circle cx="850" cy="220" r="3" fill="#2b2d42" opacity="0.6"/>
+  <circle cx="870" cy="210" r="2" fill="#2b2d42" opacity="0.4"/>
+  <circle cx="860" cy="350" r="3" fill="#2b2d42" opacity="0.6"/>
+  
+  <!-- 图例/说明角落 -->
+  <g transform="translate(850, 580)">
+    <rect x="0" y="0" width="120" height="50" rx="5" fill="#fff" stroke="#dee2e6" stroke-width="1"></rect>
+    <rect x="10" y="15" width="15" height="15" rx="3" fill="#2b2d42"></rect>
+    <text x="35" y="27" font-family="Microsoft YaHei" font-size="12" fill="#333">核心处理</text>
+    <rect x="10" y="32" width="15" height="15" rx="3" fill="#ef233c"></rect>
+    <text x="35" y="44" font-family="Microsoft YaHei" font-size="12" fill="#333">动态交互</text>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

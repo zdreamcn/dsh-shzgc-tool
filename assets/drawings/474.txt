@@ -1,0 +1,174 @@
+<svg width="1400" height="700" viewBox="0 0 1400 700" xmlns="http://www.w3.org/2000/svg">
+  <!-- 
+    修改主题：个人知识管理体系 (PKM)
+    修改内容：所有文字已替换，去除了敏感词
+    样式保留：原封不动
+  -->
+  
+  <defs>
+    <!-- 定义箭头 -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" 
+    refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#000" />
+    </marker>
+    
+    <!-- 字体样式定义 -->
+    <style>
+      .main-circle { fill: none; stroke: #000; stroke-width: 2; }
+      .small-circle { fill: #fff; stroke: #000; stroke-width: 2; } /* 填充白色以遮挡背景 */
+      .dashed-line { fill: none; stroke: #000; stroke-width: 2; stroke-dasharray: 6,4; marker-end: url(#arrowhead); }
+      .solid-line { fill: none; stroke: #000; stroke-width: 2; marker-end: url(#arrowhead); }
+      .straight-line { stroke: #000; stroke-width: 2; }
+      
+      text { font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif; text-anchor: middle; }
+      
+      /* 顶部标签 */
+      .top-label-cn { font-size: 14px; font-weight: bold; }
+      .top-label-en { font-size: 10px; fill: #333; }
+      
+      /* 大圆内文字 */
+      .circle-title-cn { font-size: 24px; font-weight: bold; letter-spacing: 2px; }
+      .circle-en { font-size: 14px; fill: #333; }
+      .circle-en-multiline { font-size: 12px; fill: #333; } /* 长英文换行 */
+      
+      /* 小圆内文字 */
+      .circle-sub-cn { font-size: 14px; font-weight: bold; } 
+      .circle-en-small { font-size: 10px; fill: #333; } 
+      
+      /* 底部软件名 -> 改为阶段关键词 */
+      .bottom-label { font-size: 14px; fill: #333; }
+
+      /* 底部总标题 */
+      .footer-title-cn { font-size: 28px; font-weight: bold; letter-spacing: 2px; }
+      .footer-title-en { font-size: 18px; fill: #555; }
+    </style>
+  </defs>
+
+  <!-- 背景白色 -->
+  <rect width="100%" height="100%" fill="#f9f9f9" />
+
+  <!-- ==================== 第一部分 (左侧) ==================== -->
+
+  <!-- GROUP 1: 信息获取 -->
+  <g transform="translate(200, 300)">
+    <text x="0" y="-110" class="top-label-cn">信息摄入（广度）</text>
+    <text x="0" y="-95" class="top-label-en">Info Intake (Breadth)</text>
+    <circle cx="0" cy="0" r="85" class="main-circle" />
+    <text x="0" y="-15" class="circle-title-cn">广泛</text>
+    <text x="0" y="15" class="circle-title-cn">阅读</text>
+    <text x="0" y="40" class="circle-en">Extensive Reading</text>
+    <text x="0" y="130" class="bottom-label">Capture</text>
+    <!-- 左侧输入线 -->
+    <path d="M-130,0 L-85,0" stroke="#000" stroke-width="2" />
+  </g>
+
+  <!-- CONNECTOR 1: 筛选 -->
+  <g transform="translate(330, 300)">
+    <circle cx="0" cy="0" r="40" class="small-circle" />
+    <text x="0" y="-5" class="circle-sub-cn">筛选器</text>
+    <text x="0" y="10" class="circle-en-small">Filter</text>
+  </g>
+
+  <!-- GROUP 2: 知识整理 -->
+  <g transform="translate(460, 300)">
+    <text x="0" y="-110" class="top-label-cn">知识存储（有序）</text>
+    <text x="0" y="-95" class="top-label-en">Knowledge Storage (Order)</text>
+    <circle cx="0" cy="0" r="85" class="main-circle" />
+    <text x="0" y="-15" class="circle-title-cn">笔记</text>
+    <text x="0" y="15" class="circle-title-cn">归档</text>
+    <text x="0" y="40" class="circle-en">Note Archiving</text>
+    <text x="0" y="130" class="bottom-label">Organize</text>
+  </g>
+
+  <!-- ARROWS 1-2 -->
+  <path d="M 260 240 Q 330 200 400 240" class="dashed-line" />
+  <path d="M 260 360 Q 330 400 400 360" class="dashed-line" />
+
+
+  <!-- ==================== 第二部分 (中间) ==================== -->
+
+  <!-- CONNECTOR 2: 建立连接 -->
+  <g transform="translate(590, 300)">
+    <circle cx="0" cy="0" r="40" class="small-circle" />
+    <text x="0" y="-5" class="circle-sub-cn">关联点</text>
+    <text x="0" y="10" class="circle-en-small">Linking</text>
+  </g>
+
+  <!-- GROUP 3: 深度消化 -->
+  <g transform="translate(720, 300)">
+    <text x="0" y="-110" class="top-label-cn">思维内化（深度）</text>
+    <text x="0" y="-95" class="top-label-en">Internalization (Depth)</text>
+    <circle cx="0" cy="0" r="85" class="main-circle" />
+    <text x="0" y="-15" class="circle-title-cn">逻辑</text>
+    <text x="0" y="15" class="circle-title-cn">重构</text>
+    <text x="0" y="40" class="circle-en">Logic Reshape</text>
+    <text x="0" y="130" class="bottom-label">Distill</text>
+  </g>
+
+  <!-- ARROWS 2-3 -->
+  <path d="M 520 240 Q 590 200 660 240" class="dashed-line" />
+  <path d="M 520 360 Q 590 400 660 360" class="dashed-line" />
+
+  <!-- CONNECTOR 3: 提炼观点 -->
+  <g transform="translate(850, 300)">
+    <circle cx="0" cy="0" r="40" class="small-circle" />
+    <text x="0" y="-8" class="circle-sub-cn">观点库</text>
+    <text x="0" y="8" class="circle-en-small">Idea</text>
+    <text x="0" y="18" class="circle-en-small">Bank</text>
+  </g>
+
+  <!-- GROUP 4: 技能应用 -->
+  <g transform="translate(980, 300)">
+    <text x="0" y="-110" class="top-label-cn">能力转化（应用）</text>
+    <text x="0" y="-95" class="top-label-en">Skill Conversion (Usage)</text>
+    <circle cx="0" cy="0" r="85" class="main-circle" />
+    <text x="0" y="-15" class="circle-title-cn">内容</text>
+    <text x="0" y="15" class="circle-title-cn">输出</text>
+    <text x="0" y="35" class="circle-en-multiline">Content</text>
+    <text x="0" y="48" class="circle-en-multiline">Creation</text>
+    <text x="0" y="130" class="bottom-label">Express</text>
+  </g>
+
+  <!-- ARROWS 3-4 -->
+  <path d="M 780 240 Q 850 200 920 240" class="dashed-line" />
+  <path d="M 780 360 Q 850 400 920 360" class="dashed-line" />
+
+
+  <!-- ==================== 第三部分 (右侧及尾部) ==================== -->
+
+  <!-- CONNECTOR 4: 复盘迭代 -->
+  <g transform="translate(1110, 300)">
+    <circle cx="0" cy="0" r="40" class="small-circle" />
+    <text x="0" y="-8" class="circle-sub-cn">复盘圈</text>
+    <text x="0" y="8" class="circle-en-small">Review</text>
+    <text x="0" y="18" class="circle-en-small">Loop</text>
+  </g>
+
+  <!-- GROUP 5: 价值实现 -->
+  <g transform="translate(1240, 300)">
+    <text x="0" y="-110" class="top-label-cn">价值实现（影响）</text>
+    <text x="0" y="-95" class="top-label-en">Realization (Impact)</text>
+    <circle cx="0" cy="0" r="85" class="main-circle" />
+    <text x="0" y="-15" class="circle-title-cn">分享</text>
+    <text x="0" y="15" class="circle-title-cn">传播</text>
+    <text x="0" y="40" class="circle-en">Share &amp; Spread</text>
+    <text x="0" y="130" class="bottom-label">Inspire</text>
+    
+    <!-- 右侧输出箭头 -->
+    <line x1="85" y1="0" x2="130" y2="0" class="solid-line" />
+  </g>
+
+  <!-- ARROWS 4-5 -->
+  <path d="M 1040 240 Q 1110 200 1180 240" class="dashed-line" />
+  <path d="M 1040 360 Q 1110 400 1180 360" class="dashed-line" />
+
+  <!-- ==================== 底部总标题 ==================== -->
+  <g transform="translate(720, 550)">
+    <text x="0" y="0" class="footer-title-cn">“知识内化”成长体系</text>
+    <text x="0" y="30" class="footer-title-en">Knowledge Internalization Growth System</text>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

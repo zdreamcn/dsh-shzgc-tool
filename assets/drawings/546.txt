@@ -1,0 +1,193 @@
+<svg width="1000" height="700" viewBox="0 0 1000 700" xmlns="http://www.w3.org/2000/svg">
+  
+  <!-- 0. 定义样式与滤镜 -->
+  <defs>
+    <!-- 主色调渐变 -->
+    <linearGradient id="coreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4fa3b0;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#2a7483;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <!-- 基座渐变 -->
+    <linearGradient id="baseGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#f0f4f7;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#dbe4e9;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 箭头标记 -->
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#555"></path>
+    </marker>
+
+    <!-- 阴影滤镜 -->
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3"></feGaussianBlur>
+      <feOffset dx="2" dy="2" result="offsetblur"></feOffset>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"></feFuncA>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- 样式表 -->
+  <style>
+    .title-main { font-family: "Microsoft YaHei", sans-serif; font-size: 24px; font-weight: bold; fill: #2a7483; text-anchor: middle; }
+    .title-sub { font-family: "Microsoft YaHei", sans-serif; font-size: 16px; font-weight: bold; fill: #444; }
+    .text-body { font-family: "Microsoft YaHei", sans-serif; font-size: 12px; fill: #555; }
+    .text-tag { font-family: "Microsoft YaHei", sans-serif; font-size: 12px; fill: #fff; text-anchor: middle; font-weight: bold; }
+    .line-connector { stroke: #888; stroke-width: 1; stroke-dasharray: 4,2; fill: none; }
+    .ring-orbit { fill: none; stroke: #46a8b7; stroke-width: 3; stroke-opacity: 0.7; }
+    .node-point { fill: #fff; stroke: #2a7483; stroke-width: 2; }
+  </style>
+
+  <!-- 1. 背景 -->
+  <rect width="1000" height="700" fill="#ffffff"></rect>
+  
+  <!-- 背景装饰网格 -->
+  <g stroke="#e0e0e0" stroke-width="1" stroke-dasharray="10,10">
+    <line x1="50" y1="50" x2="950" y2="50"></line>
+    <line x1="50" y1="650" x2="950" y2="650"></line>
+    <line x1="500" y1="50" x2="500" y2="650"></line>
+  </g>
+
+  <!-- 2. 底部基座 (阶梯式结构) -->
+  <g transform="translate(200, 520)">
+    <!-- 底层 -->
+    <path d="M-50,80 L650,80 L600,0 L0,0 Z" fill="url(#baseGradient)" stroke="#bdc3c7" stroke-width="1"></path>
+    <text x="300" y="50" class="title-sub" text-anchor="middle" fill="#666">场景迁移与实践场域 (Context Transfer)</text>
+    
+    <!-- 中层 -->
+    <path d="M0,0 L600,0 L550,-60 L50,-60 Z" fill="#eef5f5" stroke="#bdc3c7" stroke-width="1"></path>
+    <text x="300" y="-25" class="title-sub" text-anchor="middle" fill="#666">动机情感支持系统 (Affective Support)</text>
+    
+    <!-- 顶层连接盘 -->
+    <ellipse cx="300" cy="-60" rx="180" ry="30" fill="#d0e1e6" stroke="#fff" stroke-width="2"></ellipse>
+  </g>
+
+  <!-- 3. 中央核心结构 (陀螺仪/原子模型) -->
+  <g transform="translate(500, 320)">
+    
+    <!-- 核心球体 -->
+    <circle cx="0" cy="0" r="45" fill="url(#coreGradient)" filter="url(#dropShadow)"></circle>
+    <text x="0" y="5" class="text-tag" font-size="14">高阶思维</text>
+    <text x="0" y="22" class="text-tag" font-size="10" opacity="0.8">Higher-Order</text>
+
+    <!-- 轨道1: 垂直椭圆 (略倾斜) -->
+    <g transform="rotate(-30)">
+      <ellipse cx="0" cy="0" rx="70" ry="180" class="ring-orbit"></ellipse>
+      <!-- 节点 -->
+      <circle cx="0" cy="-180" r="6" class="node-point"></circle>
+      <circle cx="0" cy="180" r="6" class="node-point"></circle>
+    </g>
+
+    <!-- 轨道2: 垂直椭圆 (反向倾斜) -->
+    <g transform="rotate(30)">
+      <ellipse cx="0" cy="0" rx="70" ry="180" class="ring-orbit" stroke="#2a7483"></ellipse>
+      <!-- 节点 -->
+      <circle cx="0" cy="-180" r="6" class="node-point"></circle>
+      <circle cx="0" cy="180" r="6" class="node-point"></circle>
+    </g>
+
+    <!-- 轨道3: 水平椭圆 -->
+    <ellipse cx="0" cy="0" rx="220" ry="60" class="ring-orbit" stroke-dasharray="10,5"></ellipse>
+    <circle cx="-220" cy="0" r="8" fill="#2a7483"></circle> <!-- 左节点 -->
+    <circle cx="220" cy="0" r="8" fill="#2a7483"></circle>  <!-- 右节点 -->
+
+  </g>
+
+  <!-- 4. 四角的信息卡片与连接 (Rich Content) -->
+
+  <!-- 左上区域：认知维度 -->
+  <g transform="translate(50, 100)">
+    <rect x="0" y="0" width="220" height="140" rx="5" fill="#fff" stroke="#46a8b7" stroke-width="2"></rect>
+    <rect x="0" y="0" width="220" height="30" rx="5" fill="#46a8b7" fill-opacity="0.2"></rect>
+    <text x="110" y="20" class="title-sub" text-anchor="middle" fill="#2a7483">认知重构维度</text>
+    
+    <g transform="translate(20, 50)">
+      <circle cx="0" cy="-4" r="3" fill="#46a8b7"></circle>
+      <text x="10" y="0" class="text-body">批判性信息筛选 (Filtering)</text>
+      <circle cx="0" cy="26" r="3" fill="#46a8b7"></circle>
+      <text x="10" y="30" class="text-body">逻辑图谱构建 (Mapping)</text>
+      <circle cx="0" cy="56" r="3" fill="#46a8b7"></circle>
+      <text x="10" y="60" class="text-body">创造性联想 (Association)</text>
+    </g>
+    
+    <!-- 连接线 -->
+    <path d="M220,70 L380,180" class="line-connector" marker-end="url(#arrow)"></path>
+  </g>
+
+  <!-- 右上区域：元认知维度 -->
+  <g transform="translate(730, 100)">
+    <rect x="0" y="0" width="220" height="140" rx="5" fill="#fff" stroke="#2a7483" stroke-width="2"></rect>
+    <rect x="0" y="0" width="220" height="30" rx="5" fill="#2a7483" fill-opacity="0.1"></rect>
+    <text x="110" y="20" class="title-sub" text-anchor="middle" fill="#2a7483">元认知监控维度</text>
+    
+    <g transform="translate(20, 50)">
+      <circle cx="0" cy="-4" r="3" fill="#2a7483"></circle>
+      <text x="10" y="0" class="text-body">目标定向与规划 (Planning)</text>
+      <circle cx="0" cy="26" r="3" fill="#2a7483"></circle>
+      <text x="10" y="30" class="text-body">过程实时监测 (Monitoring)</text>
+      <circle cx="0" cy="56" r="3" fill="#2a7483"></circle>
+      <text x="10" y="60" class="text-body">结果反馈调节 (Regulating)</text>
+    </g>
+    
+    <!-- 连接线 -->
+    <path d="M0,70 L-120,170" class="line-connector" marker-end="url(#arrow)"></path>
+  </g>
+
+  <!-- 左下区域：输入系统 -->
+  <g transform="translate(50, 400)">
+    <polygon points="0,20 200,20 220,70 20,70" fill="#f8f9fa" stroke="#999" stroke-width="1"></polygon>
+    <text x="110" y="50" class="title-sub" text-anchor="middle">多模态信息输入</text>
+    
+    <g transform="translate(0, 90)">
+      <text x="10" y="0" class="text-body" font-weight="bold">Textual Data</text>
+      <rect x="10" y="5" width="60" height="6" rx="3" fill="#bdc3c7"></rect>
+      <text x="90" y="0" class="text-body" font-weight="bold">Visual Signals</text>
+      <rect x="90" y="5" width="60" height="6" rx="3" fill="#bdc3c7"></rect>
+      <text x="170" y="0" class="text-body" font-weight="bold">Audio</text>
+      <rect x="170" y="5" width="40" height="6" rx="3" fill="#bdc3c7"></rect>
+    </g>
+    
+    <!-- 连接线 -->
+    <path d="M220,45 L280,320" class="line-connector"></path>
+  </g>
+
+  <!-- 右下区域：输出系统 -->
+  <g transform="translate(730, 400)">
+    <polygon points="20,20 220,20 200,70 0,70" fill="#f8f9fa" stroke="#999" stroke-width="1"></polygon>
+    <text x="110" y="50" class="title-sub" text-anchor="middle">结构化成果输出</text>
+    
+    <g transform="translate(20, 90)">
+      <text x="0" y="0" class="text-body">• 解决方案模型 (Model)</text>
+      <text x="0" y="20" class="text-body">• 决策分析报告 (Report)</text>
+      <text x="0" y="40" class="text-body">• 创新产品原型 (Prototype)</text>
+    </g>
+    
+     <!-- 连接线 -->
+    <path d="M0,45 L-10,320" class="line-connector"></path>
+  </g>
+
+  <!-- 5. 顶部标题 -->
+  <g transform="translate(500, 50)">
+    <rect x="-150" y="-20" width="300" height="40" fill="#fff" stroke="#2a7483" stroke-width="2" rx="20"></rect>
+    <text x="0" y="8" class="title-main">深度学习动态生成机制</text>
+    <line x1="-200" y1="8" x2="-160" y2="8" stroke="#2a7483" stroke-width="2"></line>
+    <line x1="160" y1="8" x2="200" y2="8" stroke="#2a7483" stroke-width="2"></line>
+  </g>
+
+  <!-- 6. 装饰性数据流条 -->
+  <g transform="translate(100, 650)">
+    <rect x="0" y="0" width="800" height="15" fill="#f0f0f0" rx="7"></rect>
+    
+    <text x="400" y="12" font-size="10" fill="#666" text-anchor="middle" letter-spacing="2" class="">FEEDBACK LOOP DATA STREAM</text>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

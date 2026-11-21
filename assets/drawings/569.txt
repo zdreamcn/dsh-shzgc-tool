@@ -1,0 +1,228 @@
+<svg width="800" height="600" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+
+  <defs>
+    <!-- 锐角箭头标记 -->
+    <marker id="arrow-end" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,1 L0,9 L9,5 z" fill="#475569"></path>
+    </marker>
+    <marker id="arrow-start" markerWidth="10" markerHeight="10" refX="1" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M10,1 L10,9 L1,5 z" fill="#475569"></path>
+    </marker>
+
+    <!-- 阴影滤镜，增加立体层级感 -->
+    <filter id="sharp-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.15"></feDropShadow>
+    </filter>
+  </defs>
+
+  <!-- 样式定义 -->
+  <style>
+    .text-main { font-family: "SimHei", "Heiti SC", sans-serif; font-size: 16px; text-anchor: middle; fill: #0F172A; font-weight: bold; }
+    .text-sub { font-family: "Arial", sans-serif; font-size: 11px; text-anchor: middle; fill: #475569; }
+    .text-label { font-family: "SimHei", sans-serif; font-size: 12px; text-anchor: middle; fill: #1E293B; font-weight: bold; }
+    .text-sharp { font-family: "SimHei", sans-serif; font-size: 11px; text-anchor: middle; fill: #FFFFFF; letter-spacing: 1px; }
+    .text-outer { font-family: "SimHei", sans-serif; font-size: 13px; text-anchor: middle; fill: #334155; font-weight: bold;}
+    .line-dash { stroke: #64748B; stroke-width: 1.5; stroke-dasharray: 5,5; fill: none; }
+    .line-solid { stroke: #1E293B; stroke-width: 1.5; fill: none; }
+    .shape-stroke { stroke: #1E293B; stroke-width: 1.5; stroke-linejoin: bevel; }
+  </style>
+
+  <!-- === 第一部分：最外层环境与背景连线 === -->
+  <g id="environment-layer">
+    <!-- 大环境边界底盘 (虚线菱形) -->
+    <polygon points="400,40 760,220 400,400 40,220" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,6" class=""></polygon>
+
+    <!-- 外部环境流转箭头路径 (平行于菱形边缘) -->
+    <path d="M 110,210 L 370,80" class="line-solid" stroke="#475569" marker-end="url(#arrow-end)" marker-start="url(#arrow-start)"></path>
+    <path d="M 430,80 L 690,210" class="line-solid" stroke="#475569" marker-end="url(#arrow-end)" marker-start="url(#arrow-start)"></path>
+    <path d="M 690,230 L 430,360" class="line-solid" stroke="#475569" marker-end="url(#arrow-end)" marker-start="url(#arrow-start)"></path>
+    <path d="M 370,360 L 110,230" class="line-solid" stroke="#475569" marker-end="url(#arrow-end)" marker-start="url(#arrow-start)"></path>
+
+    <!-- 环境标签 (锐角矩形) -->
+    <g transform="translate(240, 120)">
+      <rect x="-55" y="-12" width="110" height="24" fill="#E2E8F0" class="shape-stroke"></rect>
+      <text x="0" y="4" class="text-outer">数字化学习空间</text>
+    </g>
+    <g transform="translate(560, 120)">
+      <rect x="-55" y="-12" width="110" height="24" fill="#E2E8F0" class="shape-stroke"></rect>
+      <text x="0" y="4" class="text-outer">智慧评价空间</text>
+    </g>
+    <g transform="translate(240, 320)">
+      <rect x="-55" y="-12" width="110" height="24" fill="#E2E8F0" class="shape-stroke"></rect>
+      <text x="0" y="4" class="text-outer">沉浸互动空间</text>
+    </g>
+    <g transform="translate(560, 320)">
+      <rect x="-55" y="-12" width="110" height="24" fill="#E2E8F0" class="shape-stroke"></rect>
+      <text x="0" y="4" class="text-outer">物理教学实体</text>
+    </g>
+  </g>
+
+  <!-- === 第二部分：底层汇聚连线 (必须在此绘制以防遮挡主体) === -->
+  <g class="line-dash">
+    <!-- 卫星节点连接到中心柱体的线条 -->
+    <line x1="200" y1="160" x2="400" y2="230"></line>
+    <line x1="600" y1="160" x2="400" y2="230"></line>
+    <line x1="200" y1="360" x2="400" y2="320"></line>
+    <line x1="600" y1="360" x2="400" y2="320"></line>
+    
+    <!-- 中心垂直数据流线 -->
+    <line x1="400" y1="90" x2="400" y2="480" stroke="#3B82F6"></line>
+    <line x1="260" y1="430" x2="260" y2="480" stroke="#3B82F6"></line>
+    <line x1="540" y1="430" x2="540" y2="480" stroke="#3B82F6"></line>
+  </g>
+
+  <!-- === 第三部分：外围卫星节点 (双层锐角六边形) === -->
+  <g id="satellite-nodes">
+    <!-- Top Left: 授课教师 -->
+    <g transform="translate(180, 160)">
+      <polygon points="0,-45 39,-22 39,22 0,45 -39,22 -39,-22" fill="#FFFFFF" class="shape-stroke" filter="url(#sharp-shadow)"></polygon>
+      <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"></polygon>
+      <text x="0" y="-4" class="text-label">授课</text>
+      <text x="0" y="12" class="text-label">教师</text>
+      <rect x="-30" y="28" width="60" height="18" fill="#1E293B"></rect>
+      <text x="0" y="40" class="text-sharp">教学设计</text>
+    </g>
+
+    <!-- Top Right: 教学督导 -->
+    <g transform="translate(620, 160)">
+      <polygon points="0,-45 39,-22 39,22 0,45 -39,22 -39,-22" fill="#FFFFFF" class="shape-stroke" filter="url(#sharp-shadow)"></polygon>
+      <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"></polygon>
+      <text x="0" y="-4" class="text-label">教学</text>
+      <text x="0" y="12" class="text-label">督导</text>
+      <rect x="-30" y="28" width="60" height="18" fill="#1E293B"></rect>
+      <text x="0" y="40" class="text-sharp">质量控制</text>
+    </g>
+
+    <!-- Bottom Left: 助教团队 -->
+    <g transform="translate(180, 360)">
+      <polygon points="0,-45 39,-22 39,22 0,45 -39,22 -39,-22" fill="#FFFFFF" class="shape-stroke" filter="url(#sharp-shadow)"></polygon>
+      <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"></polygon>
+      <text x="0" y="-4" class="text-label">助教</text>
+      <text x="0" y="12" class="text-label">团队</text>
+      <rect x="-30" y="28" width="60" height="18" fill="#1E293B"></rect>
+      <text x="0" y="40" class="text-sharp">互动支持</text>
+    </g>
+
+    <!-- Bottom Right: 技术运维 -->
+    <g transform="translate(620, 360)">
+      <polygon points="0,-45 39,-22 39,22 0,45 -39,22 -39,-22" fill="#FFFFFF" class="shape-stroke" filter="url(#sharp-shadow)"></polygon>
+      <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"></polygon>
+      <text x="0" y="-4" class="text-label">技术</text>
+      <text x="0" y="12" class="text-label">运维</text>
+      <rect x="-30" y="28" width="60" height="18" fill="#1E293B"></rect>
+      <text x="0" y="40" class="text-sharp">系统保障</text>
+    </g>
+  </g>
+
+  <!-- === 第四部分：底层基石 (等距立方体) === -->
+  <!-- 绘制顺序：左右两边先画，中间后画，形成完美的遮挡透视 -->
+  <g id="foundation-layer">
+    <!-- Left Anchor: 自主学习 -->
+    <g transform="translate(260, 470)">
+      <!-- Right face -->
+      <polygon points="0,30 60,0 60,30 0,60" fill="#CBD5E1" class="shape-stroke"></polygon>
+      <!-- Left face -->
+      <polygon points="-60,0 0,30 0,60 -60,30" fill="#E2E8F0" class="shape-stroke"></polygon>
+      <!-- Top face -->
+      <polygon points="0,-30 60,0 0,30 -60,0" fill="#FFFFFF" class="shape-stroke"></polygon>
+      <text x="0" y="0" class="text-label">自主学习</text>
+      <text x="0" y="14" class="text-sub">Self-Directed</text>
+    </g>
+
+    <!-- Right Anchor: 终身探究 -->
+    <g transform="translate(540, 470)">
+      <!-- Right face -->
+      <polygon points="0,30 60,0 60,30 0,60" fill="#CBD5E1" class="shape-stroke"></polygon>
+      <!-- Left face -->
+      <polygon points="-60,0 0,30 0,60 -60,30" fill="#E2E8F0" class="shape-stroke"></polygon>
+      <!-- Top face -->
+      <polygon points="0,-30 60,0 0,30 -60,0" fill="#FFFFFF" class="shape-stroke"></polygon>
+      <text x="0" y="0" class="text-label">终身探究</text>
+      <text x="0" y="14" class="text-sub">Continuous</text>
+    </g>
+
+    <!-- Middle Anchor: 知识建构 (居中靠前) -->
+    <g transform="translate(400, 500)">
+      <!-- Right face -->
+      <polygon points="0,30 60,0 60,30 0,60" fill="#94A3B8" class="shape-stroke"></polygon>
+      <!-- Left face -->
+      <polygon points="-60,0 0,30 0,60 -60,30" fill="#CBD5E1" class="shape-stroke"></polygon>
+      <!-- Top face -->
+      <polygon points="0,-30 60,0 0,30 -60,0" fill="#F8FAFC" class="shape-stroke"></polygon>
+      <text x="0" y="0" class="text-label">知识建构</text>
+      <text x="0" y="14" class="text-sub">Construction</text>
+    </g>
+  </g>
+
+  <!-- === 第五部分：中心核心三层结构 (严格自下而上绘制) === -->
+  
+  <!-- 5.1 Layer 1: 资源供给层 (Bottom Layer) -->
+  <!-- Center: 400, 320. Size: dx=120, dy=60 -->
+  <g id="core-layer-1" filter="url(#sharp-shadow)">
+    <!-- Right Face -->
+    <polygon points="400,380 520,320 520,380 400,440" fill="#6EE7B7" class="shape-stroke"></polygon>
+    <!-- Left Face -->
+    <polygon points="280,320 400,380 400,440 280,380" fill="#A7F3D0" class="shape-stroke"></polygon>
+    <!-- Top Face -->
+    <polygon points="400,260 520,320 400,380 280,320" fill="#ECFDF5" class="shape-stroke"></polygon>
+    
+    <!-- 文本标签 -->
+    <text x="340" y="380" class="text-label" transform="skewY(26.5) translate(0, -155)">课程图谱</text>
+    <text x="460" y="380" class="text-label" transform="skewY(-26.5) translate(0, 245)">媒体素材</text>
+    
+    <!-- 锐角标题牌 -->
+    
+    
+  </g>
+
+  <!-- 穿插的数据网络切面 (在L1和L2之间) -->
+  <polygon points="400,160 660,290 400,420 140,290" fill="#93C5FD" opacity="0.15" stroke="#2563EB" stroke-dasharray="4,4" stroke-width="1.5" class="selected" transform="translate(-1,0)"></polygon>
+  <!-- 边缘发光数据节点 -->
+  <polygon points="400,155 405,160 400,165 395,160" fill="#2563EB"></polygon>
+  <polygon points="660,285 665,290 660,295 655,290" fill="#2563EB"></polygon>
+  <polygon points="140,285 145,290 140,295 135,290" fill="#2563EB"></polygon>
+
+  <!-- 5.2 Layer 2: 互动教学层 (Middle Layer) -->
+  <!-- Center: 400, 230. Size: dx=100, dy=50 -->
+  <g id="core-layer-2" filter="url(#sharp-shadow)">
+    <!-- Right Face -->
+    <polygon points="400,280 500,230 500,280 400,330" fill="#FCD34D" class="shape-stroke" transform="translate(0,-36)"></polygon>
+    <!-- Left Face -->
+    <polygon points="300,230 400,280 400,330 300,280" fill="#FDE68A" class="shape-stroke" transform="translate(0,-36)"></polygon>
+    <!-- Top Face -->
+    <polygon points="400,180 500,230 400,280 300,230" fill="#FEF3C7" class="shape-stroke" transform="translate(0,-36)"></polygon>
+    
+    <!-- 文本标签 -->
+    <text x="350" y="249" class="text-label" transform="skewY(26.5) translate(0, -165)">协作探究</text>
+    <text x="450" y="249" class="text-label" transform="skewY(-26.5) translate(0, 215)">沉浸体验</text>
+
+    <!-- 锐角标题牌 -->
+    <rect x="350" y="194" width="100" height="24" fill="#78350F" class="shape-stroke"></rect>
+    <text x="400" y="210" class="text-sharp">互动教学层</text>
+  </g>
+
+  <!-- 5.3 Layer 3: 教学决策层 (Top Layer) -->
+  <!-- Center: 400, 140. Size: dx=80, dy=40 -->
+  <g id="core-layer-3" filter="url(#sharp-shadow)">
+    <!-- Right Face -->
+    <polygon points="400,180 480,140 480,180 400,220" fill="#93C5FD" class="shape-stroke" transform="translate(-1,-89)"></polygon>
+    <!-- Left Face -->
+    <polygon points="320,140 400,180 400,220 320,180" fill="#BFDBFE" class="shape-stroke" transform="translate(-1,-89)"></polygon>
+    <!-- Top Face -->
+    <polygon points="400,100 480,140 400,180 320,140" fill="#EFF6FF" class="shape-stroke" transform="translate(-1,-89)"></polygon>
+
+    <!-- 文本标签 -->
+    <text x="359" y="86" class="text-label selected" transform="skewY(26.5) translate(0, -170)">评价反馈</text>
+    <text x="439" y="101" class="text-label" transform="skewY(-26.5) translate(0, 210)">数据看板</text>
+
+    <!-- 锐角标题牌 -->
+    <rect x="349" y="39" width="100" height="24" fill="#1E3A8A" class="shape-stroke"></rect>
+    <text x="399" y="55" class="text-sharp">教学决策层</text>
+  </g>
+
+  <!-- 底部总标题 -->
+  <text x="400" y="585" class="text-main">图 4.1 O2O混合式教学与学习生态系统架构图</text>
+<rect x="351" y="337" width="100" height="24" fill="#064E3B" class="shape-stroke"></rect><text x="401" y="353" class="text-sharp">资源供给层</text></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

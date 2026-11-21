@@ -1,0 +1,155 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-650 -150 1300 900" width="1300px" height="900px">
+  <defs>
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.3"></feDropShadow>
+    </filter>
+  </defs>
+  
+  <!-- 顶部标题栏 -->
+  <rect x="-600" y="-110" width="1200" height="80" style="stroke: rgb(0, 0, 0); stroke-miterlimit: 10.7; stroke-linejoin: round; fill: rgb(232, 221, 200);" class=""></rect>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 30px; white-space: pre;" x="0" y="-60" text-anchor="middle" font-weight="bold">螺旋递进式成长模型，循序渐进，持续提升</text>
+  
+  <!-- 中心核心圆 -->
+  <circle cx="0" cy="350" r="80" fill="#E8DCC8" stroke="#333" stroke-width="3" filter="url(#shadow)"></circle>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 28px; font-weight: 700; text-anchor: middle; white-space: pre;" x="0" y="345">核心</text>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 28px; font-weight: 700; text-anchor: middle; white-space: pre;" x="0" y="375">理念</text>
+  
+  <!-- 左侧螺旋路径 - 5个阶段圆圈 -->
+  <ellipse cx="-350" cy="600" rx="65" ry="65" fill="white" stroke="#0d908b" stroke-width="5" filter="url(#shadow)"></ellipse>
+  <text style="fill: rgb(188, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 42px; white-space: pre; font-weight: bold;" x="-350" y="615" text-anchor="middle">启</text>
+  
+  <ellipse cx="-280" cy="450" rx="65" ry="65" fill="white" stroke="#2f8a86" stroke-width="5" filter="url(#shadow)"></ellipse>
+  <text style="fill: rgb(188, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 42px; white-space: pre; font-weight: bold;" x="-280" y="465" text-anchor="middle">探</text>
+  
+  <ellipse cx="-150" cy="320" rx="65" ry="65" fill="white" stroke="#5dade2" stroke-width="5" filter="url(#shadow)"></ellipse>
+  <text style="fill: rgb(188, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 42px; white-space: pre; font-weight: bold;" x="-150" y="347" text-anchor="middle" class="">研</text>
+  
+  <ellipse cx="-71" cy="200" rx="65" ry="65" fill="white" stroke="#e67e22" stroke-width="5" filter="url(#shadow)" class=""></ellipse>
+  <text style="fill: rgb(188, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 42px; white-space: pre; font-weight: bold;" x="-50" y="215" text-anchor="middle">创</text>
+  
+  
+  
+  
+  <!-- 右侧螺旋路径 - 5个阶段圆圈 -->
+  <ellipse cx="350" cy="600" rx="65" ry="65" fill="white" stroke="#0d908b" stroke-width="5" filter="url(#shadow)"></ellipse>
+  <text style="fill: rgb(188, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 42px; white-space: pre; font-weight: bold;" x="350" y="615" text-anchor="middle">基</text>
+  
+  <ellipse cx="280" cy="450" rx="65" ry="65" fill="white" stroke="#2f8a86" stroke-width="5" filter="url(#shadow)"></ellipse>
+  <text style="fill: rgb(188, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 42px; white-space: pre; font-weight: bold;" x="280" y="465" text-anchor="middle">练</text>
+  
+  <ellipse cx="150" cy="321" rx="65" ry="65" fill="white" stroke="#5dade2" stroke-width="5" filter="url(#shadow)" class=""></ellipse>
+  <text style="fill: rgb(188, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 42px; white-space: pre; font-weight: bold;" x="150" y="343" text-anchor="middle" class="selected">精</text>
+  
+  <ellipse cx="72" cy="200" rx="65" ry="65" fill="white" stroke="#e67e22" stroke-width="5" filter="url(#shadow)" class=""></ellipse>
+  <text style="fill: rgb(188, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 42px; white-space: pre; font-weight: bold;" x="50" y="213" text-anchor="middle" class="">拓</text>
+  
+  
+  
+  
+  <!-- 连接曲线箭头 -->
+  <path d="M -285 600 Q -100 550 0 430" fill="none" stroke="#ff9600" stroke-width="4" marker-end="url(#arrowhead)"></path>
+  <path d="M 285 600 Q 100 550 0 430" fill="none" stroke="#ff9600" stroke-width="4" marker-end="url(#arrowhead)"></path>
+  
+  <path d="M -280 390 Q -200 350 -150 280" fill="none" stroke="#ff9600" stroke-width="4" marker-end="url(#arrowhead)" class="" transform="translate(0,-13)"></path>
+  <path d="M 280 390 Q 200 350 150 280" fill="none" stroke="#ff9600" stroke-width="4" marker-end="url(#arrowhead)" class="" transform="translate(0,-17)"></path>
+  
+  <path d="M -150 260 Q -100 220 -50 160" fill="none" stroke="#ff9600" stroke-width="4" marker-end="url(#arrowhead)" class="" transform="translate(-1,-13)"></path>
+  <path d="M 150 260 Q 100 220 50 160" fill="none" stroke="#ff9600" stroke-width="4" marker-end="url(#arrowhead)" class="" transform="translate(0,-16)"></path>
+  
+  <path d="M -50 140 Q -15 80 0 40" fill="none" stroke="#ff9600" stroke-width="4" marker-end="url(#arrowhead)"></path>
+  <path d="M 50 140 Q 15 80 0 40" fill="none" stroke="#ff9600" stroke-width="4" marker-end="url(#arrowhead)"></path>
+  
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#ff9600"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- 顶部汇聚点 -->
+  
+  
+  
+  <!-- 左侧内容框 -->
+  <rect x="-480" y="560" width="100" height="90" fill="white" stroke="#0d908b" stroke-width="3" rx="5"></rect>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 18px; white-space: pre;" x="-430" y="590" text-anchor="middle">理论学习</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="-430" y="615" text-anchor="middle">知识导入</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="-430" y="635" text-anchor="middle">概念理解</text>
+  
+  <rect x="-410" y="410" width="100" height="90" fill="white" stroke="#2f8a86" stroke-width="3" rx="5"></rect>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 18px; white-space: pre;" x="-360" y="440" text-anchor="middle">案例探究</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="-360" y="465" text-anchor="middle">问题导向</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="-360" y="485" text-anchor="middle">分析方法</text>
+  
+  <rect x="-280" y="280" width="100" height="90" fill="white" stroke="#5dade2" stroke-width="3" rx="5"></rect>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 18px; white-space: pre;" x="-230" y="310" text-anchor="middle">深度研讨</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="-230" y="335" text-anchor="middle">小组协作</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="-230" y="355" text-anchor="middle">思维碰撞</text>
+  
+  <rect x="-180" y="160" width="100" height="90" fill="white" stroke="#e67e22" stroke-width="3" rx="5"></rect>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 18px; white-space: pre;" x="-130" y="190" text-anchor="middle">创新实践</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="-130" y="215" text-anchor="middle">项目驱动</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="-130" y="235" text-anchor="middle">成果输出</text>
+  
+  
+  
+  
+  
+  
+  <!-- 右侧内容框 -->
+  <rect x="380" y="560" width="100" height="90" fill="white" stroke="#0d908b" stroke-width="3" rx="5"></rect>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 18px; white-space: pre;" x="430" y="590" text-anchor="middle">基础训练</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="430" y="615" text-anchor="middle">技能掌握</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="430" y="635" text-anchor="middle">规范操作</text>
+  
+  <rect x="310" y="410" width="100" height="90" fill="white" stroke="#2f8a86" stroke-width="3" rx="5"></rect>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 18px; white-space: pre;" x="360" y="440" text-anchor="middle">强化练习</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="360" y="465" text-anchor="middle">反复实操</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="360" y="485" text-anchor="middle">熟能生巧</text>
+  
+  <rect x="180" y="280" width="100" height="90" fill="white" stroke="#5dade2" stroke-width="3" rx="5"></rect>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 18px; white-space: pre;" x="230" y="310" text-anchor="middle">精益求精</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="230" y="335" text-anchor="middle">细节优化</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="230" y="355" text-anchor="middle">品质提升</text>
+  
+  <rect x="80" y="160" width="100" height="90" fill="white" stroke="#e67e22" stroke-width="3" rx="5"></rect>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 18px; white-space: pre;" x="130" y="190" text-anchor="middle">拓展应用</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="130" y="215" text-anchor="middle">跨界融合</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="130" y="235" text-anchor="middle">创新突破</text>
+  
+  <rect x="-50" y="-9" width="100" height="90" fill="white" stroke="#c0392b" stroke-width="3" rx="5" class=""></rect>
+  <text style="fill: rgb(51, 51, 51); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 18px; white-space: pre;" x="0" y="20" text-anchor="middle" class="">卓越超越</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="0" y="43" text-anchor="middle" class="">引领创新</text>
+  <text style="fill: rgb(155, 0, 0); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 16px; white-space: pre;" x="0" y="65" text-anchor="middle" class="">持续精进</text>
+  
+  <!-- 底部三个模块 -->
+  <rect x="-550" y="675" width="150" height="60" fill="#0d908b" stroke="#000" stroke-width="1" class=""></rect>
+  <text style="fill: rgb(245, 245, 245); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 20px; white-space: pre;" x="-475" y="709" text-anchor="middle" class="">理论基础模块</text>
+  
+  <rect x="-175" y="673" width="350" height="60" fill="#0d908b" stroke="#000" stroke-width="1" class=""></rect>
+  <text style="fill: rgb(245, 245, 245); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 20px; white-space: pre;" x="0" y="708" text-anchor="middle" class="">螺 旋 上 升 实 践 区</text>
+  
+  <rect x="400" y="671" width="150" height="60" fill="#0d908b" stroke="#000" stroke-width="1" class="selected"></rect>
+  <text style="fill: rgb(245, 245, 245); font-family: 'Alibaba PuHuiTi 3.0'; font-size: 20px; white-space: pre;" x="475" y="707" text-anchor="middle" class="">能力提升模块</text>
+  
+  <!-- 装饰性六边形 -->
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  <!-- 说明文字 -->
+  
+  
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

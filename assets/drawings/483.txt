@@ -1,0 +1,269 @@
+<svg width="1200" height="760" viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg">
+  <!-- 字体定义 -->
+  <style>
+    text { font-family: "Microsoft YaHei", "SimHei", sans-serif; font-weight: bold; cursor: default; }
+    .title-v { writing-mode: tb; glyph-orientation-vertical: 0; letter-spacing: 5px; fill: #d63031; font-size: 20px; }
+    .label-box { fill: #2d3436; stroke: #fff; stroke-width: 2; }
+    .label-text { fill: #fff; font-size: 18px; text-anchor: middle; alignment-baseline: middle; }
+    
+    /* 蓝色样式 (组织 -> 团队) */
+    .blue-grad { fill: url(#blueGradient); stroke: #1e3799; stroke-width: 1; filter: url(#dropShadow); }
+    
+    /* 流程样式 (流程 -> 链路) */
+    .flow-box { fill: #f0f8ff; stroke: #333; stroke-width: 1.5; }
+    .flow-text { fill: #333; font-size: 16px; text-anchor: middle; dominant-baseline: middle; }
+    .arrow-line { stroke: #000; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+    
+    /* 机制样式 (机制 -> 协同) */
+    .mech-box { fill: #fff; stroke: #74b9ff; stroke-width: 2; filter: url(#dropShadow); }
+    .mech-text { fill: #2d3436; font-size: 16px; text-anchor: middle; dominant-baseline: middle; }
+
+    /* 内容样式 (内容 -> 资产) */
+    .content-bg { fill: #dcedc8; stroke: #fff; stroke-width: 2; }
+    .orange-btn { fill: url(#orangeGradient); stroke: #e65100; stroke-width: 1.5; filter: url(#dropShadow); }
+    .orange-text { fill: #3e2723; font-size: 16px; text-anchor: middle; dominant-baseline: middle; }
+
+    /* 依据样式 (依据 -> 输入) */
+    .basis-bg { fill: #fbc02d; stroke: #fff; stroke-width: 2; }
+    .basis-box { fill: #fff; stroke: #f57f17; stroke-width: 1; }
+    
+    /* 技术样式 (技术 -> 平台) */
+    .tech-bg { fill: #9e9e9e; stroke: #fff; stroke-width: 2; }
+
+    /* 容器边框通用 */
+    .section-border { fill: none; stroke: #fff; stroke-width: 3; }
+  </style>
+
+  <!-- 定义滤镜和渐变 -->
+  <defs>
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"></feGaussianBlur>
+      <feOffset dx="2" dy="2" result="offsetblur"></feOffset>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"></feFuncA>
+      </feComponentTransfer>
+      <feMerge> 
+        <feMergeNode></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode> 
+      </feMerge>
+    </filter>
+    
+    <linearGradient id="blueGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#ebf5fc;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#a1d3e8;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <linearGradient id="silverGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#ddd;stop-opacity:1"></stop>
+      <stop offset="50%" style="stop-color:#fff;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#ddd;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <linearGradient id="orangeGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#ffcc80;stop-opacity:1"></stop>
+      <stop offset="50%" style="stop-color:#ffa726;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#fb8c00;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#000"></polygon>
+    </marker>
+  </defs>
+
+  <!-- 1. 背景 -->
+  
+
+  <!-- 2. 左侧侧边栏 -->
+  <!-- 左侧大容器框架 -->
+  <rect x="10" y="10" width="80" height="740" fill="none" stroke="#fff" stroke-width="2" rx="5"></rect>
+  
+  <!-- 上半部分：研发体系 -->
+  <g>
+      <rect x="15" y="15" width="70" height="400" fill="#f0f0f0" rx="3" filter="url(#dropShadow)"></rect>
+      <rect x="20" y="20" width="10" height="390" fill="url(#silverGradient)" rx="2"></rect>
+      <text x="60" y="215" class="title-v" text-anchor="middle">研发体系</text>
+  </g>
+
+  <!-- 下半部分：技术底座 -->
+  <g>
+      <rect x="15" y="425" width="70" height="235" fill="#dcedc8" rx="3" filter="url(#dropShadow)"></rect>
+      <rect x="20" y="430" width="10" height="225" fill="#c5e1a5" rx="2"></rect>
+      <text x="60" y="542" class="title-v" text-anchor="middle" fill="#33691e">技术底座</text>
+  </g>
+
+  <!-- ================= 右侧主要内容区域 ================= -->
+  
+  <!-- ROW 1: 团队 (Team) -->
+  <g transform="translate(100, 10)">
+    <rect x="0" y="0" width="110" height="70" rx="3" class="label-box"></rect>
+    <text x="55" y="35" class="label-text">团队</text>
+    <rect x="120" y="0" width="970" height="70" class="section-border" fill="#b0c4de"></rect>
+    <g transform="translate(130, 12)">
+       <rect x="20" y="0" width="180" height="46" class="blue-grad" rx="2"></rect>
+       <text x="110" y="23" class="flow-text">敏捷组织架构</text>
+       <rect x="260" y="0" width="180" height="46" class="blue-grad" rx="2"></rect>
+       <text x="350" y="23" class="flow-text">技术委员会</text>
+       <rect x="500" y="0" width="180" height="46" class="blue-grad" rx="2"></rect>
+       <text x="590" y="23" class="flow-text">职能岗位图谱</text>
+       <rect x="740" y="0" width="180" height="46" class="blue-grad" rx="2"></rect>
+       <text x="830" y="23" class="flow-text">业务BP模式</text>
+    </g>
+  </g>
+
+  <!-- ROW 2: 链路 (Pipeline) -->
+  <g transform="translate(100, 90)">
+    <rect x="0" y="0" width="110" height="250" rx="3" class="label-box selected"></rect>
+    <text x="55" y="125" class="label-text">链路</text>
+    <rect x="120" y="0" width="970" height="250" class="section-border" fill="#b0c4de"></rect>
+    <g transform="translate(120, 0)">
+       <!-- 需求分析 -->
+       <polygon points="40,30 140,30 160,55 140,80 40,80 60,55" fill="#fff" stroke="#333" stroke-width="1.5"></polygon>
+       <text x="100" y="55" class="flow-text">需求分析</text>
+       <line x1="160" y1="55" x2="190" y2="55" class="arrow-line"></line>
+       <!-- 方案设计 -->
+       <polygon points="190,30 290,30 310,55 290,80 190,80 210,55" fill="#fff" stroke="#333" stroke-width="1.5"></polygon>
+       <text x="250" y="55" class="flow-text">方案设计</text>
+       <line x1="310" y1="55" x2="360" y2="55" class="arrow-line"></line>
+       <!-- 虚线框 - 开发循环 -->
+       <rect x="340" y="20" width="380" height="80" fill="none" stroke="#333" stroke-dasharray="4,4" stroke-width="1.5" rx="5"></rect>
+       <!-- 编码实现 -->
+       <rect x="360" y="30" width="130" height="50" class="flow-box" rx="2"></rect>
+       <text x="425" y="55" class="flow-text">编码实现</text>
+       <line x1="490" y1="55" x2="550" y2="55" class="arrow-line"></line>
+       <!-- 单元测试 -->
+       <rect x="550" y="30" width="130" height="50" class="flow-box" rx="2"></rect>
+       <text x="615" y="55" class="flow-text">单元测试</text>
+       <line x1="615" y1="80" x2="615" y2="115" class="arrow-line"></line>
+       <!-- 自动化构建 -->
+       <rect x="550" y="115" width="130" height="50" class="flow-box" rx="2"></rect>
+       <text x="615" y="140" class="flow-text">自动化构建</text>
+       <line x1="550" y1="140" x2="510" y2="140" class="arrow-line"></line>
+       <!-- 代码评审 -->
+       <rect x="360" y="115" width="130" height="50" class="flow-box" rx="2"></rect>
+       <text x="425" y="140" class="flow-text">代码评审</text>
+       <line x1="615" y1="165" x2="615" y2="200" class="arrow-line"></line>
+       <!-- 灰度发布 -->
+       <polygon points="550,200 660,200 680,225 660,250 550,250 570,225" fill="#fff" stroke="#333" stroke-width="1.5" transform="translate(0,-15)"></polygon>
+       <text x="615" y="210" class="flow-text">灰度发布</text>
+       <line x1="680" y1="210" x2="740" y2="210" class="arrow-line"></line>
+       <!-- 线上监控 -->
+       <polygon points="740,200 850,200 870,225 850,250 740,250 760,225" fill="#fff" stroke="#333" stroke-width="1.5" transform="translate(0,-15)"></polygon>
+       <text x="805" y="210" class="flow-text">线上监控</text>
+       <!-- 大循环箭头 -->
+       <polyline points="805,235 805,245 250,245 250,87" fill="none" stroke="#000" stroke-width="2" marker-end="url(#arrowhead)"></polyline>
+       <!-- 虚线循环 -->
+       <path d="M 550 140 Q 530 140 530 110 L 530 80" fill="none" stroke="#000" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrowhead)"></path>
+    </g>
+  </g>
+
+  <!-- ROW 3: 协同 (Collab) -->
+  <g transform="translate(100, 350)">
+    <rect x="0" y="0" width="110" height="60" rx="3" class="label-box"></rect>
+    <text x="55" y="30" class="label-text">协同</text>
+    <rect x="120" y="0" width="970" height="60" class="section-border" fill="#b0c4de"></rect>
+    
+    <g transform="translate(130, 10)">
+      <!-- 5个白色块 -->
+      <rect x="20" y="0" width="150" height="40" class="mech-box" rx="2"></rect>
+      <text x="95" y="20" class="mech-text">技术分享</text>
+
+      <rect x="210" y="0" width="150" height="40" class="mech-box" rx="2"></rect>
+      <text x="285" y="20" class="mech-text">故障复盘</text>
+
+      <rect x="400" y="0" width="150" height="40" class="mech-box" rx="2"></rect>
+      <text x="475" y="20" class="mech-text">导师制度</text>
+
+      <rect x="590" y="0" width="150" height="40" class="mech-box" rx="2"></rect>
+      <text x="665" y="20" class="mech-text">开发规范</text>
+
+      <rect x="780" y="0" width="150" height="40" class="mech-box" rx="2"></rect>
+      <text x="855" y="20" class="mech-text">技术度量</text>
+    </g>
+  </g>
+
+  <!-- ROW 4: 资产 (Assets) -->
+  <g transform="translate(100, 420)">
+    <rect x="0" y="0" width="110" height="140" rx="3" class="label-box"></rect>
+    <text x="55" y="70" class="label-text">资产</text>
+    <!-- 浅绿色背景 -->
+    <rect x="120" y="0" width="970" height="140" class="content-bg"></rect>
+    
+    <!-- 10个橙色按钮网格 -->
+    <g transform="translate(140, 20)">
+      <!-- 第一排 -->
+      <rect x="10" y="0" width="130" height="40" class="orange-btn" rx="2"></rect>
+      <text x="75" y="20" class="orange-text">微服务定义</text>
+
+      <rect x="200" y="0" width="130" height="40" class="orange-btn" rx="2"></rect>
+      <text x="265" y="20" class="orange-text">API契约</text>
+
+      <rect x="380" y="0" width="130" height="40" class="orange-btn" rx="2"></rect>
+      <text x="445" y="20" class="orange-text">领域模型</text>
+
+      <rect x="560" y="0" width="130" height="40" class="orange-btn" rx="2"></rect>
+      <text x="625" y="20" class="orange-text">链路日志</text>
+
+      <rect x="730" y="0" width="180" height="40" class="orange-btn" rx="2"></rect>
+      <text x="820" y="20" class="orange-text">容器镜像</text>
+
+      <!-- 第二排 -->
+      <rect x="10" y="60" width="130" height="40" class="orange-btn" rx="2"></rect>
+      <text x="75" y="80" class="orange-text">配置清单</text>
+
+      <rect x="200" y="60" width="130" height="40" class="orange-btn" rx="2"></rect>
+      <text x="265" y="80" class="orange-text">数据库设计</text>
+
+      <rect x="380" y="60" width="130" height="40" class="orange-btn" rx="2"></rect>
+      <text x="445" y="80" class="orange-text">中间件参数</text>
+
+      <rect x="560" y="60" width="130" height="40" class="orange-btn" rx="2"></rect>
+      <text x="625" y="80" class="orange-text">测试用例</text>
+
+      <rect x="730" y="60" width="180" height="40" class="orange-btn" rx="2"></rect>
+      <text x="820" y="80" class="orange-text">服务依赖拓扑</text>
+    </g>
+  </g>
+
+  <!-- ROW 5: 输入 (Input) -->
+  <g transform="translate(100, 570)">
+    <rect x="0" y="0" width="110" height="60" rx="3" class="label-box"></rect>
+    <text x="55" y="30" class="label-text">输入</text>
+    <!-- 金黄色背景条 -->
+    <rect x="120" y="0" width="970" height="60" class="basis-bg"></rect>
+    
+    <g transform="translate(160, 10)">
+      <rect x="20" y="0" width="190" height="40" class="basis-box" rx="2"></rect>
+      <text x="115" y="20" class="flow-text" font-size="15">业务需求文档</text>
+
+      <rect x="250" y="0" width="190" height="40" class="basis-box" rx="2"></rect>
+      <text x="345" y="20" class="flow-text" font-size="15">用户体验设计</text>
+
+      <rect x="480" y="0" width="190" height="40" class="basis-box" rx="2"></rect>
+      <text x="575" y="20" class="flow-text" font-size="15">行业技术标准</text>
+
+      <rect x="710" y="0" width="190" height="40" class="basis-box" rx="2"></rect>
+      <text x="805" y="20" class="flow-text" font-size="15">遗留系统资产</text>
+    </g>
+  </g>
+
+  <!-- ROW 6: 平台 (Platform) -->
+  <g transform="translate(100, 640)">
+    <rect x="0" y="0" width="110" height="60" rx="3" class="label-box"></rect>
+    <text x="55" y="30" class="label-text">平台</text>
+    <!-- 灰色背景 -->
+    <rect x="120" y="0" width="970" height="60" class="tech-bg"></rect>
+    
+    <!-- 中央的“信息化系统” -> “一站式DevOps平台” -->
+    <g transform="translate(485, 10)">
+      <rect x="0" y="0" width="200" height="40" fill="#fff" stroke="#333" stroke-width="1" rx="2" filter="url(#dropShadow)"></rect>
+      <text x="100" y="20" class="flow-text">一站式DevOps平台</text>
+    </g>
+  </g>
+  
+  <!-- Logo水印 -->
+  <text x="1180" y="740" fill="#fff" font-size="16" text-anchor="end" opacity="0.8">Arch @Tech Lab</text>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

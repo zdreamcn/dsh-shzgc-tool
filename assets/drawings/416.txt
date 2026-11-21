@@ -1,0 +1,338 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" style="background-color: #f5e6d3;" width="1400" height="900">
+  <defs>
+    <!-- 定义渐变和样式 -->
+    <linearGradient id="mitoGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#8b8b8b;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#606060;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <radialGradient id="rosGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ff6b9d;stop-opacity:0.8"></stop>
+      <stop offset="100%" style="stop-color:#d91e5c;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <!-- 箭头标记 -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333"></polygon>
+    </marker>
+    
+    <marker id="arrowhead-brown" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#8b6f47"></polygon>
+    </marker>
+    
+    <marker id="arrowhead-pink" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#e89cad"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- ==================== 第一部分：中央线粒体结构 ==================== -->
+  
+  <!-- 线粒体外膜 -->
+  <ellipse cx="450" cy="650" rx="280" ry="140" fill="url(#mitoGrad)" stroke="#4a4a4a" stroke-width="3"></ellipse>
+  
+  <!-- 线粒体内嵴（cristae）结构 -->
+  <path d="M 250 630 Q 270 610, 290 630 T 330 630" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  <path d="M 240 660 Q 260 640, 280 660 T 320 660" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  <path d="M 250 690 Q 270 670, 290 690 T 330 690" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  
+  <path d="M 360 610 Q 380 590, 400 610 T 440 610" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  <path d="M 350 640 Q 370 620, 390 640 T 430 640" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  <path d="M 360 670 Q 380 650, 400 670 T 440 670" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  <path d="M 350 700 Q 370 680, 390 700 T 430 700" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  
+  <path d="M 470 620 Q 490 600, 510 620 T 550 620" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  <path d="M 460 650 Q 480 630, 500 650 T 540 650" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  <path d="M 470 680 Q 490 660, 510 680 T 550 680" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  <path d="M 480 710 Q 500 690, 520 710 T 560 710" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  
+  <path d="M 580 640 Q 600 620, 620 640 T 660 640" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  <path d="M 570 670 Q 590 650, 610 670 T 650 670" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  <path d="M 580 700 Q 600 680, 620 700 T 660 700" fill="none" stroke="#787878" stroke-width="8" stroke-linecap="round"></path>
+  
+  <!-- ROS 星形标记（线粒体内部）-->
+  <g id="ros-markers">
+    <path d="M 380 650 l 0 -20 m -10 10 l 20 0 m -15 5 l 10 10 m -10 -10 l 10 -10 m -15 0 l 10 10 m -10 -10 l 10 -10" stroke="#d91e5c" stroke-width="3" fill="none"></path>
+    <path d="M 480 680 l 0 -18 m -9 9 l 18 0 m -13 4 l 8 8 m -8 -8 l 8 -8 m -13 0 l 8 8 m -8 -8 l 8 -8" stroke="#d91e5c" stroke-width="3" fill="none"></path>
+    <path d="M 550 640 l 0 -16 m -8 8 l 16 0 m -12 3 l 8 8 m -8 -8 l 8 -8 m -12 0 l 8 8 m -8 -8 l 8 -8" stroke="#d91e5c" stroke-width="3" fill="none"></path>
+  </g>
+  
+  <!-- MOMP 标记（线粒体膜上的孔）-->
+  <g id="momp-markers">
+    <!-- 左侧MOMP -->
+    <circle cx="300" cy="600" r="3" fill="#5a5a5a"></circle>
+    <circle cx="305" cy="595" r="3" fill="#5a5a5a"></circle>
+    <circle cx="310" cy="600" r="3" fill="#5a5a5a"></circle>
+    <circle cx="315" cy="595" r="3" fill="#5a5a5a"></circle>
+    <ellipse cx="308" cy="585" rx="20" ry="12" fill="#d4a574" stroke="#c9934a" stroke-width="2"></ellipse>
+    <path d="M 295 585 Q 308 575, 321 585" fill="none" stroke="#c9934a" stroke-width="2"></path>
+    <text x="308" y="560" font-family="Arial, sans-serif" font-size="16" fill="#333" text-anchor="middle" font-weight="bold">MOMP</text>
+    
+    <!-- 右侧MOMP -->
+    <circle cx="620" cy="610" r="3" fill="#5a5a5a"></circle>
+    <circle cx="625" cy="605" r="3" fill="#5a5a5a"></circle>
+    <circle cx="630" cy="610" r="3" fill="#5a5a5a"></circle>
+    <circle cx="635" cy="605" r="3" fill="#5a5a5a"></circle>
+    <ellipse cx="628" cy="595" rx="20" ry="12" fill="#d4a574" stroke="#c9934a" stroke-width="2"></ellipse>
+    <path d="M 615 595 Q 628 585, 641 595" fill="none" stroke="#c9934a" stroke-width="2"></path>
+    <text x="628" y="570" font-family="Arial, sans-serif" font-size="16" fill="#333" text-anchor="middle" font-weight="bold">MOMP</text>
+  </g>
+  
+  <!-- mPTP 标记 -->
+  <text x="520" y="745" font-family="Arial, sans-serif" font-size="16" fill="#333" text-anchor="middle" font-weight="bold">mPTP</text>
+  <circle cx="480" cy="730" r="4" fill="#8b7ba8"></circle>
+  <circle cx="490" cy="730" r="4" fill="#6b9bd1"></circle>
+  <circle cx="500" cy="730" r="4" fill="#8b7ba8"></circle>
+  
+  <!-- (oxidized) mtDNA - 左下方 -->
+  <g id="mtdna-left">
+    <circle cx="280" cy="770" r="25" fill="none" stroke="#d91e5c" stroke-width="3" stroke-dasharray="5,3"></circle>
+    <path d="M 265 770 Q 280 755, 295 770 Q 280 785, 265 770" fill="none" stroke="#d91e5c" stroke-width="2"></path>
+    <text x="280" y="820" font-family="Arial, sans-serif" font-size="14" fill="#333" text-anchor="middle">(oxidized) mtDNA</text>
+  </g>
+  
+  <!-- (oxidized) mtDNA - 右下方 -->
+  <g id="mtdna-right">
+    <circle cx="880" cy="770" r="25" fill="none" stroke="#d91e5c" stroke-width="3" stroke-dasharray="5,3"></circle>
+    <path d="M 865 770 Q 880 755, 895 770 Q 880 785, 865 770" fill="none" stroke="#d91e5c" stroke-width="2"></path>
+    <text x="880" y="820" font-family="Arial, sans-serif" font-size="14" fill="#333" text-anchor="middle">(oxidized) mtDNA</text>
+  </g>
+  
+  <!-- 从线粒体释放的分子 -->
+  <!-- 左侧释放 -->
+  <circle cx="250" cy="730" r="8" fill="#6b9bd1"></circle>
+  <circle cx="270" cy="740" r="6" fill="#8b7ba8"></circle>
+  
+  <!-- 右侧释放 -->
+  <circle cx="650" cy="710" r="8" fill="#6b9bd1"></circle>
+  <circle cx="670" cy="720" r="6" fill="#8b7ba8"></circle>
+  <circle cx="690" cy="730" r="8" fill="#6b9bd1"></circle>
+  <circle cx="710" cy="740" r="6" fill="#8b7ba8"></circle>
+  
+  <!-- 线粒体膜延伸结构（左上方）-->
+  <path d="M 200 540 Q 180 520, 160 540 Q 140 560, 120 540 Q 100 520, 80 540" fill="none" stroke="#8b6f47" stroke-width="6" stroke-linecap="round"></path>
+  <path d="M 200 560 Q 180 545, 160 560 Q 140 575, 120 560" fill="none" stroke="#8b6f47" stroke-width="6" stroke-linecap="round"></path>
+  <ellipse cx="60" cy="540" rx="25" ry="18" fill="#d4a574" stroke="#c9934a" stroke-width="2" transform="rotate(-10 60 540)"></ellipse>
+  <ellipse cx="40" cy="560" rx="22" ry="15" fill="#e89cad" stroke="#d47294" stroke-width="2" transform="rotate(15 40 560)"></ellipse>
+  
+  <!-- 右上方线粒体膜延伸结构 -->
+  <path d="M 700 540 Q 720 520, 740 540 Q 760 560, 780 540 Q 800 520, 820 540" fill="none" stroke="#8b6f47" stroke-width="6" stroke-linecap="round"></path>
+  <path d="M 700 560 Q 720 545, 740 560 Q 760 575, 780 560" fill="none" stroke="#8b6f47" stroke-width="6" stroke-linecap="round"></path>
+  <ellipse cx="840" cy="540" rx="22" ry="16" fill="#d4a574" stroke="#c9934a" stroke-width="2" transform="rotate(20 840 540)"></ellipse>
+  <ellipse cx="860" cy="520" rx="20" ry="14" fill="#e89cad" stroke="#d47294" stroke-width="2" transform="rotate(-15 860 520)"></ellipse>
+  
+  <!-- ==================== 第二部分：左侧 cGAS-STING 通路 ==================== -->
+  
+  <!-- cGAS 蛋白 -->
+  <g id="cgas">
+    <ellipse cx="120" cy="600" rx="35" ry="25" fill="#e8a86d" stroke="#d4894a" stroke-width="2"></ellipse>
+    <circle cx="115" cy="595" r="8" fill="#ff9966"></circle>
+    <circle cx="125" cy="605" r="8" fill="#ff9966"></circle>
+    <text x="120" y="660" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">cGAS</text>
+  </g>
+  
+  <!-- GTP -->
+  <circle cx="70" cy="630" r="12" fill="#6b9bd1" stroke="#4a7ba7" stroke-width="2"></circle>
+  <text x="50" y="635" font-family="Arial, sans-serif" font-size="14" fill="#333" text-anchor="end" font-weight="bold">GTP</text>
+  
+  <!-- cGAMP 和 ATP -->
+  <g id="cgamp-atp">
+    <circle cx="120" cy="550" r="10" fill="#6b9bd1" stroke="#4a7ba7" stroke-width="2"></circle>
+    <circle cx="135" cy="555" r="10" fill="#7cb87c" stroke="#5a9c5a" stroke-width="2"></circle>
+    <text x="127" y="530" font-family="Arial, sans-serif" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">cGAMP</text>
+    <text x="160" y="570" font-family="Arial, sans-serif" font-size="14" fill="#333" text-anchor="start" font-weight="bold">ATP</text>
+  </g>
+  
+  <!-- STING 蛋白 -->
+  <g id="sting">
+    <ellipse cx="120" cy="430" rx="30" ry="22" fill="#f4d4a0" stroke="#d4a960" stroke-width="2"></ellipse>
+    <circle cx="110" cy="425" r="7" fill="#6b9bd1"></circle>
+    <circle cx="130" cy="435" r="7" fill="#7cb87c"></circle>
+    <text x="60" y="440" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="end" font-weight="bold">STING</text>
+  </g>
+  
+  <!-- IKK 和 TBK1 复合物 -->
+  <g id="ikk-tbk1">
+    <ellipse cx="280" cy="410" rx="25" ry="18" fill="#ffa07a" stroke="#e8855a" stroke-width="2"></ellipse>
+    <circle cx="275" cy="405" r="6" fill="#6b9bd1"></circle>
+    <circle cx="285" cy="415" r="6" fill="#e89cad"></circle>
+    <ellipse cx="330" cy="420" rx="22" ry="16" fill="#e89cad" stroke="#d47294" stroke-width="2"></ellipse>
+    <circle cx="325" cy="415" r="5" fill="#7cb87c"></circle>
+    <text x="220" y="425" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="end" font-weight="bold">IKK</text>
+    <text x="330" y="455" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">TBK1</text>
+  </g>
+  
+  <!-- NF-κB -->
+  <g id="nfkb">
+    <circle cx="450" cy="330" r="18" fill="#6b9bd1" stroke="#4a7ba7" stroke-width="2"></circle>
+    <circle cx="445" cy="325" r="8" fill="#87ceeb"></circle>
+    <circle cx="455" cy="335" r="8" fill="#87ceeb"></circle>
+    <text x="450" y="370" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">NF-κB</text>
+  </g>
+  
+  <!-- IRF3 activation -->
+  <g id="irf3">
+    <ellipse cx="570" cy="480" rx="28" ry="20" fill="#c97b8e" stroke="#a85a6e" stroke-width="2"></ellipse>
+    <path d="M 560 475 Q 570 470, 580 475" fill="none" stroke="#fff" stroke-width="2"></path>
+    <text x="570" y="520" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">IRF3 activation</text>
+  </g>
+  
+  <!-- ==================== 第三部分：顶部信号输出 ==================== -->
+  
+  <!-- Type I interferon - 改进的DNA双螺旋 -->
+  <g id="interferon">
+    <!-- DNA双螺旋结构 -->
+    <path d="M 340 100 Q 345 85, 350 100 Q 355 115, 360 100 Q 365 85, 370 100 Q 375 115, 380 100" fill="none" stroke="#7cb87c" stroke-width="5"></path>
+    <path d="M 380 100 Q 385 85, 390 100 Q 395 115, 400 100 Q 405 85, 410 100 Q 415 115, 420 100" fill="none" stroke="#7cb87c" stroke-width="5"></path>
+    <path d="M 420 100 Q 425 85, 430 100 Q 435 115, 440 100 Q 445 85, 450 100" fill="none" stroke="#7cb87c" stroke-width="5"></path>
+    
+    <!-- 黄色横杠 -->
+    <line x1="350" y1="90" x2="350" y2="110" stroke="#f4d47b" stroke-width="4"></line>
+    <line x1="365" y1="95" x2="365" y2="105" stroke="#f4d47b" stroke-width="4"></line>
+    <line x1="380" y1="90" x2="380" y2="110" stroke="#f4d47b" stroke-width="4"></line>
+    <line x1="395" y1="95" x2="395" y2="105" stroke="#f4d47b" stroke-width="4"></line>
+    <line x1="410" y1="90" x2="410" y2="110" stroke="#f4d47b" stroke-width="4"></line>
+    <line x1="425" y1="95" x2="425" y2="105" stroke="#f4d47b" stroke-width="4"></line>
+    <line x1="440" y1="90" x2="440" y2="110" stroke="#f4d47b" stroke-width="4"></line>
+    
+    
+  </g>
+  
+  <!-- Pro-inflammatory cytokines -->
+  
+  
+  <!-- ==================== 第四部分：右侧凋亡通路 ==================== -->
+  
+  <!-- XIAP -->
+  <g id="xiap">
+    <ellipse cx="820" cy="210" rx="30" ry="18" fill="#a89985" stroke="#887a65" stroke-width="2"></ellipse>
+    <text x="791" y="250" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="middle" font-weight="bold" class="">XIAP</text>
+  </g>
+  
+  <!-- SMAC -->
+  <circle cx="820" cy="420" r="16" fill="#8b7ba8" stroke="#6b5b88" stroke-width="2"></circle>
+  <text x="760" y="430" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="end" font-weight="bold">SMAC</text>
+  
+  <!-- Cytochrome c -->
+  <circle cx="900" cy="470" r="14" fill="#6b9bd1" stroke="#4a7ba7" stroke-width="2"></circle>
+  <text x="900" y="510" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">Cytochrome c</text>
+  
+  <!-- APAF1 -->
+  <circle cx="1050" cy="470" r="14" fill="#e87d6d" stroke="#c85d4d" stroke-width="2"></circle>
+  <text x="1050" y="510" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">APAF1</text>
+  
+  <!-- Caspase9 -->
+  <g id="caspase9">
+    <ellipse cx="990" cy="310" rx="45" ry="22" fill="#e8bcd4" stroke="#d89cb4" stroke-width="2"></ellipse>
+    <text x="990" y="318" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">Caspase9</text>
+  </g>
+  
+  <!-- Caspase3 -->
+  <g id="caspase3">
+    <ellipse cx="930" cy="170" rx="42" ry="22" fill="#e8bcd4" stroke="#d89cb4" stroke-width="2"></ellipse>
+    <text x="930" y="178" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">Caspase3</text>
+  </g>
+  
+  <!-- Caspase7 -->
+  <g id="caspase7">
+    <ellipse cx="1070" cy="170" rx="42" ry="22" fill="#e8bcd4" stroke="#d89cb4" stroke-width="2"></ellipse>
+    <text x="1070" y="178" font-family="Arial, sans-serif" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">Caspase7</text>
+  </g>
+  
+  <!-- Apoptosis -->
+  <text x="1050" y="60" font-family="Arial, sans-serif" font-size="18" fill="#333" text-anchor="middle" font-weight="bold">Apoptosis</text>
+  
+  <!-- ==================== 第五部分：底部炎症小体 ==================== -->
+  
+  <!-- NLRP3 inflammasome -->
+  <g id="nlrp3">
+    <circle cx="1000" cy="730" r="28" fill="none" stroke="#d91e5c" stroke-width="3" stroke-dasharray="5,3"></circle>
+    <ellipse cx="990" cy="725" rx="12" ry="8" fill="#d4a574" stroke="#c9934a" stroke-width="1.5"></ellipse>
+    <ellipse cx="1010" cy="735" rx="12" ry="8" fill="#d4a574" stroke="#c9934a" stroke-width="1.5"></ellipse>
+    <text x="1000" y="780" font-family="Arial, sans-serif" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">NLRP3 inflammasome</text>
+  </g>
+  
+  <!-- IL-1β and IL-18 (未裂解形式) -->
+  <g id="il-precursors">
+    <ellipse cx="1100" cy="680" rx="18" ry="28" fill="#c9e8c9" stroke="#a0c8a0" stroke-width="2"></ellipse>
+    <ellipse cx="1150" cy="680" rx="18" ry="28" fill="#f4d47b" stroke="#d4b45b" stroke-width="2"></ellipse>
+  </g>
+  
+  <!-- cleavage 裂解 -->
+  <text x="1125" y="607" font-family="Arial, sans-serif" font-size="14" fill="#555" text-anchor="middle" font-style="italic" class="selected">cleavage</text>
+  
+  <!-- IL-18 and IL-1β (成熟形式) -->
+  <g id="il-mature">
+    <ellipse cx="1095" cy="565" rx="14" ry="22" fill="#f4d47b" stroke="#d4b45b" stroke-width="2"></ellipse>
+    <text x="1095" y="540" font-family="Arial, sans-serif" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">IL-18</text>
+    
+    <ellipse cx="1155" cy="565" rx="14" ry="22" fill="#e8a86d" stroke="#d4884d" stroke-width="2"></ellipse>
+    <text x="1155" y="540" font-family="Arial, sans-serif" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">IL-1β</text>
+  </g>
+  
+  <!-- Inflammation -->
+  <text x="1200" y="540" font-family="Arial, sans-serif" font-size="16" fill="#555" text-anchor="start" font-style="italic">Inflammation</text>
+  
+  <!-- ==================== 第六部分：箭头连接 ==================== -->
+  
+  <!-- cGAS-STING通路箭头 -->
+  <path d="M 90 625 L 105 610" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  <path d="M 127 575 L 127 545" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  <path d="M 127 505 L 127 460" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  <path d="M 150 430 L 255 415" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  <path d="M 305 410 Q 380 370, 435 345" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  <path d="M 350 420 Q 460 450, 545 475" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- NF-κB到顶部 -->
+  <path d="M 450 310 Q 430 230, 410 150" stroke="#8b6f47" stroke-width="3" fill="none" marker-end="url(#arrowhead-brown)"></path>
+  
+  <!-- IRF3到Type I interferon -->
+  <path d="M 580 460 Q 600 350, 560 180 Q 540 120, 480 95" stroke="#8b6f47" stroke-width="3" fill="none" marker-end="url(#arrowhead-brown)"></path>
+  
+  <!-- 线粒体到cGAS的箭头 -->
+  <path d="M 240 710 Q 200 680, 150 630" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- 线粒体到SMAC和Cytochrome c -->
+  <path d="M 650 580 Q 720 520, 805 440" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  <path d="M 680 600 Q 780 550, 890 490" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- Cytochrome c + APAF1 到 Caspase9 -->
+  <path d="M 910 455 Q 940 400, 970 332" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  <path d="M 1040 455 Q 1020 390, 1005 332" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- Caspase9 到 Caspase3 和 Caspase7 -->
+  <path d="M 970 290 Q 955 240, 945 192" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  <path d="M 1010 290 Q 1035 240, 1055 192" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- Caspase3/7 到 Apoptosis -->
+  <path d="M 940 150 Q 970 110, 1000 80" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  <path d="M 1070 150 L 1070 80" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- XIAP 抑制箭头 -->
+  <path d="M 820 228 L 820 280" stroke="#333" stroke-width="2" fill="none"></path>
+  <line x1="810" y1="280" x2="830" y2="280" stroke="#333" stroke-width="3"></line>
+  
+  <!-- SMAC 到 XIAP -->
+  <path d="M 820 404 L 820 228" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- 线粒体到NLRP3 -->
+  <path d="M 690 720 Q 830 725, 972 730" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- NLRP3 到 IL前体裂解 -->
+  <path d="M 1028 720 Q 1060 700, 1082 695" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- 裂解箭头 -->
+  <path d="M 1100 652 L 1100 610" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  <path d="M 1150 652 L 1150 610" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- IL到Inflammation -->
+  <path d="M 1170 555 L 1200 545" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"></path>
+  
+  <!-- 曲线箭头从线粒体上部 - 调整路径避免遮挡文字 -->
+  <path d="M 300 550 Q 180 400, 150 280 Q 140 200, 220 165 Q 300 130, 380 150" stroke="#e89cad" stroke-width="3.5" fill="none" marker-end="url(#arrowhead-pink)"></path>
+  
+  <path d="M 600 550 Q 750 400, 850 280 Q 900 220, 950 200" stroke="#e89cad" stroke-width="3.5" fill="none" marker-end="url(#arrowhead-pink)"></path>
+  
+<text x="239" y="145" font-family="Arial, sans-serif" font-size="16" fill="#555" text-anchor="middle" class="">Pro-inflammatory cytokines</text><text x="464" y="86" font-family="Arial, sans-serif" font-size="16" fill="#555" text-anchor="start" font-style="italic" class="">Type I interferon</text></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

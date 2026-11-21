@@ -1,0 +1,312 @@
+<svg width="1000" height="1150" viewBox="0 0 1000 1150" xmlns="http://www.w3.org/2000/svg">
+  <!-- 全局定义 -->
+  <defs>
+    <!-- 标准箭头 -->
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="black"></path>
+    </marker>
+    <!-- 粗箭头 (用于主要流程) -->
+    <marker id="arrow-bold" markerWidth="8" markerHeight="8" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="black"></path>
+    </marker>
+  </defs>
+
+  <!-- 样式定义 -->
+  <style>
+    text { font-family: 'SimHei', 'Microsoft YaHei', sans-serif; text-anchor: middle; dominant-baseline: middle; }
+    
+    /* 容器样式 */
+    .title-box { fill: none; stroke: black; stroke-width: 2; stroke-dasharray: 8,5; }
+    .solid-box { fill: white; stroke: black; stroke-width: 1.5; }
+    .dashed-box { fill: none; stroke: black; stroke-width: 1.5; stroke-dasharray: 5,3; }
+    
+    /* 线条样式 */
+    .line { stroke: black; stroke-width: 1.5; fill: none; }
+    .arrow-line { stroke: black; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .bold-arrow { stroke: black; stroke-width: 4; fill: none; marker-end: url(#arrow-bold); }
+    .dashed-arrow { stroke: black; stroke-width: 1.5; fill: none; stroke-dasharray: 5,5; marker-end: url(#arrow); }
+
+    /* 文字样式 */
+    .plus-sign { font-size: 30px; font-weight: bold; }
+    .small-text { font-size: 12px; }
+    .normal-text { font-size: 14px; font-weight: bold;}
+    .header-text { font-size: 16px; font-weight: bold; }
+    .list-text { font-size: 12px; text-anchor: start; dominant-baseline: auto; }
+    
+    /* 竖排文字样式 */
+    .vertical-text-rl { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 5px; font-weight: bold;}
+    .vertical-text-tb { writing-mode: tb; glyph-orientation-vertical: 0; font-weight: normal; font-size: 13px; letter-spacing: 2px;}
+  </style>
+
+  <!-- ==================== 第一部分：教学流程 ==================== -->
+  
+  <g transform="translate(50, 40)">
+    <!-- 1.1 准备阶段 -->
+    <rect x="0" y="0" width="150" height="260" class="title-box"></rect>
+    <text x="75" y="20" class="header-text">备课筹划</text>
+    <rect x="25" y="40" width="100" height="35" class="solid-box"></rect>
+    <text x="75" y="57.5" class="normal-text">学情摸底</text>
+    <line x1="75" y1="89" x2="75" y2="104" class="arrow-line" stroke-width="0.5"></line>
+    <rect x="25" y="119" width="100" height="35" class="solid-box"></rect>
+    <text x="75" y="137.5" class="normal-text">兴趣分析</text>
+    <line x1="75" y1="167" x2="75" y2="182" class="arrow-line"></line>
+    <rect x="25" y="193" width="100" height="35" class="solid-box"></rect>
+    <text x="75" y="211.5" class="normal-text">教案设计</text>
+  </g>
+
+  <!-- 1.2 实施阶段 -->
+  <g transform="translate(230, 40)">
+    <rect x="0" y="0" width="520" height="260" class="title-box"></rect>
+    <text x="260" y="20" class="header-text">美育实施</text>
+    
+    <!-- 线上云端鉴赏 -->
+    <g transform="translate(15, 40)">
+      <rect x="0" y="0" width="155" height="35" class="solid-box"></rect>
+      <text x="77.5" y="17.5" class="normal-text">线上云端鉴赏</text>
+      <rect x="0" y="45" width="155" height="160" class="solid-box"></rect>
+      <text x="43" y="70" class="list-text multi-selected">导学清单</text>
+      <text x="43" y="95" class="list-text multi-selected">名作浏览</text>
+      <text x="43" y="120" class="list-text multi-selected">云端漫游</text>
+      <text x="43" y="145" class="list-text multi-selected">背景探究</text>
+      <text x="43" y="170" class="list-text multi-selected">审美初感</text>
+    </g>
+
+    <!-- 线下翻转课堂 -->
+    <g transform="translate(182, 40)">
+      <rect x="0" y="0" width="155" height="35" class="solid-box"></rect>
+      <text x="77.5" y="17.5" class="normal-text">线下翻转课堂</text>
+      <rect x="0" y="45" width="155" height="160" class="solid-box"></rect>
+      <text x="43" y="70" class="list-text multi-selected">情境式导入</text>
+      <text x="43" y="95" class="list-text multi-selected">启发式提问</text>
+      <text x="43" y="120" class="list-text multi-selected">小组共创</text>
+      <text x="43" y="145" class="list-text multi-selected">技法演示</text>
+      <text x="43" y="170" class="list-text multi-selected">沉浸式体验</text>
+    </g>
+
+    <!-- 课后艺术实践 -->
+    <g transform="translate(350, 40)">
+      <rect x="0" y="0" width="155" height="35" class="solid-box"></rect>
+      <text x="77.5" y="17.5" class="normal-text">课后艺术实践</text>
+      <rect x="0" y="45" width="155" height="160" class="solid-box"></rect>
+      <text x="43" y="70" class="list-text multi-selected">微展览策划</text>
+      <text x="43" y="95" class="list-text multi-selected">创意工坊</text>
+      <text x="43" y="120" class="list-text multi-selected">展演观摩</text>
+      <text x="43" y="145" class="list-text multi-selected">美育日志</text>
+      <text x="43" y="170" class="list-text multi-selected">校园采风</text>
+    </g>
+  </g>
+
+  <!-- 1.3 反馈阶段 -->
+  <g transform="translate(780, 40)">
+    <rect x="0" y="0" width="150" height="260" class="title-box"></rect>
+    <text x="75" y="20" class="header-text">成效反馈</text>
+    <rect x="25" y="40" width="100" height="35" class="solid-box"></rect>
+    <text x="75" y="57.5" class="normal-text">多元评价</text>
+    <line x1="75" y1="75" x2="75" y2="90" class="arrow-line"></line>
+    <rect x="15" y="90" width="120" height="70" class="solid-box"></rect>
+    <text x="75" y="115" class="normal-text">核心素养</text>
+    <text x="75" y="135" class="normal-text">达成度</text>
+    <line x1="75" y1="160" x2="75" y2="185" class="arrow-line"></line>
+    <rect x="25" y="185" width="100" height="35" class="solid-box"></rect>
+    <text x="75" y="202.5" class="normal-text">持续优化</text>
+  </g>
+
+  <!-- ==================== 第二层：四大支撑 ==================== -->
+  
+  <g transform="translate(50, 320)">
+    <rect x="0" y="0" width="880" height="60" class="title-box"></rect>
+    
+    <rect x="35" y="12.5" width="155" height="35" class="solid-box"></rect>
+    <text x="112.5" y="30" class="normal-text">数字化载体</text>
+    <text x="215" y="30" class="plus-sign">+</text>
+    <rect x="255" y="12.5" width="155" height="35" class="solid-box"></rect>
+    <text x="332.5" y="30" class="normal-text">沉浸式体验</text>
+    <text x="435" y="30" class="plus-sign">+</text>
+    <rect x="475" y="11.5" width="155" height="35" class="solid-box"></rect>
+    <text x="552.5" y="30" class="normal-text">跨学科融合</text>
+    <text x="655" y="30" class="plus-sign">+</text>
+    <rect x="690" y="12.5" width="155" height="35" class="solid-box"></rect>
+    <text x="767.5" y="30" class="normal-text">经典化案例</text>
+
+    <!-- 向上指的黑色粗箭头位置保留 -->
+    
+  </g>
+
+  <!-- ==================== 第三层：现状痛点分析 ==================== -->
+
+  <g transform="translate(40, 410)">
+    <rect x="0" y="0" width="910" height="110" class="title-box"></rect>
+
+    <g transform="translate(10, 15)">
+      <rect x="0" y="0" width="70" height="80" class="solid-box" style="stroke-width: 2;"></rect>
+      <text x="35" y="20" class="normal-text">美育</text>
+      <text x="35" y="40" class="normal-text">痛点</text>
+      <text x="35" y="60" class="normal-text">分析</text>
+    </g>
+
+    <g transform="translate(110, 15)">
+      <rect x="0" y="0" width="120" height="80" class="solid-box"></rect>
+      <text x="60" y="20" class="normal-text">学科间壁</text>
+      <text x="60" y="40" class="normal-text">垒较严重</text>
+      <text x="60" y="60" class="normal-text">孤立</text>
+    </g>
+    <text x="250" y="55" class="plus-sign">+</text>
+
+    <g transform="translate(270, 15)">
+      <rect x="0" y="0" width="120" height="80" class="solid-box"></rect>
+      <text x="60" y="20" class="normal-text">鉴赏资源</text>
+      <text x="60" y="40" class="normal-text">陈旧枯燥</text>
+      <text x="60" y="60" class="normal-text">乏味</text>
+    </g>
+    <text x="410" y="55" class="plus-sign">+</text>
+
+    <g transform="translate(430, 15)">
+      <rect x="0" y="0" width="120" height="80" class="solid-box"></rect>
+      <text x="60" y="20" class="normal-text">教学方式</text>
+      <text x="60" y="40" class="normal-text">重理论轻</text>
+      <text x="60" y="60" class="normal-text">体验</text>
+    </g>
+    <text x="570" y="55" class="plus-sign">+</text>
+
+    <g transform="translate(590, 15)">
+      <rect x="0" y="0" width="120" height="80" class="solid-box"></rect>
+      <text x="60" y="20" class="normal-text">创意表达</text>
+      <text x="60" y="40" class="normal-text">转化能力</text>
+      <text x="60" y="60" class="normal-text">不足</text>
+    </g>
+    <text x="730" y="55" class="plus-sign">+</text>
+
+    <g transform="translate(750, 15)">
+      <rect x="0" y="0" width="120" height="80" class="solid-box"></rect>
+      <text x="60" y="20" class="normal-text">素养考评</text>
+      <text x="60" y="40" class="normal-text">标准单一</text>
+    </g>
+  </g>
+  
+  <!-- 向下的黑色粗箭头，连接问题与改革 -->
+  
+
+  <!-- ==================== 第四层：美育体系构建 ==================== -->
+  
+  <g transform="translate(40, 560)">
+    <rect x="0" y="0" width="910" height="340" class="title-box"></rect>
+
+    <!-- 顶部三大导向 -->
+    <g transform="translate(160, 20)">
+      <rect x="0" y="0" width="140" height="40" class="solid-box"></rect>
+      <text x="70" y="20" class="normal-text">文化传承</text>
+      <text x="180" y="20" class="plus-sign">+</text>
+      <rect x="220" y="0" width="140" height="40" class="solid-box"></rect>
+      <text x="290" y="20" class="normal-text">通专融合</text>
+      <text x="400" y="20" class="plus-sign">+</text>
+      <rect x="440" y="0" width="140" height="40" class="solid-box"></rect>
+      <text x="510" y="20" class="normal-text">知行合一</text>
+    </g>
+
+    <!-- 向下的黑色粗箭头位置保留 -->
+    
+
+    <!-- 内容区 -->
+    <g transform="translate(20, 95)">
+      <!-- 左侧竖排标题 -->
+      <rect x="0" y="0" width="80" height="220" class="solid-box"></rect>
+      <text x="40" y="110" class="vertical-text-rl" style="font-size:16px; letter-spacing:10px;">赏习创演评通</text>
+
+      <!-- 知识模块 -->
+      <g transform="translate(100, 0)">
+        <rect x="0" y="0" width="170" height="220" class="solid-box"></rect>
+        <g transform="translate(85, 25)">
+          <text x="0" y="0" class="normal-text">美育模块</text>
+          <text x="-27" y="30" class="list-text">艺术史论</text>
+          <text x="-27" y="55" class="list-text">名作鉴赏</text>
+          <text x="-27" y="80" class="list-text">技法体验</text>
+          <text x="-27" y="105" class="list-text">非遗传承</text>
+          <text x="-27" y="130" class="list-text">创意设计</text>
+          <text x="-27" y="155" class="list-text">数字媒体</text>
+          <text x="-27" y="180" class="list-text">人文视野</text>
+        </g>
+        <line x1="170" y1="106" x2="195" y2="106" class="arrow-line"></line>
+      </g>
+
+      <!-- 载体形式 -->
+      <g transform="translate(295, 0)">
+        <rect x="0" y="0" width="120" height="220" class="solid-box"></rect>
+        <g transform="translate(60, 50)">
+           <text x="0" y="0" class="normal-text">通识课</text>
+           <text x="0" y="40" class="normal-text">工作坊</text>
+           <text x="0" y="80" class="normal-text">艺术团</text>
+           <text x="0" y="120" class="normal-text">文化节</text>
+        </g>
+        <line x1="120" y1="107" x2="145" y2="107" class="arrow-line"></line>
+      </g>
+
+      <!-- 混合式教学 -->
+      <g transform="translate(440, 0)">
+        <g transform="translate(0, 10)">
+            <rect x="0" y="0" width="300" height="40" class="solid-box"></rect>
+            <text x="150" y="20" class="normal-text">虚拟展厅拓宽学生艺术视野</text>
+        </g>
+        <g transform="translate(0, 60)">
+            <rect x="0" y="0" width="300" height="40" class="solid-box"></rect>
+            <text x="150" y="20" class="normal-text">情境演绎提升学生共情能力</text>
+        </g>
+        <g transform="translate(0, 110)">
+            <rect x="0" y="0" width="300" height="40" class="solid-box"></rect>
+            <text x="150" y="20" class="normal-text">项目创作培养学生创新思维</text>
+        </g>
+        <g transform="translate(0, 160)">
+            <rect x="0" y="0" width="300" height="40" class="solid-box"></rect>
+            <text x="150" y="20" class="normal-text">成果展演增强学生自信表达</text>
+        </g>
+        <line x1="300" y1="107" x2="325" y2="107" class="arrow-line"></line>
+      </g>
+      
+      <!-- 右侧竖排 -->
+      <g transform="translate(765, 0)">
+        <rect x="0" y="0" width="100" height="220" class="solid-box"></rect>
+        <g transform="translate(50, 110)">
+            <text x="0" y="-69" class="vertical-text-tb">审美感知</text>
+            <text x="0" y="1" class="vertical-text-tb">艺术表现</text>
+            <text x="0" y="73" class="vertical-text-tb">创意实践</text>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- 向下的虚线箭头，连接到最底部 -->
+  <line x1="495" y1="900" x2="495" y2="930" class="dashed-arrow"></line>
+
+  <!-- ==================== 第五层：综合美育素养 ==================== -->
+  <g transform="translate(40, 930)">
+    <rect x="0" y="0" width="910" height="120" class="title-box"></rect>
+
+    <g transform="translate(10, 20)">
+      <rect x="0" y="0" width="80" height="80" class="solid-box" style="stroke-width: 2;"></rect>
+      <text x="25" y="40" class="vertical-text-rl" style="letter-spacing:2px;">以美育人</text>
+      <text x="55" y="40" class="vertical-text-rl" style="letter-spacing:2px;">以文化人</text>
+    </g>
+
+    <g transform="translate(110, 20)">
+      <rect x="0" y="0" width="140" height="45" class="solid-box"></rect>
+      <text x="70" y="22.5" class="normal-text">审美情趣</text>
+      <text x="160" y="22.5" class="plus-sign">+</text>
+
+      <rect x="195" y="0" width="140" height="45" class="solid-box"></rect>
+      <text x="265" y="22.5" class="normal-text">人文素养</text>
+      <text x="355" y="22.5" class="plus-sign">+</text>
+
+      <rect x="390" y="0" width="140" height="45" class="solid-box"></rect>
+      <text x="460" y="22.5" class="normal-text">创新意识</text>
+      <text x="550" y="22.5" class="plus-sign">+</text>
+
+      <rect x="585" y="0" width="140" height="45" class="solid-box"></rect>
+      <text x="655" y="22.5" class="normal-text">文化自信</text>
+    </g>
+
+    <text x="455" y="95" class="normal-text" style="font-size:18px;">新时代综合美育素养</text>
+  </g>
+
+<line x1="491" y1="526" x2="491" y2="556" class="dashed-arrow"></line><line x1="491" y1="381" x2="491" y2="411" class="dashed-arrow"></line><line x1="202" y1="177" x2="227" y2="177" class="arrow-line"></line><line x1="755" y1="173" x2="780" y2="173" class="arrow-line"></line></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

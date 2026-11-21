@@ -1,0 +1,185 @@
+<svg width="2000" height="950" viewBox="0 0 2000 950" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  
+  <style>
+    .title { font: bold 36px "Microsoft YaHei", sans-serif; fill: black; }
+    .node-text { font: 14px "Microsoft YaHei", sans-serif; fill: black; }
+    .node-text-bold { font: bold 16px "Microsoft YaHei", sans-serif; fill: black; }
+    .node-text-small { font: 12px "Microsoft YaHei", sans-serif; fill: black; }
+    .phase-title { font: bold 20px "Microsoft YaHei", sans-serif; fill: black; }
+    .label-red { fill: #C00000; font: bold 14px "Microsoft YaHei", sans-serif; }
+    .label-green { fill: #385623; font: bold 14px "Microsoft YaHei", sans-serif; }
+    .label-orange { fill: #E26B0A; font: bold 12px "Microsoft YaHei", sans-serif; }
+    .blue-text { fill: #0070C0; font: 13px "Microsoft YaHei", sans-serif; }
+  </style>
+
+  <!-- 定义：垂直双向连接符 (hourglass/X shape) -->
+  <defs>
+    <g id="connector-v">
+      <path d="M-15,-8 L15,8 M-15,8 L15,-8" stroke="#888" stroke-width="1.5" fill="none"></path>
+    </g>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#888"></path>
+    </marker>
+  </defs>
+
+  <!-- ======================== 顶层标题 ======================== -->
+  <rect x="700" y="20" width="600" height="80" stroke="black" stroke-width="2" fill="white"></rect>
+  <text x="1000" y="75" text-anchor="middle" class="title">数字媒体艺术人才培养图谱</text>
+
+  <!-- 总连接线 -->
+  <path d="M1000 100 V 140 H 350 V 170 M 1000 140 H 1400 V 170" stroke="#888" stroke-width="1.2" fill="none"></path>
+
+  <!-- ======================== 阶段一：左半部分 ======================== -->
+  <rect x="250" y="170" width="200" height="60" stroke="black" fill="white"></rect>
+  <text x="350" y="195" text-anchor="middle" class="phase-title">阶段一：</text>
+  <text x="350" y="220" text-anchor="middle" class="phase-title">艺术素养基础</text>
+
+  <path d="M350 230 V 260 H 150 V 285 M 350 260 H 550 V 285" stroke="#888" fill="none"></path>
+
+  <!-- 大一：轴中心 150 -->
+  <rect x="90" y="285" width="120" height="40" stroke="black" fill="white"></rect>
+  <text x="150" y="310" text-anchor="middle" class="node-text-bold">大一：造型基础</text>
+  
+  <path d="M150 325 V 350 H 50 V 375 M 150 350 V 375 M 150 350 H 250 V 375" stroke="#888" fill="none"></path>
+  <rect x="10" y="375" width="80" height="40" stroke="#CCC" fill="white"></rect><text x="50" y="400" text-anchor="middle" class="node-text-small">人文通识</text>
+  <rect x="110" y="375" width="80" height="40" stroke="#CCC" fill="white"></rect><text x="150" y="400" text-anchor="middle" class="node-text-small">数字艺术概论</text>
+  <path d="M150 415 V 445" stroke="#888" fill="none" marker-end="url(#arrow)"></path>
+  <rect x="100" y="445" width="100" height="40" stroke="#E06666" fill="white" rx="3"></rect><text x="150" y="470" text-anchor="middle" class="node-text-small" fill="#C00000">艺术史与审美感知</text>
+
+  <rect x="210" y="375" width="80" height="40" stroke="#CCC" fill="white"></rect><text x="250" y="400" text-anchor="middle" class="node-text-small">造型与色彩</text>
+  <g transform="translate(220, 425)">
+    <rect width="60" height="25" fill="#DEEBF7" stroke="#9BC2E6"></rect><text x="30" y="17" text-anchor="middle" class="blue-text">平面构成</text>
+    <rect y="32" width="60" height="25" fill="#DEEBF7" stroke="#9BC2E6"></rect><text x="30" y="49" text-anchor="middle" class="blue-text">色彩构成</text>
+    <rect y="64" width="60" height="25" fill="#DEEBF7" stroke="#9BC2E6"></rect><text x="30" y="81" text-anchor="middle" class="blue-text">立体构成</text>
+  </g>
+
+  <!-- 大二：轴中心 550 -->
+  <rect x="490" y="285" width="120" height="40" stroke="black" fill="white"></rect>
+  <text x="550" y="310" text-anchor="middle" class="node-text-bold">大二：技法初探</text>
+  <path d="M550 325 V 345" stroke="#888" fill="none"></path>
+  
+  <rect x="320" y="345" width="460" height="150" stroke="#888" rx="20" fill="white"></rect>
+  <text x="550" y="370" text-anchor="middle" class="node-text-bold">专业核心技能</text>
+  <g transform="translate(340, 385)">
+    <rect width="95" height="45" rx="5" stroke="#CCC" fill="white"></rect><text x="47" y="18" text-anchor="middle" class="node-text-small">图像处理</text><text x="47" y="34" text-anchor="middle" class="node-text-small">创意工作流</text>
+    <rect x="105" width="95" height="45" rx="5" stroke="#CCC" fill="white"></rect><text x="152" y="18" text-anchor="middle" class="node-text-small">矢量插画</text><text x="152" y="34" text-anchor="middle" class="node-text-small">视觉设计</text>
+    <rect x="210" width="95" height="45" rx="5" stroke="#CCC" fill="white"></rect><text x="257" y="18" text-anchor="middle" class="node-text-small">UI交互设计</text><text x="257" y="34" text-anchor="middle" class="node-text-small">原型制作</text>
+    <rect x="315" width="95" height="45" rx="5" stroke="#CCC" fill="white"></rect><text x="362" y="18" text-anchor="middle" class="node-text-small">版式设计</text><text x="362" y="34" text-anchor="middle" class="node-text-small">文字艺术</text>
+    <rect y="55" width="95" height="45" rx="5" stroke="#CCC" fill="white"></rect><text x="47" y="82" text-anchor="middle" class="node-text-small">三维静态建模</text>
+    <rect x="105" y="55" width="95" height="45" rx="5" stroke="#CCC" fill="white"></rect><text x="152" y="73" text-anchor="middle" class="node-text-small">动态图形</text><text x="152" y="88" text-anchor="middle" class="node-text-small">视听语言</text>
+    <rect x="210" y="55" width="95" height="45" rx="5" stroke="#CCC" fill="white"></rect><text x="257" y="73" text-anchor="middle" class="node-text-small">网页前端</text><text x="257" y="88" text-anchor="middle" class="node-text-small">交互逻辑</text>
+    <rect x="315" y="55" width="95" height="45" rx="5" stroke="#CCC" fill="white"></rect><text x="362" y="82" text-anchor="middle" class="node-text-small">数字品牌传播</text>
+  </g>
+
+  <!-- 大二 下属任务链 -->
+  <use href="#connector-v" x="550" y="515"></use>
+  <rect x="475" y="535" width="150" height="35" stroke="black" rx="12" fill="white"></rect><text x="550" y="558" text-anchor="middle" class="node-text-bold">核心实训任务</text>
+  
+  <g transform="translate(330, 590)">
+    <rect width="140" height="45" stroke="#0070C0" fill="white"></rect><text x="70" y="18" text-anchor="middle" class="blue-text">品牌视觉识别</text><text x="70" y="35" text-anchor="middle" class="blue-text">方案设计</text>
+    <rect x="150" width="140" height="45" stroke="#0070C0" fill="white"></rect><text x="220" y="18" text-anchor="middle" class="blue-text">高保真交互界面</text><text x="220" y="35" text-anchor="middle" class="blue-text">原型开发</text>
+    <rect x="300" width="140" height="45" stroke="#0070C0" fill="white"></rect><text x="370" y="18" text-anchor="middle" class="blue-text">商业短视频创作</text><text x="370" y="35" text-anchor="middle" class="blue-text">剪辑包装</text>
+  </g>
+
+  <g transform="translate(330, 670)">
+    <path d="M-50,20 L-30,0 L-10,20 L-30,40 Z" fill="none" stroke="#C00000"></path><text x="-30" y="24" text-anchor="middle" class="label-red" font-size="11">核心能力</text>
+    <rect width="140" height="40" stroke="#C00000" fill="white"></rect><text x="70" y="25" text-anchor="middle" class="label-red">审美感知与创意构思</text>
+    <rect x="150" width="140" height="40" stroke="#C00000" fill="white"></rect><text x="220" y="25" text-anchor="middle" class="label-red">设计工具熟练应用</text>
+    <rect x="300" width="140" height="40" stroke="#C00000" fill="white"></rect><text x="370" y="25" text-anchor="middle" class="label-red">艺术与技术融合能力</text>
+  </g>
+
+  <g transform="translate(330, 740)">
+    <text x="-30" y="25" text-anchor="middle" class="label-green" font-size="11">行业岗位对接</text>
+    <rect width="140" height="40" fill="#E2F0D9" stroke="#548235"></rect><text x="70" y="25" text-anchor="middle" class="label-green">视觉平面设计向</text>
+    <rect x="150" width="140" height="40" fill="#E2F0D9" stroke="#548235"></rect><text x="220" y="25" text-anchor="middle" class="label-green">互联网UI设计向</text>
+    <rect x="300" width="140" height="40" fill="#E2F0D9" stroke="#548235"></rect><text x="370" y="25" text-anchor="middle" class="label-green">视听传媒包装向</text>
+  </g>
+
+  <!-- ======================== 阶段二：右半部分 ======================== -->
+  <rect x="1300" y="170" width="200" height="60" stroke="black" fill="white"></rect>
+  <text x="1400" y="195" text-anchor="middle" class="phase-title">阶段二：</text>
+  <text x="1400" y="220" text-anchor="middle" class="phase-title">综合创作进阶</text>
+
+  <!-- 阶段二分叉 -->
+  <path d="M1400 230 V 260 H 1100 V 285 M 1400 260 H 1700 V 385" stroke="#888" fill="none"></path>
+
+  <!-- 大三核心技能：轴中心 1100 -->
+  <rect x="1040" y="285" width="120" height="40" stroke="black" fill="white"></rect>
+  <text x="1100" y="310" text-anchor="middle" class="node-text-bold">大三：创作进阶</text>
+  <path d="M1100 325 V 345" stroke="#888" fill="none"></path>
+  
+  <g transform="translate(820, 345)">
+    <rect width="90" height="50" stroke="#CCC" fill="white"></rect><text x="45" y="30" text-anchor="middle" class="node-text-small">虚拟现实设计</text>
+    <rect x="95" width="100" height="50" stroke="#CCC" fill="white"></rect><text x="145" y="22" text-anchor="middle" class="node-text-small">增强现实</text><text x="145" y="38" text-anchor="middle" class="node-text-small">交互技术实务</text>
+    <rect x="200" width="80" height="50" stroke="#CCC" fill="white"></rect><text x="240" y="30" text-anchor="middle" class="node-text-small">引擎应用</text>
+    <rect x="285" width="100" height="50" stroke="#CCC" fill="white"></rect><text x="335" y="22" text-anchor="middle" class="node-text-small">数字影像</text><text x="335" y="38" text-anchor="middle" class="node-text-small">导演与剪辑</text>
+    <rect x="390" width="100" height="50" stroke="#CCC" fill="white"></rect><text x="440" y="22" text-anchor="middle" class="node-text-small">数字装置</text><text x="440" y="38" text-anchor="middle" class="node-text-small">空间创意表现</text>
+    <rect x="495" width="90" height="50" stroke="#CCC" fill="white"></rect><text x="540" y="30" text-anchor="middle" class="node-text-small">3D角色动画</text>
+  </g>
+
+  <!-- 橙色选修课部分 -->
+  <g transform="translate(750, 415)">
+    <rect width="60" height="28" rx="14" stroke="#E26B0A" fill="white"></rect><text x="30" y="19" text-anchor="middle" class="label-orange">特色模块</text>
+    <g transform="translate(70, 2)">
+      <rect width="115" height="24" stroke="#F4B183" fill="white"></rect><text x="57" y="16" text-anchor="middle" class="label-orange">沉浸式艺术研究</text>
+      <rect x="120" width="100" height="24" stroke="#F4B183" fill="white"></rect><text x="170" y="16" text-anchor="middle" class="label-orange">可持续设计</text>
+      <rect x="225" width="100" height="24" stroke="#F4B183" fill="white"></rect><text x="275" y="16" text-anchor="middle" class="label-orange">版权保护实务</text>
+      <rect x="330" width="115" height="24" stroke="#F4B183" fill="white"></rect><text x="387" y="16" text-anchor="middle" class="label-orange">信息可视化设计</text>
+      <rect x="450" width="115" height="24" stroke="#F4B183" fill="white"></rect><text x="507" y="16" text-anchor="middle" class="label-orange">跨文化设计交流</text>
+    </g>
+  </g>
+
+  <!-- 大三 下属任务链 (核心技能列) -->
+  <use href="#connector-v" x="1100" y="515"></use>
+  <rect x="1024" y="472" width="150" height="35" stroke="black" rx="12" fill="white" class=""></rect><text x="1099" y="495" text-anchor="middle" class="node-text-bold">项目实训任务</text>
+
+  <g transform="translate(880, 590)">
+    <rect width="140" height="45" stroke="#0070C0" fill="white" class="" x="-1" y="-63"></rect><text x="69" y="-45" text-anchor="middle" class="blue-text">三维场景建模</text><text x="69" y="-28" text-anchor="middle" class="blue-text">烘焙与渲染</text>
+    <rect x="150" width="140" height="45" stroke="#0070C0" fill="white" class="" y="-65"></rect><text x="219" y="-45" text-anchor="middle" class="blue-text">AR/VR交互</text><text x="220" y="-30" text-anchor="middle" class="blue-text">逻辑脚本编写</text>
+    <rect x="300" width="140" height="45" stroke="#0070C0" fill="white" class="" y="-65"></rect><text x="370" y="-47" text-anchor="middle" class="blue-text">项目策划路演</text><text x="370" y="-30" text-anchor="middle" class="blue-text">作品集展示</text>
+  </g>
+
+  <g transform="translate(880, 670)">
+    <path d="M-50,20 L-30,0 L-10,20 L-30,40 Z" fill="none" stroke="#C00000" class="" transform="translate(-1,-60)"></path><text x="-30" y="-36" text-anchor="middle" class="label-red selected" font-size="11">核心能力</text>
+    <rect width="140" height="40" stroke="#C00000" fill="white" class="" x="-1" y="-63"></rect><text x="69" y="-38" text-anchor="middle" class="label-red">跨媒介整合设计能力</text>
+    <rect x="149" width="140" height="40" stroke="#C00000" fill="white" class="" y="-63"></rect><text x="219" y="-38" text-anchor="middle" class="label-red">交互体验优化能力</text>
+    <rect x="299" width="140" height="40" stroke="#C00000" fill="white" class="" y="-63"></rect><text x="369" y="-38" text-anchor="middle" class="label-red">艺术策划与表达能力</text>
+  </g>
+
+  <g transform="translate(880, 740)">
+    <text x="-31" y="-38" text-anchor="middle" class="label-green" font-size="11">行业岗位对接</text>
+    <rect width="140" height="40" fill="#E2F0D9" stroke="#548235" class="" x="0" y="-65"></rect><text x="70" y="-40" text-anchor="middle" class="label-green">三维模型渲染向</text>
+    <rect x="150" width="140" height="40" fill="#E2F0D9" stroke="#548235" class="" y="-65"></rect><text x="220" y="-40" text-anchor="middle" class="label-green">虚拟现实艺术向</text>
+    <rect x="300" width="140" height="40" fill="#E2F0D9" stroke="#548235" class="" y="-65"></rect><text x="370" y="-40" text-anchor="middle" class="label-green">全媒体策划向</text>
+  </g>
+
+  <!-- ======================== 最右侧：综合应用列：轴中心 1700 ======================== -->
+  <rect x="1630" y="385" width="140" height="40" stroke="black" fill="white"></rect>
+  <text x="1700" y="410" text-anchor="middle" class="node-text-bold">大三：毕业综合</text>
+  
+  <!-- 连接符 -->
+  <use href="#connector-v" x="1700" y="455"></use>
+  
+  <g transform="translate(1520, 480)">
+    <rect width="85" height="55" stroke="#CCC" fill="white"></rect><text x="42" y="22" text-anchor="middle" class="node-text-small">实验性艺术</text><text x="42" y="40" text-anchor="middle" class="node-text-small">与互动装置</text>
+    <rect x="95" width="85" height="55" stroke="#CCC" fill="white"></rect><text x="137" y="32" text-anchor="middle" class="node-text-small">AIGC智能设计应用</text>
+    <rect x="190" width="100" height="55" stroke="#CCC" fill="white"></rect><text x="240" y="22" text-anchor="middle" class="node-text-small">设计英语</text><text x="240" y="40" text-anchor="middle" class="node-text-small">与国际前沿</text>
+    <rect x="300" width="85" height="55" stroke="#CCC" fill="white"></rect><text x="342" y="22" text-anchor="middle" class="node-text-small">毕业创作</text><text x="342" y="40" text-anchor="middle" class="node-text-small">与项目孵化</text>
+  </g>
+
+  <use href="#connector-v" x="1700" y="565"></use>
+  <rect x="1630" y="585" width="140" height="45" stroke="#888" fill="white"></rect>
+  <text x="1700" y="612" text-anchor="middle" class="node-text">毕业论文/作品展</text>
+
+  <use href="#connector-v" x="1700" y="660"></use>
+  
+  <!-- 最终汇总框 进一步向右向下移动 -->
+  <rect x="1500" y="700" width="400" height="90" stroke="black" stroke-width="2" fill="white"></rect>
+  <text x="1700" y="740" text-anchor="middle" class="node-text-bold" font-size="20">跨界创意融合：</text>
+  <text x="1700" y="770" text-anchor="middle" class="node-text-bold" font-size="20">复合型高素质数字艺术人才</text>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

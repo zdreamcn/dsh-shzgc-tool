@@ -1,0 +1,185 @@
+<svg width="900" height="1140" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1140">
+  <!-- 定义箭头标记 -->
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- 顶部三个独立框 -->
+  <g id="top-boxes">
+    <!-- 研究基础 -->
+    <rect x="50" y="40" width="120" height="45" fill="white" stroke="#333" stroke-width="1.5" rx="1"></rect>
+    <text x="110" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">研究基础</text>
+    
+    <!-- 研究内容 -->
+    <rect x="390" y="40" width="120" height="45" fill="white" stroke="#333" stroke-width="1.5" rx="1"></rect>
+    <text x="450" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">研究内容</text>
+    
+    <!-- 研究目的 -->
+    <rect x="730" y="40" width="120" height="45" fill="white" stroke="#333" stroke-width="1.5" rx="1"></rect>
+    <text x="790" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">研究目的</text>
+  </g>
+  
+  <!-- 左列框架 -->
+  <g id="left-column">
+    <!-- 理论 -->
+    <rect x="50" y="150" width="120" height="45" fill="white" stroke="#333" stroke-width="1.5" rx="1"></rect>
+    <text x="110" y="178" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">理论</text>
+    <line x1="110" y1="85" x2="110" y2="150" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第二个框 -->
+    <rect x="50" y="270" width="120" height="95" fill="white" stroke="#333" stroke-width="1.5" rx="1"></rect>
+    <text x="110" y="310" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">文献综述</text>
+    <text x="110" y="330" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">与</text>
+    <text x="110" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">现状分析</text>
+    <line x1="110" y1="195" x2="110" y2="270" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第三个框 -->
+    <rect x="50" y="440" width="120" height="70" fill="white" stroke="#333" stroke-width="1.5" rx="1"></rect>
+    <text x="110" y="467" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">研究方法</text>
+    <text x="110" y="485" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">与</text>
+    <text x="110" y="501" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">技术路线</text>
+    <line x1="110" y1="365" x2="110" y2="440" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第四个大框 -->
+    <rect x="50" y="585" width="120" height="400" fill="white" stroke="#333" stroke-width="1.5" rx="1"></rect>
+    <text x="110" y="771" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">实证研究</text>
+    <text x="110" y="795" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">与</text>
+    <text x="110" y="817" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">数据分析</text>
+    <line x1="110" y1="510" x2="110" y2="585" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第五个框 -->
+    <rect x="50" y="1040" width="120" height="70" fill="white" stroke="#333" stroke-width="1.5" rx="1" class=""></rect>
+    <text x="110" y="1062" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">结论</text>
+    <text x="110" y="1081" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">与</text>
+    <text x="110" y="1099" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">展望</text>
+    <line x1="110" y1="985" x2="110" y2="1040" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+  </g>
+  
+  <!-- 右列框架 -->
+  <g id="right-column">
+    <!-- 成果展现 -->
+    <rect x="730" y="150" width="120" height="45" fill="white" stroke="#333" stroke-width="1.5" rx="1"></rect>
+    <text x="790" y="178" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">成果展现</text>
+    <line x1="790" y1="85" x2="790" y2="150" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第二个框 -->
+    <rect x="730" y="270" width="120" height="95" fill="white" stroke="#333" stroke-width="1.5" rx="1"></rect>
+    <text x="790" y="310" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">理论框架</text>
+    <text x="790" y="330" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">与</text>
+    <text x="790" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">模型构建</text>
+    <line x1="790" y1="195" x2="790" y2="270" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第三个框 -->
+    <rect x="730" y="440" width="120" height="70" fill="white" stroke="#333" stroke-width="1.5" rx="1" class=""></rect>
+    <text x="790" y="463" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">指标体系</text>
+    <text x="790" y="482" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">与</text>
+    <text x="790" y="499" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">评价方法</text>
+    <line x1="790" y1="365" x2="790" y2="440" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第四个大框 -->
+    <rect x="730" y="585" width="120" height="400" fill="white" stroke="#333" stroke-width="1.5" rx="1" class=""></rect>
+    <text x="790" y="771" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">研究发现</text>
+    <text x="790" y="795" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">与</text>
+    <text x="790" y="817" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">创新点</text>
+    <line x1="790" y1="510" x2="790" y2="585" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第五个框 -->
+    <rect x="730" y="1040" width="120" height="70" fill="white" stroke="#333" stroke-width="1.5" rx="1"></rect>
+    <text x="790" y="1062" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">实施建议</text>
+    <text x="790" y="1081" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="">与</text>
+    <text x="790" y="1099" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" class="selected">应用价值</text>
+    <line x1="790" y1="985" x2="790" y2="1040" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+  </g>
+  
+  <!-- 中间虚线框架区域 -->
+  <g id="middle-sections">
+    <!-- 第一个虚线框架 -->
+    <rect x="260" y="125" width="380" height="95" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="6,3" rx="1"></rect>
+    
+    <!-- 内部小框 -->
+    <rect x="280" y="145" width="150" height="35" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="355" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">研究背景</text>
+    
+    <rect x="470" y="145" width="150" height="35" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="545" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">研究意义</text>
+    
+    <!-- 第二个虚线框架 -->
+    <rect x="260" y="255" width="380" height="125" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="6,3" rx="1"></rect>
+    
+    <!-- 内部长条框 -->
+    <rect x="280" y="280" width="340" height="35" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="450" y="303" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">国内外研究现状分析</text>
+    <rect x="280" y="325" width="340" height="35" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="450" y="348" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">关键问题识别与研究缺口</text>
+    
+    <!-- 第三个虚线框架 -->
+    <rect x="260" y="425" width="380" height="100" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="6,3" rx="1"></rect>
+    
+    <!-- 内部长条框 -->
+    <rect x="280" y="455" width="340" height="50" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="450" y="478" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">数据收集与处理方法</text>
+    <text x="450" y="498" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">模型构建与验证流程</text>
+    
+    <!-- 第四个虚线框架（大） -->
+    <rect x="260" y="570" width="380" height="430" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="6,3" rx="1"></rect>
+    
+    <!-- 内部网格框 - 左列 -->
+    <rect x="280" y="595" width="150" height="75" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="355" y="625" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">案例选择</text>
+    <text x="355" y="645" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">与数据采集</text>
+    <rect x="280" y="685" width="150" height="75" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="355" y="715" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">定量分析</text>
+    <text x="355" y="735" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">与模型验证</text>
+    <rect x="280" y="775" width="150" height="75" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="355" y="805" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">定性研究</text>
+    <text x="355" y="825" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">与深度访谈</text>
+    <rect x="280" y="865" width="150" height="75" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="355" y="895" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">比较分析</text>
+    <text x="355" y="915" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">与综合评价</text>
+    <rect x="280" y="955" width="150" height="40" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="355" y="978" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">建议与意见</text>
+    
+    <!-- 内部网格框 - 右列 -->
+    <rect x="470" y="595" width="150" height="75" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="545" y="625" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">主要发现</text>
+    <text x="545" y="645" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">与结果讨论</text>
+    <rect x="470" y="685" width="150" height="75" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="545" y="715" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">理论贡献</text>
+    <text x="545" y="735" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">与创新价值</text>
+    <rect x="470" y="775" width="150" height="75" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="545" y="805" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">实践启示</text>
+    <text x="545" y="825" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">与管理建议</text>
+    <rect x="470" y="865" width="150" height="75" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="545" y="895" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" class="selected">实施含义</text>
+    <text x="545" y="915" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">与决策支持</text>
+    <rect x="470" y="955" width="150" height="40" fill="white" stroke="#333" stroke-width="1" rx="0"></rect>
+    <text x="545" y="978" text-anchor="middle" font-family="Arial, sans-serif" font-size="12">建议与意见</text>
+  </g>
+  
+  <!-- 水平连接箭头 -->
+  <g id="horizontal-arrows">
+    <!-- 第一行 -->
+    <line x1="170" y1="172" x2="260" y2="172" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    <line x1="640" y1="172" x2="730" y2="172" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第二行 -->
+    <line x1="170" y1="317" x2="260" y2="317" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    <line x1="640" y1="317" x2="730" y2="317" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第三行 -->
+    <line x1="170" y1="475" x2="260" y2="475" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    <line x1="640" y1="475" x2="730" y2="475" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第四行 -->
+    <line x1="170" y1="785" x2="260" y2="785" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    <line x1="640" y1="785" x2="730" y2="785" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+    
+    <!-- 第五行 -->
+    <line x1="170" y1="1075" x2="730" y2="1075" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)"></line>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

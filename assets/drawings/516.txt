@@ -1,0 +1,234 @@
+<svg width="1000" height="550" viewBox="0 0 1000 550" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  <rect width="1000" height="550" fill="#ffffff" class=""></rect>
+
+  <!-- 顶部标题栏 -->
+  <defs>
+    <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#2e60b6;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#4a86e8;stop-opacity:1"></stop>
+    </linearGradient>
+  </defs>
+  <path d="M370,50 L630,50 L615,95 L355,95 Z" fill="url(#headerGrad)"></path>
+  <path d="M380,45 L640,45" stroke="#2e60b6" stroke-width="2"></path>
+  <text x="500" y="80" font-family="Microsoft YaHei, sans-serif" font-size="20" font-weight="bold" fill="white" text-anchor="middle">数字媒体技术专业</text>
+
+  <!-- 中心学校六边形 -->
+  <g transform="translate(500, 160)">
+    <path d="M0,-35 L30,-17 L30,17 L0,35 L-30,17 L-30,-17 Z" fill="#439d84"></path>
+    <path d="M0,-30 L26,-15 L26,15 L0,30 L-26,15 L-26,-15 Z" fill="none" stroke="white" stroke-width="1.5"></path>
+    <!-- 简约学校图标 -->
+    <path d="M-10,5 L10,5 L10,-5 L0,-12 L-10,-5 Z" fill="white"></path>
+    <text x="0" y="15" font-family="Microsoft YaHei" font-size="12" fill="white" text-anchor="middle" font-weight="bold">中心</text>
+  </g>
+
+  <!-- 顶部两侧连接装饰 -->
+  <path d="M430,160 L470,160 M440,150 L465,150 M440,170 L465,170" stroke="#439d84" stroke-width="2" fill="none" opacity="0.6"></path>
+  <path d="M570,160 L530,160 M560,150 L535,150 M560,170 L535,170" stroke="#439d84" stroke-width="2" fill="none" opacity="0.6"></path>
+  <text x="390" y="165" font-family="Microsoft YaHei" font-size="14" fill="#1e5c4a" font-weight="bold" text-anchor="middle">5大核心专业</text>
+  <text x="610" y="165" font-family="Microsoft YaHei" font-size="14" fill="#1e5c4a" font-weight="bold" text-anchor="middle">5大实训模块</text>
+
+  <!-- 左侧：5大专业列表 -->
+  <g transform="translate(105, 130)">
+    <!-- 01 动漫制作 -->
+    <rect x="0" y="0" width="150" height="25" rx="3" fill="#f0f7f4" stroke="#d1e6df"></rect>
+    <text x="140" y="18" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="end">动漫制作技术</text>
+    <circle cx="160" cy="12.5" r="10" fill="#439d84"></circle>
+    <text x="160" y="16.5" font-family="Arial" font-size="10" fill="white" text-anchor="middle">01</text>
+    
+    <!-- 02 艺术设计 -->
+    <rect x="0" y="32" width="150" height="25" rx="3" fill="#f0f7f4" stroke="#d1e6df"></rect>
+    <text x="140" y="50" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="end">数字媒体艺术设计</text>
+    <circle cx="160" cy="44.5" r="10" fill="#439d84"></circle>
+    <text x="160" y="48.5" font-family="Arial" font-size="10" fill="white" text-anchor="middle">02</text>
+
+    <!-- 03 视觉传达 -->
+    <rect x="0" y="64" width="150" height="25" rx="3" fill="#f0f7f4" stroke="#d1e6df"></rect>
+    <text x="140" y="82" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="end">视觉传达设计</text>
+    <circle cx="160" cy="76.5" r="10" fill="#439d84"></circle>
+    <text x="160" y="80.5" font-family="Arial" font-size="10" fill="white" text-anchor="middle">03</text>
+
+    <!-- 04 影视技术 -->
+    <rect x="0" y="96" width="150" height="25" rx="3" fill="#f0f7f4" stroke="#d1e6df"></rect>
+    <text x="140" y="114" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="end">影视多媒体技术</text>
+    <circle cx="160" cy="108.5" r="10" fill="#439d84"></circle>
+    <text x="160" y="112.5" font-family="Arial" font-size="10" fill="white" text-anchor="middle">04</text>
+
+    <!-- 05 交互开发 -->
+    <rect x="0" y="128" width="150" height="25" rx="3" fill="#f0f7f4" stroke="#d1e6df"></rect>
+    <text x="140" y="146" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="end">虚拟现实应用技术</text>
+    <circle cx="160" cy="140.5" r="10" fill="#439d84"></circle>
+    <text x="160" y="144.5" font-family="Arial" font-size="10" fill="white" text-anchor="middle">05</text>
+  </g>
+
+  <!-- 右侧：5大课程模块列表 -->
+  <g transform="translate(745, 130)">
+    <!-- 01 审美基础 -->
+    <rect x="0" y="0" width="150" height="25" rx="3" fill="#f0f7f4" stroke="#d1e6df"></rect>
+    <text x="10" y="18" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="start">审美素养基础</text>
+    <circle cx="-10" cy="12.5" r="10" fill="#439d84"></circle>
+    <text x="-10" y="16.5" font-family="Arial" font-size="10" fill="white" text-anchor="middle">01</text>
+    
+    <!-- 02 创意表达 -->
+    <rect x="0" y="32" width="150" height="25" rx="3" fill="#f0f7f4" stroke="#d1e6df"></rect>
+    <text x="10" y="50" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="start">数字化表达</text>
+    <circle cx="-10" cy="44.5" r="10" fill="#439d84"></circle>
+    <text x="-10" y="48.5" font-family="Arial" font-size="10" fill="white" text-anchor="middle">02</text>
+
+    <!-- 03 专业核心 -->
+    <rect x="0" y="64" width="150" height="25" rx="3" fill="#f0f7f4" stroke="#d1e6df"></rect>
+    <text x="10" y="82" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="start">图形图像核心</text>
+    <circle cx="-10" cy="76.5" r="10" fill="#439d84"></circle>
+    <text x="-10" y="80.5" font-family="Arial" font-size="10" fill="white" text-anchor="middle">03</text>
+
+    <!-- 04 产业项目 -->
+    <rect x="0" y="96" width="150" height="25" rx="3" fill="#f0f7f4" stroke="#d1e6df"></rect>
+    <text x="10" y="114" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="start">项目实操方向</text>
+    <circle cx="-10" cy="108.5" r="10" fill="#439d84"></circle>
+    <text x="-10" y="112.5" font-family="Arial" font-size="10" fill="white" text-anchor="middle">04</text>
+
+    <!-- 05 跨界创新 -->
+    <rect x="0" y="128" width="150" height="25" rx="3" fill="#f0f7f4" stroke="#d1e6df"></rect>
+    <text x="10" y="146" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="start">前沿技术融合</text>
+    <circle cx="-10" cy="140.5" r="10" fill="#439d84"></circle>
+    <text x="-10" y="144.5" font-family="Arial" font-size="10" fill="white" text-anchor="middle">05</text>
+  </g>
+
+  <!-- 中心大三角形结构 -->
+  <!-- 左边坡: 创意全流程生产链 -->
+  <line x1="480" y1="185" x2="220" y2="430" stroke="#b0c4de" stroke-width="8"></line>
+  <text transform="translate(340, 310) rotate(-43)" font-family="Microsoft YaHei" font-size="18" fill="#4682b4" font-weight="bold" text-anchor="middle">创意全流程生产链</text>
+  
+  <!-- 右边坡: 媒体全生态价值链 -->
+  <line x1="520" y1="185" x2="780" y2="430" stroke="#b0c4de" stroke-width="8"></line>
+  <text transform="translate(660, 310) rotate(43)" font-family="Microsoft YaHei" font-size="18" fill="#4682b4" font-weight="bold" text-anchor="middle">媒体全生态价值链</text>
+
+  <!-- 内部层级 1: 技能进阶三阶段 -->
+  <g transform="translate(465, 225)">
+     <path d="M5,0 L35,0 L35,-60 L20,-80 L5,-60 Z" fill="#4a86e8" opacity="0.1" class=""></path>
+     <path d="M20,0 L20,-50" stroke="#4a86e8" stroke-width="2" marker-end="url(#arrowhead)" class="selected" transform="translate(-36,69)"></path>
+     <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#4a86e8"></polygon>
+        </marker>
+     </defs>
+     <text x="-3" y="15" font-family="Microsoft YaHei" font-size="12" fill="#2e60b6" font-weight="bold" class="">素质进阶三阶段</text>
+     <text x="-3" y="30" font-family="Microsoft YaHei" font-size="11" fill="#333" class="">审美洞察力</text>
+     <text x="-3" y="45" font-family="Microsoft YaHei" font-size="11" fill="#333" class="">创意思维力</text>
+     <text x="-3" y="60" font-family="Microsoft YaHei" font-size="11" fill="#333" class="">技术研发力</text>
+  </g>
+
+  <!-- 内部层级 2: 产教融合体 -->
+  <path d="M430,305 L570,305 L585,355 L415,355 Z" fill="#4a86e8"></path>
+  <text x="500" y="325" font-family="Microsoft YaHei" font-size="13" fill="white" text-anchor="middle" font-weight="bold">学练演赛评</text>
+  <text x="500" y="345" font-family="Microsoft YaHei" font-size="15" fill="white" text-anchor="middle" font-weight="bold">五环闭环</text>
+  
+  <!-- 辅助标签 -->
+  <text x="390" y="335" font-family="Microsoft YaHei" font-size="12" fill="#4a86e8" text-anchor="middle">艺技同修</text>
+  <text x="610" y="335" font-family="Microsoft YaHei" font-size="12" fill="#4a86e8" text-anchor="middle">虚实结合</text>
+
+  <!-- 内部层级 3: 四个维度 -->
+  <text x="500" y="375" font-family="Microsoft YaHei" font-size="14" fill="#b22222" text-anchor="middle" font-weight="bold">四重嵌入</text>
+  <g>
+    <rect x="290" y="380" width="70" height="25" rx="12" fill="#b22222"></rect>
+    <text x="325" y="397" font-family="Microsoft YaHei" font-size="11" fill="white" text-anchor="middle">入讲义</text>
+    
+    <rect x="370" y="395" width="70" height="25" rx="12" fill="#b22222"></rect>
+    <text x="405" y="412" font-family="Microsoft YaHei" font-size="11" fill="white" text-anchor="middle">入实操</text>
+    
+    <rect x="530" y="395" width="70" height="25" rx="12" fill="#b22222"></rect>
+    <text x="565" y="412" font-family="Microsoft YaHei" font-size="11" fill="white" text-anchor="middle">入场景</text>
+    
+    <rect x="610" y="380" width="85" height="25" rx="12" fill="#b22222"></rect>
+    <text x="652" y="397" font-family="Microsoft YaHei" font-size="11" fill="white" text-anchor="middle">入社团文化</text>
+  </g>
+
+  <!-- 底部左侧外部协作六边形 -->
+  <g transform="translate(210, 435)">
+    <path d="M0,-35 L30,-17 L30,17 L0,35 L-30,17 L-30,-17 Z" fill="#e6a23c"></path>
+    <rect x="-8" y="-12" width="16" height="12" fill="white"></rect>
+    <rect x="-12" y="0" width="24" height="4" fill="white"></rect>
+    <text x="0" y="15" font-family="Microsoft YaHei" font-size="12" fill="white" text-anchor="middle" font-weight="bold">园区</text>
+  </g>
+
+  <!-- 底部右侧行业六边形 -->
+  <g transform="translate(790, 435)">
+    <path d="M0,-35 L30,-17 L30,17 L0,35 L-30,17 L-30,-17 Z" fill="#7a4f91"></path>
+    <path d="M-10,5 L10,5 L10,-10 L0,-10 L0,-5 L-10,-5 Z" fill="white"></path>
+    <text x="0" y="15" font-family="Microsoft YaHei" font-size="12" fill="white" text-anchor="middle" font-weight="bold">协会</text>
+  </g>
+
+  <!-- 底部红框培养逻辑 -->
+  <g transform="translate(285, 440)">
+    <rect x="0" y="0" width="120" height="45" fill="#b22222"></rect>
+    <text x="60" y="18" font-family="Microsoft YaHei" font-size="11" fill="white" text-anchor="middle">匠心筑梦</text>
+    <text x="60" y="35" font-family="Microsoft YaHei" font-size="13" fill="white" text-anchor="middle" font-weight="bold">专业技法</text>
+    
+    <text x="140" y="28" font-family="Arial" font-size="24" fill="#b22222" text-anchor="middle" font-weight="bold">+</text>
+    
+    <rect x="160" y="0" width="120" height="45" fill="#b22222"></rect>
+    <text x="220" y="18" font-family="Microsoft YaHei" font-size="11" fill="white" text-anchor="middle">创意无限</text>
+    <text x="220" y="35" font-family="Microsoft YaHei" font-size="13" fill="white" text-anchor="middle" font-weight="bold">艺术素养</text>
+    
+    <path d="M295,22 L320,22 L320,18 L330,22.5 L320,27 L320,23 L295,23 Z" fill="#b22222"></path>
+    
+    <rect x="345" y="0" width="120" height="45" fill="#b22222"></rect>
+    <text x="405" y="18" font-family="Microsoft YaHei" font-size="11" fill="white" text-anchor="middle">产学耦合</text>
+    <text x="405" y="35" font-family="Microsoft YaHei" font-size="13" fill="white" text-anchor="middle" font-weight="bold">协同发展</text>
+  </g>
+
+  <!-- 最底部资源共享条 -->
+  <rect x="155" y="495" width="690" height="28" fill="#f8f9fa" stroke="#dee2e6"></rect>
+  <text x="500" y="515" font-family="Microsoft YaHei" font-size="12" fill="#333" text-anchor="middle">共享 8 门美术设计基础课，增开跨界协作课 4 门，共享 5 个数字影棚 + N 个校外实训点</text>
+
+  <!-- 左下角侧边栏: 三维赋能 & 双向联动 -->
+  <g transform="translate(25, 365)">
+    <rect x="0" y="0" width="48" height="25" fill="#fff9db" stroke="#fcc419" rx="3"></rect>
+    <text x="24" y="17" font-family="Microsoft YaHei" font-size="11" fill="#856404" text-anchor="middle">学校</text>
+    <rect x="52" y="0" width="48" height="25" fill="#fff9db" stroke="#fcc419" rx="3"></rect>
+    <text x="76" y="17" font-family="Microsoft YaHei" font-size="11" fill="#856404" text-anchor="middle">产业</text>
+    <rect x="104" y="0" width="48" height="25" fill="#fff9db" stroke="#fcc419" rx="3"></rect>
+    <text x="128" y="17" font-family="Microsoft YaHei" font-size="11" fill="#856404" text-anchor="middle">联盟</text>
+    
+    <rect x="0" y="30" width="152" height="25" fill="#fcc419" rx="3"></rect>
+    <text x="76" y="47" font-family="Microsoft YaHei" font-size="13" fill="white" text-anchor="middle" font-weight="bold">多维赋能</text>
+    
+    <rect x="0" y="60" width="152" height="25" fill="#fab005" rx="3"></rect>
+    <text x="76" y="77" font-family="Microsoft YaHei" font-size="13" fill="white" text-anchor="middle" font-weight="bold">双向驱动</text>
+    
+    <rect x="0" y="90" width="110" height="25" fill="#fff9db" stroke="#fcc419" rx="12"></rect>
+    <text x="55" y="107" font-family="Microsoft YaHei" font-size="11" fill="#856404" text-anchor="middle">内容链</text>
+    
+    <rect x="0" y="120" width="110" height="25" fill="#fff9db" stroke="#fcc419" rx="12"></rect>
+    <text x="55" y="137" font-family="Microsoft YaHei" font-size="11" fill="#856404" text-anchor="middle">技术链</text>
+  </g>
+
+  <!-- 右下角侧边栏: 多元就业方向 -->
+  <g transform="translate(830, 310)">
+    <rect x="40" y="0" width="85" height="25" fill="#f1f3f5" stroke="#ced4da" rx="3"></rect>
+    <text x="82.5" y="17" font-family="Microsoft YaHei" font-size="11" fill="#495057" text-anchor="middle">影视传媒</text>
+    
+    <rect x="40" y="30" width="85" height="25" fill="#f1f3f5" stroke="#ced4da" rx="3"></rect>
+    <text x="82.5" y="47" font-family="Microsoft YaHei" font-size="11" fill="#495057" text-anchor="middle">游戏工作室</text>
+    
+    <rect x="0" y="65" width="45" height="25" fill="#f1f3f5" stroke="#ced4da" rx="3"></rect>
+    <text x="22.5" y="82" font-family="Microsoft YaHei" font-size="11" fill="#495057" text-anchor="middle">电商</text>
+    <rect x="50" y="65" width="45" height="25" fill="#f1f3f5" stroke="#ced4da" rx="3"></rect>
+    <text x="72.5" y="82" font-family="Microsoft YaHei" font-size="11" fill="#495057" text-anchor="middle">广告</text>
+    <rect x="100" y="65" width="45" height="25" fill="#f1f3f5" stroke="#ced4da" rx="3"></rect>
+    <text x="122.5" y="82" font-family="Microsoft YaHei" font-size="11" fill="#495057" text-anchor="middle">MCN</text>
+    
+    <path d="M0,95 L145,95 L155,110 L145,125 L0,125 Z" fill="#7a4f91"></path>
+    <text x="72.5" y="115" font-family="Microsoft YaHei" font-size="14" fill="white" text-anchor="middle" font-weight="bold">就业去向</text>
+    
+    <rect x="30" y="130" width="125" height="40" fill="#f3f0f7" stroke="#dcd3e6" rx="3"></rect>
+    <text x="92.5" y="147" font-family="Microsoft YaHei" font-size="10" fill="#4b3059" text-anchor="middle">数字化产品设计与</text>
+    <text x="92.5" y="162" font-family="Microsoft YaHei" font-size="10" fill="#4b3059" text-anchor="middle">交互研发机构</text>
+
+    <rect x="30" y="175" width="125" height="25" fill="#f3f0f7" stroke="#dcd3e6" rx="3"></rect>
+    <text x="92.5" y="192" font-family="Microsoft YaHei" font-size="11" fill="#4b3059" text-anchor="middle">新媒体品牌营销中心</text>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

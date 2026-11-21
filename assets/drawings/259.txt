@@ -1,0 +1,352 @@
+<svg width="1200" height="1600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600">
+  <!-- 定义箭头标记 -->
+  <defs>
+    <marker id="arrowhead1" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#666"></polygon>
+    </marker>
+    <marker id="arrowhead2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#888"></polygon>
+    </marker>
+    <marker id="arrowhead3" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#4a90e2"></polygon>
+    </marker>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"></feGaussianBlur>
+      <feOffset dx="2" dy="2" result="offsetblur"></feOffset>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.2"></feFuncA>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- 第一层级：数据采集与预处理阶段 - 不对称左右布局 -->
+  <g id="layer1">
+    <!-- 外层虚线框 -->
+    <rect x="30" y="30" width="1140" height="340" fill="none" stroke="#999" stroke-width="2.5" stroke-dasharray="15,8" rx="10"></rect>
+    
+    <!-- 主标题区 -->
+    <rect x="350" y="50" width="500" height="55" fill="#e0e0e0" stroke="#666" stroke-width="2" rx="8"></rect>
+    <text x="600" y="85" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#2c3e50">智能系统研究框架体系</text>
+    
+    <!-- 左侧单个大框 -->
+    <rect x="60" y="135" width="280" height="210" fill="#f5f5f5" stroke="#666" stroke-width="2" rx="6"></rect>
+    <rect x="75" y="150" width="250" height="45" fill="#d0d0d0" stroke="#555" stroke-width="1.5" rx="5"></rect>
+    <text x="200" y="180" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333">数据源识别</text>
+    
+    <!-- 左侧嵌套子框 -->
+    <rect x="85" y="210" width="110" height="55" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="140" y="233" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">结构化数据</text>
+    <text x="140" y="250" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">采集方法</text>
+    
+    <rect x="205" y="210" width="110" height="55" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="260" y="233" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">非结构化数据</text>
+    <text x="260" y="250" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">处理流程</text>
+    
+    <rect x="85" y="275" width="230" height="55" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="200" y="298" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">实时数据流接入</text>
+    <text x="200" y="315" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">与质量监控</text>
+    
+    <!-- 连接箭头 -->
+    <line x1="340" y1="240" x2="395" y2="240" stroke="#666" stroke-width="2.5" marker-end="url(#arrowhead1)"></line>
+    
+    <!-- 右侧多框架构 -->
+    <rect x="420" y="135" width="730" height="210" fill="none" stroke="#888" stroke-width="2" stroke-dasharray="10,5" rx="6"></rect>
+    
+    <!-- 右上角标题 -->
+    <rect x="435" y="150" width="700" height="40" fill="#d0d0d0" stroke="#666" stroke-width="1.5" rx="5"></rect>
+    <text x="785" y="177" text-anchor="middle" font-family="Arial, sans-serif" font-size="19" font-weight="bold" fill="#333">数据预处理与特征工程</text>
+    
+    <!-- 右侧第一行三个框 -->
+    <rect x="445" y="205" width="160" height="50" fill="#e0e0e0" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="525" y="235" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#444">数据清洗</text>
+    
+    <rect x="625" y="205" width="160" height="50" fill="#e0e0e0" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="705" y="235" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#444">缺失值处理</text>
+    
+    <rect x="805" y="205" width="160" height="50" fill="#e0e0e0" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="885" y="235" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#444">异常检测</text>
+    
+    <!-- 右侧第二行两个大框 -->
+    <rect x="445" y="270" width="250" height="60" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="570" y="295" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">特征提取与降维</text>
+    <text x="570" y="312" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">主成分分析方法</text>
+    
+    <rect x="715" y="270" width="250" height="60" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="840" y="295" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">特征编码与标准化</text>
+    <text x="840" y="312" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">归一化处理</text>
+    
+    <!-- 内部连接线 -->
+    <line x1="525" y1="255" x2="570" y2="270" stroke="#888" stroke-width="1.5" stroke-dasharray="4,2"></line>
+    <line x1="705" y1="255" x2="705" y2="270" stroke="#888" stroke-width="1.5" stroke-dasharray="4,2"></line>
+    <line x1="885" y1="255" x2="840" y2="270" stroke="#888" stroke-width="1.5" stroke-dasharray="4,2"></line>
+  </g>
+
+  <!-- 垂直主箭头1 -->
+  <line x1="600" y1="380" x2="600" y2="440" stroke="#4a90e2" stroke-width="4" marker-end="url(#arrowhead3)"></line>
+  <circle cx="600" cy="410" r="8" fill="#4a90e2"></circle>
+
+  <!-- 第二层级：模型设计与算法开发 - 复杂嵌套结构 -->
+  <g id="layer2" transform="translate(0, 420)">
+    <!-- 最外层框 -->
+    <rect x="30" y="30" width="1140" height="390" fill="none" stroke="#999" stroke-width="2.5" stroke-dasharray="12,6" rx="10"></rect>
+    
+    <!-- 层级标题 -->
+    <rect x="400" y="50" width="400" height="50" fill="#d0d0d0" stroke="#666" stroke-width="2" rx="8"></rect>
+    <text x="600" y="82" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#2c3e50">算法设计与模型构建</text>
+    
+    <!-- 左侧密集小框区域 -->
+    <rect x="50" y="120" width="350" height="280" fill="none" stroke="#777" stroke-width="2" stroke-dasharray="8,4" rx="6"></rect>
+    <rect x="65" y="135" width="320" height="35" fill="#e0e0e0" stroke="#666" stroke-width="1.5" rx="4"></rect>
+    <text x="225" y="158" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#333">传统机器学习</text>
+    
+    <!-- 左侧2x3网格 -->
+    <rect x="75" y="185" width="145" height="55" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="147" y="208" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">决策树</text>
+    <text x="147" y="223" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">随机森林</text>
+    
+    <rect x="230" y="185" width="145" height="55" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="302" y="208" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">支持向量机</text>
+    <text x="302" y="223" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">核方法</text>
+    
+    <rect x="75" y="250" width="145" height="55" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="147" y="273" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">贝叶斯网络</text>
+    <text x="147" y="288" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">概率模型</text>
+    
+    <rect x="230" y="250" width="145" height="55" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="302" y="273" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">聚类算法</text>
+    <text x="302" y="288" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">降维技术</text>
+    
+    <rect x="75" y="315" width="145" height="55" fill="#f5f5f5" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="147" y="338" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">集成学习</text>
+    <text x="147" y="353" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">提升方法</text>
+    
+    <rect x="230" y="315" width="145" height="55" fill="#f5f5f5" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="302" y="338" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">回归分析</text>
+    <text x="302" y="353" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">时序预测</text>
+    
+    <!-- 横向连接箭头 -->
+    <line x1="400" y1="260" x2="455" y2="260" stroke="#666" stroke-width="2.5" marker-end="url(#arrowhead1)"></line>
+    
+    <!-- 中间大框嵌套结构 -->
+    <rect x="480" y="120" width="320" height="280" fill="#f5f5f5" stroke="#666" stroke-width="2" rx="6"></rect>
+    <rect x="495" y="135" width="290" height="40" fill="#d0d0d0" stroke="#666" stroke-width="1.5" rx="4"></rect>
+    <text x="640" y="160" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#333">深度学习架构</text>
+    
+    <!-- 中间框中框结构 -->
+    <rect x="505" y="190" width="275" height="190" fill="white" stroke="#888" stroke-width="1.5" stroke-dasharray="6,3" rx="4"></rect>
+    
+    <rect x="520" y="205" width="245" height="50" fill="#e0e0e0" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="642" y="228" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">卷积神经网络</text>
+    <text x="642" y="243" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">图像识别应用</text>
+    
+    <rect x="520" y="265" width="245" height="50" fill="#e0e0e0" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="642" y="288" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">循环神经网络</text>
+    <text x="642" y="303" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">序列建模</text>
+    
+    <rect x="520" y="325" width="245" height="45" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="642" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">Transformer架构</text>
+    
+    <!-- 右侧非对称框架 -->
+    <rect x="825" y="120" width="305" height="280" fill="none" stroke="#777" stroke-width="2" stroke-dasharray="10,5" rx="6"></rect>
+    <rect x="840" y="135" width="275" height="38" fill="#d0d0d0" stroke="#666" stroke-width="1.5" rx="4"></rect>
+    <text x="977" y="159" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#333">模型优化策略</text>
+    
+    <!-- 右侧上部大框 -->
+    <rect x="850" y="188" width="265" height="85" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="982" y="210" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#444">超参数调优</text>
+    <text x="982" y="230" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#555">网格搜索</text>
+    <text x="982" y="246" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#555">贝叶斯优化</text>
+    <text x="982" y="262" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#555">遗传算法</text>
+    
+    <!-- 右侧下部两个框 -->
+    <rect x="850" y="288" width="125" height="100" fill="#f5f5f5" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="912" y="310" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">正则化</text>
+    <text x="912" y="328" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">L1/L2</text>
+    <text x="912" y="344" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">Dropout</text>
+    <text x="912" y="360" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">批归一化</text>
+    <text x="912" y="376" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">早停法</text>
+    
+    <rect x="990" y="288" width="125" height="100" fill="#f5f5f5" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="1052" y="310" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">学习策略</text>
+    <text x="1052" y="328" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">学习率衰减</text>
+    <text x="1052" y="344" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">动量法</text>
+    <text x="1052" y="360" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">Adam优化</text>
+    <text x="1052" y="376" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">迁移学习</text>
+    
+    <!-- 斜向反馈连接线 -->
+    <line x1="800" y1="230" x2="850" y2="230" stroke="#888" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowhead2)"></line>
+    <line x1="642" y1="380" x2="912" y2="388" stroke="#888" stroke-width="1.5" stroke-dasharray="5,3"></line>
+  </g>
+
+  <!-- 垂直主箭头2 -->
+  <line x1="600" y1="840" x2="600" y2="900" stroke="#4a90e2" stroke-width="4" marker-end="url(#arrowhead3)"></line>
+  <circle cx="600" cy="870" r="8" fill="#4a90e2"></circle>
+
+  <!-- 第三层级：实验验证与应用部署 - 大小框混合 -->
+  <g id="layer3" transform="translate(0, 880)">
+    <!-- 外框 -->
+    <rect x="30" y="30" width="1140" height="360" fill="none" stroke="#999" stroke-width="2.5" stroke-dasharray="15,8" rx="10"></rect>
+    
+    <!-- 标题 -->
+    <rect x="350" y="50" width="500" height="50" fill="#d0d0d0" stroke="#666" stroke-width="2" rx="8"></rect>
+    <text x="600" y="82" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#2c3e50">系统验证与实际应用</text>
+    
+    <!-- 左上大框 -->
+    <rect x="60" y="120" width="520" height="120" fill="#f5f5f5" stroke="#666" stroke-width="2" rx="6"></rect>
+    <rect x="80" y="135" width="480" height="40" fill="#e0e0e0" stroke="#666" stroke-width="1.5" rx="5"></rect>
+    <text x="320" y="160" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333">实验设计与性能评估</text>
+    
+    <!-- 左上内部四框 -->
+    <rect x="80" y="185" width="230" height="45" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="195" y="212" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#444">交叉验证方法</text>
+    
+    <rect x="330" y="185" width="230" height="45" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="4"></rect>
+    <text x="445" y="212" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#444">性能指标计算</text>
+    
+    <!-- 右上密集小框区 -->
+    <rect x="610" y="120" width="540" height="120" fill="none" stroke="#777" stroke-width="2" stroke-dasharray="8,4" rx="6"></rect>
+    <rect x="625" y="133" width="510" height="35" fill="#d0d0d0" stroke="#666" stroke-width="1.5" rx="4"></rect>
+    <text x="880" y="155" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#333">评估指标体系</text>
+    
+    <!-- 六个小框紧密排列 -->
+    <rect x="635" y="178" width="160" height="30" fill="#e0e0e0" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="715" y="198" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">准确率与召回率</text>
+    
+    <rect x="805" y="178" width="160" height="30" fill="#e0e0e0" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="885" y="198" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">F1分数</text>
+    
+    <rect x="975" y="178" width="150" height="30" fill="#e0e0e0" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="1050" y="198" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">ROC曲线</text>
+    
+    <rect x="635" y="216" width="160" height="30" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="715" y="236" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">混淆矩阵</text>
+    
+    <rect x="805" y="216" width="160" height="30" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="885" y="236" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">AUC值</text>
+    
+    <rect x="975" y="216" width="150" height="30" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="1050" y="236" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">误差分析</text>
+    
+    <!-- 下方三个不等宽框 -->
+    <rect x="60" y="260" width="340" height="110" fill="#e8e8e8" stroke="#666" stroke-width="2" rx="6"></rect>
+    <rect x="75" y="275" width="310" height="35" fill="#d0d0d0" stroke="#666" stroke-width="1.5" rx="4"></rect>
+    <text x="230" y="298" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#333">云端部署架构</text>
+    <text x="230" y="328" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#555">容器化封装</text>
+    <text x="230" y="346" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#555">微服务设计</text>
+    
+    <rect x="425" y="260" width="280" height="110" fill="#e8e8e8" stroke="#666" stroke-width="2" rx="6"></rect>
+    <rect x="440" y="275" width="250" height="35" fill="#d0d0d0" stroke="#666" stroke-width="1.5" rx="4"></rect>
+    <text x="565" y="298" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#333">边缘计算方案</text>
+    <text x="565" y="328" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#555">轻量级模型</text>
+    <text x="565" y="346" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#555">实时推理</text>
+    
+    <rect x="730" y="260" width="420" height="110" fill="#f5f5f5" stroke="#666" stroke-width="2" rx="6"></rect>
+    <rect x="745" y="275" width="390" height="35" fill="#d0d0d0" stroke="#666" stroke-width="1.5" rx="4"></rect>
+    <text x="940" y="298" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#333">监控与运维体系</text>
+    
+    <!-- 内部两个小框 -->
+    <rect x="755" y="322" width="180" height="35" fill="#e0e0e0" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="845" y="343" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">日志收集分析</text>
+    
+    <rect x="950" y="322" width="180" height="35" fill="#e0e0e0" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="1040" y="343" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">异常告警机制</text>
+    
+    <!-- 横向连接线 -->
+    <line x1="400" y1="315" x2="425" y2="315" stroke="#666" stroke-width="2" marker-end="url(#arrowhead1)"></line>
+    <line x1="705" y1="315" x2="730" y2="315" stroke="#666" stroke-width="2" marker-end="url(#arrowhead1)"></line>
+    
+    <!-- 反馈虚线 -->
+    <line x1="880" y1="260" x2="580" y2="240" stroke="#888" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrowhead2)"></line>
+  </g>
+
+  <!-- 垂直主箭头3 -->
+  <line x1="600" y1="1270" x2="600" y2="1330" stroke="#4a90e2" stroke-width="4" marker-end="url(#arrowhead3)"></line>
+  <circle cx="600" cy="1300" r="8" fill="#4a90e2"></circle>
+
+  <!-- 第四层级：持续改进与扩展研究 - 超密集网格布局 -->
+  <g id="layer4" transform="translate(0, 1310)">
+    <!-- 外框 -->
+    <rect x="30" y="30" width="1140" height="250" fill="none" stroke="#999" stroke-width="2.5" stroke-dasharray="12,6" rx="10"></rect>
+    
+    <!-- 标题 -->
+    <rect x="380" y="50" width="440" height="45" fill="#d0d0d0" stroke="#666" stroke-width="2" rx="8"></rect>
+    <text x="600" y="78" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#2c3e50">迭代优化与未来拓展</text>
+    
+    <!-- 左侧网格区 -->
+    <rect x="50" y="115" width="550" height="150" fill="none" stroke="#777" stroke-width="2" stroke-dasharray="8,4" rx="5"></rect>
+    <rect x="65" y="125" width="520" height="30" fill="#e0e0e0" stroke="#666" stroke-width="1.5" rx="4"></rect>
+    <text x="325" y="145" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#333">模型迭代升级路径</text>
+    
+    <!-- 3x3密集网格 -->
+    <rect x="75" y="165" width="165" height="30" fill="#e8e8e8" stroke="#777" stroke-width="0.8" rx="2"></rect>
+    <text x="157" y="183" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#444">版本管理</text>
+    
+    <rect x="250" y="165" width="165" height="30" fill="#e8e8e8" stroke="#777" stroke-width="0.8" rx="2"></rect>
+    <text x="332" y="183" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#444">A/B测试</text>
+    
+    <rect x="425" y="165" width="150" height="30" fill="#e8e8e8" stroke="#777" stroke-width="0.8" rx="2"></rect>
+    <text x="500" y="183" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#444">灰度发布</text>
+    
+    <rect x="75" y="203" width="165" height="30" fill="#f5f5f5" stroke="#777" stroke-width="0.8" rx="2"></rect>
+    <text x="157" y="221" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#444">性能监控</text>
+    
+    <rect x="250" y="203" width="165" height="30" fill="#f5f5f5" stroke="#777" stroke-width="0.8" rx="2"></rect>
+    <text x="332" y="221" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#444">用户反馈</text>
+    
+    <rect x="425" y="203" width="150" height="30" fill="#f5f5f5" stroke="#777" stroke-width="0.8" rx="2"></rect>
+    <text x="500" y="221" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#444">效果追踪</text>
+    
+    <rect x="75" y="241" width="165" height="30" fill="#e0e0e0" stroke="#777" stroke-width="0.8" rx="2"></rect>
+    <text x="157" y="259" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#444">问题诊断</text>
+    
+    <rect x="250" y="241" width="165" height="30" fill="#e0e0e0" stroke="#777" stroke-width="0.8" rx="2"></rect>
+    <text x="332" y="259" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#444">快速修复</text>
+    
+    <rect x="425" y="241" width="150" height="30" fill="#e0e0e0" stroke="#777" stroke-width="0.8" rx="2"></rect>
+    <text x="500" y="259" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#444">文档更新</text>
+    
+    <!-- 右侧分层框架 -->
+    <rect x="630" y="115" width="520" height="150" fill="none" stroke="#777" stroke-width="2" stroke-dasharray="8,4" rx="5"></rect>
+    <rect x="645" y="125" width="490" height="30" fill="#e0e0e0" stroke="#666" stroke-width="1.5" rx="4"></rect>
+    <text x="890" y="145" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#333">前沿技术探索方向</text>
+    
+    <!-- 右侧上层两个大框 -->
+    <rect x="655" y="165" width="235" height="45" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="772" y="182" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">联邦学习与隐私保护</text>
+    <text x="772" y="198" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">分布式训练</text>
+    
+    <rect x="905" y="165" width="230" height="45" fill="#e8e8e8" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="1020" y="182" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#444">自监督学习范式</text>
+    <text x="1020" y="198" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">对比学习</text>
+    
+    <!-- 右侧下层四个小框 -->
+    <rect x="655" y="220" width="110" height="35" fill="#f5f5f5" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="710" y="241" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">量子计算</text>
+    
+    <rect x="780" y="220" width="110" height="35" fill="#f5f5f5" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="835" y="241" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">神经架构搜索</text>
+    
+    <rect x="905" y="220" width="110" height="35" fill="#f5f5f5" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="960" y="241" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">可解释AI</text>
+    
+    <rect x="1025" y="220" width="110" height="35" fill="#f5f5f5" stroke="#777" stroke-width="1" rx="3"></rect>
+    <text x="1080" y="241" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#444">多模态融合</text>
+    
+    <!-- 双向连接箭头 -->
+    <line x1="600" y1="190" x2="630" y2="190" stroke="#666" stroke-width="2" marker-end="url(#arrowhead1)"></line>
+    <line x1="630" y1="235" x2="600" y2="235" stroke="#888" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowhead2)"></line>
+    
+    <!-- 网格内部连接线 -->
+    <line x1="157" y1="195" x2="332" y2="203" stroke="#999" stroke-width="1" stroke-dasharray="3,2"></line>
+    <line x1="332" y1="195" x2="500" y2="203" stroke="#999" stroke-width="1" stroke-dasharray="3,2"></line>
+    <line x1="157" y1="233" x2="332" y2="241" stroke="#999" stroke-width="1" stroke-dasharray="3,2"></line>
+    <line x1="332" y1="233" x2="500" y2="241" stroke="#999" stroke-width="1" stroke-dasharray="3,2"></line>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

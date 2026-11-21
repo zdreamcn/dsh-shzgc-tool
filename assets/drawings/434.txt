@@ -1,0 +1,273 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<!-- 极端天气预报预警系统架构 -->
+<svg version="1.1" id="图层_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 841.9 595.3" style="enable-background:new 0 0 841.9 595.3;" xml:space="preserve" width="841.9" height="595.3">
+<style type="text/css">
+  .st0{fill:#F1EFF8;stroke:#5041D8;stroke-width:2;stroke-miterlimit:10;}
+  .st1{fill:#FEF6E9;stroke:#CEA03A;stroke-width:2;stroke-miterlimit:10;}
+  .st2{fill:#E8F6EF;stroke:#009944;stroke-width:2;stroke-miterlimit:10;}
+  .st3{fill:#F9E5E6;stroke:#C30D23;stroke-width:2;stroke-miterlimit:10;}
+  .st4{fill:#5041D8;opacity:0.15;}
+  .st5{fill:#CEA03A;opacity:0.15;}
+  .st6{fill:#009944;opacity:0.15;}
+  .st7{fill:#C30D23;opacity:0.15;}
+  .st8{fill:none;stroke:#5041D8;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5,5;}
+  .st9{fill:none;stroke:#CEA03A;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5,5;}
+  .st10{fill:none;stroke:#009944;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5,5;}
+  .st11{fill:none;stroke:#C30D23;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5,5;}
+  .st12{fill:#5041D8;}
+  .st13{fill:#CEA03A;}
+  .st14{fill:#009944;}
+  .st15{fill:#C30D23;}
+  .st16{fill:#FFFFFF;}
+  .st17{fill:#231815;}
+  .st18{font-family:'SourceHanSansSC-Bold-GBpc-EUC-H';}
+  .st19{font-size:20px;}
+  .st20{font-size:16px;}
+  .st21{font-size:13px;}
+  .st22{font-size:11px;}
+  .st23{font-family:'SourceHanSansSC-Medium-GBpc-EUC-H';}
+  .st24{font-size:10px;}
+  .st25{fill:#FFFFFF;stroke:#231815;stroke-width:1.2;stroke-miterlimit:10;}
+  .st26{fill:none;stroke:#231815;stroke-width:0.8;stroke-miterlimit:10;}
+  .st27{opacity:0.9;}
+</style>
+
+<!-- 背景装饰圆形 -->
+<g id="background_circles">
+  <circle class="st4" cx="420" cy="297" r="180"></circle>
+  <circle class="st5" cx="420" cy="297" r="160"></circle>
+  <circle class="st6" cx="420" cy="297" r="140"></circle>
+</g>
+
+<!-- 中心三个主要圆形 - 监测、预报、预警 -->
+<g id="main_circles">
+  <!-- 监测圆 (紫色) -->
+  <circle class="st0" cx="370" cy="270" r="65"></circle>
+  <ellipse class="st12" cx="370" cy="270" rx="45" ry="25" transform="rotate(-15 370 270)"></ellipse>
+  
+  <!-- 预报圆 (橙色) -->
+  <circle class="st1" cx="470" cy="270" r="65"></circle>
+  <ellipse class="st13" cx="470" cy="270" rx="45" ry="25" transform="rotate(15 470 270)"></ellipse>
+  
+  <!-- 预警圆 (绿色) -->
+  <circle class="st2" cx="420" cy="340" r="65"></circle>
+  <ellipse class="st14" cx="420" cy="340" rx="45" ry="25"></ellipse>
+</g>
+
+<!-- 中心交汇区域标注 -->
+<g id="center_labels">
+  <!-- 监测-预报交汇 -->
+  
+  
+  
+  <!-- 预报-预警交汇 -->
+  
+  
+  
+  <!-- 监测-预警交汇 -->
+  
+  
+  
+  <!-- 中心核心区域 -->
+  
+  
+  
+</g>
+
+<!-- 主圆标题 -->
+<g id="main_circle_titles">
+  <text transform="matrix(1 0 0 1 343 275)" class="st16 st18 st19">监测</text>
+  <text transform="matrix(1 0 0 1 443 275)" class="st16 st18 st19">预报</text>
+  <text transform="matrix(1 0 0 1 393 345)" class="st16 st18 st19">预警</text>
+</g>
+
+<!-- 外围元素框 - 上方左 -->
+<g id="top_left_box">
+  <rect class="st0" x="90" y="120" width="150" height="90" rx="5"></rect>
+  <rect class="st12" x="100" y="130" width="130" height="30" rx="3"></rect>
+  <text transform="matrix(1 0 0 1 115 151)" class="st16 st18 st20">卫星遥感网</text>
+  <text transform="matrix(1 0 0 1 105 175)" class="st17 st23 st22">多源卫星数据</text>
+  <text transform="matrix(1 0 0 1 105 190)" class="st17 st23 st22">实时云图监测</text>
+  <text transform="matrix(1 0 0 1 105 205)" class="st17 st23 st22">FY-4H静止轨道</text>
+</g>
+
+<!-- 外围元素框 - 上方右 -->
+<g id="top_right_box">
+  <rect class="st1" x="600" y="120" width="150" height="90" rx="5"></rect>
+  <rect class="st13" x="610" y="130" width="130" height="30" rx="3"></rect>
+  <text transform="matrix(1 0 0 1 625 151)" class="st16 st18 st20">数值预报模型</text>
+  <text transform="matrix(1 0 0 1 615 175)" class="st17 st23 st22">ECMWF集合预报</text>
+  <text transform="matrix(1 0 0 1 615 190)" class="st17 st23 st22">高分辨率区域模式</text>
+  <text transform="matrix(1 0 0 1 615 205)" class="st17 st23 st22">WRF动力降尺度</text>
+</g>
+
+<!-- 外围元素框 - 左侧 -->
+<g id="left_box">
+  <path class="st0" d="M60,260 L200,260 L210,297 L200,334 L60,334 L50,297 Z"></path>
+  <ellipse class="st12" cx="130" cy="275" rx="55" ry="15"></ellipse>
+  <text transform="matrix(1 0 0 1 85 280)" class="st16 st18 st20">地面观测站</text>
+  <text transform="matrix(1 0 0 1 75 300)" class="st17 st23 st22">自动气象站</text>
+  <text transform="matrix(1 0 0 1 75 315)" class="st17 st23 st22">雷达回波</text>
+  <text transform="matrix(1 0 0 1 75 330)" class="st17 st23 st22">探空数据</text>
+</g>
+
+<!-- 外围元素框 - 右侧 -->
+<g id="right_box">
+  <path class="st1" d="M640,260 L780,260 L790,297 L780,334 L640,334 L630,297 Z"></path>
+  <ellipse class="st13" cx="710" cy="275" rx="55" ry="15"></ellipse>
+  <text transform="matrix(1 0 0 1 665 280)" class="st16 st18 st20">AI深度学习</text>
+  <text transform="matrix(1 0 0 1 655 300)" class="st17 st23 st22">神经网络预测</text>
+  <text transform="matrix(1 0 0 1 655 315)" class="st17 st23 st22">模式误差订正</text>
+  <text transform="matrix(1 0 0 1 655 330)" class="st17 st23 st22">集成学习方法</text>
+</g>
+
+<!-- 外围元素框 - 下方左 -->
+<g id="bottom_left_box">
+  <ellipse class="st2" cx="165" cy="440" rx="75" ry="50"></ellipse>
+  <rect class="st14" x="115" y="415" width="100" height="25" rx="3"></rect>
+  <text transform="matrix(1 0 0 1 130 432)" class="st16 st18 st20">应急响应</text>
+  <text transform="matrix(1 0 0 1 120 455)" class="st17 st23 st22">灾害风险评估</text>
+  <text transform="matrix(1 0 0 1 120 470)" class="st17 st23 st22">应急预案启动</text>
+</g>
+
+<!-- 外围元素框 - 下方右 -->
+<g id="bottom_right_box">
+  <ellipse class="st2" cx="675" cy="440" rx="75" ry="50"></ellipse>
+  <rect class="st14" x="625" y="415" width="100" height="25" rx="3"></rect>
+  <text transform="matrix(1 0 0 1 640 432)" class="st16 st18 st20">公众服务</text>
+  <text transform="matrix(1 0 0 1 630 455)" class="st17 st23 st22">预警信息发布</text>
+  <text transform="matrix(1 0 0 1 630 470)" class="st17 st23 st22">多渠道推送</text>
+</g>
+
+<!-- 外围元素框 - 中下方 -->
+<g id="bottom_center_box">
+  <rect class="st3" x="345" y="420" width="150" height="70" rx="5"></rect>
+  <rect class="st15" x="355" y="430" width="130" height="25" rx="3"></rect>
+  <text transform="matrix(1 0 0 1 375 447)" class="st16 st18 st20">决策支持系统</text>
+  <text transform="matrix(1 0 0 1 360 468)" class="st17 st23 st22">多部门协同平台</text>
+  <text transform="matrix(1 0 0 1 360 483)" class="st17 st23 st22">智能辅助决策</text>
+</g>
+
+<!-- 中上方框 -->
+<g id="top_center_box">
+  <rect class="st3" x="345" y="90" width="150" height="60" rx="5"></rect>
+  <rect class="st15" x="355" y="99" width="130" height="22" rx="3"></rect>
+  <text transform="matrix(1 0 0 1 375 116)" class="st16 st18 st19" x="3" y="0">极端天气</text>
+  <text transform="matrix(1 0 0 1 365 135)" class="st17 st23 st22 multi-selected" x="14" y="0">台风 暴雨 冰雹</text>
+  <text transform="matrix(1 0 0 1 365 148)" class="st17 st23 st22 multi-selected" x="14" y="0">龙卷风 强对流</text>
+</g>
+
+<!-- 连接线和箭头 -->
+<g id="connections">
+  <!-- 上方左到中心 -->
+  <polyline class="st8" points="215,165 290,235"></polyline>
+  <polygon class="st12" points="290,235 283,229 286,235 283,241"></polygon>
+  
+  <!-- 上方右到中心 -->
+  <polyline class="st9" points="625,165 550,235"></polyline>
+  <polygon class="st13" points="550,235 557,241 554,235 557,229"></polygon>
+  
+  <!-- 左侧到中心 -->
+  <polyline class="st8" points="210,297 305,297"></polyline>
+  <polygon class="st12" points="305,297 298,293 305,297 298,301"></polygon>
+  
+  <!-- 右侧到中心 -->
+  <polyline class="st9" points="630,297 535,297"></polyline>
+  <polygon class="st13" points="535,297 542,301 535,297 542,293"></polygon>
+  
+  <!-- 中心到下方左 -->
+  <polyline class="st10" points="385,375 240,405"></polyline>
+  <polygon class="st14" points="240,405 248,403 242,408 246,414"></polygon>
+  
+  <!-- 中心到下方右 -->
+  <polyline class="st10" points="455,375 600,405"></polyline>
+  <polygon class="st14" points="600,405 594,414 598,408 592,403"></polygon>
+  
+  <!-- 中心到下方中 -->
+  <polyline class="st11" points="420,375 420,405"></polyline>
+  <polygon class="st15" points="420,405 416,398 420,405 424,398"></polygon>
+  
+  <!-- 上方中到中心 -->
+  <polyline class="st11" points="420,150 420,205"></polyline>
+  <polygon class="st15" points="420,205 424,198 420,205 416,198"></polygon>
+</g>
+
+<!-- 装饰性流程箭头 -->
+<g id="flow_arrows" class="st27">
+  <!-- 监测到预报的流程 -->
+  <path class="st26" d="M335,255 Q350,245 365,255"></path>
+  <polygon class="st17" points="365,255 358,252 365,255 360,260" opacity="0.6"></polygon>
+  
+  <!-- 预报到预警的流程 -->
+  
+  <polygon class="st17" points="465,310 472,308 465,310 469,316" opacity="0.6"></polygon>
+  
+  <!-- 预警到监测的流程 -->
+  
+  <polygon class="st17" points="375,295 372,302 375,295 380,300" opacity="0.6"></polygon>
+</g>
+
+<!-- 关键指标标签 -->
+<g id="key_indicators">
+  <circle class="st16" cx="300" cy="180" r="25" stroke="#5041D8" stroke-width="1.5"></circle>
+  <text transform="matrix(1 0 0 1 285 185)" class="st12 st23 st24">时空</text>
+  <text transform="matrix(1 0 0 1 285 196)" class="st12 st23 st24">分辨率</text>
+  
+  <circle class="st16" cx="540" cy="180" r="25" stroke="#CEA03A" stroke-width="1.5"></circle>
+  <text transform="matrix(1 0 0 1 525 185)" class="st13 st23 st24">预报</text>
+  <text transform="matrix(1 0 0 1 525 196)" class="st13 st23 st24">精度</text>
+  
+  <circle class="st16" cx="300" cy="380" r="25" stroke="#009944" stroke-width="1.5"></circle>
+  <text transform="matrix(1 0 0 1 285 385)" class="st14 st23 st24">响应</text>
+  <text transform="matrix(1 0 0 1 285 396)" class="st14 st23 st24">时效</text>
+  
+  <circle class="st16" cx="540" cy="380" r="25" stroke="#009944" stroke-width="1.5"></circle>
+  <text transform="matrix(1 0 0 1 525 385)" class="st14 st23 st24">覆盖</text>
+  <text transform="matrix(1 0 0 1 525 396)" class="st14 st23 st24">范围</text>
+</g>
+
+<!-- 技术路径标注 -->
+<g id="tech_path">
+  <!-- 左侧路径 -->
+  <text transform="matrix(0 -1 1 0 35 330)" class="st12 st23 st21">观测数据质量控制</text>
+  
+  <!-- 右侧路径 -->
+  <text transform="matrix(0 1 -1 0 805 260)" class="st13 st23 st21" x="-58" y="-12">模型误差订正技术</text>
+  
+  <!-- 上方路径 -->
+  <text transform="matrix(1 0 0 1 340 75)" class="st15 st18 st20">极端事件识别与追踪</text>
+  
+  <!-- 下方路径 -->
+  <text transform="matrix(1 0 0 1 315 520)" class="st14 st18 st20">智能预警与应急联动机制</text>
+</g>
+
+<!-- 底部图例和标题 -->
+<g id="footer">
+  <text transform="matrix(1 0 0 1 290 560)" class="st17 st23 st22">图2.1 极端天气预报预警系统架构与关键技术</text>
+  
+  <!-- 图例 -->
+  <rect class="st12" x="600" y="545" width="15" height="15" rx="2"></rect>
+  <text transform="matrix(1 0 0 1 620 556)" class="st17 st23 st24">监测体系</text>
+  
+  <rect class="st13" x="680" y="545" width="15" height="15" rx="2"></rect>
+  <text transform="matrix(1 0 0 1 700 556)" class="st17 st23 st24">预报模型</text>
+  
+  <rect class="st14" x="600" y="565" width="15" height="15" rx="2"></rect>
+  <text transform="matrix(1 0 0 1 620 576)" class="st17 st23 st24">预警服务</text>
+  
+  <rect class="st15" x="680" y="565" width="15" height="15" rx="2"></rect>
+  <text transform="matrix(1 0 0 1 700 576)" class="st17 st23 st24">决策支持</text>
+</g>
+
+<!-- 细节装饰线 -->
+<g id="detail_lines" opacity="0.3">
+  <line x1="165" y1="210" x2="165" y2="260" stroke="#5041D8" stroke-width="0.5" stroke-dasharray="2,2"></line>
+  <line x1="675" y1="210" x2="675" y2="260" stroke="#CEA03A" stroke-width="0.5" stroke-dasharray="2,2"></line>
+  <line x1="165" y1="334" x2="165" y2="390" stroke="#009944" stroke-width="0.5" stroke-dasharray="2,2"></line>
+  <line x1="675" y1="334" x2="675" y2="390" stroke="#009944" stroke-width="0.5" stroke-dasharray="2,2"></line>
+</g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

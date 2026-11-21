@@ -1,0 +1,526 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000" width="1200" height="1000">
+  <defs>
+    <!-- 定义渐变色 -->
+    <radialGradient id="oxidativeStressGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ffb3ba;stop-opacity:0.6"></stop>
+      <stop offset="100%" style="stop-color:#ff6b7a;stop-opacity:0.8"></stop>
+    </radialGradient>
+    
+    <radialGradient id="rosGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#ffccd5;stop-opacity:0.8"></stop>
+      <stop offset="100%" style="stop-color:#ff99aa;stop-opacity:0.9"></stop>
+    </radialGradient>
+    
+    <radialGradient id="blueGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#c5d5ea;stop-opacity:0.7"></stop>
+      <stop offset="100%" style="stop-color:#8ba5d0;stop-opacity:0.85"></stop>
+    </radialGradient>
+    
+    <radialGradient id="greenGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#d0e8d0;stop-opacity:0.7"></stop>
+      <stop offset="100%" style="stop-color:#90c090;stop-opacity:0.85"></stop>
+    </radialGradient>
+    
+    <!-- 箭头标记 -->
+    <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#d9534f"></path>
+    </marker>
+    
+    <marker id="arrowBlack" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#333"></path>
+    </marker>
+    
+    <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#f0ad4e"></path>
+    </marker>
+    
+    <!-- 虚线箭头标记 -->
+    <marker id="arrowRedDashed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#d9534f"></path>
+    </marker>
+    
+    <!-- 波浪形路径 -->
+    <path id="wavePath" d="M 0,500 Q 150,480 300,500 T 600,500 T 900,500 T 1200,500" fill="none"></path>
+  </defs>
+  
+  <!-- 背景 -->
+  <rect width="1200" height="1000" fill="#fef9f9" class=""></rect>
+  
+  <!-- 中央氧化应激区域 -->
+  <ellipse cx="600" cy="500" rx="150" ry="250" fill="url(#oxidativeStressGradient)" opacity="0.7"></ellipse>
+  
+  <!-- 从中心到四个方向的ROS连接 -->
+  <!-- 向上到癌症区域 -->
+  <path d="M 580,300 L 445,200" stroke="#d9534f" stroke-width="3.5" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- 向右到神经疾病区域 -->
+  <path d="M 700,380 L 750,200" stroke="#d9534f" stroke-width="3.5" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- 中央标题 -->
+  <text x="600" y="470" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#b71c1c" text-anchor="middle">Oxidative</text>
+  <text x="600" y="495" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#b71c1c" text-anchor="middle">stress</text>
+  
+  <!-- 底部波浪区域 -->
+  <path d="M 50,750 Q 200,730 350,750 T 650,750 T 950,750 L 1150,750 L 1150,850 Q 1000,870 850,850 T 550,850 T 250,850 L 50,850 Z" fill="#c5d5ea" opacity="0.5"></path>
+  <text x="200" y="810" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" text-anchor="middle">Trx-(SH)₂</text>
+  <text x="200" y="835" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" text-anchor="middle">levels</text>
+  
+  <path d="M 800,750 Q 950,730 1100,750 L 1100,850 Q 950,870 800,850 Z" fill="#c5d5ea" opacity="0.5"></path>
+  <text x="950" y="810" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" text-anchor="middle">Trx-(SH)₂</text>
+  <text x="950" y="835" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#333" text-anchor="middle">levels</text>
+  
+  <!-- ==================== (a) Cancer - 左上象限 ==================== -->
+  <text x="150" y="50" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333">(a) Cancer</text>
+  
+  <!-- Cell senescence -->
+  <g id="cellSenescence">
+    <circle cx="380" cy="80" r="15" fill="#ffb3ba" opacity="0.6"></circle>
+    <circle cx="405" cy="75" r="15" fill="#ffb3ba" opacity="0.6"></circle>
+    <circle cx="420" cy="85" r="15" fill="#ffb3ba" opacity="0.6"></circle>
+    <text x="380" y="50" font-family="Arial, sans-serif" font-size="11" fill="#333" text-anchor="middle">Cell</text>
+    <text x="380" y="63" font-family="Arial, sans-serif" font-size="11" fill="#333" text-anchor="middle">senescence</text>
+  </g>
+  
+  <!-- ROS↑ 上方 -->
+  <circle cx="430" cy="145" r="28" fill="url(#rosGradient)" stroke="#ff6b7a" stroke-width="2"></circle>
+  <text x="430" y="150" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#c62828" text-anchor="middle">ROS↑</text>
+  
+  <!-- 大箭头从Cell senescence到ROS -->
+  <path d="M 410,95 L 420,130" stroke="#d9534f" stroke-width="3" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- Endogenous/exogenous factors -->
+  <text x="230" y="165" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Endogenous</text>
+  <text x="230" y="178" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">(PUMA, NOS-3, etc.) or</text>
+  <text x="230" y="191" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">exogenous factors</text>
+  
+  <!-- 橙色箭头从factors到ROS -->
+  <path d="M 290,180 L 395,155" stroke="#f0ad4e" stroke-width="2.5" fill="none" marker-end="url(#arrowOrange)"></path>
+  
+  <!-- ROS↑ 左侧 -->
+  <circle cx="130" cy="270" r="28" fill="url(#rosGradient)" stroke="#ff6b7a" stroke-width="2"></circle>
+  <text x="130" y="275" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#c62828" text-anchor="middle">ROS↑</text>
+  
+  <!-- Oxidized Trx -->
+  <circle cx="130" cy="350" r="32" fill="#ffccd5" stroke="#ff6b7a" stroke-width="2"></circle>
+  <text x="130" y="348" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#c62828" text-anchor="middle">Oxidized</text>
+  <text x="130" y="362" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#c62828" text-anchor="middle">Trx</text>
+  
+  <!-- ROS到Oxidized Trx的箭头 -->
+  <path d="M 130,300 L 130,315" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- TrxR -->
+  <ellipse cx="230" cy="260" rx="30" ry="20" fill="#c5d5ea" stroke="#5c7ea8" stroke-width="2"></ellipse>
+  <text x="230" y="265" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#333" text-anchor="middle">TrxR</text>
+  
+  <!-- 橙色箭头从factors到TrxR -->
+  <path d="M 245,195 L 225,235" stroke="#f0ad4e" stroke-width="2.5" fill="none" marker-end="url(#arrowOrange)"></path>
+  
+  <!-- Reduced Trx 大椭圆 -->
+  <ellipse cx="250" cy="370" rx="55" ry="45" fill="url(#blueGradient)" stroke="#5c7ea8" stroke-width="2.5"></ellipse>
+  <text x="250" y="368" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#1a237e" text-anchor="middle">Reduced</text>
+  <text x="250" y="385" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#1a237e" text-anchor="middle">Trx</text>
+  
+  <!-- TrxR到Reduced Trx的箭头 -->
+  <path d="M 230,282 L 240,320" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Oxidized Trx到Reduced Trx的双向箭头 -->
+  <path d="M 165,355 L 195,365" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <path d="M 195,375 L 165,365" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- 从Reduced Trx发出的多个效应箭头 -->
+  <!-- Apoptosis -->
+  <path d="M 205,395 L 150,430" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <text x="145" y="455" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Apoptosis</text>
+  
+  <!-- Tumor progression -->
+  <path d="M 220,410 L 190,450" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <text x="170" y="475" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Tumor</text>
+  <text x="170" y="488" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">progression</text>
+  
+  <!-- Immune response -->
+  <path d="M 245,415 L 235,460" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <text x="225" y="485" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Immune</text>
+  <text x="225" y="498" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">response</text>
+  
+  <!-- Drug resistance -->
+  <path d="M 275,405 L 285,450" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <text x="295" y="475" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Drug</text>
+  <text x="295" y="488" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">resistance</text>
+  
+  <!-- Angiogenesis -->
+  <path d="M 295,385 L 340,415" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <text x="355" y="435" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Angiogenesis</text>
+  
+  <!-- Cancer cells -->
+  <circle cx="440" cy="295" r="20" fill="#cd8080" opacity="0.7"></circle>
+  <circle cx="455" cy="310" r="18" fill="#cd8080" opacity="0.7"></circle>
+  <text x="448" y="345" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Cancer</text>
+  <text x="448" y="358" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">cells</text>
+  
+  <!-- 虚线箭头从ROS到Cancer cells (Oncogenes) -->
+  <path d="M 445,175 L 445,265" stroke="#d9534f" stroke-width="2.5" stroke-dasharray="5,5" fill="none" marker-end="url(#arrowRedDashed)"></path>
+  <text x="460" y="220" font-family="Arial, sans-serif" font-size="9" fill="#d9534f">Oncogenes</text>
+  
+  <!-- ROS到Cancer cells的虚线标注 -->
+  <text x="475" y="235" font-family="Arial, sans-serif" font-size="9" fill="#d9534f">Cancer</text>
+  <text x="475" y="246" font-family="Arial, sans-serif" font-size="9" fill="#d9534f">suppressor</text>
+  <text x="475" y="257" font-family="Arial, sans-serif" font-size="9" fill="#d9534f">genes</text>
+  
+  <!-- Normal cells -->
+  <circle cx="485" cy="410" r="18" fill="#f9d5a0" opacity="0.7"></circle>
+  <circle cx="500" cy="425" r="16" fill="#f9d5a0" opacity="0.7"></circle>
+  <text x="493" y="455" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Normal</text>
+  <text x="493" y="468" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">cells</text>
+  
+  <!-- Cancer cells到中心的大箭头 -->
+  <path d="M 460,325 L 540,460" stroke="#d9534f" stroke-width="4" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- Normal cells到中心区域的连接 -->
+  <path d="M 505,440 L 540,480" stroke="#d9534f" stroke-width="3" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- ==================== (b) Neurological diseases - 右上象限 ==================== -->
+  <text x="1000" y="50" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333" text-anchor="end">(b) Neurological</text>
+  <text x="1000" y="72" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333" text-anchor="end">diseases</text>
+  
+  <!-- Severe NDs -->
+  <g id="severeNDs">
+    <circle cx="925" cy="110" r="20" fill="#e0e0e0" opacity="0.8"></circle>
+    <path d="M 915,105 Q 925,95 935,105 M 920,115 L 930,115" stroke="#666" stroke-width="1.5" fill="none"></path>
+    <text x="987" y="117" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle" class="selected">Severe NDs</text>
+  </g>
+  
+  <!-- ROS↑ 右上 -->
+  <circle cx="770" cy="155" r="28" fill="url(#rosGradient)" stroke="#ff6b7a" stroke-width="2"></circle>
+  <text x="770" y="160" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#c62828" text-anchor="middle">ROS↑</text>
+  
+  <!-- 大箭头从Severe NDs到ROS -->
+  <path d="M 905,120 L 800,145" stroke="#d9534f" stroke-width="3" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- Mild NDs -->
+  <g id="mildNDs">
+    <circle cx="865" cy="255" r="20" fill="#e8e8e8" opacity="0.8"></circle>
+    <path d="M 858,250 Q 865,245 872,250 M 860,260 L 870,260" stroke="#888" stroke-width="1.5" fill="none"></path>
+    <text x="865" y="290" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Mild NDs</text>
+  </g>
+  
+  <!-- ROS↑ 右中 -->
+  <circle cx="785" cy="290" r="28" fill="url(#rosGradient)" stroke="#ff6b7a" stroke-width="2"></circle>
+  <text x="785" y="295" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#c62828" text-anchor="middle">ROS↑</text>
+  
+  <!-- Mild NDs到ROS的箭头 -->
+  <path d="M 845,265 L 815,280" stroke="#d9534f" stroke-width="3" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- TXNIP (右上) -->
+  <ellipse cx="890" cy="145" rx="35" ry="20" fill="url(#greenGradient)" stroke="#4a7c4a" stroke-width="2"></ellipse>
+  <text x="890" y="150" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#1b5e20" text-anchor="middle">TXNIP</text>
+  
+  <!-- TXNIP Trx (右上) -->
+  <ellipse cx="925" cy="195" rx="35" ry="20" fill="url(#greenGradient)" stroke="#4a7c4a" stroke-width="2"></ellipse>
+  <text x="925" y="200" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#1b5e20" text-anchor="middle">Trx</text>
+  
+  <!-- ROS到TXNIP的箭头 -->
+  <path d="M 800,150 L 850,147" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- TXNIP到TXNIP Trx的箭头 -->
+  <path d="M 900,160 L 915,180" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Reduced Trx (右上) -->
+  <ellipse cx="1000" cy="255" rx="50" ry="40" fill="url(#blueGradient)" stroke="#5c7ea8" stroke-width="2.5"></ellipse>
+  <text x="1000" y="253" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#1a237e" text-anchor="middle">Reduced</text>
+  <text x="1000" y="270" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#1a237e" text-anchor="middle">Trx</text>
+  
+  <!-- TXNIP Trx到Reduced Trx的箭头 -->
+  <path d="M 955,205 L 955,235" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Aβ deposition (右上) -->
+  <ellipse cx="1050" cy="315" rx="42" ry="18" fill="#ffccd5" stroke="#ff6b7a" stroke-width="1.5"></ellipse>
+  <text x="1050" y="320" font-family="Arial, sans-serif" font-size="10" fill="#c62828" text-anchor="middle">Aβ deposition</text>
+  
+  <!-- Inflammation (右上) -->
+  <ellipse cx="1070" cy="355" rx="42" ry="18" fill="#ffccd5" stroke="#ff6b7a" stroke-width="1.5"></ellipse>
+  <text x="1070" y="360" font-family="Arial, sans-serif" font-size="10" fill="#c62828" text-anchor="middle">Inflammation</text>
+  
+  <!-- Reduced Trx到Aβ deposition -->
+  <path d="M 1020,290 L 1030,300" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Aβ deposition到Inflammation -->
+  <path d="M 1055,333 L 1060,340" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- NLRP3 (右上) -->
+  <g id="nlrp3_top">
+    <circle cx="1015" cy="210" r="6" fill="#3949ab"></circle>
+    <circle cx="1025" cy="210" r="6" fill="#ff6b7a"></circle>
+    <circle cx="1035" cy="210" r="6" fill="#3949ab"></circle>
+    <circle cx="1045" cy="210" r="6" fill="#3949ab"></circle>
+    <circle cx="1055" cy="210" r="6" fill="#3949ab"></circle>
+    <circle cx="1065" cy="210" r="6" fill="#3949ab"></circle>
+    <text x="1040" y="200" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">NLRP3</text>
+  </g>
+  
+  <!-- TXNIP到NLRP3 -->
+  <path d="M 925,215 L 1010,210" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- ROS↑ 右下 -->
+  <circle cx="1070" cy="405" r="28" fill="url(#rosGradient)" stroke="#ff6b7a" stroke-width="2"></circle>
+  <text x="1070" y="410" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#c62828" text-anchor="middle">ROS↑</text>
+  
+  <!-- Inflammation到ROS的箭头 -->
+  <path d="M 1070,373 L 1070,377" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Oxidized Trx (右) -->
+  <circle cx="1050" cy="470" r="32" fill="#ffccd5" stroke="#ff6b7a" stroke-width="2"></circle>
+  <text x="1050" y="468" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#c62828" text-anchor="middle">Oxidized</text>
+  <text x="1050" y="482" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#c62828" text-anchor="middle">Trx</text>
+  
+  <!-- ROS到Oxidized Trx -->
+  <path d="M 1065,433 L 1058,438" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Neuron -->
+  <g id="neuron">
+    <ellipse cx="835" cy="420" rx="25" ry="30" fill="#f5e6d3" stroke="#999" stroke-width="2"></ellipse>
+    <circle cx="835" cy="415" r="12" fill="#e0d0c0" stroke="#888" stroke-width="1.5"></circle>
+    <path d="M 810,425 L 790,440 M 860,425 L 880,440" stroke="#888" stroke-width="2" fill="none"></path>
+    <text x="835" y="470" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Neuron</text>
+  </g>
+  
+  <!-- Aβ deposition到中心 -->
+  <path d="M 1010,320 L 820,360" stroke="#d9534f" stroke-width="3" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- Inflammation到中心 -->
+  <path d="M 1030,360 L 810,390" stroke="#d9534f" stroke-width="3" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- ==================== (c) Cardiovascular diseases - 左下象限 ==================== -->
+  <text x="122" y="962" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333" class="">(c) Cardiovascular</text>
+  <text x="164" y="982" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333" class="">diseases</text>
+  
+  <!-- Genetic defects or inhibitors -->
+  <text x="100" y="555" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Genetic defects</text>
+  <text x="100" y="568" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">or inhibitors</text>
+  
+  <!-- Trx with X -->
+  <ellipse cx="180" cy="605" rx="25" ry="18" fill="#c5d5ea" stroke="#5c7ea8" stroke-width="2"></ellipse>
+  <text x="180" y="610" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#333" text-anchor="middle">Trx</text>
+  <path d="M 165,595 L 195,615 M 165,615 L 195,595" stroke="#d9534f" stroke-width="3"></path>
+  
+  <!-- 从Genetic defects到Trx的箭头 -->
+  <path d="M 125,570 L 160,590" stroke="#f0ad4e" stroke-width="2" fill="none" marker-end="url(#arrowOrange)"></path>
+  
+  <!-- Angiogenesis (左下) -->
+  <text x="100" y="630" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="start">Angiogenesis</text>
+  
+  <!-- 从Trx到Angiogenesis的抑制线 -->
+  <path d="M 158,615 L 135,625" stroke="#333" stroke-width="2" fill="none"></path>
+  <line x1="130" y1="620" x2="140" y2="630" stroke="#333" stroke-width="2"></line>
+  
+  <!-- M2, M0, M1 (巨噬细胞) -->
+  <g id="macrophages">
+    <!-- M2 -->
+    <circle cx="70" cy="685" r="18" fill="#b39ddb" stroke="#673ab7" stroke-width="2"></circle>
+    <text x="70" y="690" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#4a148c" text-anchor="middle">M2</text>
+    
+    <!-- M0 -->
+    <circle cx="115" cy="700" r="18" fill="#b39ddb" stroke="#673ab7" stroke-width="2"></circle>
+    <text x="115" y="705" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#4a148c" text-anchor="middle">M0</text>
+    
+    <!-- M1 -->
+    <circle cx="85" cy="735" r="18" fill="#9575cd" stroke="#673ab7" stroke-width="2"></circle>
+    <text x="85" y="740" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#4a148c" text-anchor="middle">M1</text>
+  </g>
+  
+  <!-- Trx到M0的箭头 -->
+  <path d="M 175,620 L 130,690" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- M2到M0的箭头 -->
+  <path d="M 88,690 L 100,695" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- M0到M1的箭头 -->
+  <path d="M 105,715 L 95,720" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- ROS↑ (左下中间) -->
+  <circle cx="225" cy="750" r="28" fill="url(#rosGradient)" stroke="#ff6b7a" stroke-width="2"></circle>
+  <text x="225" y="755" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#c62828" text-anchor="middle">ROS↑</text>
+  
+  <!-- Trx到ROS的箭头 -->
+  <path d="M 195,620 L 215,720" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- mtDNA deficiency damage -->
+  <text x="290" cy="785" font-family="Arial, sans-serif" font-size="9" fill="#333" text-anchor="middle">mtDNA deficiency</text>
+  <text x="290" y="797" font-family="Arial, sans-serif" font-size="9" fill="#333" text-anchor="middle">damage</text>
+  
+  <!-- ROS到mtDNA的箭头 -->
+  <path d="M 250,760 L 270,775" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Mitochondrial dysfunction -->
+  <text x="340" y="665" font-family="Arial, sans-serif" font-size="9" fill="#333" text-anchor="middle">Mitochondrial</text>
+  <text x="340" y="677" font-family="Arial, sans-serif" font-size="9" fill="#333" text-anchor="middle">dysfunction</text>
+  
+  <!-- Mitochondrial到ROS的箭头 -->
+  <path d="M 310,680 L 255,740" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- IL-1β -->
+  <ellipse cx="200" cy="870" rx="25" ry="15" fill="#ffccd5" stroke="#ff6b7a" stroke-width="1.5"></ellipse>
+  <text x="200" y="875" font-family="Arial, sans-serif" font-size="10" fill="#c62828" text-anchor="middle">IL-1β</text>
+  
+  <!-- IL-6 -->
+  <ellipse cx="250" cy="885" rx="25" ry="15" fill="#ffccd5" stroke="#ff6b7a" stroke-width="1.5"></ellipse>
+  <text x="250" y="890" font-family="Arial, sans-serif" font-size="10" fill="#c62828" text-anchor="middle">IL-6</text>
+  
+  <!-- TNF-α -->
+  <ellipse cx="180" cy="905" rx="28" ry="15" fill="#ffccd5" stroke="#ff6b7a" stroke-width="1.5"></ellipse>
+  <text x="180" y="910" font-family="Arial, sans-serif" font-size="10" fill="#c62828" text-anchor="middle">TNF-α</text>
+  
+  <!-- IL-1β -->
+  <ellipse cx="240" cy="920" rx="25" ry="15" fill="#ffccd5" stroke="#ff6b7a" stroke-width="1.5"></ellipse>
+  <text x="240" y="925" font-family="Arial, sans-serif" font-size="10" fill="#c62828" text-anchor="middle">IL-1β</text>
+  
+  <!-- M1到各个细胞因子的箭头 -->
+  <path d="M 100,745 L 185,860" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <path d="M 105,748 L 235,875" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <path d="M 95,750 L 170,895" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <path d="M 103,752 L 225,910" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Normal heart -->
+  <g id="normalHeart">
+    <path d="M 380,730 L 365,745 L 380,760 L 395,745 Z" fill="#ff6b7a" stroke="#c62828" stroke-width="2"></path>
+    <path d="M 370,735 Q 375,730 380,735 Q 385,730 390,735" fill="#ff6b7a"></path>
+    <text x="380" y="780" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Normal</text>
+    <text x="380" y="793" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">heart</text>
+  </g>
+  
+  <!-- Ischemic injury -->
+  <g id="ischemicHeart">
+    <path d="M 450,730 L 435,745 L 450,760 L 465,745 Z" fill="#ffb3ba" stroke="#ff6b7a" stroke-width="2"></path>
+    <path d="M 440,735 Q 445,730 450,735 Q 455,730 460,735" fill="#ffb3ba"></path>
+    <text x="450" y="780" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Ischemic</text>
+    <text x="450" y="793" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">injury</text>
+  </g>
+  
+  <!-- Heart failure -->
+  <g id="heartFailure">
+    <path d="M 520,850 L 505,865 L 520,880 L 535,865 Z" fill="#8b0000" stroke="#5c0000" stroke-width="2"></path>
+    <path d="M 510,855 Q 515,850 520,855 Q 525,850 530,855" fill="#8b0000"></path>
+    <text x="520" y="900" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Heart</text>
+    <text x="520" y="913" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">failure</text>
+  </g>
+  
+  <!-- ROS到Normal heart的大箭头 -->
+  <path d="M 245,775 L 360,745" stroke="#d9534f" stroke-width="3" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- Normal heart到Ischemic injury的箭头 -->
+  <path d="M 400,745 L 430,745" stroke="#d9534f" stroke-width="3" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- Ischemic injury到Heart failure的箭头 -->
+  <path d="M 465,760 L 510,850" stroke="#d9534f" stroke-width="3" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- mtDNA到Ischemic injury和Heart failure的箭头 -->
+  <path d="M 310,790 L 440,770" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <path d="M 310,795 L 505,860" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- IL因子到Ischemic/Heart failure的箭头 -->
+  <path d="M 220,880 L 440,775" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  <path d="M 240,905 L 500,870" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- ==================== (d) Diabetes - 右下象限 ==================== -->
+  <text x="1050" y="900" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333" text-anchor="end">(d) Diabetes</text>
+  
+  <!-- Normal islet -->
+  <g id="normalIslet">
+    <ellipse cx="730" cy="720" rx="22" ry="25" fill="#f9d5a0" stroke="#d4a574" stroke-width="2"></ellipse>
+    <circle cx="725" cy="715" r="5" fill="#e6b87a"></circle>
+    <circle cx="735" cy="715" r="5" fill="#e6b87a"></circle>
+    <circle cx="730" cy="725" r="5" fill="#e6b87a"></circle>
+    <text x="730" y="760" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">Normal</text>
+    <text x="730" y="773" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">islet</text>
+  </g>
+  
+  <!-- β cells -->
+  <g id="betaCells">
+    <ellipse cx="800" cy="745" rx="20" ry="22" fill="#d5b8f0" stroke="#9575cd" stroke-width="2"></ellipse>
+    <text x="800" y="750" font-family="Arial, sans-serif" font-size="10" fill="#4a148c" text-anchor="middle">β cells</text>
+  </g>
+  
+  <!-- ROS↑ (糖尿病部分) -->
+  <circle cx="880" cy="595" r="28" fill="url(#rosGradient)" stroke="#ff6b7a" stroke-width="2"></circle>
+  <text x="880" y="600" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#c62828" text-anchor="middle">ROS↑</text>
+  
+  <!-- β cells到ROS的箭头 -->
+  <path d="M 810,725 L 860,615" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Reduced Trx (糖尿病) -->
+  <ellipse cx="970" cy="680" rx="50" ry="40" fill="url(#blueGradient)" stroke="#5c7ea8" stroke-width="2.5"></ellipse>
+  <text x="970" y="678" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#1a237e" text-anchor="middle">Reduced</text>
+  <text x="970" y="695" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#1a237e" text-anchor="middle">Trx</text>
+  
+  <!-- TXNIP (糖尿病右) -->
+  <ellipse cx="1040" cy="610" rx="35" ry="20" fill="url(#greenGradient)" stroke="#4a7c4a" stroke-width="2"></ellipse>
+  <text x="1040" y="615" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#1b5e20" text-anchor="middle">TXNIP</text>
+  
+  <!-- TXNIP Trx (糖尿病) -->
+  <ellipse cx="1095" cy="655" rx="35" ry="20" fill="url(#greenGradient)" stroke="#4a7c4a" stroke-width="2"></ellipse>
+  <text x="1095" y="660" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#1b5e20" text-anchor="middle">Trx</text>
+  
+  <!-- ROS到TXNIP的箭头 -->
+  <path d="M 910,600 L 1000,610" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- TXNIP到TXNIP Trx的箭头 -->
+  <path d="M 1060,625 L 1075,645" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- TXNIP Trx到Reduced Trx的箭头 -->
+  <path d="M 1060,660 L 1020,675" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- High glucose -->
+  <ellipse cx="975" cy="590" rx="40" ry="18" fill="#ffe0e0" stroke="#ff6b7a" stroke-width="1.5"></ellipse>
+  <text x="975" y="593" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#c62828" text-anchor="middle">High</text>
+  <text x="975" y="605" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#c62828" text-anchor="middle">glucose</text>
+  
+  <!-- High glucose到TXNIP的箭头 -->
+  <path d="M 1005,595 L 1025,600" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- NLRP3 (糖尿病) -->
+  <g id="nlrp3_bottom">
+    <circle cx="1030" cy="735" r="6" fill="#3949ab"></circle>
+    <circle cx="1040" cy="735" r="6" fill="#ff6b7a"></circle>
+    <circle cx="1050" cy="735" r="6" fill="#3949ab"></circle>
+    <circle cx="1060" cy="735" r="6" fill="#3949ab"></circle>
+    <circle cx="1070" cy="735" r="6" fill="#3949ab"></circle>
+    <circle cx="1080" cy="735" r="6" fill="#3949ab"></circle>
+    <text x="1055" y="725" font-family="Arial, sans-serif" font-size="10" fill="#333" text-anchor="middle">NLRP3</text>
+  </g>
+  
+  <!-- TXNIP Trx到NLRP3的箭头 -->
+  <path d="M 1085,675 L 1065,722" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- Inflammation (糖尿病) -->
+  <ellipse cx="1070" cy="790" rx="42" ry="18" fill="#ffccd5" stroke="#ff6b7a" stroke-width="1.5"></ellipse>
+  <text x="1070" y="795" font-family="Arial, sans-serif" font-size="10" fill="#c62828" text-anchor="middle">Inflammation</text>
+  
+  <!-- NLRP3到Inflammation的箭头 -->
+  <path d="M 1060,750 L 1065,772" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowBlack)"></path>
+  
+  <!-- ROS↑ (糖尿病下) -->
+  <circle cx="880" cy="780" r="28" fill="url(#rosGradient)" stroke="#ff6b7a" stroke-width="2"></circle>
+  <text x="880" y="785" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#c62828" text-anchor="middle">ROS↑</text>
+  
+  <!-- High glucose到下方ROS的箭头 -->
+  <path d="M 950,605 L 900,760" stroke="#d9534f" stroke-width="3" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- Diabetes并发症列表 -->
+  <g id="diabetesComplications">
+    <text x="750" y="850" font-family="Arial, sans-serif" font-size="10" fill="#c62828">→ Diabetic liver injury</text>
+    <text x="770" y="870" font-family="Arial, sans-serif" font-size="10" fill="#c62828">→ Diabetic retinopathy</text>
+    <text x="785" y="890" font-family="Arial, sans-serif" font-size="10" fill="#c62828">→ Diabetic neuropathy</text>
+    <text x="795" y="910" font-family="Arial, sans-serif" font-size="10" fill="#c62828">→ Diabetic nephropathy</text>
+    <text x="750" y="930" font-family="Arial, sans-serif" font-size="10" fill="#c62828">→ Diabetic CVDs</text>
+    <text x="750" y="950" font-family="Arial, sans-serif" font-size="10" fill="#c62828">→ Diabetic hearing loss</text>
+  </g>
+  
+  <!-- 从下方ROS到并发症的大箭头 -->
+  <path d="M 900,800 L 800,840" stroke="#d9534f" stroke-width="4" fill="none" marker-end="url(#arrowRed)"></path>
+  
+  <!-- Inflammation到并发症的箭头 -->
+  <path d="M 1035,800 L 900,835" stroke="#d9534f" stroke-width="3" fill="none" marker-end="url(#arrowRed)"></path>
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

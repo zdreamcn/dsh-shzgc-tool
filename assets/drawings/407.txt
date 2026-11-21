@@ -1,0 +1,266 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <!-- 定义渐变和样式 -->
+    <linearGradient id="membraneGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#e8e8e8;stop-opacity:1"></stop>
+      <stop offset="50%" style="stop-color:#f5f5f5;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#e8e8e8;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <!-- 箭头标记 -->
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333"></polygon>
+    </marker>
+    
+    <marker id="arrowheadBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#5B7FA6"></polygon>
+    </marker>
+  </defs>
+  
+  <!-- 背景 -->
+  <rect width="800" height="600" fill="#f8f8f8" class="" x="3" y="0"></rect>
+  
+  <!-- 细胞膜（上部） -->
+  <rect x="0" y="105" width="800" height="25" fill="url(#membraneGrad)" stroke="#ccc" stroke-width="1"></rect>
+  <pattern id="membranePattern" x="0" y="0" width="20" height="25" patternUnits="userSpaceOnUse">
+    <line x1="10" y1="0" x2="10" y2="25" stroke="#bbb" stroke-width="1"></line>
+  </pattern>
+  <rect x="0" y="105" width="800" height="25" fill="url(#membranePattern)" opacity="0.5"></rect>
+  
+  <!-- ========== 左上部分：DMT1 和 STEAP ========== -->
+  
+  <!-- DMT1 -->
+  <ellipse cx="40" cy="60" rx="18" ry="28" fill="#F4A460" opacity="0.7" stroke="#E89050" stroke-width="2"></ellipse>
+  <text x="35" y="203" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#333" class="">DMT1</text>
+  
+  <!-- Cu2+ 离子（左上，紫蓝色） -->
+  <circle cx="58" cy="35" r="8" fill="#7B8FB8" stroke="#5B7FA6" stroke-width="2"></circle>
+  <circle cx="45" cy="55" r="8" fill="#7B8FB8" stroke="#5B7FA6" stroke-width="2"></circle>
+  <text x="58" y="20" font-family="Arial, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#333">Cu</text>
+  <text x="66" y="17" font-family="Arial, sans-serif" font-size="7" text-anchor="start" fill="#333">2+</text>
+  
+  <!-- DMT1下方箭头和Cu2+ -->
+  <line x1="40" y1="135" x2="40" y2="175" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <circle cx="58" cy="185" r="11" fill="#7B8FB8" stroke="#5B7FA6" stroke-width="2" class=""></circle>
+  <text x="52" y="189" font-family="Arial, sans-serif" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle" class="">Cu</text>
+  <text x="59" y="187" font-family="Arial, sans-serif" font-size="6" fill="#fff">2+</text>
+  
+  <!-- STEAP 蛋白结构 -->
+  <g id="steap">
+    <!-- STEAP主体 -->
+    <path d="M 100 80 Q 110 85 110 100 L 110 110 Q 110 125 100 130 L 90 130 Q 80 125 80 110 L 80 100 Q 80 85 90 80 Z" fill="#4DB8B8" opacity="0.7" stroke="#3CA8A8" stroke-width="2"></path>
+    
+    <!-- STEAP内部结构 -->
+    <ellipse cx="95" cy="105" rx="8" ry="10" fill="#3CA8A8" opacity="0.5"></ellipse>
+    <line x1="85" y1="95" x2="105" y2="95" stroke="#2A8888" stroke-width="1.5"></line>
+    <line x1="85" y1="105" x2="105" y2="105" stroke="#2A8888" stroke-width="1.5"></line>
+    <line x1="85" y1="115" x2="105" y2="115" stroke="#2A8888" stroke-width="1.5"></line>
+    
+    <text x="130" y="110" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#333">STEAP</text>
+  </g>
+  
+  <!-- Cu2+ 和 Cu+ 离子（STEAP周围） -->
+  <circle cx="72" cy="70" r="7" fill="#7B8FB8" stroke="#5B7FA6" stroke-width="1.5"></circle>
+  <text x="66" y="73" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff" text-anchor="middle">Cu</text>
+  <text x="73" y="71" font-family="Arial, sans-serif" font-size="5" fill="#fff">2+</text>
+  
+  <circle cx="118" cy="70" r="7" fill="#7B8FB8" stroke="#5B7FA6" stroke-width="1.5"></circle>
+  <text x="112" y="73" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff" text-anchor="middle">Cu</text>
+  <text x="119" y="71" font-family="Arial, sans-serif" font-size="5" fill="#fff">2+</text>
+  
+  <circle cx="210" cy="40" r="8" fill="#4DB8B8" stroke="#3CA8A8" stroke-width="1.5" class=""></circle>
+  <text x="208" y="43" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff" text-anchor="middle" class="">Cu</text>
+  <text x="212" y="41" font-family="Arial, sans-serif" font-size="5" fill="#fff">+</text>
+  
+  <circle cx="210" cy="65" r="8" fill="#4DB8B8" stroke="#3CA8A8" stroke-width="1.5" class=""></circle>
+  <text x="208" y="68" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff" text-anchor="middle" class="">Cu</text>
+  <text x="212" y="66" font-family="Arial, sans-serif" font-size="5" fill="#fff">+</text>
+  
+  <!-- Cu+ 箭头指向下方 -->
+  <line x1="210" y1="80" x2="210" y2="175" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <circle cx="210" cy="185" r="8" fill="#4DB8B8" stroke="#3CA8A8" stroke-width="1.5" class=""></circle>
+  <text x="207" y="189" font-family="Arial, sans-serif" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle" class="">Cu</text>
+  <text x="212" y="187" font-family="Arial, sans-serif" font-size="6" fill="#fff">+</text>
+  
+  <!-- ========== 左下：细胞核 ========== -->
+  <g id="nucleus">
+    <ellipse cx="120" cy="320" rx="60" ry="55" fill="#FFB380" opacity="0.3" stroke="#FF9955" stroke-width="2.5"></ellipse>
+    
+    <!-- 核内点状结构 -->
+    <circle cx="110" cy="305" r="3" fill="#FF8844" opacity="0.6"></circle>
+    <circle cx="125" cy="310" r="2.5" fill="#FF8844" opacity="0.6"></circle>
+    <circle cx="105" cy="325" r="2" fill="#FF8844" opacity="0.6"></circle>
+    <circle cx="130" cy="330" r="3" fill="#FF8844" opacity="0.6"></circle>
+    <circle cx="115" cy="340" r="2.5" fill="#FF8844" opacity="0.6"></circle>
+    <circle cx="135" cy="318" r="2" fill="#FF8844" opacity="0.6"></circle>
+    
+    <!-- 核中心 -->
+    <circle cx="120" cy="320" r="22" fill="#FF8844" opacity="0.5"></circle>
+    
+    <!-- H3H4 标签 -->
+    <rect x="103" y="340" width="45" height="20" rx="10" fill="#4DB8B8" stroke="#3CA8A8" stroke-width="2"></rect>
+    <text x="125" y="353" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">H3H4</text>
+    
+    <text x="88" y="395" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#333" class="selected">Nucleus</text>
+  </g>
+  
+  <!-- 细胞核到下方的箭头 -->
+  <line x1="120" y1="380" x2="120" y2="430" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- ========== 中上部分：SLC31A1 ========== -->
+  <g id="slc31a1">
+    <!-- 膜蛋白 -->
+    <ellipse cx="305" cy="117" rx="20" ry="30" fill="#EEC870" opacity="0.7" stroke="#D4A850" stroke-width="2"></ellipse>
+    <text x="305" y="100" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#333">SLC31A1</text>
+  </g>
+  
+  <!-- SLC31A1 下方的多个箭头 -->
+  <line x1="275" y1="150" x2="275" y2="190" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="295" y1="150" x2="295" y2="210" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="315" y1="150" x2="315" y2="190" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="335" y1="150" x2="335" y2="210" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  <line x1="355" y1="150" x2="355" y2="190" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- ========== 中部：蛋白质标签 ========== -->
+  <!-- CCS -->
+  <ellipse cx="280" cy="235" rx="22" ry="14" fill="#EEC870" stroke="#D4A850" stroke-width="2"></ellipse>
+  <text x="280" y="240" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#333" text-anchor="middle">CCS</text>
+  
+  <!-- GSH -->
+  <ellipse cx="330" cy="235" rx="22" ry="14" fill="#5B7FA6" stroke="#4A6B8A" stroke-width="2"></ellipse>
+  <text x="330" y="240" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">GSH</text>
+  
+  <!-- MT -->
+  <ellipse cx="380" cy="235" rx="20" ry="14" fill="#5B7FA6" stroke="#4A6B8A" stroke-width="2"></ellipse>
+  <text x="380" y="240" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">MT</text>
+  
+  <!-- CuL -->
+  <ellipse cx="425" cy="235" rx="22" ry="14" fill="#EEC870" stroke="#D4A850" stroke-width="2"></ellipse>
+  <text x="425" y="240" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#333" text-anchor="middle">CuL</text>
+  
+  <!-- ATOX1 -->
+  <ellipse cx="485" cy="235" rx="30" ry="14" fill="#EEC870" stroke="#D4A850" stroke-width="2"></ellipse>
+  <text x="485" y="240" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#333" text-anchor="middle">ATOX1</text>
+  
+  <!-- 从CCS到SOD1的箭头 -->
+  <line x1="280" y1="250" x2="280" y2="285" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- SOD1 -->
+  <ellipse cx="280" cy="305" rx="25" ry="14" fill="#EEC870" stroke="#D4A850" stroke-width="2"></ellipse>
+  <text x="280" y="310" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#333" text-anchor="middle">SOD1</text>
+  
+  <!-- CuL 到线粒体的虚线箭头 -->
+  <line x1="440" y1="245" x2="460" y2="400" stroke="#333" stroke-width="2" stroke-dasharray="5,5"></line>
+  
+  <!-- ATOX1 到线粒体的实线箭头 -->
+  <line x1="485" y1="250" x2="485" y2="385" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"></line>
+  
+  <!-- ========== 中下：金属伴侣蛋白池 ========== -->
+  <g id="labile-pool">
+    <rect x="30" y="445" width="280" height="85" rx="15" fill="#B8E6D5" opacity="0.6" stroke="#80C4A8" stroke-width="2.5"></rect>
+    
+    <!-- 池内的离子点 -->
+    <circle cx="60" cy="470" r="6" fill="#FF8080" opacity="0.7"></circle>
+    <circle cx="95" cy="475" r="5" fill="#4DB8B8" opacity="0.7"></circle>
+    <circle cx="130" cy="468" r="6" fill="#FFB380" opacity="0.7"></circle>
+    <circle cx="165" cy="473" r="5" fill="#4DB8B8" opacity="0.7"></circle>
+    <circle cx="200" cy="470" r="6" fill="#FF8080" opacity="0.7"></circle>
+    <circle cx="235" cy="475" r="5" fill="#4DB8B8" opacity="0.7"></circle>
+    <circle cx="270" cy="468" r="6" fill="#5B7FA6" opacity="0.7"></circle>
+    
+    <!-- 蛋白质标签 -->
+    <text x="60" y="508" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#333" text-anchor="middle">MEK1/2</text>
+    <text x="125" y="508" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#333" text-anchor="middle">PDK1/CK2</text>
+    <text x="195" y="508" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#333" text-anchor="middle">ULK1/2</text>
+    <text x="250" y="508" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#333" text-anchor="middle">UBE2D</text>
+    <text x="285" y="508" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#333" text-anchor="middle">PDE3B</text>
+    
+    <text x="170" y="522" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#333" text-anchor="middle">Metallochaperone (Labile pool)</text>
+  </g>
+  
+  <!-- ========== 右下：线粒体 ========== -->
+  <g id="mitochondria">
+    <ellipse cx="460" cy="445" rx="55" ry="35" fill="#FFB8C0" opacity="0.6" stroke="#FF8899" stroke-width="2.5"></ellipse>
+    
+    <!-- 线粒体内嵴 -->
+    <ellipse cx="460" cy="445" rx="40" ry="25" fill="none" stroke="#FF8899" stroke-width="1.5"></ellipse>
+    <ellipse cx="460" cy="445" rx="28" ry="18" fill="none" stroke="#FF8899" stroke-width="1.5"></ellipse>
+    <ellipse cx="460" cy="445" rx="18" ry="12" fill="none" stroke="#FF8899" stroke-width="1.5"></ellipse>
+    
+    <!-- SLC25A3 标签和离子 -->
+    <circle cx="418" cy="408" r="6" fill="#4DB8B8" stroke="#3CA8A8" stroke-width="1.5"></circle>
+    <text x="418" y="395" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#333" text-anchor="middle">SLC25A3</text>
+    
+    <text x="460" y="500" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#333">Mitochondria</text>
+  </g>
+  
+  <!-- ========== 右上：ATP7A/B 膜蛋白 ========== -->
+  <g id="atp7ab">
+    <!-- 膜上的蛋白 -->
+    <ellipse cx="630" cy="117" rx="20" ry="30" fill="#5B7FA6" opacity="0.8" stroke="#4A6B8A" stroke-width="2"></ellipse>
+    <text x="670" y="103" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#333">ATP7A/B</text>
+    <line x1="655" y1="105" x2="668" y2="103" stroke="#666" stroke-width="1"></line>
+    
+    <!-- Cu+ 离子 -->
+    <circle cx="630" cy="80" r="8" fill="#4DB8B8" stroke="#3CA8A8" stroke-width="1.5" class=""></circle>
+    <text x="628" y="83" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff" text-anchor="middle" class="">Cu</text>
+    <text x="632" y="81" font-family="Arial, sans-serif" font-size="5" fill="#fff">+</text>
+    
+    <circle cx="595" cy="95" r="8" fill="#4DB8B8" stroke="#3CA8A8" stroke-width="1.5" class=""></circle>
+    <text x="593" y="98" font-family="Arial, sans-serif" font-size="7" font-weight="bold" fill="#fff" text-anchor="middle" class="">Cu</text>
+    <text x="597" y="96" font-family="Arial, sans-serif" font-size="5" fill="#fff">+</text>
+  </g>
+  
+  <!-- ATP7A/B 向下的箭头 -->
+  <line x1="630" y1="150" x2="630" y2="200" stroke="#5B7FA6" stroke-width="2.5" marker-end="url(#arrowheadBlue)"></line>
+  
+  <!-- ATP7A/B 向线粒体的弯曲箭头 -->
+  <path d="M 610 135 Q 560 180 510 410" fill="none" stroke="#5B7FA6" stroke-width="2" marker-end="url(#arrowheadBlue)"></path>
+  
+  <!-- ========== 右侧：高尔基体和囊泡 ========== -->
+  <g id="golgi">
+    <!-- 高尔基体堆叠结构 -->
+    <ellipse cx="640" cy="450" rx="70" ry="12" fill="#5B7FA6" opacity="0.7" stroke="#4A6B8A" stroke-width="2"></ellipse>
+    <ellipse cx="640" cy="440" rx="68" ry="12" fill="#5B7FA6" opacity="0.6" stroke="#4A6B8A" stroke-width="2"></ellipse>
+    <ellipse cx="640" cy="430" rx="66" ry="12" fill="#5B7FA6" opacity="0.5" stroke="#4A6B8A" stroke-width="2"></ellipse>
+    <ellipse cx="640" cy="420" rx="64" ry="12" fill="#5B7FA6" opacity="0.4" stroke="#4A6B8A" stroke-width="2"></ellipse>
+    <ellipse cx="640" cy="410" rx="62" ry="12" fill="#5B7FA6" opacity="0.3" stroke="#4A6B8A" stroke-width="2"></ellipse>
+    
+    <!-- ATP7A/B 标签和指示线 -->
+    <text x="525" y="438" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#333" class="">ATP7A/B</text>
+    <line x1="585" y1="436" x2="570" y2="430" stroke="#666" stroke-width="1"></line>
+    
+    <!-- 离子点 -->
+    <circle cx="605" cy="425" r="5" fill="#7B8FB8" stroke="#5B7FA6" stroke-width="1.5"></circle>
+    <circle cx="625" cy="435" r="5" fill="#7B8FB8" stroke="#5B7FA6" stroke-width="1.5"></circle>
+    <circle cx="650" cy="428" r="5" fill="#7B8FB8" stroke="#5B7FA6" stroke-width="1.5"></circle>
+    
+    <text x="640" y="490" font-family="Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#333">Golgi apparatus</text>
+  </g>
+  
+  <!-- 高尔基体到囊泡的箭头 -->
+  <path d="M 680 420 Q 720 380 730 320" fill="none" stroke="#5B7FA6" stroke-width="2" marker-end="url(#arrowheadBlue)"></path>
+  
+  <!-- 胞内囊泡 -->
+  <g id="vesicle">
+    <circle cx="735" cy="285" r="35" fill="#E6E6FF" opacity="0.5" stroke="#7B8FB8" stroke-width="2.5"></circle>
+    
+    <!-- 囊泡内的小圆点 -->
+    <circle cx="720" cy="275" r="6" fill="#4DB8B8" opacity="0.8"></circle>
+    <circle cx="745" cy="280" r="5" fill="#7B8FB8" opacity="0.8"></circle>
+    <circle cx="730" cy="295" r="5" fill="#4DB8B8" opacity="0.8"></circle>
+    
+    <text x="735" y="340" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#333">Intracellular</text>
+    <text x="735" y="355" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#333">vesicle</text>
+  </g>
+  
+  <!-- 囊泡向上的箭头 -->
+  <line x1="735" y1="245" x2="735" y2="145" stroke="#5B7FA6" stroke-width="2" marker-end="url(#arrowheadBlue)"></line>
+  <circle cx="735" cy="130" r="8" fill="#4DB8B8" stroke="#3CA8A8" stroke-width="1.5" class=""></circle>
+  <text x="732" y="133" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff" text-anchor="middle" class="">Cu</text>
+  <text x="737" y="131" font-family="Arial, sans-serif" font-size="5" fill="#fff">+</text>
+  
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

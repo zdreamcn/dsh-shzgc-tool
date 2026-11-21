@@ -1,0 +1,418 @@
+<svg width="1000" height="920" viewBox="0 0 1000 920" xmlns="http://www.w3.org/2000/svg">
+  <!-- 全局样式定义 (保留原样) -->
+  <defs>
+    <style>
+      .text-base { font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #333; text-anchor: middle; dominant-baseline: middle; }
+      .header-title { font-size: 16px; font-weight: bold; fill: #fff; letter-spacing: 2px; }
+      .group-label { font-size: 13px; font-weight: bold; }
+      .item-label { font-size: 12px; }
+      
+      /* 客户端层 - 保持蓝色系 */
+      .client-header { fill: #1890ff; }
+      .client-bg { fill: #f0f7ff; }
+      .client-box { fill: #fff; stroke: #d9d9d9; stroke-width: 0.8; rx: 4; }
+      .client-text { fill: #1890ff; font-size: 14px; }
+
+      /* SaaS层 - 保持青色系 */
+      .saas-header { fill: #13c2c2; }
+      .saas-bg { fill: #f6ffed; }
+      .saas-label { fill: #13c2c2; }
+      .saas-item-box { fill: #e6fffb; stroke: #87e8de; stroke-width: 0.6; rx: 2; }
+      .saas-item-text { fill: #006d75; font-size: 11px; }
+
+      /* PaaS层 - 保持靛蓝系 */
+      .paas-header { fill: #2f54eb; }
+      .paas-bg { fill: #f0f5ff; }
+      .paas-group-border { fill: #fff; stroke: #91d5ff; stroke-width: 0.8; rx: 4; }
+      .paas-label { fill: #1890ff; }
+      .paas-item-box { fill: #f0faff; stroke: #91d5ff; stroke-width: 0.5; rx: 1; }
+      .paas-item-text { fill: #1890ff; font-size: 11px; }
+
+      /* IaaS层 - 保持橙色系 */
+      .iaas-header { fill: #fa8c16; }
+      .iaas-bg { fill: #fff7e6; }
+      .iaas-label { fill: #fa8c16; }
+      .iaas-item-box { fill: #fffbe6; stroke: #ffd591; stroke-width: 0.8; rx: 2; }
+      .iaas-item-text { fill: #d46b08; font-size: 11px; }
+      
+      .separator { stroke: #000; stroke-width: 3; }
+    </style>
+  </defs>
+
+  <!-- 1. 学习终端 Layer (原客户端) -->
+  <g transform="translate(0, 5)">
+    <rect x="0" y="0" width="60" height="100" class="client-header" />
+    <text x="30" y="30" class="text-base header-title">学</text>
+    <text x="30" y="50" class="text-base header-title">习</text>
+    <text x="30" y="70" class="text-base header-title">终</text>
+    <text x="30" y="90" class="text-base header-title">端</text>
+    <rect x="65" y="0" width="935" height="100" class="client-bg" />
+    
+    <g transform="translate(75, 20)">
+      <!-- 网页版 -->
+      <rect x="0" y="0" width="170" height="60" class="client-box" />
+      <circle cx="35" cy="30" r="12" fill="none" stroke="#1890ff" stroke-width="1.5" />
+      <path d="M35 20 L35 40 M25 30 L45 30" stroke="#1890ff" stroke-width="1" />
+      <text x="110" y="30" class="text-base client-text">校园门户网页</text>
+
+      <!-- 移动支教 -->
+      <rect x="185" y="0" width="170" height="60" class="client-box" />
+      <path d="M210 30 Q210 22 220 22 Q230 22 230 30 Q230 38 220 38 L215 42 L217 38 Q210 38 210 30" fill="#07c160" />
+      <text x="290" y="30" class="text-base client-text">移动教学App</text>
+
+      <!-- 班级群组 -->
+      <rect x="370" y="0" width="170" height="60" class="client-box" />
+      <path d="M400 30 Q400 22 410 22 Q420 22 420 30 Q420 38 410 38" stroke="#3370ff" fill="none" />
+      <text x="475" y="30" class="text-base client-text">家校互联平台</text>
+
+      <!-- 智能平板 -->
+      <rect x="555" y="0" width="170" height="60" class="client-box" />
+      <path d="M580 35 L595 22 L592 38 Z" fill="#1890ff" />
+      <text x="660" y="30" class="text-base client-text">互动教学平板</text>
+
+      <!-- 协作空间 -->
+      <rect x="740" y="0" width="170" height="60" class="client-box" />
+      <path d="M765 25 Q775 25 775 35 Q775 45 765 45" stroke="#00d084" fill="none" stroke-width="2" />
+      <text x="845" y="30" class="text-base client-text">协作办公终端</text>
+    </g>
+  </g>
+
+  <line x1="0" y1="108" x2="1000" y2="108" class="separator" />
+
+  <!-- 2. SaaS 业务应用 Layer -->
+  <g transform="translate(0, 111)">
+    <rect x="0" y="0" width="60" height="175" class="saas-header" />
+    <text x="30" y="87" class="text-base header-title">SaaS</text>
+    <rect x="65" y="0" width="935" height="175" class="saas-bg" />
+    
+    <g transform="translate(80, 15)">
+      <g transform="translate(0, 0)">
+        <text x="37.5" y="15" class="text-base group-label saas-label">基础教育</text>
+        <rect x="0" y="35" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="51" class="text-base saas-item-text">素质测评</text>
+        <rect x="0" y="88" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="104" class="text-base saas-item-text">双减管理</text>
+      </g>
+      <g transform="translate(85, 0)">
+        <text x="37.5" y="15" class="text-base group-label saas-label">高等教育</text>
+        <rect x="0" y="35" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="51" class="text-base saas-item-text">教务选课</text>
+        <rect x="0" y="88" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="104" class="text-base saas-item-text">科研协作</text>
+      </g>
+      <g transform="translate(170, 0)">
+        <text x="37.5" y="15" class="text-base group-label saas-label">职业技能</text>
+        <rect x="0" y="35" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="51" class="text-base saas-item-text">实训教学</text>
+        <rect x="0" y="88" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="104" class="text-base saas-item-text">考证辅助</text>
+      </g>
+      <g transform="translate(255, 0)">
+        <text x="37.5" y="15" class="text-base group-label saas-label">终身学习</text>
+        <rect x="0" y="35" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="51" class="text-base saas-item-text">社区学堂</text>
+        <rect x="0" y="88" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="104" class="text-base saas-item-text">兴趣进阶</text>
+      </g>
+      <g transform="translate(340, 0)">
+        <text x="37.5" y="15" class="text-base group-label saas-label">特殊教育</text>
+        <rect x="0" y="35" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="51" class="text-base saas-item-text">个性化方案</text>
+        <rect x="0" y="88" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="104" class="text-base saas-item-text">康复跟踪</text>
+      </g>
+      <g transform="translate(425, 0)">
+        <text x="37.5" y="15" class="text-base group-label saas-label">在线培训</text>
+        <rect x="0" y="35" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="51" class="text-base saas-item-text">直播课堂</text>
+        <rect x="0" y="88" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="104" class="text-base saas-item-text">点播录制</text>
+      </g>
+      <g transform="translate(510, 0)">
+        <text x="37.5" y="15" class="text-base group-label saas-label">考试系统</text>
+        <rect x="0" y="35" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="51" class="text-base saas-item-text">智能阅卷</text>
+        <rect x="0" y="88" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="104" class="text-base saas-item-text">题库管理</text>
+      </g>
+      <g transform="translate(595, 0)">
+        <text x="37.5" y="15" class="text-base group-label saas-label">图书馆</text>
+        <rect x="0" y="35" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="51" class="text-base saas-item-text">数字文献</text>
+        <rect x="0" y="88" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="104" class="text-base saas-item-text">借阅预约</text>
+      </g>
+      <g transform="translate(680, 0)">
+        <text x="37.5" y="15" class="text-base group-label saas-label">智慧校园</text>
+        <rect x="0" y="35" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="51" class="text-base saas-item-text">宿舍分配</text>
+        <rect x="0" y="88" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="104" class="text-base saas-item-text">智慧食堂</text>
+      </g>
+      <g transform="translate(765, 0)">
+        <text x="37.5" y="15" class="text-base group-label saas-label">行政校务</text>
+        <rect x="0" y="35" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="51" class="text-base saas-item-text">公文流转</text>
+        <rect x="0" y="88" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="104" class="text-base saas-item-text">资产清查</text>
+      </g>
+      <g transform="translate(850, 0)">
+        <text x="37.5" y="15" class="text-base group-label saas-label">通用工具</text>
+        <rect x="0" y="35" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="51" class="text-base saas-item-text">排课系统</text>
+        <rect x="0" y="88" width="75" height="32" class="saas-item-box" />
+        <text x="37.5" y="104" class="text-base saas-item-text">考勤打卡</text>
+      </g>
+    </g>
+  </g>
+
+  <line x1="0" y1="289" x2="1000" y2="289" class="separator" />
+
+  <!-- 3. PaaS 教育中台 Layer -->
+  <g transform="translate(0, 292)">
+    <rect x="0" y="0" width="60" height="435" class="paas-header" />
+    <text x="30" y="210" class="text-base header-title">PaaS</text>
+    <rect x="65" y="0" width="935" height="435" class="paas-bg" />
+    
+    <g transform="translate(75, 20)">
+      <!-- 教学采集 -->
+      <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="170" height="190" class="paas-group-border" />
+        <text x="85" y="20" class="text-base group-label paas-label">教学数据采集</text>
+        <rect x="10" y="45" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="62.5" class="text-base paas-item-text">随堂测验</text>
+        <rect x="90" y="45" width="70" height="35" class="paas-item-box" />
+        <text x="125" y="62.5" class="text-base paas-item-text">作业引擎</text>
+        <rect x="10" y="90" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="107.5" class="text-base paas-item-text">成绩看板</text>
+        <rect x="90" y="90" width="70" height="35" class="paas-item-box" />
+        <text x="125" y="107.5" class="text-base paas-item-text">报告生成</text>
+        <rect x="10" y="135" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="152.5" class="text-base paas-item-text">反馈提醒</text>
+        <rect x="90" y="135" width="70" height="35" class="paas-item-box" />
+        <text x="125" y="152.5" class="text-base paas-item-text">权限控制</text>
+      </g>
+
+      <!-- 学情分析 -->
+      <g transform="translate(180, 0)">
+        <rect x="0" y="0" width="170" height="190" class="paas-group-border" />
+        <text x="85" y="20" class="text-base group-label paas-label">学情多维分析</text>
+        <rect x="10" y="45" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="62.5" class="text-base paas-item-text">能力模型</text>
+        <rect x="90" y="45" width="70" height="35" class="paas-item-box" />
+        <text x="125" y="62.5" class="text-base paas-item-text">趋势图表</text>
+        <rect x="10" y="90" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="107.5" class="text-base paas-item-text">画像引擎</text>
+        <rect x="90" y="90" width="70" height="35" class="paas-item-box" />
+        <text x="125" y="107.5" class="text-base paas-item-text">预警大屏</text>
+        <rect x="10" y="135" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="152.5" class="text-base paas-item-text">统计分析</text>
+        <text x="125" y="152.5" class="text-base paas-item-text">......</text>
+      </g>
+
+      <!-- 校务流程 -->
+      <g transform="translate(360, 0)">
+        <rect x="0" y="0" width="170" height="190" class="paas-group-border" />
+        <text x="85" y="20" class="text-base group-label paas-label">教务流程中心</text>
+        <rect x="10" y="45" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="62.5" class="text-base paas-item-text">审批工作流</text>
+        <rect x="90" y="45" width="70" height="35" class="paas-item-box" />
+        <text x="125" y="62.5" class="text-base paas-item-text">调课管理</text>
+        <rect x="10" y="90" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="107.5" class="text-base paas-item-text">请假流程</text>
+        <rect x="90" y="90" width="70" height="35" class="paas-item-box" />
+        <text x="125" y="107.5" class="text-base paas-item-text">待办事项</text>
+        <rect x="10" y="135" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="152.5" class="text-base paas-item-text">流程追踪</text>
+        <text x="125" y="152.5" class="text-base paas-item-text">......</text>
+      </g>
+
+      <!-- 智能助教 -->
+      <g transform="translate(540, 0)">
+        <rect x="0" y="0" width="90" height="190" class="paas-group-border" />
+        <text x="45" y="20" class="text-base group-label paas-label">智能助教</text>
+        <rect x="10" y="45" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="62.5" class="text-base paas-item-text">纠错助手</text>
+        <rect x="10" y="90" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="107.5" class="text-base paas-item-text">自动出题</text>
+        <rect x="10" y="135" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="152.5" class="text-base paas-item-text">资源推荐</text>
+      </g>
+
+      <!-- 师生门户 -->
+      <g transform="translate(640, 0)">
+        <rect x="0" y="0" width="90" height="190" class="paas-group-border" />
+        <text x="45" y="20" class="text-base group-label paas-label">师生门户</text>
+        <rect x="10" y="45" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="62.5" class="text-base paas-item-text">教师空间</text>
+        <rect x="10" y="90" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="107.5" class="text-base paas-item-text">学生中心</text>
+        <rect x="10" y="135" width="70" height="35" class="paas-item-box" />
+        <text x="45" y="152.5" class="text-base paas-item-text">家长端</text>
+      </g>
+
+      <!-- 资源开放 -->
+      <g transform="translate(740, 0)">
+        <rect x="0" y="0" width="170" height="190" class="paas-group-border" />
+        <text x="85" y="20" class="text-base group-label paas-label">教育开放接口</text>
+        <rect x="10" y="45" width="75" height="35" class="paas-item-box" />
+        <text x="47.5" y="62.5" class="text-base paas-item-text">学籍接口</text>
+        <rect x="90" y="45" width="70" height="35" class="paas-item-box" />
+        <text x="125" y="62.5" class="text-base paas-item-text">SSO认证</text>
+        <rect x="10" y="95" width="75" height="35" class="paas-item-box" />
+        <text x="47.5" y="112.5" class="text-base paas-item-text">第三方资源</text>
+        <text x="125" y="112.5" class="text-base paas-item-text">......</text>
+      </g>
+
+      <!-- 中部底层引擎 -->
+      <g transform="translate(0, 205)">
+        <rect x="0" y="0" width="630" height="95" class="paas-group-border" />
+        <text x="315" y="20" class="text-base group-label paas-label">底层教学引擎</text>
+        <g transform="translate(10, 45)">
+          <rect x="0" y="0" width="72" height="35" class="paas-item-box" />
+          <text x="36" y="17.5" class="text-base paas-item-text">知识点库</text>
+          <rect x="77" y="0" width="72" height="35" class="paas-item-box" />
+          <text x="113" y="17.5" class="text-base paas-item-text">标签系统</text>
+          <rect x="154" y="0" width="72" height="35" class="paas-item-box" />
+          <text x="190" y="17.5" class="text-base paas-item-text">课时调度</text>
+          <rect x="231" y="0" width="72" height="35" class="paas-item-box" />
+          <text x="267" y="17.5" class="text-base paas-item-text">公式解析</text>
+          <rect x="308" y="0" width="72" height="35" class="paas-item-box" />
+          <text x="344" y="17.5" class="text-base paas-item-text">高速存储</text>
+          <rect x="385" y="0" width="72" height="35" class="paas-item-box" />
+          <text x="421" y="17.5" class="text-base paas-item-text">分发引擎</text>
+          <rect x="462" y="0" width="72" height="35" class="paas-item-box" />
+          <text x="498" y="17.5" class="text-base paas-item-text">题库检索</text>
+          <rect x="539" y="0" width="72" height="35" class="paas-item-box" />
+          <text x="575" y="17.5" class="text-base paas-item-text">课件转换</text>
+        </g>
+      </g>
+
+      <!-- 底部机构管理平台 -->
+      <g transform="translate(0, 310)">
+        <rect x="0" y="0" width="630" height="95" class="paas-group-border" />
+        <text x="315" y="20" class="text-base group-label paas-label">教育机构治理平台</text>
+        <g transform="translate(10, 45)">
+          <rect x="0" y="0" width="85" height="35" class="paas-item-box" />
+          <text x="42.5" y="17.5" class="text-base paas-item-text">教师档案</text>
+          <rect x="95" y="0" width="75" height="35" class="paas-item-box" />
+          <text x="132.5" y="17.5" class="text-base paas-item-text">部门架构</text>
+          <rect x="180" y="0" width="85" height="35" class="paas-item-box" />
+          <text x="222.5" y="17.5" class="text-base paas-item-text">行为日志</text>
+          <rect x="275" y="0" width="75" height="35" class="paas-item-box" />
+          <text x="312.5" y="17.5" class="text-base paas-item-text">校园消息</text>
+          <rect x="360" y="0" width="80" height="35" class="paas-item-box" />
+          <text x="400" y="17.5" class="text-base paas-item-text">校际互联</text>
+          <rect x="450" y="0" width="80" height="35" class="paas-item-box" />
+          <text x="490" y="17.5" class="text-base paas-item-text">资源统计</text>
+        </g>
+      </g>
+
+      <!-- 外部教育服务 -->
+      <g transform="translate(640, 205)">
+        <rect x="0" y="0" width="170" height="200" class="paas-group-border" />
+        <text x="85" y="20" class="text-base group-label paas-label">外部增值服务</text>
+        <rect x="10" y="45" width="80" height="35" class="paas-item-box" />
+        <text x="50" y="62.5" class="text-base paas-item-text">身份核验服务</text>
+        <rect x="95" y="45" width="65" height="35" class="paas-item-box" />
+        <text x="127.5" y="62.5" class="text-base paas-item-text">验证通知</text>
+        <rect x="10" y="90" width="80" height="35" class="paas-item-box" />
+        <text x="50" y="107.5" class="text-base paas-item-text">邮件分发</text>
+        <rect x="95" y="90" width="65" height="35" class="paas-item-box" />
+        <text x="127.5" y="107.5" class="text-base paas-item-text">卷面OCR</text>
+        <text x="85" y="150" class="text-base paas-item-text">更多扩展中...</text>
+      </g>
+
+      <!-- 平台互通 -->
+      <g transform="translate(820, 205)">
+        <rect x="0" y="0" width="90" height="200" class="paas-group-border" />
+        <text x="45" y="20" class="text-base group-label paas-label">多端集成</text>
+        <g transform="translate(20, 50)">
+          <path d="M5 15 L20 2 L17 18 Z" fill="#1890ff" /> 
+          <path d="M40 5 Q50 5 50 15 Q50 25 40 25" stroke="#00d084" fill="none" stroke-width="2" /> 
+          <circle cx="10" cy="50" r="10" stroke="#3370ff" fill="none" /> 
+          <path d="M40 50 Q40 45 45 45 Q50 45 50 50 Q50 55 45 55 L42 58 L43 55 Q40 55 40 50" fill="#07c160" /> 
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <line x1="0" y1="730" x2="1000" y2="730" class="separator" />
+
+  <!-- 4. IaaS 基础底座 Layer -->
+  <g transform="translate(0, 733)">
+    <rect x="0" y="0" width="60" height="180" class="iaas-header" />
+    <text x="30" y="30" class="text-base header-title">基</text>
+    <text x="30" y="55" class="text-base header-title">础</text>
+    <text x="30" y="80" class="text-base header-title">底</text>
+    <text x="30" y="105" class="text-base header-title">座</text>
+    <rect x="65" y="0" width="935" height="180" class="iaas-bg" />
+    
+    <g transform="translate(75, 20)">
+      <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="225" height="145" class="client-box" />
+        <text x="112.5" y="20" class="text-base group-label iaas-label">混合云基础设施</text>
+        <rect x="10" y="45" width="65" height="35" class="iaas-item-box" />
+        <text x="42.5" y="62.5" class="text-base iaas-item-text">区域中心云</text>
+        <rect x="80" y="45" width="65" height="35" class="iaas-item-box" />
+        <text x="112.5" y="62.5" class="text-base iaas-item-text">校园私有云</text>
+        <rect x="150" y="45" width="65" height="35" class="iaas-item-box" />
+        <text x="182.5" y="62.5" class="text-base iaas-item-text">备灾存储</text>
+        <rect x="10" y="95" width="65" height="35" class="iaas-item-box" />
+        <text x="42.5" y="112.5" class="text-base iaas-item-text">算力集群</text>
+        <rect x="80" y="95" width="65" height="35" class="iaas-item-box" />
+        <text x="112.5" y="112.5" class="text-base iaas-item-text">边缘节点</text>
+        <text x="182.5" y="112.5" class="text-base iaas-item-text">......</text>
+      </g>
+
+      <g transform="translate(235, 0)">
+        <rect x="0" y="0" width="155" height="145" class="client-box" />
+        <text x="77.5" y="20" class="text-base group-label iaas-label">虚拟化环境</text>
+        <rect x="10" y="45" width="75" height="35" class="iaas-item-box" />
+        <text x="47.5" y="62.5" class="text-base iaas-item-text">容器化部署</text>
+        <rect x="90" y="45" width="55" height="35" class="iaas-item-box" />
+        <text x="117.5" y="62.5" class="text-base iaas-item-text">沙箱实验</text>
+        <rect x="10" y="95" width="75" height="35" class="iaas-item-box" />
+        <text x="47.5" y="112.5" class="text-base iaas-item-text">资源调度</text>
+      </g>
+
+      <g transform="translate(400, 0)">
+        <rect x="0" y="0" width="245" height="145" class="client-box" />
+        <text x="122.5" y="20" class="text-base group-label iaas-label">教育资源库</text>
+        <rect x="10" y="45" width="75" height="35" class="iaas-item-box" />
+        <text x="47.5" y="62.5" class="text-base iaas-item-text">课件对象存储</text>
+        <rect x="90" y="45" width="55" height="35" class="iaas-item-box" />
+        <text x="117.5" y="62.5" class="text-base iaas-item-text">缓存系统</text>
+        <rect x="150" y="45" width="85" height="35" class="iaas-item-box" />
+        <text x="192.5" y="62.5" class="text-base iaas-item-text">关系型数据库</text>
+        <rect x="10" y="95" width="75" height="35" class="iaas-item-box" />
+        <text x="47.5" y="112.5" class="text-base iaas-item-text">学生档案存储</text>
+        <rect x="90" y="95" width="55" height="35" class="iaas-item-box" />
+        <text x="117.5" y="112.5" class="text-base iaas-item-text">分发网络</text>
+      </g>
+
+      <g transform="translate(655, 0)">
+        <rect x="0" y="0" width="270" height="145" class="client-box" />
+        <text x="135" y="20" class="text-base group-label iaas-label">核心开发框架</text>
+        <rect x="10" y="45" width="50" height="35" class="iaas-item-box" />
+        <text x="35" y="62.5" class="text-base iaas-item-text">Java</text>
+        <rect x="65" y="45" width="60" height="35" class="iaas-item-box" />
+        <text x="95" y="62.5" class="text-base iaas-item-text">Python</text>
+        <rect x="130" y="45" width="60" height="35" class="iaas-item-box" />
+        <text x="160" y="62.5" class="text-base iaas-item-text">React</text>
+        <rect x="195" y="45" width="65" height="35" class="iaas-item-box" />
+        <text x="227.5" y="62.5" class="text-base iaas-item-text">HarmonyOS</text>
+        <rect x="10" y="95" width="55" height="35" class="iaas-item-box" />
+        <text x="37.5" y="112.5" class="text-base iaas-item-text">Vue.js</text>
+        <rect x="70" y="95" width="70" height="35" class="iaas-item-box" />
+        <text x="105" y="112.5" class="text-base iaas-item-text">SQL</text>
+        <rect x="145" y="95" width="60" height="35" class="iaas-item-box" />
+        <text x="175" y="112.5" class="text-base iaas-item-text">Spring</text>
+        <text x="235" y="112.5" class="text-base iaas-item-text">......</text>
+      </g>
+    </g>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

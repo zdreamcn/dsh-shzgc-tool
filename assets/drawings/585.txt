@@ -1,0 +1,234 @@
+<svg viewBox="0 0 1000 960" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 字体与通用样式定义 -->
+    <style>
+      .center-title { font-family: 'STHeiti', 'Microsoft YaHei', sans-serif; font-size: 28px; font-weight: bold; fill: #222; letter-spacing: 1px; }
+      .main-title { font-family: 'STZhongsong', 'SimSun', serif; font-size: 38px; font-weight: 900; fill: #1a1a1a; letter-spacing: 2px; }
+      
+      .circle-bg { fill: #f2f6f9; stroke: #2c3e50; stroke-width: 2.5; }
+      .capsule { fill: #e4ecef; stroke: #2c3e50; stroke-width: 2.5; }
+      
+      .sub-text { font-family: 'Microsoft YaHei', sans-serif; font-size: 14px; font-weight: bold; fill: #2c3e50; }
+      .capsule-text { font-family: 'Microsoft YaHei', sans-serif; font-size: 15px; font-weight: bold; fill: #2c3e50; text-anchor: middle; }
+      
+      .center-line { stroke: #2c3e50; stroke-width: 2; }
+      .solid-arrow { fill: #2c3e50; }
+      .mech-text { font-family: 'Microsoft YaHei', sans-serif; font-size: 16px; font-weight: bold; fill: #2c3e50; }
+      .small-mech { font-family: 'Microsoft YaHei', sans-serif; font-size: 13px; font-weight: bold; fill: #555; }
+      
+      /* 虚线样式，圆弧专用 */
+      .dashed-path { fill: none; stroke: #2c3e50; stroke-width: 2; stroke-dasharray: 6,4; }
+      .outer-dashed-line { fill: none; stroke: #2c3e50; stroke-width: 1.5; stroke-dasharray: 5,4; }
+      
+      .caption-text { font-family: 'STZhongsong', 'SimSun', serif; font-size: 20px; font-weight: bold; fill: #333; }
+    </style>
+
+    <!-- 箭头端点定义，自动匹配圆弧切线方向 -->
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2c3e50" />
+    </marker>
+  </defs>
+
+  <rect width="100%" height="100%" fill="#ffffff" />
+
+
+  <!-- ================= 1. 外围节点向内指向的虚线箭头 ================= -->
+  <g id="outer-lines">
+    <!-- 指向【评价】(500,185) -->
+    <line x1="500" y1="86" x2="500" y2="90" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+    <line x1="330" y1="176" x2="415" y2="185" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+    <line x1="670" y1="176" x2="585" y2="185" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+
+    <!-- 指向【教学】(250,435) -->
+    <line x1="180" y1="325" x2="200" y2="360" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+    <line x1="180" y1="540" x2="200" y2="510" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+    <line x1="85" y1="422" x2="155" y2="430" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+
+    <!-- 指向【交互】(750,435) -->
+    <line x1="810" y1="325" x2="790" y2="360" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+    <line x1="830" y1="540" x2="790" y2="510" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+    <line x1="940" y1="430" x2="845" y2="435" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+
+    <!-- 指向【学习】(500,685) -->
+    <line x1="360" y1="673" x2="405" y2="685" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+    <line x1="640" y1="673" x2="595" y2="685" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+    <line x1="500" y1="805" x2="500" y2="780" class="outer-dashed-line" marker-end="url(#arrowhead)"/>
+  </g>
+
+
+  <!-- ================= 2. 外围“胶囊状”信息节点 ================= -->
+  <g id="outer-capsules">
+    <!-- 评价（上部）外围 -->
+    <rect x="360" y="30" width="280" height="56" rx="28" class="capsule" />
+    <text x="500" y="53" class="capsule-text">评价标准的科学性</text>
+    <text x="500" y="73" class="capsule-text">与多维导向性</text>
+
+    <rect x="230" y="120" width="140" height="56" rx="28" class="capsule" />
+    <text x="300" y="143" class="capsule-text">过程数据</text>
+    <text x="300" y="163" class="capsule-text">客观性</text>
+
+    <rect x="630" y="120" width="140" height="56" rx="28" class="capsule" />
+    <text x="700" y="143" class="capsule-text">成长档案的</text>
+    <text x="700" y="163" class="capsule-text">流转</text>
+
+    <!-- 教学（左部）外围 -->
+    <rect x="100" y="265" width="160" height="56" rx="28" class="capsule" />
+    <text x="180" y="288" class="capsule-text">教学方法</text>
+    <text x="180" y="308" class="capsule-text">与工具创新</text>
+
+    <rect x="100" y="545" width="160" height="56" rx="28" class="capsule" />
+    <text x="180" y="568" class="capsule-text">教师群体的</text>
+    <text x="180" y="588" class="capsule-text">数字素养</text>
+
+    <rect x="35" y="345" width="46" height="155" rx="15" class="capsule" />
+    <text class="capsule-text" x="58">
+      <tspan x="58" y="368">跨</tspan>
+      <tspan x="58" y="388">学</tspan>
+      <tspan x="58" y="408">科</tspan>
+      <tspan x="58" y="428">项</tspan>
+      <tspan x="58" y="448">目</tspan>
+      <tspan x="58" y="468">设</tspan>
+      <tspan x="58" y="488">计</tspan>
+    </text>
+
+    <!-- 交互（右部）外围 -->
+    <rect x="740" y="275" width="140" height="46" rx="23" class="capsule" />
+    <text x="810" y="303" class="capsule-text">数据化导教</text>
+
+    <rect x="740" y="545" width="180" height="56" rx="28" class="capsule" />
+    <text x="830" y="568" class="capsule-text">互动空间的</text>
+    <text x="830" y="588" class="capsule-text">多维延展性</text>
+
+    <rect x="945" y="340" width="46" height="180" rx="15" class="capsule" />
+    <text class="capsule-text" x="968">
+      <tspan x="968" y="368">学</tspan>
+      <tspan x="968" y="388">习</tspan>
+      <tspan x="968" y="408">资</tspan>
+      <tspan x="968" y="428">源</tspan>
+      <tspan x="968" y="448">的</tspan>
+      <tspan x="968" y="468">泛</tspan>
+      <tspan x="968" y="488">在</tspan>
+      <tspan x="968" y="508">化</tspan>
+    </text>
+
+    <!-- 学习（下部）外围 -->
+    <rect x="220" y="645" width="160" height="56" rx="28" class="capsule" />
+    <text x="300" y="668" class="capsule-text">认知规律的</text>
+    <text x="300" y="688" class="capsule-text">契合性</text>
+
+    <rect x="610" y="645" width="160" height="56" rx="28" class="capsule" />
+    <text x="690" y="668" class="capsule-text">学习动机的</text>
+    <text x="690" y="688" class="capsule-text">自我驱动性</text>
+
+    <rect x="380" y="805" width="240" height="56" rx="28" class="capsule" />
+    <text x="500" y="828" class="capsule-text">个性化学习模式的</text>
+    <text x="500" y="848" class="capsule-text">自适应</text>
+  </g>
+
+
+  <!-- ================= 3. 中心骨架与主维度 (完美正圆排布) ================= -->
+  
+  <!-- 四大内环主维度 -->
+  <g id="main-distribution">
+    <circle cx="500" cy="185" r="90" class="circle-bg"/>
+    <text x="500" y="170" text-anchor="middle" class="main-title">评价</text>
+    <text x="500" y="205" text-anchor="middle" class="sub-text">多维数据采信与</text>
+    <text x="500" y="230" text-anchor="middle" class="sub-text">素养综合诊断</text>
+  </g>
+
+  <g id="main-consumption">
+    <circle cx="500" cy="685" r="90" class="circle-bg"/>
+    <text x="500" y="670" text-anchor="middle" class="main-title">学习</text>
+    <text x="500" y="705" text-anchor="middle" class="sub-text">探究体验深化与</text>
+    <text x="500" y="730" text-anchor="middle" class="sub-text">核心素养培育</text>
+  </g>
+
+  <g id="main-production">
+    <circle cx="250" cy="435" r="90" class="circle-bg"/>
+    <text x="250" y="420" text-anchor="middle" class="main-title">教学</text>
+    <text x="250" y="455" text-anchor="middle" class="sub-text">优质内容生成与</text>
+    <text x="250" y="480" text-anchor="middle" class="sub-text">跨界学科融合</text>
+  </g>
+
+  <g id="main-exchange">
+    <circle cx="750" cy="435" r="90" class="circle-bg"/>
+    <text x="750" y="420" text-anchor="middle" class="main-title">交互</text>
+    <text x="750" y="455" text-anchor="middle" class="sub-text">泛在学习链接与</text>
+    <text x="750" y="480" text-anchor="middle" class="sub-text">智慧沟通生态</text>
+  </g>
+
+  <!-- ================= 4. 完美圆弧循环路径及文字 ================= -->
+  <!-- 路径基于 A (Arc) 命令绘制完美圆形轨道，半径为250 -->
+  <!-- 左 -> 上 (立标准) -->
+  <path d="M 266.6 345.4 A 250 250 0 0 1 410.4 201.6" class="dashed-path" marker-end="url(#arrowhead)" />
+  <g transform="translate(323, 258) rotate(-45)">
+    <rect x="-28" y="-9" width="56" height="18" fill="#ffffff" />
+    <text x="0" y="4" text-anchor="middle" class="small-mech">立标准</text>
+  </g>
+
+  <!-- 上 -> 右 (引方向) -->
+  <path d="M 589.6 201.6 A 250 250 0 0 1 733.4 345.4" class="dashed-path" marker-end="url(#arrowhead)" />
+  <g transform="translate(677, 258) rotate(45)">
+    <rect x="-28" y="-9" width="56" height="18" fill="#ffffff" />
+    <text x="0" y="4" text-anchor="middle" class="small-mech">引方向</text>
+  </g>
+
+  <!-- 右 -> 下 (强动力) -->
+  <path d="M 733.4 524.6 A 250 250 0 0 1 589.6 668.4" class="dashed-path" marker-end="url(#arrowhead)" />
+  <g transform="translate(677, 612) rotate(-45)">
+    <rect x="-28" y="-9" width="56" height="18" fill="#ffffff" />
+    <text x="0" y="4" text-anchor="middle" class="small-mech">强动力</text>
+  </g>
+
+  <!-- 下 -> 左 (促反思) -->
+  <path d="M 410.4 668.4 A 250 250 0 0 1 266.6 524.6" class="dashed-path" marker-end="url(#arrowhead)" />
+  <g transform="translate(323, 612) rotate(45)">
+    <rect x="-28" y="-9" width="56" height="18" fill="#ffffff" />
+    <text x="0" y="4" text-anchor="middle" class="small-mech">促反思</text>
+  </g>
+
+  <!-- ================= 5. 中心主题区与粗体连接箭头 ================= -->
+  <g id="center-core">
+    <line x1="360" y1="385" x2="640" y2="385" class="center-line"/>
+    <text x="500" y="425" text-anchor="middle" class="center-title">智慧技术赋能</text>
+    <text x="500" y="465" text-anchor="middle" class="center-title">基础教育变革</text>
+    <line x1="360" y1="485" x2="640" y2="485" class="center-line"/>
+  </g>
+
+  <!-- 指向中心的四个粗箭头 -->
+  <polygon points="488,320 512,320 512,365 522,365 500,385 478,365 488,365" class="solid-arrow" />
+  <polygon points="488,550 512,550 512,505 522,505 500,485 478,505 488,505" class="solid-arrow" />
+  <polygon points="310,423 310,447 355,447 355,457 375,435 355,413 355,423" class="solid-arrow" />
+  <polygon points="690,423 690,447 645,447 645,457 625,435 645,413 645,423" class="solid-arrow" />
+
+  <!-- 叠加的内部机制文字带背景遮罩 -->
+  <rect x="430" y="335" width="140" height="20" fill="#ffffff" />
+  <text x="500" y="350" text-anchor="middle" class="mech-text">数据驱动机制</text>
+
+  <rect x="430" y="515" width="140" height="20" fill="#ffffff" />
+  <text x="500" y="530" text-anchor="middle" class="mech-text">认知重塑机制</text>
+
+  <rect x="330" y="360" width="20" height="150" fill="#ffffff" />
+  <text x="340" y="375" text-anchor="middle" class="mech-text">智</text>
+  <text x="340" y="395" text-anchor="middle" class="mech-text">慧</text>
+  <text x="340" y="415" text-anchor="middle" class="mech-text">教</text>
+  <text x="340" y="435" text-anchor="middle" class="mech-text">学</text>
+  <text x="340" y="455" text-anchor="middle" class="mech-text">机</text>
+  <text x="340" y="475" text-anchor="middle" class="mech-text">制</text>
+
+  <rect x="650" y="360" width="20" height="150" fill="#ffffff" />
+  <text x="660" y="375" text-anchor="middle" class="mech-text">全</text>
+  <text x="660" y="395" text-anchor="middle" class="mech-text">域</text>
+  <text x="660" y="415" text-anchor="middle" class="mech-text">协</text>
+  <text x="660" y="435" text-anchor="middle" class="mech-text">同</text>
+  <text x="660" y="455" text-anchor="middle" class="mech-text">机</text>
+  <text x="660" y="475" text-anchor="middle" class="mech-text">制</text>
+
+
+  <!-- ================= 6. 图注部分 ================= -->
+  <text x="500" y="910" text-anchor="middle" class="caption-text">图 1 智慧技术赋能基础教育变革与发展的机制</text>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

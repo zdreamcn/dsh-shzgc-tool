@@ -1,0 +1,334 @@
+<svg width="850" height="650" viewBox="0 0 850 650" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- ================= 基础定义 ================= -->
+    <linearGradient id="gradBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a3b8e;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#0d2460;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradRed" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#d64c4c;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#b02e2e;stop-opacity:1"></stop>
+    </linearGradient>
+    <radialGradient id="gradCenter" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+      <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#e6eeff;stop-opacity:1"></stop>
+    </radialGradient>
+    <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#cc0000"></path>
+    </marker>
+
+    <!-- ================= 中间层定义 ================= -->
+    <linearGradient id="gradDarkBlueBox" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#2b4ea2;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#1a3370;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="gradGreenBox" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#5caf93;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#3a8068;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- ================= 外围层定义 (Part 3新增) ================= -->
+    <!-- 浅蓝大箭头渐变 -->
+    <linearGradient id="gradArrow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#dbe6fa;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#c0d4f5;stop-opacity:1"></stop>
+    </linearGradient>
+    <!-- 数据库圆柱体渐变 -->
+    <linearGradient id="gradCylinder" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#1a3b8e;stop-opacity:1"></stop>
+      <stop offset="50%" style="stop-color:#3d64c2;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#1a3b8e;stop-opacity:1"></stop>
+    </linearGradient>
+    <!-- 粉色盒子背景 -->
+    <linearGradient id="gradPinkBox" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#fcebeb;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#fadbd8;stop-opacity:1"></stop>
+    </linearGradient>
+    <!-- 侧边栏背景淡入 -->
+    <linearGradient id="gradSideFadeLeft" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" style="stop-color:#ffffff;stop-opacity:0"></stop>
+      <stop offset="100%" style="stop-color:#d0dfff;stop-opacity:0.8"></stop>
+    </linearGradient>
+    <linearGradient id="gradSideFadeRight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#ffffff;stop-opacity:0"></stop>
+      <stop offset="100%" style="stop-color:#d0dfff;stop-opacity:0.8"></stop>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="100%" height="100%" fill="#ffffff" class="" x="-1" y="-4"></rect>
+
+  <!-- 中心点移动到 (425, 325) 以适应稍大的画布 -->
+  <g transform="translate(425, 325)">
+
+    <!-- ==================== PART 3: 外围大循环箭头 ==================== -->
+    <g fill="url(#gradArrow)" opacity="0.9">
+        <!-- 上箭头 (左向右) -->
+        <path d="M-300,-280 L300,-280 L300,-260 L330,-290 L300,-320 L300,-300 L-300,-300 Q-330,-300 -330,-270 L-330,-250 L-310,-250 L-310,-270 Q-310,-280 -300,-280 Z"></path>
+        <!-- 右箭头 (上向下) -->
+        <path d="M350,-200 L350,200 L330,200 L360,230 L390,200 L370,200 L370,-200 Q370,-230 340,-230 L320,-230 L320,-210 L340,-210 Q350,-210 350,-200 Z"></path>
+        <!-- 下箭头 (右向左) -->
+        <path d="M300,280 L-300,280 L-300,260 L-330,290 L-300,320 L-300,300 L300,300 Q330,300 330,270 L330,250 L310,250 L310,270 Q310,280 300,280 Z"></path>
+        <!-- 左箭头 (下向上) -->
+        <path d="M-350,200 L-350,-200 L-330,-200 L-360,-230 L-390,-200 L-370,-200 L-370,200 Q-370,230 -340,230 L-320,230 L-320,210 L-340,210 Q-350,210 -350,200 Z" class=""></path>
+    </g>
+
+    <!-- ==================== PART 3: 四角粉色模块 ==================== -->
+    
+    <!-- 通用粉色框样式 -->
+    <style>
+      .pink-box { fill: url(#gradPinkBox); stroke: #d64c4c; stroke-width: 1; }
+      .pink-text { font-family: SimHei, sans-serif; font-size: 14px; fill: #8b0000; font-weight: bold; text-anchor: middle; }
+      .down-arrow { fill: #cc0000; }
+    </style>
+
+    <!-- 左上角 (Top-Left) -->
+    <g transform="translate(-300, -220)">
+       <!-- 框1 -->
+       <rect x="-60" y="-45" width="120" height="30" rx="5" class="pink-box"></rect>
+       <text x="0" y="-25" class="pink-text">热点捕捉</text>
+       <!-- 红色箭头 -->
+       <path d="M0,-10 L0,5 L-3,5 L0,10 L3,5 L0,5 Z" fill="#cc0000"></path>
+       <!-- 框2 -->
+       <rect x="-60" y="10" width="120" height="30" rx="5" class="pink-box"></rect>
+       <text x="0" y="30" class="pink-text">舆情监测</text>
+       <!-- 红色光晕/椭圆背景 -->
+       <ellipse cx="0" cy="-2" rx="70" ry="50" fill="red" opacity="0.05" style="pointer-events:none;"></ellipse>
+    </g>
+
+    <!-- 右上角 (Top-Right) -->
+    <g transform="translate(300, -220)">
+       <rect x="-60" y="-45" width="120" height="30" rx="5" class="pink-box"></rect>
+       <text x="0" y="-25" class="pink-text">智能回复</text>
+       <path d="M0,-10 L0,5 L-3,5 L0,10 L3,5 L0,5 Z" fill="#cc0000"></path>
+       <rect x="-60" y="10" width="120" height="30" rx="5" class="pink-box"></rect>
+       <text x="0" y="30" class="pink-text">流量承接</text>
+       <ellipse cx="0" cy="-2" rx="70" ry="50" fill="red" opacity="0.05"></ellipse>
+    </g>
+
+    <!-- 左下角 (Bottom-Left) -->
+    <g transform="translate(-300, 220)">
+       <rect x="-60" y="-45" width="120" height="30" rx="5" class="pink-box"></rect>
+       <text x="0" y="-25" class="pink-text">即时互动</text>
+       <path d="M0,-10 L0,5 L-3,5 L0,10 L3,5 L0,5 Z" fill="#cc0000"></path>
+       <rect x="-60" y="10" width="120" height="30" rx="5" class="pink-box"></rect>
+       <text x="0" y="30" class="pink-text">长尾效应</text>
+       <ellipse cx="0" cy="-2" rx="70" ry="50" fill="red" opacity="0.05"></ellipse>
+    </g>
+
+    <!-- 右下角 (Bottom-Right) -->
+    <g transform="translate(300, 220)">
+       <rect x="-60" y="-45" width="120" height="30" rx="5" class="pink-box"></rect>
+       <text x="0" y="-25" class="pink-text">视觉升级</text>
+       <path d="M0,-10 L0,5 L-3,5 L0,10 L3,5 L0,5 Z" fill="#cc0000"></path>
+       <rect x="-60" y="10" width="120" height="30" rx="5" class="pink-box"></rect>
+       <text x="0" y="30" class="pink-text">版权保护</text>
+       <ellipse cx="0" cy="-2" rx="70" ry="50" fill="red" opacity="0.05"></ellipse>
+    </g>
+
+
+    <!-- ==================== PART 3: 左右侧大型功能区 ==================== -->
+
+    <!-- 左侧：素材/排期 -->
+    <g transform="translate(-350, 0)">
+        <!-- 背景渐变块 -->
+        <rect x="-90" y="-110" width="160" height="220" fill="url(#gradSideFadeLeft)"></rect>
+        <rect x="-90" y="-110" width="160" height="220" fill="none" stroke="#a0b0d0" stroke-width="1"></rect>
+
+        <!-- 顶部圆柱体 (数据库) -->
+        <ellipse cx="-10" cy="-80" rx="65" ry="10" fill="#2b4ea2"></ellipse>
+        <path d="M-75,-80 v25 a65,10 0 0,0 130,0 v-25" fill="url(#gradCylinder)"></path>
+        <ellipse cx="-10" cy="-80" rx="65" ry="10" fill="none" stroke="#6688cc"></ellipse>
+        <text x="-10" y="-65" font-family="SimHei" font-size="14" fill="white" text-anchor="middle" font-weight="bold">排期管理</text>
+        <!-- 连接箭头 (黄) -->
+        <path d="M-10,-50 L-10,-40" stroke="#ffd700" stroke-width="3" marker-end="url(#arrowRed)"></path>
+
+        <!-- 中间图片：示意图 -->
+        <g transform="translate(-40, -20)">
+             <rect x="0" y="0" width="60" height="40" fill="#f0f0f0" stroke="#333"></rect>
+             <ellipse cx="0" cy="20" rx="5" ry="20" fill="#ccc" stroke="#333"></ellipse>
+             <ellipse cx="60" cy="20" rx="5" ry="20" fill="#ccc" stroke="#333"></ellipse>
+             <!-- 缆绳线条 -->
+             <line x1="0" y1="10" x2="60" y2="10" stroke="#333" stroke-width="1"></line>
+             <line x1="0" y1="15" x2="60" y2="15" stroke="#333" stroke-width="1"></line>
+             <line x1="0" y1="20" x2="60" y2="20" stroke="#333" stroke-width="1"></line>
+             <!-- 底座 -->
+             <rect x="-10" y="40" width="80" height="5" fill="#666"></rect>
+        </g>
+        
+        <!-- 底部连接箭头 (黄) -->
+        <path d="M-10,40 L-10,50" stroke="#ffd700" stroke-width="3" marker-end="url(#arrowRed)"></path>
+
+        <!-- 底部圆柱体 -->
+        <ellipse cx="-10" cy="60" rx="65" ry="10" fill="#2b4ea2"></ellipse>
+        <path d="M-75,60 v25 a65,10 0 0,0 130,0 v-25" fill="url(#gradCylinder)"></path>
+        <ellipse cx="-10" cy="60" rx="65" ry="10" fill="none" stroke="#6688cc"></ellipse>
+        <text x="-10" y="75" font-family="SimHei" font-size="14" fill="white" text-anchor="middle" font-weight="bold">选品中心</text>
+    </g>
+
+
+    <!-- 右侧：分析/追踪 -->
+    <g transform="translate(350, 0)">
+        <!-- 背景渐变块 -->
+        <rect x="-70" y="-110" width="160" height="220" fill="url(#gradSideFadeRight)"></rect>
+        <rect x="-70" y="-110" width="160" height="220" fill="none" stroke="#a0b0d0" stroke-width="1"></rect>
+
+        <!-- 顶部圆柱体 -->
+        <ellipse cx="10" cy="-80" rx="65" ry="10" fill="#2b4ea2"></ellipse>
+        <path d="M-55,-80 v25 a65,10 0 0,0 130,0 v-25" fill="url(#gradCylinder)"></path>
+        <ellipse cx="10" cy="-80" rx="65" ry="10" fill="none" stroke="#6688cc"></ellipse>
+        <text x="10" y="-65" font-family="SimHei" font-size="14" fill="white" text-anchor="middle" font-weight="bold">流失分析</text>
+        
+        <!-- 连接箭头 (黄) -->
+        <path d="M10,-50 L10,-40" stroke="#ffd700" stroke-width="3" marker-end="url(#arrowRed)"></path>
+
+        <!-- 中间图片：图表示意图 -->
+        <g transform="translate(-20, -20)">
+             <!-- 4个小图表 -->
+             <rect x="0" y="0" width="30" height="20" fill="white" stroke="#333" stroke-width="0.5"></rect>
+             <path d="M2,18 Q10,10 28,2" fill="none" stroke="red" stroke-width="1"></path>
+             
+             <rect x="35" y="0" width="30" height="20" fill="white" stroke="#333" stroke-width="0.5"></rect>
+             <path d="M37,18 L63,2" fill="none" stroke="blue" stroke-width="1"></path>
+
+             <rect x="0" y="25" width="30" height="20" fill="white" stroke="#333" stroke-width="0.5"></rect>
+             <path d="M2,43 Q15,35 28,27" fill="none" stroke="green" stroke-width="1"></path>
+
+             <rect x="35" y="25" width="30" height="20" fill="white" stroke="#333" stroke-width="0.5"></rect>
+             <path d="M37,43 L63,27" fill="none" stroke="orange" stroke-width="1"></path>
+        </g>
+
+        <!-- 底部连接箭头 (黄) -->
+        <path d="M10,40 L10,50" stroke="#ffd700" stroke-width="3" marker-end="url(#arrowRed)"></path>
+
+        <!-- 底部圆柱体 -->
+        <ellipse cx="10" cy="60" rx="65" ry="10" fill="#2b4ea2"></ellipse>
+        <path d="M-55,60 v25 a65,10 0 0,0 130,0 v-25" fill="url(#gradCylinder)"></path>
+        <ellipse cx="10" cy="60" rx="65" ry="10" fill="none" stroke="#6688cc"></ellipse>
+        <text x="10" y="75" font-family="SimHei" font-size="14" fill="white" text-anchor="middle" font-weight="bold">转化追踪</text>
+    </g>
+
+
+    <!-- ==================== PART 1 & 2: 核心与中间层 ==================== -->
+    
+    <!-- 内环背景白底，避免被大箭头遮挡干扰视觉，可选 -->
+    <!-- <circle r="240" fill="white" opacity="0.3"/> -->
+
+    <!-- 核心连接线 -->
+    <g stroke="#cccccc" stroke-width="1.5">
+        <line x1="0" y1="-160" x2="0" y2="-210"></line> 
+        <line x1="0" y1="160" x2="0" y2="210"></line> 
+        <line x1="-160" y1="0" x2="-225" y2="0"></line> 
+        <line x1="160" y1="0" x2="225" y2="0"></line> 
+        <line x1="-113" y1="-113" x2="-134" y2="-134"></line> 
+        <line x1="113" y1="-113" x2="134" y2="-134"></line> 
+        <line x1="113" y1="113" x2="134" y2="134"></line> 
+        <line x1="-113" y1="113" x2="-134" y2="134"></line> 
+    </g>
+
+    <!-- 核心功能区 Part 1 -->
+    <circle r="160" fill="none" stroke="#8fbc8f" stroke-width="2" stroke-dasharray="5,5" class=""></circle>
+    
+    <g transform="rotate(30) translate(0, -165)">
+      <text x="-20" y="6" font-family="SimHei" font-size="16" fill="#003366" text-anchor="middle" font-weight="bold" transform="rotate(-30)" class="">创意孵化</text>
+    </g>
+    <g transform="rotate(-30) translate(0, -165)">
+      <text x="29" y="21" font-family="SimHei" font-size="16" fill="#003366" text-anchor="middle" font-weight="bold" transform="rotate(30 29 7)" class="">全域触达</text>
+    </g>
+    <g transform="translate(-175, 0)">
+       <text x="0" y="0" font-family="SimHei" font-size="16" fill="#003366" text-anchor="middle" font-weight="bold" transform="rotate(-90)">精准投流</text>
+    </g>
+    <g transform="translate(175, 0)">
+       <text x="0" y="0" font-family="SimHei" font-size="16" fill="#003366" text-anchor="middle" font-weight="bold" transform="rotate(90)">社群运营</text>
+    </g>
+    <g transform="rotate(140) translate(0, -165)">
+       <text x="-17" y="0" font-family="SimHei" font-size="16" fill="#003366" text-anchor="middle" font-weight="bold" transform="rotate(-140)" class="">私域沉淀</text>
+    </g>
+    <g transform="rotate(-140) translate(0, -165)">
+       <text x="9" y="-8" font-family="SimHei" font-size="16" fill="#003366" text-anchor="middle" font-weight="bold" transform="rotate(140)" class="">达人矩阵</text>
+    </g>
+
+    <path d="M-50,-86 A100,100 0 0,0 -98,-20 L-128,-26 A130,130 0 0,1 -65,-112 Z" fill="url(#gradRed)" stroke="white" stroke-width="1"></path>
+    <text x="-85" y="-66" font-family="SimHei" font-size="16" fill="white" font-weight="bold" text-anchor="middle" class="" transform="rotate(-50 -85 -66)">爆款打造</text>
+
+    <path d="M50,-86 A100,100 0 0,1 98,-20 L128,-26 A130,130 0 0,0 65,-112 Z" fill="url(#gradRed)" stroke="white" stroke-width="1"></path>
+    <text x="97" y="-60" font-family="SimHei" font-size="16" fill="white" font-weight="bold" text-anchor="middle" transform="rotate(50 95 -65)" class="">ROI提升</text>
+
+    <path d="M-80,60 A100,100 0 0,0 80,60 L105,78 A130,130 0 0,1 -105,78 Z" fill="url(#gradRed)" stroke="white" stroke-width="1"></path>
+    <text x="0" y="119" font-family="SimHei" font-size="16" fill="white" font-weight="bold" text-anchor="middle" class="">品牌出海</text>
+
+    <circle r="65" fill="none" stroke="#cc0000" stroke-width="1.5" stroke-dasharray="4,3" class=""></circle>
+    
+    <g transform="translate(0, -65)">
+      <circle r="32" fill="url(#gradBlue)" stroke="white" stroke-width="2"></circle>
+      <text x="0" y="-5" font-family="SimHei" font-size="14" fill="white" font-weight="bold" text-anchor="middle">灵感</text>
+      <text x="0" y="12" font-family="SimHei" font-size="14" fill="white" font-weight="bold" text-anchor="middle">采集</text>
+    </g>
+    <g transform="translate(56, 32)">
+      <circle r="32" fill="url(#gradBlue)" stroke="white" stroke-width="2"></circle>
+      <text x="0" y="-5" font-family="SimHei" font-size="14" fill="white" font-weight="bold" text-anchor="middle">内容</text>
+      <text x="0" y="12" font-family="SimHei" font-size="14" fill="white" font-weight="bold" text-anchor="middle">生产</text>
+    </g>
+    <g transform="translate(-56, 32)">
+      <circle r="32" fill="url(#gradBlue)" stroke="white" stroke-width="2"></circle>
+      <text x="0" y="-5" font-family="SimHei" font-size="14" fill="white" font-weight="bold" text-anchor="middle">发布</text>
+      <text x="0" y="12" font-family="SimHei" font-size="14" fill="white" font-weight="bold" text-anchor="middle">反馈</text>
+    </g>
+    
+    <path d="M15,-50 Q30,-30 40,-10" fill="none" stroke="#cc0000" stroke-width="1.5" marker-end="url(#arrowRed)" stroke-dasharray="3,2"></path>
+    <path d="M40,25 Q0,45 -40,25" fill="none" stroke="#cc0000" stroke-width="1.5" marker-end="url(#arrowRed)" stroke-dasharray="3,2"></path>
+    <path d="M-45,-10 Q-30,-30 -15,-50" fill="none" stroke="#cc0000" stroke-width="1.5" marker-end="url(#arrowRed)" stroke-dasharray="3,2"></path>
+
+    <circle r="30" fill="url(#gradCenter)" stroke="#1a3b8e" stroke-width="2"></circle>
+    <text x="0" y="-4" font-family="SimHei" font-size="16" fill="black" font-weight="900" text-anchor="middle">增长</text>
+    <text x="0" y="14" font-family="SimHei" font-size="16" fill="black" font-weight="900" text-anchor="middle">引擎</text>
+
+    <!-- 中间层功能环 Part 2 -->
+    <g transform="translate(-140, -140) rotate(-45)">
+        <rect x="-55" y="-18" width="110" height="36" fill="url(#gradGreenBox)" stroke="none"></rect>
+        <text x="0" y="6" font-family="SimHei" font-size="16" fill="white" font-weight="bold" text-anchor="middle">用户画像</text>
+    </g>
+    <g transform="translate(140, -140) rotate(45)">
+        <rect x="-55" y="-18" width="110" height="36" fill="url(#gradGreenBox)" stroke="none"></rect>
+        <text x="0" y="6" font-family="SimHei" font-size="16" fill="white" font-weight="bold" text-anchor="middle">趋势洞察</text>
+    </g>
+    <g transform="translate(140, 140) rotate(-45)">
+        <rect x="-55" y="-18" width="110" height="36" fill="url(#gradGreenBox)" stroke="none"></rect>
+        <text x="0" y="6" font-family="SimHei" font-size="16" fill="white" font-weight="bold" text-anchor="middle">竞品分析</text>
+    </g>
+    <g transform="translate(-140, 140) rotate(45)">
+        <rect x="-55" y="-18" width="110" height="36" fill="url(#gradGreenBox)" stroke="none"></rect>
+        <text x="0" y="6" font-family="SimHei" font-size="16" fill="white" font-weight="bold" text-anchor="middle">复盘优化</text>
+    </g>
+
+    <g transform="translate(0, -230)">
+        <rect x="-55" y="-78" width="110" height="40" fill="url(#gradDarkBlueBox)" stroke="white" stroke-width="1" class=""></rect>
+        <text x="0" y="-51" font-family="SimHei" font-size="18" fill="white" font-weight="bold" text-anchor="middle" class="" style="opacity: 1;">品效合一</text>
+    </g>
+
+    <g transform="translate(0, 230)">
+        <rect x="-55" y="38" width="110" height="40" fill="url(#gradDarkBlueBox)" stroke="white" stroke-width="1" class="multi-selected"></rect>
+        <text x="0" y="65" font-family="SimHei" font-size="18" fill="white" font-weight="bold" text-anchor="middle" class="multi-selected">算法推荐</text>
+    </g>
+
+    <g transform="translate(-245, 0)">
+        <rect x="-20" y="-70" width="40" height="140" fill="url(#gradDarkBlueBox)" stroke="white" stroke-width="1"></rect>
+        <text x="0" y="-25" font-family="SimHei" font-size="18" fill="white" font-weight="bold" text-anchor="middle">内</text>
+        <text x="0" y="0" font-family="SimHei" font-size="18" fill="white" font-weight="bold" text-anchor="middle">容</text>
+        <text x="0" y="25" font-family="SimHei" font-size="18" fill="white" font-weight="bold" text-anchor="middle">生</text>
+        <text x="0" y="50" font-family="SimHei" font-size="18" fill="white" font-weight="bold" text-anchor="middle">态</text>
+    </g>
+
+    <g transform="translate(245, 0)">
+        <rect x="-20" y="-70" width="40" height="140" fill="url(#gradDarkBlueBox)" stroke="white" stroke-width="1"></rect>
+         <text x="0" y="-25" font-family="SimHei" font-size="18" fill="white" font-weight="bold" text-anchor="middle">渠</text>
+        <text x="0" y="0" font-family="SimHei" font-size="18" fill="white" font-weight="bold" text-anchor="middle">道</text>
+        <text x="0" y="25" font-family="SimHei" font-size="18" fill="white" font-weight="bold" text-anchor="middle">拓</text>
+        <text x="0" y="50" font-family="SimHei" font-size="18" fill="white" font-weight="bold" text-anchor="middle">展</text>
+    </g>
+
+  </g>
+<circle r="195.00" fill="none" stroke="#cc0000" stroke-width="4.50" stroke-dasharray="4,3" class="selected" cx="427" cy="324" data-original-r="65" data-original-stroke-width="1.5" opacity="0.2"></circle></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

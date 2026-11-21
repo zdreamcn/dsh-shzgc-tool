@@ -1,0 +1,136 @@
+<svg width="1000" height="520" viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg">
+  <!-- 全局背景 -->
+  <rect x="0" y="0" width="1000" height="520" fill="#ffffff"></rect>
+
+  <!-- 第一层级：核心痛点 (顶部区域) - 配色：冷灰色系 -->
+  <g id="layer-1-problems">
+    <!-- 背景框 -->
+    <rect x="10" y="20" width="980" height="130" fill="#f4f7f9" stroke="#cfd8dc" stroke-width="1"></rect>
+    <!-- 侧边栏 - 深普鲁士蓝 -->
+    <rect x="10" y="20" width="40" height="130" fill="#1a3c5e"></rect>
+    <text x="30" y="85" fill="#ffffff" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="18" text-anchor="middle" style="writing-mode: vertical-rl; letter-spacing: 5px;">核心痛点</text>
+
+    <!-- 1-1：学科壁垒难突破 -->
+    <g transform="translate(85, 45)">
+      <rect x="0" y="0" width="220" height="32" rx="6" fill="#34495e"></rect>
+      <text x="110" y="22" fill="#ffffff" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="16" text-anchor="middle">学科壁垒难突破</text>
+      <rect x="-15" y="32" width="250" height="60" rx="6" fill="#ffffff" stroke="#cfd8dc" stroke-width="1"></rect>
+      <text x="110" y="60" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="15" text-anchor="middle">单一语法教学</text>
+      <text x="110" y="82" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="15" text-anchor="middle">缺乏多维知识关联</text>
+    </g>
+
+    <!-- 1-2：技术应用难落地 -->
+    <g transform="translate(405, 45)">
+      <rect x="0" y="0" width="220" height="32" rx="6" fill="#34495e"></rect>
+      <text x="110" y="22" fill="#ffffff" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="16" text-anchor="middle">技术应用难落地</text>
+      <rect x="-15" y="32" width="250" height="60" rx="6" fill="#ffffff" stroke="#cfd8dc" stroke-width="1"></rect>
+      <text x="110" y="60" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="15" text-anchor="middle">理论逻辑堆砌</text>
+      <text x="110" y="82" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="15" text-anchor="middle">脱离现实生活情境</text>
+    </g>
+
+    <!-- 1-3：思维过程难量化 -->
+    <g transform="translate(725, 45)">
+      <rect x="0" y="0" width="220" height="32" rx="6" fill="#34495e"></rect>
+      <text x="110" y="22" fill="#ffffff" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="16" text-anchor="middle">思维过程难量化</text>
+      <rect x="-15" y="32" width="250" height="60" rx="6" fill="#ffffff" stroke="#cfd8dc" stroke-width="1"></rect>
+      <text x="110" y="60" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="15" text-anchor="middle">结果导向评价</text>
+      <text x="110" y="82" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="15" text-anchor="middle">忽略逻辑演进成长</text>
+    </g>
+  </g>
+
+  <!-- 第二层级：教学理念 (中间区域) - 配色：深蓝色系 -->
+  <g id="layer-2-concepts">
+    <!-- 背景框 -->
+    <rect x="10" y="170" width="980" height="150" fill="#f0f4f8" stroke="#cfd8dc" stroke-width="1"></rect>
+    <!-- 侧边栏 -->
+    <rect x="10" y="170" width="40" height="150" fill="#1a3c5e"></rect>
+    <text x="30" y="245" fill="#ffffff" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="18" text-anchor="middle" style="writing-mode: vertical-rl; letter-spacing: 5px;">理念</text>
+
+    <!-- 核心标题：智创合一化 - 深蓝高亮 -->
+    <rect x="413" y="150" width="200" height="42" rx="21" fill="#1a3c5e"></rect>
+    <text x="513" y="177" fill="#ffffff" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="20" text-anchor="middle">“智创合一化”</text>
+
+    <!-- 2-1：“筑” -->
+    <g transform="translate(55, 215)">
+      <rect x="0" y="0" width="290" height="70" fill="#e1e8f0" stroke="#1a3c5e" stroke-width="1"></rect>
+      <circle cx="35" cy="35" r="28" fill="#1a3c5e"></circle>
+      <text x="35" y="45" fill="#ffffff" font-family="SimSun, STSong, serif" font-weight="bold" font-size="28" text-anchor="middle">筑</text>
+      <text x="75" y="28" fill="#1a3c5e" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="15" text-anchor="start">筑基架构，</text>
+      <text x="75" y="53" fill="#34495e" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="15" text-anchor="start">夯实底层逻辑代码</text>
+    </g>
+
+    <!-- 2-2：“炼” -->
+    <g transform="translate(370, 215)">
+      <rect x="0" y="0" width="290" height="70" fill="#e1e8f0" stroke="#1a3c5e" stroke-width="1"></rect>
+      <circle cx="35" cy="35" r="28" fill="#1a3c5e"></circle>
+      <text x="35" y="45" fill="#ffffff" font-family="SimSun, STSong, serif" font-weight="bold" font-size="28" text-anchor="middle">炼</text>
+      <text x="75" y="28" fill="#1a3c5e" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="15" text-anchor="start">调试锤炼，</text>
+      <text x="75" y="53" fill="#34495e" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="15" text-anchor="start">在解决Bug中驾驭算法</text>
+    </g>
+
+    <!-- 2-3：“赋能” -->
+    <g transform="translate(685, 215)">
+      <rect x="0" y="0" width="300" height="70" fill="#e1e8f0" stroke="#1a3c5e" stroke-width="1"></rect>
+      <rect x="8" y="7" width="100" height="56" rx="28" fill="#1a3c5e"></rect>
+      <text x="58" y="46" fill="#ffffff" font-family="SimSun, STSong, serif" font-weight="bold" font-size="28" text-anchor="middle">赋能</text>
+      <text x="115" y="28" fill="#1a3c5e" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="15" text-anchor="start">实现创新项目产出</text>
+      <text x="115" y="53" fill="#34495e" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="15" text-anchor="start">培养高素质“数智人”</text>
+    </g>
+  </g>
+
+  <!-- 第三层级：实施路径 (底部区域) - 配色：专业稳重 -->
+  <g id="layer-3-actions">
+    <!-- 背景框 -->
+    <rect x="10" y="340" width="980" height="150" fill="#f4f7f9" stroke="#cfd8dc" stroke-width="1"></rect>
+    <!-- 侧边栏 -->
+    <rect x="10" y="340" width="40" height="150" fill="#1a3c5e"></rect>
+    <text x="30" y="415" fill="#ffffff" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="18" text-anchor="middle" style="writing-mode: vertical-rl; letter-spacing: 5px;">实施路径</text>
+
+    <!-- 向上箭头 - 深灰色 -->
+    <g fill="#1a3c5e">
+      <path d="M200,340 v-22 l-8,0 l8,-12 l8,12 l-8,0 z" transform="translate(1,1)"></path>
+      <path d="M515,340 v-22 l-8,0 l8,-12 l8,12 l-8,0 z" transform="translate(1,1)"></path>
+      <path d="M835,340 v-22 l-8,0 l8,-12 l8,12 l-8,0 z" transform="translate(1,1)"></path>
+    </g>
+
+    <!-- 3-1：模块重组 & 平台开发 -->
+    <g transform="translate(60, 360)">
+      <rect x="0" y="0" width="145" height="40" rx="5" fill="#455a64"></rect>
+      <text x="72.5" y="26" fill="#ffffff" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="16" text-anchor="middle">模块重组</text>
+      <rect x="155" y="0" width="130" height="40" rx="5" fill="#455a64"></rect>
+      <text x="220" y="26" fill="#ffffff" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="16" text-anchor="middle">平台开发</text>
+      
+      <rect x="0" y="50" width="145" height="65" rx="5" fill="#ffffff" stroke="#cfd8dc" stroke-width="1"></rect>
+      <text x="72.5" y="75" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="14" text-anchor="middle">编程核心 +</text>
+      <text x="72.5" y="100" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="14" text-anchor="middle">数/理/艺/工程</text>
+      
+      <rect x="155" y="50" width="130" height="65" rx="5" fill="#ffffff" stroke="#cfd8dc" stroke-width="1"></rect>
+      <text x="220" y="88" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="14" text-anchor="middle">虚拟仿真实验室</text>
+    </g>
+
+    <!-- 3-2：策略革新 -->
+    <g transform="translate(370, 360)">
+      <rect x="0" y="0" width="290" height="40" rx="5" fill="#455a64"></rect>
+      <text x="145" y="26" fill="#ffffff" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="16" text-anchor="middle">策略革新</text>
+      <rect x="0" y="50" width="290" height="65" rx="5" fill="#ffffff" stroke="#cfd8dc" stroke-width="1"></rect>
+      <text x="145" y="88" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="15" text-anchor="middle">“五步循环” 项目式教学</text>
+    </g>
+
+    <!-- 3-3：评估增效 -->
+    <g transform="translate(690, 360)">
+      <rect x="0" y="0" width="290" height="40" rx="5" fill="#455a64"></rect>
+      <text x="145" y="26" fill="#ffffff" font-family="Microsoft YaHei, sans-serif" font-weight="bold" font-size="16" text-anchor="middle">评估增效</text>
+      
+      <rect x="0" y="50" width="100" height="65" rx="5" fill="#ffffff" stroke="#cfd8dc" stroke-width="1"></rect>
+      <text x="50" y="75" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="15" text-anchor="middle">“思维”</text>
+      <text x="50" y="100" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="15" text-anchor="middle">画像</text>
+      
+      <rect x="110" y="50" width="180" height="65" rx="5" fill="#ffffff" stroke="#cfd8dc" stroke-width="1"></rect>
+      <text x="200" y="75" fill="#2c3e50" font-family="Microsoft YaHei, sans-serif" font-size="15" text-anchor="middle">动态追踪过程评价</text>
+      <text x="200" y="98" fill="#546e7a" font-family="Microsoft YaHei, sans-serif" font-size="10" text-anchor="middle">Code Review <tspan font-size="14" fill="#2c3e50">多维反馈</tspan></text>
+    </g>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

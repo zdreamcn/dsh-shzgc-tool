@@ -1,0 +1,293 @@
+<svg width="800" height="1100" viewBox="0 0 800 1100" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif">
+  <!-- 背景保持不变 -->
+  <rect width="800" height="1100" fill="white"></rect>
+
+  <!-- DEFS: 图标定义保持不变 -->
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#999"></polygon>
+    </marker>
+    <marker id="arrowhead-black" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#333"></polygon>
+    </marker>
+
+    <!-- 图标引用名虽不变，但赋予教育意义 -->
+    <g id="icon-country">
+      <circle cx="0" cy="0" r="8" fill="none" stroke="#60A5FA" stroke-width="1"></circle>
+      <ellipse cx="0" cy="0" rx="3" ry="8" fill="none" stroke="#60A5FA" stroke-width="0.5"></ellipse>
+      <line x1="-8" y1="0" x2="8" y2="0" stroke="#60A5FA" stroke-width="0.5"></line>
+    </g>
+
+    <g id="icon-method-nodes">
+      <circle cx="-4" cy="-4" r="2" fill="#60A5FA"></circle>
+      <circle cx="4" cy="-4" r="2" fill="#60A5FA"></circle>
+      <circle cx="-4" cy="4" r="2" fill="#60A5FA"></circle>
+      <circle cx="4" cy="4" r="2" fill="#60A5FA"></circle>
+      <line x1="-4" y1="-4" x2="4" y2="4" stroke="#60A5FA" stroke-width="0.5"></line>
+      <line x1="4" y1="-4" x2="-4" y2="4" stroke="#60A5FA" stroke-width="0.5"></line>
+    </g>
+
+    <g id="icon-viz">
+      <path d="M-10,0 Q0,-7 10,0 Q0,7 -10,0 Z" fill="none" stroke="#2DD4BF" stroke-width="1.2"></path>
+      <circle cx="0" cy="0" r="3.5" fill="#2DD4BF"></circle>
+      <line x1="-10" y1="0" x2="10" y2="0" stroke="#2DD4BF" stroke-width="0.2"></line>
+    </g>
+
+    <g id="icon-cat">
+      <rect x="-7" y="-7" width="6" height="6" fill="none" stroke="#FDE047" stroke-width="1.5"></rect>
+      <rect x="1" y="-7" width="6" height="6" fill="none" stroke="#FDE047" stroke-width="1.5"></rect>
+      <rect x="-7" y="1" width="6" height="6" fill="none" stroke="#FDE047" stroke-width="1.5"></rect>
+      <rect x="1" y="1" width="6" height="6" fill="none" stroke="#FDE047" stroke-width="1.5"></rect>
+    </g>
+
+    <g id="icon-method-cross">
+      <line x1="-7" y1="-7" x2="7" y2="7" stroke="#F87171" stroke-width="2"></line>
+      <line x1="7" y1="-7" x2="-7" y2="7" stroke="#F87171" stroke-width="2"></line>
+      <circle cx="-7" cy="-7" r="1.5" fill="#F87171"></circle><circle cx="7" cy="-7" r="1.5" fill="#F87171"></circle>
+      <circle cx="-7" cy="7" r="1.5" fill="#F87171"></circle><circle cx="7" cy="7" r="1.5" fill="#F87171"></circle>
+    </g>
+
+    <g id="icon-method-star">
+      <circle cx="0" cy="0" r="2" fill="#A78BFA"></circle>
+      <path d="M-6,-6 L6,6 M6,-6 L-6,6 M0,-8 L0,8 M-8,0 L8,0" stroke="#A78BFA" stroke-width="1"></path>
+      <circle cx="0" cy="-8" r="1.5" fill="#A78BFA"></circle><circle cx="0" cy="8" r="1.5" fill="#A78BFA"></circle>
+      <circle cx="-8" cy="0" r="1.5" fill="#A78BFA"></circle><circle cx="8" cy="0" r="1.5" fill="#A78BFA"></circle>
+    </g>
+  </defs>
+
+  <!-- TOP SECTION: 年度研究综述回顾 -->
+  <g id="review-section">
+    <line x1="60" y1="320" x2="760" y2="320" stroke="#E5E7EB" stroke-width="1.5"></line>
+    
+    <g font-size="14" font-weight="bold" fill="#374151" text-anchor="middle">
+      <text x="220" y="315">2019</text>
+      <text x="350" y="315">2020</text>
+      <text x="480" y="315">2021</text>
+      <text x="610" y="315">2022</text>
+      <text x="740" y="315">2023</text>
+    </g>
+
+    <g transform="rotate(-90, 30, 240)">
+      <text x="30" y="240" font-size="14" fill="#6B7280" text-anchor="middle">高等教育阶段</text>
+    </g>
+    <g transform="rotate(-90, 30, 400)">
+      <text x="30" y="400" font-size="14" fill="#6B7280" text-anchor="middle">职业技能阶段</text>
+    </g>
+    <path d="M40,140 L40,300" fill="none" stroke="#999" stroke-width="1" marker-start="url(#arrowhead)" marker-end="url(#arrowhead)"></path>
+    <path d="M40,340 L40,510" fill="none" stroke="#999" stroke-width="1" marker-start="url(#arrowhead)" marker-end="url(#arrowhead)"></path>
+
+    <!-- 背景圆圈保持原样 -->
+    <g opacity="0.25">
+      <circle cx="220" cy="210" r="100" fill="#60A5FA"></circle>
+      <circle cx="350" cy="230" r="70" fill="#38BDF8"></circle>
+      <circle cx="480" cy="210" r="95" fill="#FDE047"></circle>
+      <circle cx="610" cy="235" r="85" fill="#FB923C"></circle>
+      <circle cx="740" cy="210" r="95" fill="#C084FC"></circle>
+    </g>
+    <g opacity="0.35">
+      <circle cx="220" cy="370" r="55" fill="#60A5FA"></circle>
+      <circle cx="350" cy="355" r="35" fill="#38BDF8"></circle>
+      <circle cx="610" cy="380" r="65" fill="#FB923C"></circle>
+      <circle cx="740" cy="355" r="40" fill="#C084FC"></circle>
+    </g>
+
+    <!-- 文字呼应：Review 1 (高等教育) -->
+    <g font-size="10" fill="#374151">
+      <!-- 2019 R1 -->
+      <line x1="220" y1="110" x2="220" y2="45" stroke="#D1D5DB"></line>
+      <use href="#icon-country" x="180" y="25"></use>
+      <text x="195" y="20" font-weight="bold">区域分布</text>
+      <text x="195" y="32">42% 集中于亚洲</text>
+
+      <line x1="120" y1="170" x2="80" y2="90" stroke="#D1D5DB"></line>
+      <use href="#icon-method-nodes" x="80" y="65"></use>
+      <text x="95" y="60" font-weight="bold">教学方法</text>
+      <text x="95" y="72">47% 采用混合式教学</text>
+      <text x="95" y="84">翻转课堂模式开始</text>
+      <text x="95" y="96">大规模应用 (16%)</text>
+
+      <!-- 2020 R1 -->
+      <line x1="350" y1="160" x2="330" y2="45" stroke="#D1D5DB"></line>
+      <use href="#icon-country" x="330" y="25"></use>
+      <text x="345" y="20" font-weight="bold">区域分布</text>
+      <text x="345" y="32">43% 来自欧洲地区</text>
+
+      <line x1="400" y1="190" x2="430" y2="130" stroke="#D1D5DB"></line>
+      <use href="#icon-viz" x="380" y="105"></use>
+      <text x="405" y="110" font-weight="bold">学习可视化</text>
+      <text x="405" y="122">43% 使用知识图谱或</text>
+      <text x="405" y="134">互动式学习看板系统</text>
+
+      <!-- 2021 R1 -->
+      <line x1="480" y1="115" x2="550" y2="45" stroke="#D1D5DB"></line>
+      <use href="#icon-cat" x="590" y="20"></use>
+      <text x="515" y="25" text-anchor="end" font-weight="bold">课程模块</text>
+      <text x="515" y="37" text-anchor="end">“自主探究”环节被</text>
+      <text x="515" y="49" text-anchor="end">正式引入大纲</text>
+
+      <!-- 2022 R1 -->
+      <line x1="610" y1="150" x2="650" y2="45" stroke="#D1D5DB"></line>
+      <use href="#icon-method-cross" x="670" y="25"></use>
+      <text x="685" y="20" font-weight="bold">评估体系</text>
+      <text x="685" y="32">19% 过程性评价</text>
+
+      <line x1="650" y1="210" x2="680" y2="130" stroke="#D1D5DB"></line>
+      <use href="#icon-cat" x="660" y="105"></use>
+      
+      <text x="683" y="163" class="selected">27% “非正式学习”</text>
+
+      <!-- 2023 R1 - 修正了位置防止溢出 -->
+      <line x1="720" y1="115" x2="720" y2="100" stroke="#D1D5DB"></line>
+      <use href="#icon-cat" x="715" y="105"></use>
+      <use href="#icon-cat" x="730" y="105"></use>
+      <text x="683" y="128" font-weight="bold" class="">课程模块</text>
+      <text x="682" y="141" class="">71% “技能实践与</text>
+      <text x="683" y="152" class="">生涯规划”内容</text>
+    </g>
+
+    <!-- 文字呼应：Review 2 (职业技能) -->
+    <g font-size="10" fill="#374151">
+      <!-- 2019 R2 -->
+      <line x1="170" y1="380" x2="160" y2="480" stroke="#D1D5DB"></line>
+      <use href="#icon-viz" x="160" y="490"></use>
+      <text x="45" y="525" font-weight="bold">交互界面</text>
+      <text x="45" y="537">50% 沉浸式模拟</text>
+
+      <!-- 2020 R2 -->
+      <line x1="350" y1="390" x2="350" y2="420" stroke="#D1D5DB"></line>
+      <use href="#icon-cat" x="335" y="400"></use>
+      <text x="350" y="440" text-anchor="middle" font-weight="bold">课程模块</text>
+      <text x="350" y="452" text-anchor="middle">年度新增多项数字化课程</text>
+      <text x="350" y="464" text-anchor="middle">重点关注“跨媒介素养”</text>
+      <use href="#icon-viz" x="385" y="515"></use>
+      <text x="350" y="525" text-anchor="middle" font-weight="bold">交互界面</text>
+      <text x="350" y="537" text-anchor="middle">引入移动端适配</text>
+
+      <!-- 2021 R2 -->
+      <line x1="440" y1="360" x2="440" y2="520" stroke="#D1D5DB"></line>
+      <use href="#icon-country" x="440" y="435" transform="scale(0.8)"></use>
+      <text x="450" y="555" font-weight="bold">可视化呈现</text>
+      <text x="450" y="567">50% 采用数据看板</text>
+      <text x="450" y="450" font-weight="bold">区域分布</text>
+      <text x="450" y="462">50% 北美实验区</text>
+
+      <!-- 2022 R2 -->
+      <line x1="610" y1="445" x2="610" y2="480" stroke="#D1D5DB"></line>
+      <text x="630" y="440" font-weight="bold">技术手段</text>
+      <text x="630" y="452">63% 机器学习辅助</text>
+      <use href="#icon-cat" x="600" y="495"></use>
+      <text x="630" y="505" font-weight="bold">课程模块</text>
+      <text x="630" y="517">75% “职业技能提升</text>
+      <text x="630" y="529">与素质拓展”</text>
+
+      <!-- 2023 R2 - 修正了位置防止溢出 -->
+      <line x1="720" y1="355" x2="720" y2="430" stroke="#D1D5DB"></line>
+      <use href="#icon-method-star" x="700" y="440"></use>
+      <text x="730" y="440" font-weight="bold">技术手段</text>
+      <text x="730" y="452">引入 4D 虚拟实训系统</text>
+      <use href="#icon-cat" x="700" y="495"></use>
+      <text x="730" y="505" font-weight="bold">课程模块</text>
+      <text x="730" y="517">100% 覆盖“行业前沿</text>
+      <text x="730" y="529">动态分析”</text>
+    </g>
+  </g>
+
+  <!-- BOTTOM SECTION: 体系演进逻辑 -->
+  <g transform="translate(45, 630)">
+    <text x="0" y="0" font-size="24" font-weight="bold" fill="#374151">(a)</text>
+    <g transform="rotate(-90, -10, 110)">
+      <text x="-10" y="110" font-size="16" font-weight="bold" fill="#374151">学习体系演进历史</text>
+    </g>
+    <line x1="0" y1="20" x2="0" y2="430" stroke="#333" stroke-width="1.5"></line>
+    <line x1="0" y1="430" x2="750" y2="430" stroke="#333" stroke-width="1.5"></line>
+
+    <!-- 起源 Box -->
+    <rect x="50" y="60" width="220" height="85" rx="8" fill="#F0FDF4"></rect>
+    <text x="160" y="85" text-anchor="middle" font-size="16" font-weight="bold" fill="#15803D">理念溯源</text>
+    <g font-size="12" fill="#374151">
+      <circle cx="70" cy="105" r="2" fill="#333"></circle><text x="80" y="108">建构主义学习观</text>
+      <circle cx="70" cy="122" r="2" fill="#333"></circle><text x="80" y="125">因材施教的传统智慧</text>
+    </g>
+    <path d="M160,145 L160,170" fill="none" stroke="#999" marker-end="url(#arrowhead-black)"></path>
+
+    <!-- 发展 Box -->
+    <rect x="530" y="-20" width="230" height="75" rx="8" fill="#F0FDFA"></rect>
+    <text x="645" y="5" text-anchor="middle" font-size="15" font-weight="bold" fill="#0D9488">未来演进</text>
+    <text x="645" y="25" text-anchor="middle" font-size="12">基于数字素养的全球</text>
+    <text x="645" y="40" text-anchor="middle" font-size="12">教育资源共建共享共赢</text>
+    <path d="M645,85 L645,65" fill="none" stroke="#999" marker-end="url(#arrowhead-black)"></path>
+
+    <!-- 逻辑流程图 -->
+    <g stroke-dasharray="3,3" stroke="#D1D5DB" fill="none">
+      <rect x="40" y="185" width="110" height="65"></rect>
+      <rect x="180" y="185" width="110" height="65"></rect>
+      <rect x="325" y="145" width="110" height="65"></rect>
+      <rect x="480" y="100" width="220" height="65"></rect>
+    </g>
+    <g font-size="12" fill="#374151" text-anchor="middle">
+      <text x="95" y="210">师生交互</text><text x="95" y="225">协同进化</text>
+      <text x="235" y="210">知识连接</text><text x="235" y="225">深度融合</text>
+      <text x="380" y="170">能力成长</text><text x="380" y="185">全面拓展</text>
+      <text x="590" y="135" font-size="16" font-weight="bold">构建智慧教育新生态</text>
+    </g>
+    <path d="M150,217 L175,217" fill="none" stroke="#999" marker-end="url(#arrowhead-black)"></path>
+    <path d="M290,217 Q305,217 320,195" fill="none" stroke="#999" marker-end="url(#arrowhead-black)"></path>
+    <path d="M435,177 Q455,177 475,150" fill="none" stroke="#999" marker-end="url(#arrowhead-black)"></path>
+
+    <!-- 编年史 -->
+    <g transform="translate(0, 260)">
+      <!-- 2012 -->
+      <rect x="20" y="30" width="140" height="110" fill="#EFF6FF"></rect>
+      <text x="35" y="55" font-size="14" font-weight="bold">2012</text>
+      <line x1="75" y1="40" x2="115" y2="70" stroke="#333" stroke-width="1"></line>
+      <text x="135" y="60" text-anchor="middle" font-size="8">数字化校园</text>
+      <text x="135" y="72" text-anchor="middle" font-size="8">建设元年</text>
+      <text x="90" y="105" text-anchor="middle" font-size="10" font-weight="bold">探索开放教育资源</text>
+      <text x="90" y="118" text-anchor="middle" font-size="10" font-weight="bold">共享机制初步建立</text>
+
+      <!-- 2013 -->
+      <rect x="170" y="30" width="140" height="110" fill="#EFF6FF"></rect>
+      <text x="185" y="55" font-size="14" font-weight="bold">2013</text>
+      <line x1="225" y1="40" x2="265" y2="70" stroke="#333" stroke-width="1"></line>
+      <text x="300" y="50" text-anchor="end" font-size="7.5">在线教育平台</text>
+      <text x="300" y="62" text-anchor="end" font-size="7.5">进入爆发式增长阶段</text>
+      <text x="240" y="95" text-anchor="middle" font-size="9" font-weight="bold">慕课课程体系建立</text>
+      <text x="240" y="108" text-anchor="middle" font-size="9" font-weight="bold">覆盖文理工农医等多</text>
+      <text x="240" y="121" text-anchor="middle" font-size="9" font-weight="bold">个学科专业领域</text>
+
+      <!-- 2017 -->
+      <rect x="320" y="30" width="140" height="110" fill="#EFF6FF"></rect>
+      <text x="335" y="55" font-size="14" font-weight="bold">2017</text>
+      <line x1="375" y1="40" x2="415" y2="70" stroke="#333" stroke-width="1"></line>
+      <text x="435" y="60" text-anchor="middle" font-size="8">智慧校园</text>
+      <text x="435" y="72" text-anchor="middle" font-size="8">2.0 标准发布</text>
+      <text x="390" y="105" text-anchor="middle" font-size="10" font-weight="bold">实现线上线下</text>
+      <text x="390" y="118" text-anchor="middle" font-size="10" font-weight="bold">教学空间的深度互联</text>
+
+      <!-- 2021 -->
+      <rect x="470" y="30" width="140" height="110" fill="#EFF6FF"></rect>
+      <text x="485" y="55" font-size="14" font-weight="bold">2021</text>
+      <line x1="525" y1="40" x2="565" y2="70" stroke="#333" stroke-width="1"></line>
+      <text x="585" y="65" text-anchor="start" font-size="10">元宇宙教学</text>
+      <text x="540" y="105" text-anchor="middle" font-size="10" font-weight="bold">构建全时域学习</text>
+      <text x="540" y="118" text-anchor="middle" font-size="10" font-weight="bold">智慧感知体系</text>
+
+      <!-- 2022 -->
+      <rect x="620" y="30" width="140" height="110" fill="#EFF6FF"></rect>
+      <text x="635" y="55" font-size="14" font-weight="bold">2022</text>
+      <line x1="675" y1="40" x2="715" y2="70" stroke="#333" stroke-width="1"></line>
+      <text x="735" y="60" text-anchor="middle" font-size="8">全民终身</text>
+      <text x="735" y="72" text-anchor="middle" font-size="8">学习社会构建</text>
+      <text x="690" y="105" text-anchor="middle" font-size="10" font-weight="bold">塑造人类文明发展</text>
+      <text x="690" y="118" text-anchor="middle" font-size="10" font-weight="bold">的高质量教育新范式</text>
+      
+      <path d="M760,60 L785,90 L760,120" fill="none" stroke="#D1D5DB" stroke-dasharray="3,3"></path>
+    </g>
+    
+    <!-- 最终标签 -->
+    <text x="740" y="455" text-anchor="end" font-size="18" font-weight="bold" fill="#374151">“学无止境”的教育愿景</text>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

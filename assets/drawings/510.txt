@@ -1,0 +1,159 @@
+<svg width="1000" height="850" viewBox="0 0 1000 850" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .text-main { font-family: 'Microsoft YaHei', 'SimHei', sans-serif; font-weight: bold; }
+      .text-light { font-family: 'Microsoft YaHei', 'SimSun', sans-serif; fill: #333; font-size: 14px; font-weight: normal; }
+      .title-text { fill: #ffffff; font-size: 26px; letter-spacing: 2px; }
+      .header-text { fill: #ffffff; font-size: 18px; }
+      
+      .dash-yellow { stroke: #f1c232; stroke-width: 2; fill: none; stroke-dasharray: 6,4; }
+      .dash-blue { stroke: #4a86e8; stroke-width: 2; fill: none; stroke-dasharray: 6,4; }
+      .dash-red { stroke: #f26c6c; stroke-width: 1.5; fill: none; stroke-dasharray: 5,3; }
+      
+      .arrow-blue { fill: #4a86e8; }
+      .arrow-yellow { fill: #f1c232; }
+      .line-sep { stroke: #fce5cd; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <!-- 背景底色 -->
+  <rect width="1000" height="850" fill="#ffffff"></rect>
+
+  <!-- 1. 顶部蓝色大标题区 -->
+  <rect x="110" y="30" width="780" height="50" rx="10" fill="#4a86e8"></rect>
+  <text x="500" y="65" text-anchor="middle" class="text-main title-text">跨学科项目式学习培育学生“高阶思维”的一体化路径研究</text>
+
+  <!-- 2. 身份演进轴 -->
+  <g transform="translate(0, 100)">
+    <!-- 红色U型边框 -->
+    <path d="M170 45 V15 H830 V45" stroke="#f26c6c" stroke-width="2" fill="none"></path>
+    
+    <text x="310" y="57" text-anchor="middle" class="text-main" font-size="18" fill="#333">基础感知</text>
+    <text x="439" y="57" text-anchor="middle" class="text-main" font-size="18" fill="#333">深度探究</text>
+    <text x="569" y="57" text-anchor="middle" class="text-main" font-size="18" fill="#333">协作解决</text>
+    <text x="699" y="56" text-anchor="middle" class="text-main" font-size="18" fill="#333">创新迁移</text>
+    
+    <!-- 黄色箭头 -->
+    <g transform="translate(0, 15)">
+      <path d="M365 0 H385" stroke="#f1c232" stroke-width="2"></path>
+      <polygon points="385,0 378,-5 378,5" class="arrow-yellow"></polygon>
+      <path d="M495 0 H515" stroke="#f1c232" stroke-width="2"></path>
+      <polygon points="515,0 508,-5 508,5" class="arrow-yellow"></polygon>
+      <path d="M625 0 H645" stroke="#f1c232" stroke-width="2"></path>
+      <polygon points="645,0 638,-5 638,5" class="arrow-yellow"></polygon>
+    </g>
+  </g>
+
+  <!-- 3. 三大核心维度标题及对齐箭头 -->
+  <!-- 左一 -->
+  <rect x="110" y="190" width="220" height="40" fill="#f26c6c"></rect>
+  <text x="220" y="216" text-anchor="middle" class="text-main header-text">整合跨学科的知识谱系</text>
+  <path d="M220 230 V260" stroke="#4a86e8" stroke-width="2" fill="none"></path>
+  <polygon points="220,268 214,258 226,258" class="arrow-blue"></polygon>
+
+  <!-- 中间 -->
+  <rect x="385" y="190" width="270" height="40" fill="#f26c6c"></rect>
+  <text x="520" y="216" text-anchor="middle" class="text-main header-text">优化思维驱动的研学机制</text>
+  <path d="M520 230 V260" stroke="#4a86e8" stroke-width="2" fill="none"></path>
+  <polygon points="520,268 514,258 526,258" class="arrow-blue"></polygon>
+
+  <!-- 右一 -->
+  <rect x="710" y="190" width="230" height="40" fill="#f26c6c"></rect>
+  <text x="825" y="216" text-anchor="middle" class="text-main header-text">夯实多维覆盖的支持保障</text>
+  <path d="M825 230 V260" stroke="#4a86e8" stroke-width="2" fill="none"></path>
+  <polygon points="825,268 819,258 831,258" class="arrow-blue"></polygon>
+
+  <!-- 4. 垂直侧边导航栏 -->
+  <g transform="translate(15, 300)">
+    <rect x="-2" y="-224" width="35" height="520" class="dash-red"></rect>
+    <text x="17" y="20" text-anchor="middle" class="text-main" font-size="18" style="writing-mode: tb; letter-spacing: 6px;">选题 - 调研 - 假设 - 论证 - 成果</text>
+  </g>
+
+  <!-- 5. 左侧板块 -->
+  <g transform="translate(60, 275)">
+    <rect x="0" y="0" width="280" height="400" rx="15" class="dash-yellow"></rect>
+    <rect x="15" y="30" width="250" height="100" fill="#d9ead3"></rect>
+    <text x="140" y="65" text-anchor="middle" class="text-main" font-size="18">纵向进阶</text>
+    <text x="140" y="90" text-anchor="middle" class="text-light">搭建由浅入深的“认知脚手架”</text>
+    <text x="140" y="115" text-anchor="middle" class="text-main" font-size="16">“观察、分析、评价”</text>
+
+    <rect x="15" y="145" width="250" height="100" fill="#d9ead3"></rect>
+    <text x="140" y="180" text-anchor="middle" class="text-main" font-size="18">横向融合</text>
+    <text x="140" y="215" text-anchor="middle" class="text-light">连接多学科视角的“逻辑支点”</text>
+    
+    <path d="M140 255 V295" stroke="#4a86e8" stroke-width="2"></path>
+    <polygon points="140,305 134,295 146,295" class="arrow-blue"></polygon>
+    
+    <rect x="15" y="315" width="250" height="70" fill="#f26c6c" rx="5"></rect>
+    <text x="140" y="345" text-anchor="middle" fill="white" class="text-main" font-size="15">兴趣 · 探索 · 迭代 · 创造</text>
+    <text x="140" y="370" text-anchor="middle" fill="white" class="text-main" font-size="15">构建知行合一的育人常态</text>
+  </g>
+
+  <!-- 6. 中间板块 -->
+  <g transform="translate(380, 275)">
+    <rect x="0" y="0" width="280" height="400" rx="15" class="dash-yellow"></rect>
+    <text x="140" y="45" text-anchor="middle" class="text-main" font-size="16">问题导向，筑牢探究思维根基</text>
+    <text x="140" y="70" text-anchor="middle" class="text-light">背景解码 - 任务驱动 - 方案构思 - 资源整合</text>
+    <line x1="20" y1="90" x2="260" y2="90" class="line-sep"></line>
+
+    <text x="140" y="125" text-anchor="middle" class="text-main" font-size="16">实践交互，升华深度学习认同</text>
+    <g class="text-light">
+      <text x="35" y="160">团队分工专业化</text>
+      <text x="75" y="185">场景模拟多元化</text>
+      <text x="115" y="210">阶段反馈动态化</text>
+      <text x="155" y="235">评价量规标准化</text>
+    </g>
+    <line x1="20" y1="260" x2="260" y2="260" class="line-sep"></line>
+
+    <text x="140" y="300" text-anchor="middle" class="text-main" font-size="16">成果外化，内化创新解决能力</text>
+    <text x="140" y="335" text-anchor="middle" class="text-light">“我为世界献一策”项目展示体系</text>
+
+    <!-- 侧边认知流标注 -->
+    <g transform="translate(290, 40)">
+      <text x="0" y="0" class="text-main" font-size="16">认知</text>
+      <path d="M15 15 V45" stroke="#f1c232" stroke-width="2"></path>
+      <polygon points="15,53 11,43 19,43" class="arrow-yellow"></polygon>
+      <text x="0" y="90" class="text-main" font-size="16">逻辑</text>
+      <path d="M15 105 V135" stroke="#f1c232" stroke-width="2"></path>
+      <polygon points="15,143 11,133 19,133" class="arrow-yellow"></polygon>
+      <text x="0" y="180" class="text-main" font-size="16">实践</text>
+    </g>
+  </g>
+
+  <!-- 7. 右侧板块 -->
+  <g transform="translate(710, 275)">
+    <rect x="0" y="0" width="230" height="400" rx="15" class="dash-blue"></rect>
+    <rect x="15" y="40" width="200" height="35" fill="#cfe2f3" rx="3"></rect>
+    <text x="115" y="63" text-anchor="middle" class="text-main" font-size="14">建立“学生成长电子档案”</text>
+    
+    <rect x="15" y="95" width="200" height="35" fill="#cfe2f3" rx="3"></rect>
+    <text x="115" y="118" text-anchor="middle" class="text-main" font-size="14">完善“综合素质”激励链</text>
+    
+    <rect x="15" y="150" width="200" height="35" fill="#cfe2f3" rx="3"></rect>
+    <text x="115" y="173" text-anchor="middle" class="text-main" font-size="14">构建“校内外”协同资源网</text>
+    
+    <rect x="15" y="205" width="200" height="35" fill="#cfe2f3" rx="3"></rect>
+    <text x="115" y="228" text-anchor="middle" class="text-main" font-size="14">营造开放式创新文化生态</text>
+    
+    <text x="115" y="305" text-anchor="middle" class="text-main" font-size="17">建设 “在线学习空间”</text>
+  </g>
+
+  <!-- 8. 交互箭头文字 -->
+  <g>
+    <path d="M340 450 Q360 490 380 530" class="dash-red" stroke-width="2"></path>
+    <polygon points="385,535 375,532 380,525" fill="#f26c6c"></polygon>
+    <text x="362" y="434" class="text-main" font-size="15" style="writing-mode: tb; fill: #333;">思启行</text>
+
+    <polygon points="335,745 345,742 340,735" fill="#f26c6c"></polygon>
+  </g>
+
+  <!-- 9. 底部总结区域 -->
+  <g transform="translate(110, 710)">
+    <rect x="0" y="0" width="805" height="110" rx="15" class="dash-yellow"></rect>
+    <ellipse cx="402" cy="55" rx="350" ry="40" fill="#f4cccc"></ellipse>
+    <text x="401" y="67" text-anchor="middle" class="text-main selected" font-size="26" fill="#333">为培养面向未来社会的核心素养奠定基础</text>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

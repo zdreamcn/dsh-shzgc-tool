@@ -1,0 +1,239 @@
+<svg width="1000" height="600" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- ================== 全局样式与滤镜 ================== -->
+    <style>
+      text { font-family: "Microsoft YaHei", "PingFang SC", "Heiti SC", sans-serif; }
+      .shadow { filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.25)); }
+      .soft-shadow { filter: drop-shadow(0px 4px 8px rgba(0,0,0,0.1)); }
+      .ribbon-shadow { filter: drop-shadow(0px 5px 5px rgba(0,0,0,0.3)); }
+      /* 新增：文字专用高对比度投影，防止白色文字在浅色背景看不清 */
+      .text-glow { filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.6)); }
+      .text-v { writing-mode: tb; letter-spacing: 4px; }
+    </style>
+    
+    <!-- ================== 渐变定义 ================== -->
+    
+    <!-- 蓝色圆柱体渐变 -->
+    <linearGradient id="cylinderBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#104e8b;stop-opacity:1"></stop>
+      <stop offset="30%" style="stop-color:#3498db;stop-opacity:1"></stop>
+      <stop offset="70%" style="stop-color:#3498db;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#104e8b;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 绿色卡片/按钮渐变 -->
+    <linearGradient id="cardGreen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#e9f7ef;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#d4efdf;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="btnGreen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#58d68d;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#28b463;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 紫色卡片/按钮渐变 -->
+    <linearGradient id="cardPurple" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#f4ecf7;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#e8daef;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="btnPurple" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#af7ac5;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#884ea0;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 中间飘带渐变 -->
+    <linearGradient id="ribbonBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#4a90e2;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#21618c;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 中间圆环四色渐变 (微调了黄色，让白色文字更显眼) -->
+    <linearGradient id="segYellow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f7dc6f;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#d4ac0d;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="segPurple" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#d2b4de;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#8e44ad;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="segBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#5dade2;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#2874a6;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="segGreen" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#58d68d;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#239b56;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 中心球体渐变 -->
+    <radialGradient id="centerGrad" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#ebf5fb;stop-opacity:1"></stop>
+    </radialGradient>
+    
+    <marker id="arrowGray" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
+        <path d="M0,0 L10,5 L0,10" fill="#bdc3c7"></path>
+    </marker>
+  </defs>
+
+  <!-- ================== 背景层 ================== -->
+  <path d="M20,60 H300 Q340,300 300,540 H20 Z" fill="#eafaf1" opacity="0.9"></path>
+  <path d="M300,60 Q340,300 300,540" fill="none" stroke="#a9dfbf" stroke-width="2"></path>
+
+  <path d="M980,60 H700 Q660,300 700,540 H980 Z" fill="#f5eef8" opacity="0.9"></path>
+  <path d="M700,60 Q660,300 700,540" fill="none" stroke="#d2b4de" stroke-width="2"></path>
+
+  <!-- ================== 左侧内容区域 ================== -->
+  <g transform="translate(40, 0)">
+    <g transform="translate(0, 110)">
+      <rect x="0" y="0" width="45" height="380" fill="url(#cylinderBlue)" class="shadow"></rect>
+      <ellipse cx="22.5" cy="0" rx="22.5" ry="8" fill="#5dade2"></ellipse>
+      <ellipse cx="22.5" cy="380" rx="22.5" ry="8" fill="#104e8b"></ellipse>
+      <text x="19.5" y="167" font-size="16" fill="white" text-anchor="middle" font-weight="bold" class="text-v">三阶视觉表现体系</text>
+    </g>
+
+    <text x="80" y="183" font-size="22" fill="#c0392b" font-weight="bold" class="text-v">造型技法研习主线</text>
+    <text x="115" y="183" font-size="22" fill="#000" font-weight="bold" class="text-v">设计规范应用准则</text>
+
+    <g transform="translate(145, 160)">
+        <g class="soft-shadow">
+            <rect width="140" height="60" rx="6" fill="url(#cardGreen)" stroke="#a9dfbf"></rect>
+            <text x="70" y="25" font-size="14" fill="#145a32" font-weight="bold" text-anchor="middle">主题探究式</text>
+            <text x="70" y="45" font-size="11" fill="#1e8449" text-anchor="middle">以经典艺术流派为引</text>
+        </g>
+        <g transform="translate(0, 85)" class="soft-shadow">
+            <rect width="140" height="60" rx="6" fill="url(#cardGreen)" stroke="#a9dfbf"></rect>
+            <text x="70" y="25" font-size="14" fill="#145a32" font-weight="bold" text-anchor="middle">分层临摹法</text>
+            <text x="70" y="45" font-size="11" fill="#1e8449" text-anchor="middle">单体速写→场景创作</text>
+        </g>
+        <g transform="translate(0, 170)" class="soft-shadow">
+            <rect width="140" height="60" rx="6" fill="url(#cardGreen)" stroke="#a9dfbf"></rect>
+            <text x="70" y="25" font-size="14" fill="#145a32" font-weight="bold" text-anchor="middle">风格重构练习</text>
+            <text x="70" y="45" font-size="11" fill="#1e8449" text-anchor="middle">尝试不同材质碰撞</text>
+        </g>
+    </g>
+
+    <g transform="translate(295, 275)" class="shadow">
+        <circle cx="0" cy="0" r="14" fill="url(#btnGreen)" stroke="white" stroke-width="2"></circle>
+        <path d="M-4,-4 L-8,0 L-4,4 M2,-4 L-2,0 L2,4" stroke="white" stroke-width="2" fill="none"></path>
+    </g>
+  </g>
+
+  <!-- ================== 右侧内容区域 ================== -->
+  <g transform="translate(680, 0)">
+    <g transform="translate(25, 275)" class="shadow">
+        <circle cx="-43" cy="0" r="14" fill="url(#btnPurple)" stroke="white" stroke-width="2" class=""></circle>
+        <path d="M-2,-4 L2,0 L-2,4 M4,-4 L8,0 L4,4" stroke="white" stroke-width="2" fill="none" class="" transform="translate(-43,0)"></path>
+    </g>
+
+    <g transform="translate(50, 160)">
+        <g class="soft-shadow">
+            <rect width="140" height="60" rx="6" fill="url(#cardPurple)" stroke="#d2b4de" class="" x="-52" y="0"></rect>
+            <text x="18" y="25" font-size="14" fill="#6c3483" font-weight="bold" text-anchor="middle" class="">共情代入法</text>
+            <text x="18" y="45" font-size="11" fill="#7d3c98" text-anchor="middle" class="">用户视角下的需求洞察</text>
+        </g>
+        <g transform="translate(0, 85)" class="soft-shadow">
+            <rect width="140" height="60" rx="6" fill="url(#cardPurple)" stroke="#d2b4de" class="" x="-52" y="0"></rect>
+            <text x="18" y="25" font-size="14" fill="#6c3483" font-weight="bold" text-anchor="middle" class="">古今对照法</text>
+            <text x="18" y="45" font-size="11" fill="#7d3c98" text-anchor="middle" class="">传统与现代审美碰撞</text>
+        </g>
+        <g transform="translate(0, 170)" class="soft-shadow">
+            <rect width="140" height="60" rx="6" fill="url(#cardPurple)" stroke="#d2b4de" class="" x="-52" y="0"></rect>
+            <text x="18" y="25" font-size="14" fill="#6c3483" font-weight="bold" text-anchor="middle" class="">头脑风暴法</text>
+            <text x="18" y="45" font-size="11" fill="#7d3c98" text-anchor="middle" class="">多维度的创意发散</text>
+        </g>
+    </g>
+
+    <text x="163" y="177" font-size="22" fill="#000" font-weight="bold" class="text-v">文化创意设计课题</text>
+    <text x="198" y="176" font-size="22" fill="#c0392b" font-weight="bold" class="text-v">人文素养浸润主线</text>
+
+    <g transform="translate(285, 110)">
+      <rect x="-52" y="0" width="45" height="380" fill="url(#cylinderBlue)" class="shadow"></rect>
+      <ellipse cx="-29.5" cy="0" rx="22.5" ry="8" fill="#5dade2" class=""></ellipse>
+      <ellipse cx="-29.5" cy="380" rx="22.5" ry="8" fill="#104e8b" class=""></ellipse>
+      <text x="-30.5" y="152" font-size="16" fill="white" text-anchor="middle" font-weight="bold" class="text-v">典型思维启发示例</text>
+    </g>
+  </g>
+
+  <!-- ================== 中间核心区域（已优化） ================== -->
+  <g transform="translate(500, 300)"> 
+    
+    <!-- 顶部总标题 -->
+    <g transform="translate(0, -260)">
+        <text x="0" y="12" font-size="20" fill="#1f618d" font-weight="bold" text-anchor="middle" class="">双轨并行教学模式</text>
+        <path d="M-8,10 L0,18 L8,10 M-8,16 L0,24 L8,16" fill="none" stroke="#27ae60" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="" transform="translate(0,14)"></path>
+    </g>
+
+    <!-- 蓝色飘带 -->
+    <g transform="translate(0, -190)" class="ribbon-shadow">
+        <path d="M-120,15 L-130,25 L-120,25 Z" fill="#154360"></path>
+        <path d="M120,15 L130,25 L120,25 Z" fill="#154360"></path>
+        <path d="M-125,0 Q0,-20 125,0 L125,45 Q0,25 -125,45 Z" fill="url(#ribbonBlue)"></path>
+        <path d="M-125,0 L-145,10 L-145,45 L-125,45 Z" fill="#4a90e2"></path>
+        <path d="M125,0 L145,10 L145,45 L125,45 Z" fill="#4a90e2"></path>
+        <text x="0" y="32" font-size="26" fill="white" font-weight="bold" text-anchor="middle" letter-spacing="2" class="text-glow">四维沉浸式体验</text>
+    </g>
+
+    <g transform="translate(0, -110)">
+        <text x="0" y="0" font-size="18" fill="#000" font-weight="bold" text-anchor="middle">艺术工坊+</text>
+        <text x="0" y="24" font-size="18" fill="#000" font-weight="bold" text-anchor="middle">写生采风</text>
+    </g>
+    
+    <!-- 箭头 -->
+    
+    <!-- === 核心圆环 (优化版：更宽，字号调整，增加文字投影) === -->
+    
+    <!-- 左侧黄色: 审美感知 -->
+    <path d="M-47.6,27.5 L-112.6,65 A130,130 0 0,1 -112.6,-65 L-47.6,-27.5 A55,55 0 0,0 -47.6,27.5 Z" fill="url(#segYellow)" stroke="white" stroke-width="2"></path>
+    <path d="M-92,53 A105,105 0 0,1 -92,-53" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6,4" opacity="0.8"></path>
+    <text x="-90" y="0" fill="white" font-weight="bold" font-size="14" class="text-v text-glow" text-anchor="middle" dominant-baseline="middle">审美感知</text>
+
+    <!-- 右侧紫色: 文化理解 -->
+    <path d="M47.6,-27.5 L112.6,-65 A130,130 0 0,1 112.6,65 L47.6,27.5 A55,55 0 0,0 47.6,-27.5 Z" fill="url(#segPurple)" stroke="white" stroke-width="2"></path>
+    <path d="M92,-53 A105,105 0 0,1 92,53" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6,4" opacity="0.8"></path>
+    <text x="90" y="0" fill="white" font-weight="bold" font-size="14" class="text-v text-glow" text-anchor="middle" dominant-baseline="middle">文化理解</text>
+
+    <!-- 左下蓝色: 艺术表现 -->
+    <path d="M-38.9,38.9 L-92,92 A130,130 0 0,0 -22.5,128 L-9.5,54 A55,55 0 0,1 -38.9,38.9 Z" fill="url(#segBlue)" stroke="white" stroke-width="2"></path>
+    <path d="M-74,74 A105,105 0 0,0 -18,103" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6,4" opacity="0.8"></path>
+    <text x="-41" y="86" fill="white" font-weight="bold" font-size="13" class="text-glow" text-anchor="middle" dominant-baseline="middle" transform="rotate(30 -30 79)" style="font-size: 13px;">艺术表现</text>
+
+    <!-- 右下绿色: 创意实践 -->
+    <path d="M9.5,54 L22.5,128 A130,130 0 0,0 92,92 L38.9,38.9 A55,55 0 0,1 9.5,54 Z" fill="url(#segGreen)" stroke="white" stroke-width="2"></path>
+    <path d="M18,103 A105,105 0 0,0 74,74" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6,4" opacity="0.8"></path>
+    <text x="30" y="79" fill="white" font-weight="bold" font-size="13" class="text-glow selected" text-anchor="middle" dominant-baseline="middle" transform="rotate(-30 36 55)" style="font-size: 13px;">创意实践</text>
+
+    <!-- 灰色循环箭头 -->
+    <path d="M-40,-25 A50,50 0 0,1 40,-25" fill="none" stroke="#bdc3c7" stroke-width="3" marker-end="url(#arrowGray)" class="" transform="translate(0,-6)"></path>
+    <path d="M40,25 A50,50 0 0,1 -40,25" fill="none" stroke="#bdc3c7" stroke-width="3" marker-end="url(#arrowGray)" class="" transform="translate(0,4)"></path>
+
+    <!-- 中心球体 -->
+    <circle cx="0" cy="0" r="45" fill="url(#centerGrad)" stroke="#d6dbdf" stroke-width="2" class="shadow"></circle>
+    <g clip-path="url(#circleClip)">
+        <defs><clipPath id="circleClip"><circle cx="0" cy="0" r="45"></circle></clipPath></defs>
+        <path d="M-50,10 Q-25,0 0,10 T50,10 V50 H-50 Z" fill="#5dade2" opacity="0.9"></path>
+        <path d="M-50,20 Q-25,30 0,20 T50,20 V50 H-50 Z" fill="#2e86c1" opacity="0.8"></path>
+    </g>
+    <g transform="translate(0, -10)">
+        <path d="M-15,-5 L-15,-18 L0,-18 L0,-24 L15,-24 L15,-5 Z M-18,-5 H18" fill="none" stroke="#3498db" stroke-width="2"></path>
+        <rect x="-11" y="-14" width="7" height="6" fill="#ecf0f1" stroke="#3498db"></rect>
+        <rect x="4" y="-20" width="7" height="6" fill="#ecf0f1" stroke="#3498db"></rect>
+    </g>
+    <text x="0" y="5" font-size="9" fill="#154360" font-weight="bold" text-anchor="middle">虚实场景结合</text>
+
+    <g transform="translate(-60, 150)">
+        <path d="M0,0 L10,-10 L20,0 M10,-10 V20" fill="none" stroke="#27ae60" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        <text x="10" y="40" font-size="14" fill="#000" font-weight="bold" text-anchor="middle">理论-实践</text>
+        <text x="10" y="60" font-size="14" fill="#000" font-weight="bold" text-anchor="middle">结合</text>
+    </g>
+    <g transform="translate(60, 150)">
+        <path d="M0,0 L10,-10 L20,0 M10,-10 V20" fill="none" stroke="#27ae60" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        <text x="10" y="40" font-size="14" fill="#000" font-weight="bold" text-anchor="middle">校内-校外</text>
+        <text x="10" y="60" font-size="14" fill="#000" font-weight="bold" text-anchor="middle">联动</text>
+    </g>
+
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,319 @@
+<svg width="1200" height="650" viewBox="0 0 1200 650" xmlns="http://www.w3.org/2000/svg" style="font-family: 'Microsoft YaHei', 'SimHei', sans-serif; background-color: white;">
+
+  <!-- Definitions for gradients and markers -->
+  <defs>
+    <style>
+      .text-title { font-size: 24px; font-weight: bold; fill: #333; }
+      .text-white { fill: white; text-anchor: middle; dominant-baseline: middle; }
+      .text-dark { fill: #2c3e50; }
+      .text-blue { fill: #2c4c7c; font-weight: bold; }
+      .text-orange { fill: #e67e22; font-weight: bold; }
+      .bg-blue { fill: #3b5986; }
+      .bg-blue-light { fill: #eef2f8; }
+      .bg-orange { fill: #f5a623; }
+      .bg-orange-light { fill: #fff5e0; }
+      .border-blue { stroke: #3b5986; stroke-width: 2; fill: none; }
+      .border-orange { stroke: #f5a623; stroke-width: 2; fill: none; }
+      .box-shadow { filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.2)); }
+    </style>
+  </defs>
+
+  <!-- 1. Top Title -->
+  <text x="598" y="22" text-anchor="middle" class="text-title" fill="#2c4c7c">“五阶递进 创思合一” 项目探究式教学策略</text>
+
+  <!-- 2. Top Headers (Blue Bars) -->
+  <g transform="translate(0, 50)">
+    <!-- Left Header -->
+    <path d="M400,0 h180 l20,15 l-20,15 h-180 a10,10 0 0 1 -10,-10 v-10 a10,10 0 0 1 10,-10" class="bg-blue"></path>
+    <text x="500" y="20" class="text-white" font-size="14">聚焦创新思维</text>
+
+    <!-- Right Header -->
+    <path d="M740,0 h280 a10,10 0 0 1 10,10 v10 a10,10 0 0 1 -10,10 h-280 l-20,-15 z" class="bg-blue"></path>
+    <text x="880" y="20" class="text-white" font-size="14">赋能终身学习</text>
+  </g>
+
+  <!-- 3. Left Section: Radial Diagram (The Wheel) -->
+  <g transform="translate(150, 200)">
+    <!-- Vertical Label Box -->
+    <rect x="-100" y="-80" width="30" height="160" rx="5" class="bg-blue"></rect>
+    <text x="-85" y="0" class="text-white" font-size="16" writing-mode="tb" text-anchor="middle">构建知识坐标</text>
+
+    <!-- The Wheel -->
+    <g transform="translate(70, 0)">
+      <!-- Center -->
+      <circle r="30" fill="#f5a623" stroke="white" stroke-width="2"></circle>
+      <text x="0" y="-5" class="text-white" font-size="10">创新</text>
+      <text x="0" y="8" class="text-white" font-size="10">素养</text>
+
+      <!-- Petals (8 segments) -->
+      <!-- Top -->
+      <path d="M-15,-32 L-25,-80 L25,-80 L15,-32 Z" class="bg-orange"></path>
+      <text x="0" y="-55" class="text-white" font-size="9">跨界</text>
+      <text x="0" y="-45" class="text-white" font-size="9">知识面</text>
+      
+      <!-- Top Right -->
+      <g transform="rotate(45)">
+        <path d="M-15,-32 L-25,-80 L25,-80 L15,-32 Z" class="bg-blue"></path>
+        <text x="-1" y="-47" class="text-white" font-size="9" transform="rotate(-45, 0, -55)">批判</text>
+        <text x="6" y="-56" class="text-white" font-size="9" transform="rotate(-45, 0, -45)">性思维</text>
+      </g>
+
+      <!-- Right -->
+      <g transform="rotate(90)">
+        <path d="M-15,-32 L-25,-80 L25,-80 L15,-32 Z" class="bg-blue"></path>
+        <text x="6" y="-50" class="text-white" font-size="9" transform="rotate(-90, 0, -50)">团队协作力</text>
+      </g>
+
+      <!-- Bottom Right -->
+      <g transform="rotate(135)">
+        <path d="M-15,-32 L-25,-80 L25,-80 L15,-32 Z" class="bg-orange"></path>
+        <text x="0" y="-55" class="text-white" font-size="9" transform="rotate(-135, 0, -55)">逻辑</text>
+        <text x="6" y="-45" class="text-white" font-size="9" transform="rotate(-135, 0, -45)">推理能力</text>
+      </g>
+
+      <!-- Bottom -->
+      <g transform="rotate(180)">
+        <path d="M-15,-32 L-25,-80 L25,-80 L15,-32 Z" class="bg-blue"></path>
+        <text x="0" y="-55" class="text-white" font-size="9" transform="rotate(-180, 0, -55)">问题</text>
+        <text x="0" y="-45" class="text-white" font-size="9" transform="rotate(-180, 0, -45)">解决力</text>
+      </g>
+
+      <!-- Bottom Left -->
+      <g transform="rotate(225)">
+        <path d="M-15,-32 L-25,-80 L25,-80 L15,-32 Z" class="bg-orange"></path>
+        <text x="1" y="-51" class="text-white" font-size="9" transform="rotate(-225, 0, -55)">数字</text>
+        <text x="-7" y="-42" class="text-white" font-size="9" transform="rotate(-225, 0, -45)">素养力</text>
+      </g>
+
+      <!-- Left -->
+      <g transform="rotate(270)">
+        <path d="M-15,-32 L-25,-80 L25,-80 L15,-32 Z" class="bg-blue"></path>
+        <text x="0" y="-55" class="text-white" font-size="9" transform="rotate(-270, 0, -55)">媒介</text>
+        <text x="-9" y="-36" class="text-white" font-size="9" transform="rotate(-270, 0, -45)">表达力</text>
+      </g>
+
+      <!-- Top Left -->
+      <g transform="rotate(315)">
+        <path d="M-15,-32 L-25,-80 L25,-80 L15,-32 Z" class="bg-blue"></path>
+        <text x="0" y="-55" class="text-white" font-size="9" transform="rotate(-315, 0, -55)">创新</text>
+        <text x="-9" y="-60" class="text-white" font-size="9" transform="rotate(-315, 0, -45)">意志力</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- 4. Middle Section: Three Main Boxes -->
+  
+  <!-- Box 1: Determine Training Tasks -->
+  <g transform="translate(390, 110)">
+    <rect x="0" y="0" width="230" height="150" rx="10" fill="#fff5e0" stroke="#f5a623" stroke-width="1"></rect>
+    <path d="M0,10 a10,10 0 0 1 10,-10 h210 a10,10 0 0 1 10,10 v20 h-230 z" class="bg-blue"></path>
+    <text x="115" y="20" class="text-white" font-size="14">确立探究课题</text>
+    
+    <text x="115" y="50" text-anchor="middle" class="text-blue" font-size="14" font-weight="bold">8个项目实战环节</text>
+    
+    <!-- Task List -->
+    <g transform="translate(15, 70)" font-size="12" fill="#333">
+      <text x="0" y="0">文献深度调研</text> <text x="100" y="0" class="text-blue">环节1</text> <text x="145" y="0" class="text-blue">环节2</text>
+      <text x="0" y="20">创意方案构思</text> <text x="100" y="20" class="text-blue">环节3</text> <text x="145" y="20" class="text-blue">环节4</text>
+      <text x="0" y="40">模型逻辑建模</text> <text x="100" y="40" class="text-blue">环节5</text> <text x="145" y="40" class="text-blue">环节6</text>
+      <text x="0" y="60">成果原型制作</text> <text x="100" y="60" class="text-blue">环节7</text> <text x="145" y="60" class="text-blue">环节8</text>
+    </g>
+  </g>
+
+  <!-- Arrow -->
+  <polygon points="630,185 650,185 640,195" fill="#f5a623"></polygon>
+  
+  <!-- Box 2: Design Teaching -->
+  <g transform="translate(670, 110)">
+    <path d="M0,10 a10,10 0 0 1 10,-10 h200 a10,10 0 0 1 10,10 v20 h-220 z" fill="#f5a623"></path>
+    <text x="110" y="20" class="text-white" font-size="14">优化教学互动</text>
+    <rect x="0" y="30" width="220" height="120" rx="0" fill="#3b5986"></rect>
+    
+    <g transform="translate(110, 50)" fill="white" font-size="12" text-anchor="middle">
+      <text y="0">理论知识系统引导</text>
+      <line x1="-80" y1="8" x2="80" y2="8" stroke="white" stroke-width="0.5" opacity="0.5"></line>
+      <text y="25">经典案例沉浸分析</text>
+      <line x1="-80" y1="33" x2="80" y2="33" stroke="white" stroke-width="0.5" opacity="0.5"></line>
+      <text y="50">互动式脑力激荡</text>
+      <line x1="-80" y1="58" x2="80" y2="58" stroke="white" stroke-width="0.5" opacity="0.5"></line>
+      <text y="75">实践操作规范演示</text>
+    </g>
+  </g>
+
+  <!-- Box 3: Context -->
+  <g transform="translate(900, 110)">
+    <path d="M0,10 a10,10 0 0 1 10,-10 h200 a10,10 0 0 1 10,10 v20 h-220 z" fill="#f5a623"></path>
+    <text x="110" y="20" class="text-white" font-size="14">嵌入真实场景</text>
+    <rect x="0" y="30" width="220" height="120" rx="0" fill="#3b5986"></rect>
+    
+    <g transform="translate(110, 50)" fill="white" font-size="12" text-anchor="middle">
+      <text y="0">开放式实验室</text>
+      <line x1="-80" y1="8" x2="80" y2="8" stroke="white" stroke-width="0.5" opacity="0.5"></line>
+      <text y="25">社会化实地调研</text>
+      <line x1="-80" y1="33" x2="80" y2="33" stroke="white" stroke-width="0.5" opacity="0.5"></line>
+      <text y="50">模拟职场路演</text>
+      <line x1="-80" y1="58" x2="80" y2="58" stroke="white" stroke-width="0.5" opacity="0.5"></line>
+      <text y="75">行业级成果发布</text>
+    </g>
+  </g>
+  
+  <!-- Outer Frame for Boxes -->
+  <rect x="370" y="38" width="770" height="240" rx="15" fill="none" stroke="#3b5986" stroke-width="2" class=""></rect>
+
+
+  <!-- 5. Mid Divider (Train / Combat) -->
+  <g transform="translate(50, 300)">
+    <defs>
+      <linearGradient id="gradBar" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" style="stop-color:#f5a623;stop-opacity:1"></stop>
+        <stop offset="50%" style="stop-color:#ffffff;stop-opacity:1"></stop>
+        <stop offset="100%" style="stop-color:#3b5986;stop-opacity:1"></stop>
+      </linearGradient>
+    </defs>
+    <!-- Task Driven Arrow Background -->
+    <path d="M350,0 L500,0 L520,15 L500,30 L350,30 Z" fill="#fff5e0" class="multi-selected" transform="translate(102,-4)"></path>
+    <text x="542" y="16" text-anchor="middle" fill="#f5a623" font-weight="bold" class="selected multi-selected">问题导向</text>
+
+    <!-- Main Bar -->
+    <rect x="0" y="35" width="900" height="8" fill="url(#gradBar)" rx="4"></rect>
+    
+    <!-- Badges -->
+    <circle cx="340" cy="39" r="20" fill="#f5a623" stroke="white" stroke-width="2"></circle>
+    <text x="340" y="44" text-anchor="middle" fill="white" font-weight="bold" font-size="16">学</text>
+    
+    <circle cx="730" cy="39" r="20" fill="#3b5986" stroke="white" stroke-width="2"></circle>
+    <text x="730" y="44" text-anchor="middle" fill="white" font-weight="bold" font-size="16">创</text>
+  </g>
+
+  <!-- 6. Main Matrix (5 Steps) -->
+  <g transform="translate(50, 350)">
+    <!-- Outline Box -->
+    <rect x="0" y="0" width="840" height="185" rx="10" stroke="#f5a623" stroke-width="2" fill="none"></rect>
+    
+    <!-- Left Labels -->
+    <g transform="translate(10, 20)">
+      <rect x="0" y="0" width="120" height="60" rx="5" fill="#3b5986"></rect>
+      <text x="60" y="20" class="text-white" font-size="14" font-weight="bold">五阶演进</text>
+      <text x="60" y="38" class="text-white" font-size="10">遵循认知发展</text>
+      <text x="60" y="50" class="text-white" font-size="10">与技能习得规律</text>
+
+      <rect x="0" y="80" width="120" height="60" rx="5" fill="#f5a623"></rect>
+      <text x="60" y="100" class="text-white" font-size="14" font-weight="bold">五力迸发</text>
+      <text x="60" y="118" class="text-white" font-size="10">塑造思维广度</text>
+      <text x="60" y="130" class="text-white" font-size="10">成就卓越创造力</text>
+    </g>
+
+    <!-- Arrow Steps Group -->
+    <g transform="translate(140, 20)">
+      <!-- Step 1 -->
+      <g transform="translate(0, 0)">
+        <path d="M0,0 h110 l15,30 l-15,30 h-110 l15,-30 Z" fill="#3b5986"></path>
+        <text x="60" y="20" class="text-white" font-size="16" font-weight="bold">萌发</text>
+        <text x="60" y="45" class="text-white" font-size="10">感知领域问题</text>
+        
+        <path d="M0,80 h110 l15,30 l-15,30 h-110 l15,-30 Z" fill="#fff5e0"></path>
+        <text x="32" y="104" class="text-dark" font-size="16" font-weight="bold">识力</text>
+        <text x="32" y="129" class="text-dark" font-size="10">洞察现象本质</text>
+      </g>
+      
+      <!-- Step 2 -->
+      <g transform="translate(130, 0)">
+        <path d="M0,0 h110 l15,30 l-15,30 h-110 l15,-30 Z" fill="#3b5986"></path>
+        <text x="60" y="20" class="text-white" font-size="16" font-weight="bold">构思</text>
+        <text x="60" y="45" class="text-white" font-size="10">形成初步设想</text>
+        
+        <path d="M0,80 h110 l15,30 l-15,30 h-110 l15,-30 Z" fill="#f5a623"></path>
+        <text x="32" y="104" class="text-dark" font-size="16" font-weight="bold">思力</text>
+        <text x="32" y="129" class="text-dark" font-size="10">激发思维活性</text>
+      </g>
+
+      <!-- Step 3 -->
+      <g transform="translate(260, 0)">
+        <path d="M0,0 h110 l15,30 l-15,30 h-110 l15,-30 Z" fill="#3b5986"></path>
+        <text x="60" y="20" class="text-white" font-size="16" font-weight="bold">探究</text>
+        <text x="60" y="45" class="text-white" font-size="10">深度实验论证</text>
+        
+        <path d="M0,80 h110 l15,30 l-15,30 h-110 l15,-30 Z" fill="#fff5e0"></path>
+        <text x="32" y="104" class="text-dark" font-size="16" font-weight="bold">探力</text>
+        <text x="32" y="129" class="text-dark" font-size="10">掌握研究工具</text>
+      </g>
+
+      <!-- Step 4 -->
+      <g transform="translate(390, 0)">
+        <path d="M0,0 h110 l15,30 l-15,30 h-110 l15,-30 Z" fill="#3b5986"></path>
+        <text x="60" y="20" class="text-white" font-size="16" font-weight="bold">验证</text>
+        <text x="60" y="45" class="text-white" font-size="10">多维数据复核</text>
+        
+        <path d="M0,80 h110 l15,30 l-15,30 h-110 l15,-30 Z" fill="#fff5e0"></path>
+        <text x="32" y="104" class="text-dark" font-size="16" font-weight="bold">证力</text>
+        <text x="32" y="129" class="text-dark" font-size="10">完善逻辑链条</text>
+      </g>
+
+      <!-- Step 5 -->
+      <g transform="translate(520, 0)">
+        <path d="M0,0 h110 l15,30 l-15,30 h-110 l15,-30 Z" fill="#3b5986"></path>
+        <text x="60" y="20" class="text-white" font-size="16" font-weight="bold">内化</text>
+        <text x="60" y="45" class="text-white" font-size="10">产出创新成果</text>
+        
+        <path d="M0,80 h110 l15,30 l-15,30 h-110 l15,-30 Z" fill="#fff5e0"></path>
+        <text x="32" y="104" class="text-dark" font-size="16" font-weight="bold">化力</text>
+        <text x="32" y="129" class="text-dark" font-size="10">形成创新习惯</text>
+      </g>
+    </g>
+
+    <!-- Right Side Summary Box -->
+    <g transform="translate(850, 20)">
+        <!-- Top part -->
+        <path d="M0,0 h190 a10,10 0 0 1 10,10 v70 h-200 v-70 a10,10 0 0 1 0,-10" fill="#3b5986" class="" transform="translate(17,-11)"></path>
+        <text x="117" y="9" class="text-white" font-size="16" font-weight="bold">深度学习</text>
+        <text x="117" y="34" class="text-white" font-size="16" font-weight="bold">知行合一</text>
+        <text x="117" y="59" class="text-white" font-size="12">构建高保真模拟教学</text>
+
+        <!-- Connector Arrow -->
+        <polygon points="-10,65 5,75 -10,85" fill="#f5a623" class="" transform="translate(6,-3)"></polygon>
+
+        <!-- Bottom part -->
+        <path d="M0,90 h200 v70 a10,10 0 0 1 -10,10 h-190 a0,0 0 0 1 0,0 v-70 l10,-10" fill="#f5a623" class="" transform="translate(17,-11)"></path>
+        <text x="117" y="104" class="text-white" font-size="16" font-weight="bold">学创一体</text>
+        <text x="117" y="124" class="text-white" font-size="16" font-weight="bold">产学互进</text>
+        <text x="117" y="144" class="text-white" font-size="12">助力科研职业生涯</text>
+    </g>
+  </g>
+
+  <!-- 7. Footer Bars -->
+  <g transform="translate(110, 550)">
+    <!-- Row 1 Left -->
+    <g>
+        <rect x="0" y="0" width="420" height="35" rx="17" fill="#3b5986"></rect>
+        <text x="210" y="18" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="16">
+            逻辑构建: <tspan fill="#f5a623" font-size="20">学</tspan>理论，<tspan fill="#f5a623" font-size="20">创</tspan>体系
+        </text>
+    </g>
+    <!-- Row 2 Left -->
+    <g transform="translate(0, 45)">
+        <rect x="0" y="0" width="420" height="35" rx="17" fill="#3b5986"></rect>
+        <text x="210" y="18" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="16">
+            数据驱动: <tspan fill="#f5a623" font-size="20">学</tspan>分析，<tspan fill="#f5a623" font-size="20">创</tspan>价值
+        </text>
+    </g>
+
+    <!-- Row 1 Right -->
+    <g transform="translate(510, 0)">
+        <rect x="0" y="0" width="420" height="35" rx="17" fill="#3b5986"></rect>
+        <text x="210" y="18" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="16">
+            协作沟通: <tspan fill="#f5a623" font-size="20">学</tspan>表达，<tspan fill="#f5a623" font-size="20">创</tspan>共识
+        </text>
+    </g>
+    <!-- Row 2 Right -->
+    <g transform="translate(510, 45)">
+        <rect x="0" y="0" width="420" height="35" rx="17" fill="#3b5986"></rect>
+        <text x="210" y="18" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="16">
+            技术应用: <tspan fill="#f5a623" font-size="20">学</tspan>工具，<tspan fill="#f5a623" font-size="20">创</tspan>成果
+        </text>
+    </g>
+  </g>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

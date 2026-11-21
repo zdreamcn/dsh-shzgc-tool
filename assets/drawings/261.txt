@@ -1,0 +1,395 @@
+<svg width="1200" height="1600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600">
+  <!-- 定义渐变和样式 -->
+  <defs>
+    <!-- 箭头标记 -->
+    <marker id="arrowEnd" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#555"></polygon>
+    </marker>
+    <marker id="arrowBoth" markerWidth="10" markerHeight="10" refX="1" refY="3" orient="auto">
+      <polygon points="10 0, 0 3, 10 6" fill="#555"></polygon>
+    </marker>
+    <!-- 渐变定义 -->
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#e8f4f8;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#d0e8f0;stop-opacity:1"></stop>
+    </linearGradient>
+    <linearGradient id="grad2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#f5f5f5;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#e0e0e0;stop-opacity:1"></stop>
+    </linearGradient>
+  </defs>
+
+  <!-- 整体标题 -->
+  <rect x="50" y="30" width="1100" height="70" fill="#2c5f7a" stroke="#1a3d4f" stroke-width="2" rx="8"></rect>
+  <text x="600" y="72" text-anchor="middle" font-family="Arial, sans-serif" font-size="32" font-weight="bold" fill="white">智能制造系统演进与优化研究</text>
+
+  <!-- ========== 第一层级：左单框 + 右侧多框矩阵 ========== -->
+  <g id="layer1">
+    <!-- 左侧大框 -->
+    <rect x="60" y="140" width="380" height="320" fill="none" stroke="#666" stroke-width="3" stroke-dasharray="15,8"></rect>
+    <rect x="80" y="160" width="340" height="60" fill="#4a90a4" stroke="#2c5f7a" stroke-width="2" rx="6"></rect>
+    <text x="250" y="198" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="white">技术演进追踪</text>
+    
+    <!-- 左侧嵌套子模块 -->
+    <rect x="90" y="240" width="150" height="80" fill="#d0e8f0" stroke="#4a90a4" stroke-width="1.5" rx="4"></rect>
+    <text x="165" y="265" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#333">自动化阶段</text>
+    <text x="165" y="285" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">机械替代</text>
+    <text x="165" y="302" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">流程优化</text>
+    
+    <rect x="260" y="240" width="150" height="80" fill="#b8dce8" stroke="#4a90a4" stroke-width="1.5" rx="4"></rect>
+    <text x="335" y="265" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#333">数字化阶段</text>
+    <text x="335" y="285" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">数据采集</text>
+    <text x="335" y="302" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">信息集成</text>
+    
+    <rect x="90" y="340" width="320" height="100" fill="#a0d4e4" stroke="#4a90a4" stroke-width="2" rx="4"></rect>
+    <text x="250" y="370" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#333">智能化阶段</text>
+    <rect x="100" y="385" width="95" height="45" fill="white" stroke="#4a90a4" stroke-width="1" rx="3"></rect>
+    <text x="147" y="412" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#333">机器学习</text>
+    <rect x="205" y="385" width="95" height="45" fill="white" stroke="#4a90a4" stroke-width="1" rx="3"></rect>
+    <text x="252" y="412" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#333">预测维护</text>
+    <rect x="310" y="385" width="95" height="45" fill="white" stroke="#4a90a4" stroke-width="1" rx="3"></rect>
+    <text x="357" y="412" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#333">自主决策</text>
+
+    <!-- 右侧密集矩阵区域 -->
+    <rect x="480" y="140" width="660" height="320" fill="none" stroke="#666" stroke-width="3" stroke-dasharray="15,8"></rect>
+    
+    <!-- 右上标题 -->
+    <rect x="500" y="160" width="620" height="45" fill="url(#grad1)" stroke="#4a90a4" stroke-width="2" rx="6"></rect>
+    <text x="810" y="190" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#2c5f7a">关键技术维度分析</text>
+    
+    <!-- 右侧6x3矩阵 -->
+    <rect x="510" y="220" width="190" height="55" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="605" y="242" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#333">感知层技术</text>
+    <text x="605" y="260" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#666">传感器网络/IoT设备</text>
+    
+    <rect x="710" y="220" width="190" height="55" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="805" y="242" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#333">网络层技术</text>
+    <text x="805" y="260" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#666">5G/工业以太网</text>
+    
+    <rect x="910" y="220" width="190" height="55" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="1005" y="242" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#333">平台层技术</text>
+    <text x="1005" y="260" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#666">云计算/边缘计算</text>
+    
+    <rect x="510" y="285" width="190" height="55" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="605" y="307" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#333">数据处理</text>
+    <text x="605" y="325" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#666">大数据分析</text>
+    
+    <rect x="710" y="285" width="190" height="55" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="805" y="307" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#333">智能算法</text>
+    <text x="805" y="325" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#666">深度学习/强化学习</text>
+    
+    <rect x="910" y="285" width="190" height="55" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="1005" y="307" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#333">安全防护</text>
+    <text x="1005" y="325" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#666">工控安全/加密</text>
+    
+    <rect x="510" y="350" width="285" height="95" fill="#d0d0d0" stroke="#666" stroke-width="2" rx="4"></rect>
+    <text x="652" y="375" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#333">应用层集成</text>
+    <rect x="520" y="390" width="125" height="45" fill="white" stroke="#666" stroke-width="1" rx="2"></rect>
+    <text x="582" y="417" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#333">生产执行系统</text>
+    <rect x="660" y="390" width="125" height="45" fill="white" stroke="#666" stroke-width="1" rx="2"></rect>
+    <text x="722" y="417" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#333">资源管理系统</text>
+    
+    <rect x="815" y="350" width="285" height="95" fill="#d0d0d0" stroke="#666" stroke-width="2" rx="4"></rect>
+    <text x="957" y="375" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#333">协同优化</text>
+    <rect x="825" y="390" width="125" height="45" fill="white" stroke="#666" stroke-width="1" rx="2"></rect>
+    <text x="887" y="417" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#333">供应链协同</text>
+    <rect x="965" y="390" width="125" height="45" fill="white" stroke="#666" stroke-width="1" rx="2"></rect>
+    <text x="1027" y="417" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#333">跨域数据交换</text>
+    
+    <!-- 虚线分组框 -->
+    <rect x="505" y="215" width="600" height="130" fill="none" stroke="#4a90a4" stroke-width="1.5" stroke-dasharray="6,3" rx="4"></rect>
+    <rect x="505" y="345" width="600" height="105" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="6,3" rx="4"></rect>
+  </g>
+
+  <!-- 垂直主轴箭头1 -->
+  <line x1="600" y1="470" x2="600" y2="520" stroke="#333" stroke-width="4" marker-end="url(#arrowEnd)"></line>
+
+  <!-- ========== 第二层级：左侧三分 + 右侧单个大框 ========== -->
+  <g id="layer2">
+    <rect x="60" y="540" width="450" height="380" fill="none" stroke="#666" stroke-width="3" stroke-dasharray="12,6"></rect>
+    
+    <!-- 左侧标题 -->
+    <rect x="80" y="560" width="410" height="50" fill="#6b8e9f" stroke="#4a6b7a" stroke-width="2" rx="6"></rect>
+    <text x="285" y="593" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="white">系统性能评估体系</text>
+    
+    <!-- 三个并列大框 -->
+    <g id="left-three-columns">
+      <!-- 第一列 -->
+      <rect x="75" y="625" width="125" height="280" fill="url(#grad2)" stroke="#4a6b7a" stroke-width="2" rx="4"></rect>
+      <rect x="85" y="635" width="105" height="35" fill="#8ab4c4" stroke="#4a6b7a" stroke-width="1" rx="3"></rect>
+      <text x="137" y="658" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#333">效率指标</text>
+      
+      <rect x="85" y="680" width="105" height="45" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="137" y="698" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">设备综合</text>
+      <text x="137" y="712" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">效率OEE</text>
+      
+      <rect x="85" y="735" width="105" height="45" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="137" y="753" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">生产周期</text>
+      <text x="137" y="767" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">时间</text>
+      
+      <rect x="85" y="790" width="105" height="45" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="137" y="808" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">资源利用率</text>
+      
+      <rect x="85" y="845" width="105" height="50" fill="#e0e0e0" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="137" y="868" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">能源消耗</text>
+      <text x="137" y="882" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">效率</text>
+      
+      <!-- 第二列 -->
+      <rect x="215" y="625" width="125" height="280" fill="url(#grad2)" stroke="#4a6b7a" stroke-width="2" rx="4"></rect>
+      <rect x="225" y="635" width="105" height="35" fill="#8ab4c4" stroke="#4a6b7a" stroke-width="1" rx="3"></rect>
+      <text x="277" y="658" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#333">质量指标</text>
+      
+      <rect x="225" y="680" width="105" height="45" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="277" y="698" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">产品合格率</text>
+      
+      <rect x="225" y="735" width="105" height="45" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="277" y="753" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">缺陷检测</text>
+      <text x="277" y="767" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">准确率</text>
+      
+      <rect x="225" y="790" width="105" height="45" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="277" y="808" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">工艺稳定性</text>
+      
+      <rect x="225" y="845" width="105" height="50" fill="#e0e0e0" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="277" y="868" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">质量追溯</text>
+      <text x="277" y="882" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">完整性</text>
+      
+      <!-- 第三列 -->
+      <rect x="355" y="625" width="125" height="280" fill="url(#grad2)" stroke="#4a6b7a" stroke-width="2" rx="4"></rect>
+      <rect x="365" y="635" width="105" height="35" fill="#8ab4c4" stroke="#4a6b7a" stroke-width="1" rx="3"></rect>
+      <text x="417" y="658" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#333">柔性指标</text>
+      
+      <rect x="365" y="680" width="105" height="45" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="417" y="698" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">快速响应</text>
+      <text x="417" y="712" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">能力</text>
+      
+      <rect x="365" y="735" width="105" height="45" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="417" y="753" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">产品多样性</text>
+      
+      <rect x="365" y="790" width="105" height="45" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="417" y="808" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">批量弹性</text>
+      
+      <rect x="365" y="845" width="105" height="50" fill="#e0e0e0" stroke="#999" stroke-width="1" rx="2"></rect>
+      <text x="417" y="868" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">重构适应性</text>
+    </g>
+
+    <!-- 右侧单个大框 -->
+    <rect x="550" y="540" width="590" height="380" fill="none" stroke="#666" stroke-width="3" stroke-dasharray="12,6"></rect>
+    
+    <rect x="570" y="560" width="550" height="50" fill="#7a9aaa" stroke="#5a7a8a" stroke-width="2" rx="6"></rect>
+    <text x="845" y="593" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="white">智能决策优化模型</text>
+    
+    <!-- 大框内嵌套结构 -->
+    <rect x="585" y="630" width="530" height="120" fill="#e8f0f5" stroke="#5a7a8a" stroke-width="2" rx="5"></rect>
+    <text x="850" y="660" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#333">数据驱动层</text>
+    
+    <rect x="600" y="675" width="155" height="60" fill="white" stroke="#7a9aaa" stroke-width="1.5" rx="3"></rect>
+    <text x="677" y="695" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#555">实时数据采集</text>
+    <text x="677" y="710" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#555">与清洗</text>
+    <text x="677" y="725" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#777">时序/结构化数据</text>
+    
+    <rect x="770" y="675" width="155" height="60" fill="white" stroke="#7a9aaa" stroke-width="1.5" rx="3"></rect>
+    <text x="847" y="695" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#555">特征工程与</text>
+    <text x="847" y="710" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#555">降维处理</text>
+    <text x="847" y="725" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#777">PCA/自编码器</text>
+    
+    <rect x="940" y="675" width="155" height="60" fill="white" stroke="#7a9aaa" stroke-width="1.5" rx="3"></rect>
+    <text x="1017" y="695" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#555">知识图谱</text>
+    <text x="1017" y="710" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#555">构建</text>
+    <text x="1017" y="725" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#777">关系推理</text>
+    
+    <rect x="585" y="770" width="530" height="135" fill="#d8e5ed" stroke="#5a7a8a" stroke-width="2" rx="5"></rect>
+    <text x="850" y="800" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#333">模型优化层</text>
+    
+    <rect x="600" y="820" width="240" height="70" fill="white" stroke="#7a9aaa" stroke-width="1.5" rx="3"></rect>
+    <text x="720" y="842" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">多目标优化算法</text>
+    <rect x="610" y="855" width="95" height="25" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+    <text x="657" y="872" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#666">遗传算法</text>
+    <rect x="715" y="855" width="115" height="25" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+    <text x="772" y="872" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#666">粒子群优化</text>
+    
+    <rect x="860" y="820" width="240" height="70" fill="white" stroke="#7a9aaa" stroke-width="1.5" rx="3"></rect>
+    <text x="980" y="842" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#555">强化学习决策</text>
+    <rect x="870" y="855" width="100" height="25" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+    <text x="920" y="872" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#666">Q-Learning</text>
+    <rect x="980" y="855" width="110" height="25" fill="#f5f5f5" stroke="#999" stroke-width="1" rx="2"></rect>
+    <text x="1035" y="872" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#666">深度强化学习</text>
+    
+    <!-- 横向连接线 -->
+    <line x1="755" y1="705" x2="770" y2="705" stroke="#555" stroke-width="2" marker-end="url(#arrowEnd)"></line>
+    <line x1="925" y1="705" x2="940" y2="705" stroke="#555" stroke-width="2" marker-end="url(#arrowEnd)"></line>
+    <line x1="720" y1="750" x2="720" y2="770" stroke="#555" stroke-width="2" marker-end="url(#arrowEnd)"></line>
+    <line x1="980" y1="750" x2="980" y2="770" stroke="#555" stroke-width="2" marker-end="url(#arrowEnd)"></line>
+  </g>
+
+  <!-- 横向关联线 -->
+  <line x1="285" y1="765" x2="550" y2="765" stroke="#888" stroke-width="2" stroke-dasharray="8,4" marker-end="url(#arrowEnd)"></line>
+
+  <!-- 垂直主轴箭头2 -->
+  <line x1="600" y1="930" x2="600" y2="980" stroke="#333" stroke-width="4" marker-end="url(#arrowEnd)"></line>
+
+  <!-- ========== 第三层级：复杂网络结构 ========== -->
+  <g id="layer3">
+    <rect x="60" y="1000" width="1080" height="280" fill="none" stroke="#666" stroke-width="3" stroke-dasharray="12,6"></rect>
+    
+    <!-- 中心核心框 -->
+    <rect x="465" y="1020" width="270" height="80" fill="#5a8a9f" stroke="#3a6a7f" stroke-width="3" rx="8"></rect>
+    <text x="600" y="1050" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="white">协同制造网络</text>
+    <text x="600" y="1075" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="white">多主体交互平台</text>
+    
+    <!-- 左上节点群 -->
+    <rect x="80" y="1030" width="130" height="50" fill="#c8d8e0" stroke="#5a8a9f" stroke-width="1.5" rx="4"></rect>
+    <text x="145" y="1060" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#333">设备层代理</text>
+    
+    <rect x="80" y="1095" width="130" height="50" fill="#c8d8e0" stroke="#5a8a9f" stroke-width="1.5" rx="4"></rect>
+    <text x="145" y="1125" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#333">车间层代理</text>
+    
+    <rect x="80" y="1160" width="130" height="50" fill="#c8d8e0" stroke="#5a8a9f" stroke-width="1.5" rx="4"></rect>
+    <text x="145" y="1190" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#333">工厂层代理</text>
+    
+    <!-- 左下密集小框 -->
+    <rect x="235" y="1140" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="275" y="1162" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">任务分配</text>
+    
+    <rect x="235" y="1185" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="275" y="1207" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">负载均衡</text>
+    
+    <rect x="235" y="1230" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="275" y="1252" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">冲突消解</text>
+    
+    <rect x="330" y="1140" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="370" y="1162" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">资源调度</text>
+    
+    <rect x="330" y="1185" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="370" y="1207" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">协议协商</text>
+    
+    <rect x="330" y="1230" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="370" y="1252" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">契约管理</text>
+    
+    <!-- 右上节点群 -->
+    <rect x="990" y="1030" width="130" height="50" fill="#c8d8e0" stroke="#5a8a9f" stroke-width="1.5" rx="4"></rect>
+    <text x="1055" y="1060" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#333">供应链节点</text>
+    
+    <rect x="990" y="1095" width="130" height="50" fill="#c8d8e0" stroke="#5a8a9f" stroke-width="1.5" rx="4"></rect>
+    <text x="1055" y="1125" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#333">物流网络</text>
+    
+    <rect x="990" y="1160" width="130" height="50" fill="#c8d8e0" stroke="#5a8a9f" stroke-width="1.5" rx="4"></rect>
+    <text x="1055" y="1190" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#333">客户接口</text>
+    
+    <!-- 右下密集小框 -->
+    <rect x="805" y="1140" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="845" y="1162" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">需求预测</text>
+    
+    <rect x="805" y="1185" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="845" y="1207" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">库存优化</text>
+    
+    <rect x="805" y="1230" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="845" y="1252" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">配送路径</text>
+    
+    <rect x="900" y="1140" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="940" y="1162" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">订单追踪</text>
+    
+    <rect x="900" y="1185" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="940" y="1207" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">质量反馈</text>
+    
+    <rect x="900" y="1230" width="80" height="35" fill="#e8e8e8" stroke="#999" stroke-width="1" rx="3"></rect>
+    <text x="940" y="1252" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">服务响应</text>
+    
+    <!-- 复杂连接线网络 -->
+    <!-- 左侧到中心 -->
+    <line x1="210" y1="1055" x2="465" y2="1055" stroke="#666" stroke-width="2" marker-end="url(#arrowEnd)"></line>
+    <line x1="210" y1="1120" x2="465" y2="1070" stroke="#666" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrowEnd)"></line>
+    <line x1="210" y1="1185" x2="465" y2="1085" stroke="#666" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrowEnd)"></line>
+    
+    <!-- 中心到右侧 -->
+    <line x1="735" y1="1055" x2="990" y2="1055" stroke="#666" stroke-width="2" marker-end="url(#arrowEnd)"></line>
+    <line x1="735" y1="1070" x2="990" y2="1120" stroke="#666" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrowEnd)"></line>
+    <line x1="735" y1="1085" x2="990" y2="1185" stroke="#666" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrowEnd)"></line>
+    
+    <!-- 左下小框到中心 -->
+    <line x1="315" y1="1157" x2="465" y2="1100" stroke="#888" stroke-width="1" stroke-dasharray="3,2"></line>
+    <line x1="410" y1="1157" x2="465" y2="1100" stroke="#888" stroke-width="1" stroke-dasharray="3,2"></line>
+    
+    <!-- 中心到右下小框 -->
+    <line x1="735" y1="1100" x2="805" y2="1157" stroke="#888" stroke-width="1" stroke-dasharray="3,2"></line>
+    <line x1="735" y1="1100" x2="900" y2="1157" stroke="#888" stroke-width="1" stroke-dasharray="3,2"></line>
+    
+    <!-- 斜向反馈线 -->
+    <line x1="885" y1="1247" x2="315" y2="1247" stroke="#999" stroke-width="1.5" stroke-dasharray="6,3" marker-start="url(#arrowBoth)" marker-end="url(#arrowBoth)"></line>
+    
+    <!-- 虚线分组 -->
+    <rect x="75" y="1025" width="340" height="245" fill="none" stroke="#5a8a9f" stroke-width="1.5" stroke-dasharray="8,4" rx="6"></rect>
+    <rect x="785" y="1025" width="340" height="245" fill="none" stroke="#5a8a9f" stroke-width="1.5" stroke-dasharray="8,4" rx="6"></rect>
+  </g>
+
+  <!-- 垂直主轴箭头3 -->
+  <line x1="600" y1="1290" x2="600" y2="1330" stroke="#333" stroke-width="4" marker-end="url(#arrowEnd)"></line>
+
+  <!-- ========== 第四层级：不对称结果展示 ========== -->
+  <g id="layer4">
+    <rect x="60" y="1350" width="1080" height="239" fill="none" stroke="#666" stroke-width="3" stroke-dasharray="15,8" class="selected"></rect>
+    
+    <!-- 顶部标题条 -->
+    <rect x="80" y="1370" width="1040" height="45" fill="#3d5a6b" stroke="#2a3d4b" stroke-width="2" rx="6"></rect>
+    <text x="600" y="1400" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="white">实施路径与预期成效</text>
+    
+    <!-- 左侧阶梯式结构 -->
+    <rect x="90" y="1435" width="200" height="45" fill="#7fa8b8" stroke="#5a8a9f" stroke-width="2" rx="4"></rect>
+    <text x="190" y="1463" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="white">短期目标（1年）</text>
+    
+    <rect x="100" y="1490" width="180" height="40" fill="#d0e8f0" stroke="#7fa8b8" stroke-width="1.5" rx="3"></rect>
+    <text x="190" y="1513" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#333">基础设施部署完成</text>
+    
+    <rect x="110" y="1540" width="160" height="30" fill="#e8f4f8" stroke="#7fa8b8" stroke-width="1" rx="3"></rect>
+    <text x="190" y="1559" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">数据接口标准化</text>
+    
+    <!-- 中部流程链 -->
+    <rect x="330" y="1435" width="140" height="60" fill="#8fb8c8" stroke="#5a8a9f" stroke-width="2" rx="4"></rect>
+    <text x="400" y="1460" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="white">中期目标</text>
+    <text x="400" y="1480" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="white">（2-3年）</text>
+    
+    <line x1="290" y1="1465" x2="330" y2="1465" stroke="#ff6b35" stroke-width="3" marker-end="url(#arrowEnd)"></line>
+    
+    <rect x="340" y="1505" width="120" height="30" fill="#d0e8f0" stroke="#7fa8b8" stroke-width="1" rx="3"></rect>
+    <text x="400" y="1524" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">智能化改造60%</text>
+    
+    <rect x="340" y="1545" width="120" height="30" fill="#e8f4f8" stroke="#7fa8b8" stroke-width="1" rx="3"></rect>
+    <text x="400" y="1564" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">效率提升30%</text>
+    
+    <!-- 右侧大块成效展示 -->
+    <rect x="510" y="1435" width="610" height="135" fill="url(#grad2)" stroke="#5a8a9f" stroke-width="2" rx="5"></rect>
+    
+    <rect x="530" y="1450" width="280" height="50" fill="#9fc8d8" stroke="#6a9aaa" stroke-width="1.5" rx="4"></rect>
+    <text x="670" y="1480" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#333">长期愿景（5年）</text>
+    
+    <rect x="530" y="1510" width="130" height="50" fill="white" stroke="#7fa8b8" stroke-width="1" rx="3"></rect>
+    <text x="595" y="1528" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#555">全面智能化</text>
+    <text x="595" y="1545" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#777">无人工厂雏形</text>
+    
+    <rect x="680" y="1510" width="130" height="50" fill="white" stroke="#7fa8b8" stroke-width="1" rx="3"></rect>
+    <text x="745" y="1528" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#555">成本降低50%</text>
+    <text x="745" y="1545" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#777">质量稳定性99%</text>
+    
+    <rect x="830" y="1450" width="270" height="110" fill="#b8d8e8" stroke="#6a9aaa" stroke-width="2" rx="4"></rect>
+    <text x="965" y="1475" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#333">生态系统构建</text>
+    <rect x="845" y="1490" width="115" height="30" fill="white" stroke="#7fa8b8" stroke-width="1" rx="2"></rect>
+    <text x="902" y="1510" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">跨企业协同</text>
+    <rect x="970" y="1490" width="115" height="30" fill="white" stroke="#7fa8b8" stroke-width="1" rx="2"></rect>
+    <text x="1027" y="1510" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">区域网络形成</text>
+    <rect x="845" y="1528" width="115" height="30" fill="white" stroke="#7fa8b8" stroke-width="1" rx="2"></rect>
+    <text x="902" y="1548" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">标准体系输出</text>
+    <rect x="970" y="1528" width="115" height="30" fill="white" stroke="#7fa8b8" stroke-width="1" rx="2"></rect>
+    <text x="1027" y="1548" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">国际竞争力</text>
+    
+    <!-- 连接箭头 -->
+    <line x1="470" y1="1465" x2="510" y2="1465" stroke="#ff6b35" stroke-width="3" marker-end="url(#arrowEnd)"></line>
+    <line x1="670" y1="1500" x2="670" y2="1510" stroke="#666" stroke-width="2" marker-end="url(#arrowEnd)"></line>
+    <line x1="810" y1="1505" x2="830" y2="1505" stroke="#666" stroke-width="2" marker-end="url(#arrowEnd)"></line>
+    
+    <!-- 虚线分组框 -->
+    <rect x="85" y="1430" width="210" height="150" fill="none" stroke="#5a8a9f" stroke-width="1.5" stroke-dasharray="6,3" rx="4"></rect>
+    <rect x="325" y="1430" width="150" height="150" fill="none" stroke="#5a8a9f" stroke-width="1.5" stroke-dasharray="6,3" rx="4"></rect>
+  </g>
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,155 @@
+<!--?xml version="1.0" encoding="utf-8"?-->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 841.9 595.3" style="enable-background:new 0 0 841.9 595.3;" xml:space="preserve" width="841.9" height="595.3">
+<style type="text/css">
+  .st0{fill:#F1EFFB;stroke:#5041D8;stroke-width:1.5;stroke-miterlimit:10;}
+  .st1{fill:#FEF6E9;stroke:#CEA03A;stroke-width:1.5;stroke-miterlimit:10;}
+  .st2{fill:#E8F6EF;stroke:#009944;stroke-width:1.5;stroke-miterlimit:10;}
+  .st3{fill:#FAE4E9;stroke:#C30D23;stroke-width:1.5;stroke-miterlimit:10;}
+  .st4{fill:#5041D8;}
+  .st5{fill:#CEA03A;}
+  .st6{fill:#009944;}
+  .st7{fill:#C30D23;}
+  .st8{fill:#FFFFFF;}
+  .st9{fill:none;stroke:#231815;stroke-width:0.7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3,3;}
+  .st10{fill:#231815;}
+  .st11{font-family:'SourceHanSansSC-Bold-GBpc-EUC-H';}
+  .st12{font-size:16px;}
+  .st13{font-size:14px;}
+  .st14{font-size:12px;}
+  .st15{font-size:10px;}
+  .st16{fill:#EFEDFC;}
+  .st17{fill:none;stroke:#5041D8;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5,5;}
+  .st18{fill:none;stroke:#CEA03A;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5,5;}
+</style>
+
+<!-- 外框架 - 四个角落的研究领域 -->
+<!-- 左上 - 机器学习 -->
+<rect class="st0" x="90" y="120" width="180" height="90" rx="8"></rect>
+<circle class="st4" cx="120" cy="165" r="20"></circle>
+<text class="st8 st11 st13" transform="matrix(1 0 0 1 110 170)">ML</text>
+
+<!-- 右上 - 深度学习 -->
+<rect class="st1" x="572" y="120" width="180" height="90" rx="8"></rect>
+<circle class="st5" cx="722" cy="165" r="20"></circle>
+<text class="st8 st11 st13" transform="matrix(1 0 0 1 712 170)">DL</text>
+
+<!-- 左下 - 统计分析 -->
+<rect class="st2" x="90" y="385" width="180" height="90" rx="8"></rect>
+<circle class="st6" cx="120" cy="430" r="20"></circle>
+<text class="st10 st11 st13" transform="matrix(1 0 0 1 110 435)">统计</text>
+
+<!-- 右下 - 大数据处理 -->
+<rect class="st3" x="572" y="385" width="180" height="90" rx="8"></rect>
+<circle class="st7" cx="722" cy="430" r="20"></circle>
+<text class="st8 st11 st13" transform="matrix(1 0 0 1 708 435)">大数据</text>
+
+<!-- 中心交汇区域 - 四个椭圆交叠 -->
+<g transform="translate(421, 297.5)">
+  <!-- 椭圆1 - 左上 -->
+  <ellipse class="st16" cx="-30" cy="-30" rx="80" ry="50" transform="rotate(-45 -30 -30)" opacity="0.8"></ellipse>
+  <!-- 椭圆2 - 右上 -->
+  <ellipse class="st1" cx="30" cy="-30" rx="80" ry="50" transform="rotate(45 30 -30)" opacity="0.8"></ellipse>
+  <!-- 椭圆3 - 左下 -->
+  <ellipse class="st2" cx="-29" cy="30" rx="80" ry="50" transform="rotate(45 -30 30)" opacity="0.8"></ellipse>
+  <!-- 椭圆4 - 右下 -->
+  <ellipse class="st3" cx="30" cy="30" rx="80" ry="50" transform="rotate(-45 30 30)" opacity="0.8"></ellipse>
+  
+  <!-- 中心核心文字 -->
+  <rect class="st8" x="-45" y="-20" width="90" height="40" rx="5" stroke="#231815" stroke-width="1.5"></rect>
+  <text class="st7 st11 st12" text-anchor="middle" x="0" y="5">智能融合</text>
+</g>
+
+<!-- 连接线 - 虚线箭头 -->
+<!-- 左上到中心 -->
+<g>
+  <line class="st17" x1="270" y1="165" x2="360" y2="260"></line>
+  <polygon class="st4" points="358,256 366,260 358,264"></polygon>
+</g>
+
+<!-- 右上到中心 -->
+<g>
+  <line class="st18" x1="572" y1="165" x2="482" y2="260"></line>
+  <polygon class="st5" points="484,256 476,260 484,264"></polygon>
+</g>
+
+<!-- 左下到中心 -->
+<g>
+  <line class="st17" x1="270" y1="430" x2="360" y2="335"></line>
+  <polygon class="st6" points="358,339 366,335 358,331"></polygon>
+</g>
+
+<!-- 右下到中心 -->
+<g>
+  <line class="st18" x1="572" y1="430" x2="482" y2="335"></line>
+  <polygon class="st7" points="484,339 476,335 484,331"></polygon>
+</g>
+
+<!-- 中间层次 - 技术框架 -->
+<g transform="translate(421, 180)">
+  <rect class="st8" x="-60" y="-15" width="120" height="30" rx="15" stroke="#5041D8" stroke-width="1.5"></rect>
+  <text class="st4 st11 st13" text-anchor="middle" x="0" y="5">神经网络架构</text>
+</g>
+
+<g transform="translate(421, 415)">
+  <rect class="st8" x="-60" y="-15" width="120" height="30" rx="15" stroke="#009944" stroke-width="1.5"></rect>
+  <text class="st6 st11 st13" text-anchor="middle" x="0" y="5">数据流管道</text>
+</g>
+
+<!-- 左侧标注 -->
+<g transform="translate(180, 297.5)">
+  <rect class="st8" x="-50" y="-15" width="100" height="30" rx="5" stroke="#CEA03A" stroke-width="1"></rect>
+  <text class="st5 st11 st14" text-anchor="middle" x="0" y="5">特征工程</text>
+</g>
+
+<!-- 右侧标注 -->
+<g transform="translate(662, 297.5)">
+  <rect class="st8" x="-50" y="-15" width="100" height="30" rx="5" stroke="#C30D23" stroke-width="1"></rect>
+  <text class="st7 st11 st14" text-anchor="middle" x="0" y="5">模型优化</text>
+</g>
+
+<!-- 文字标注 -->
+<text class="st10 st11 st13" transform="matrix(1 0 0 1 145 165)">监督学习</text>
+<text class="st10 st11 st13" transform="matrix(1 0 0 1 145 185)">非监督学习</text>
+<text class="st10 st11 st15" transform="matrix(1 0 0 1 105 200)">聚类、分类、回归</text>
+
+<text class="st10 st11 st13" transform="matrix(1 0 0 1 600 165)">卷积网络</text>
+<text class="st10 st11 st13" transform="matrix(1 0 0 1 600 185)">循环网络</text>
+<text class="st10 st11 st15" transform="matrix(1 0 0 1 585 200)">CNN、RNN、Transformer</text>
+
+<text class="st10 st11 st13" transform="matrix(1 0 0 1 145 430)">描述统计</text>
+<text class="st10 st11 st13" transform="matrix(1 0 0 1 145 450)">推断统计</text>
+<text class="st10 st11 st15" transform="matrix(1 0 0 1 105 465)" x="0" y="1">假设检验、相关分析</text>
+
+<text class="st10 st11 st13" transform="matrix(1 0 0 1 600 430)">分布式计算</text>
+<text class="st10 st11 st13" transform="matrix(1 0 0 1 600 450)">流式处理</text>
+<text class="st10 st11 st15" transform="matrix(1 0 0 1 585 465)">Spark、Hadoop、Flink</text>
+
+<!-- 环形标注 -->
+<g transform="translate(421, 297.5)">
+  
+  
+  
+  
+</g>
+
+<!-- 标题 -->
+<text class="st10 st11 st12" transform="matrix(1 0 0 1 340 90)">数据科学与人工智能融合架构</text>
+
+<!-- 底部说明 -->
+<text class="st10 st11 st15" transform="matrix(1 0 0 1 320 520)">图1.9 跨学科智能系统集成框架与技术路线</text>
+
+<!-- 装饰性元素 -->
+<circle class="st9" cx="421" cy="297.5" r="150" fill="none"></circle>
+
+<!-- 角落装饰 -->
+<g>
+  <polyline class="st9" points="70,100 70,90 80,90"></polyline>
+  <polyline class="st9" points="762,100 762,90 752,90"></polyline>
+  <polyline class="st9" points="70,495 70,505 80,505"></polyline>
+  <polyline class="st9" points="762,495 762,505 752,505"></polyline>
+</g>
+
+<text class="st10 st11 st15" transform="matrix(1 0 0 1 105 465)" x="222" y="-161" style="opacity: 1; font-size: 11px;" font-size="11">数据驱动</text><text class="st10 st11 st15" transform="matrix(1 0 0 1 105 465)" x="296" y="-228" style="opacity: 1; font-size: 11px;" font-size="11">算法融合</text><text class="st10 st11 st15" transform="matrix(1 0 0 1 105 465)" x="366" y="-161" style="opacity: 1; font-size: 11px;" font-size="11">模型集成</text><text class="st10 st11 st15 selected" transform="matrix(1 0 0 1 105 465)" x="298" y="-93" style="opacity: 1; font-size: 11px;" font-size="11">识别发现</text></svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：

@@ -1,0 +1,362 @@
+<svg width="900" height="600" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg">
+  <!-- ==================== 定义与样式 (完全保持原样) ==================== -->
+  <defs>
+    <!-- 1. 左侧棕色柱体渐变 -->
+    <linearGradient id="brownGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#8B4513;stop-opacity:1"></stop> 
+      <stop offset="50%" style="stop-color:#A0522D;stop-opacity:1"></stop> 
+      <stop offset="100%" style="stop-color:#5e2f0d;stop-opacity:1"></stop> 
+    </linearGradient>
+
+    <!-- 2. 右侧蓝色柱体渐变 -->
+    <linearGradient id="blueGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#104E8B;stop-opacity:1"></stop> 
+      <stop offset="50%" style="stop-color:#1C4E80;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#0b345d;stop-opacity:1"></stop>
+    </linearGradient>
+
+    <!-- 3. 顶部3D方块侧面阴影 -->
+    <linearGradient id="greenShadow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#1F563C;stop-opacity:1"></stop>
+      <stop offset="100%" style="stop-color:#143d2a;stop-opacity:1"></stop>
+    </linearGradient>
+    
+    <!-- 箭头定义 -->
+    <marker id="greyArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#999999"></path>
+    </marker>
+    <marker id="greenArrowHead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 z" fill="#2E7D58"></path>
+    </marker>
+    <marker id="redArrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 z" fill="#D22B2B"></path>
+    </marker>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="100%" height="100%" fill="white" class=""></rect>
+
+  <!-- ==================== 第一层：最底层的大背景连接线 (灰色回路) ==================== -->
+  
+  <!-- 左上回路 -->
+  <polyline points="100,160 100,70 180,70" fill="none" stroke="#8DAEA2" stroke-width="4" marker-end="url(#greyArrow)" class=""></polyline>
+  <!-- 中上回路连接 -->
+  <polyline points="320,70 360,70" fill="none" stroke="#8DAEA2" stroke-width="4" marker-end="url(#greyArrow)" class="selected" transform="translate(9,0)"></polyline>
+  <!-- 右上回路 -->
+  <polyline points="800,160 800,70 720,70" fill="none" stroke="#8DAEA2" stroke-width="4" marker-end="url(#greyArrow)"></polyline>
+  <!-- 中右上回路连接 -->
+  <polyline points="580,70 540,70" fill="none" stroke="#8DAEA2" stroke-width="4" marker-end="url(#greyArrow)"></polyline>
+  
+  <!-- 底部大回路 -->
+  <polyline points="100,430 100,480 300,480" fill="none" stroke="#8DAEA2" stroke-width="4" marker-end="url(#greyArrow)" class="" transform="translate(-1,0)"></polyline>
+  <polyline points="800,430 800,480 600,480" fill="none" stroke="#8DAEA2" stroke-width="4" marker-end="url(#greyArrow)"></polyline>
+
+
+  <!-- ==================== 第二层：顶部三大模块 ==================== -->
+  <g transform="translate(0, 10)">
+    <!-- 1. 核心素养 -->
+    <g transform="translate(180, 40)">
+      <polygon points="0,0 130,0 145,-15 15,-15" fill="url(#greenShadow)"></polygon> <!-- 顶面 -->
+      <polygon points="130,0 130,40 145,25 145,-15" fill="url(#greenShadow)"></polygon> <!-- 侧面 -->
+      <rect x="0" y="0" width="130" height="40" fill="#2E7D58"></rect>
+      <text x="65" y="26" font-family="SimHei" font-size="18" fill="white" text-anchor="middle" font-weight="bold">核心素养</text>
+    </g>
+    <!-- 2. 深度学习 -->
+    <g transform="translate(385, 40)">
+      <polygon points="0,0 130,0 145,-15 15,-15" fill="url(#greenShadow)"></polygon>
+      <polygon points="130,0 130,40 145,25 145,-15" fill="url(#greenShadow)"></polygon>
+      <rect x="0" y="0" width="130" height="40" fill="#2E7D58"></rect>
+      <text x="65" y="26" font-family="SimHei" font-size="18" fill="white" text-anchor="middle" font-weight="bold">深度学习</text>
+      <!-- 下方“路径”标签 -->
+      <path d="M40,40 L90,40 L80,55 L50,55 Z" fill="#C8E6C9" opacity="0.6"></path>
+      <text x="63" y="55" font-family="SimHei" font-size="12" fill="#1b4d36" text-anchor="middle" font-weight="bold" class="">路径</text>
+    </g>
+    <!-- 3. 思维进阶 -->
+    <g transform="translate(590, 40)">
+      <polygon points="0,0 130,0 145,-15 15,-15" fill="url(#greenShadow)"></polygon>
+      <polygon points="130,0 130,40 145,25 145,-15" fill="url(#greenShadow)"></polygon>
+      <rect x="0" y="0" width="130" height="40" fill="#2E7D58"></rect>
+      <text x="65" y="26" font-family="SimHei" font-size="18" fill="white" text-anchor="middle" font-weight="bold">思维进阶</text>
+    </g>
+  </g>
+
+  <!-- ==================== 第三层：左右侧柱体 ==================== -->
+  
+  <!-- 左侧：探究实践 -->
+  <g transform="translate(70, 0)">
+    <text x="30" y="62" font-family="SimHei" font-size="14" fill="#333" text-anchor="middle" font-weight="bold" class="">学习内驱力</text>
+    <g transform="translate(5, 160)">
+      <ellipse cx="25" cy="31" rx="25" ry="8" fill="#5e2f0d" class=""></ellipse>
+      <rect x="0" y="30" width="50" height="130" fill="url(#brownGradient)" class=""></rect>
+      <ellipse cx="25" cy="161" rx="25" ry="8" fill="url(#brownGradient)" class=""></ellipse>
+      <text x="24" y="91" font-family="SimHei" font-size="20" fill="white" text-anchor="middle" font-weight="bold" writing-mode="tb" letter-spacing="4" class="">探究实践</text>
+    </g>
+  </g>
+
+  <!-- 右侧：教学评测 -->
+  <g transform="translate(770, 0)">
+    <text x="30" y="65" font-family="SimHei" font-size="14" fill="#333" text-anchor="middle" font-weight="bold" class="">双向反馈</text>
+    <g transform="translate(5, 160)">
+      <ellipse cx="25" cy="31" rx="25" ry="8" fill="#0b345d" class=""></ellipse>
+      <rect x="0" y="31" width="50" height="130" fill="url(#blueGradient)" class=""></rect>
+      <ellipse cx="25" cy="161" rx="25" ry="8" fill="url(#blueGradient)" class=""></ellipse>
+      <text x="25" y="95" font-family="SimHei" font-size="20" fill="white" text-anchor="middle" font-weight="bold" writing-mode="tb" letter-spacing="4" class="">教学评测</text>
+    </g>
+  </g>
+
+  <!-- ==================== 第四层：核心逻辑区 (中央菱形与交互) ==================== -->
+  
+  <!-- 中央淡色菱形背景 -->
+  <polygon points="450,110 700,250 450,400 200,250" fill="#F4F9F6" stroke="#e0e0e0" stroke-width="1"></polygon>
+
+  <!-- 四条对角线虚线箭头及文字 (底层) -->
+  <!-- 1. 左上 -->
+  <path d="M220,95 L390,200" stroke="#999" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#greyArrow)"></path>
+  <text x="300" y="145" font-family="SimHei" font-size="12" fill="#666" transform="rotate(32, 300, 145)" text-anchor="middle">跨学科知识融合</text>
+  
+  <!-- 2. 右上 -->
+  <path d="M680,95 L510,200" stroke="#999" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#greyArrow)"></path>
+  <text x="600" y="145" font-family="SimHei" font-size="12" fill="#666" transform="rotate(-32, 600, 145)" text-anchor="middle">多元智能理论</text>
+  
+  <!-- 3. 左下 -->
+  <path d="M150,300 L390,420" stroke="#999" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#greyArrow)"></path>
+  <text x="268" y="354" font-family="SimHei" font-size="12" fill="#666" transform="rotate(28, 270, 360)" text-anchor="middle" class="">项目式学习法</text>
+  
+  <!-- 4. 右下 -->
+  <path d="M750,300 L510,420" stroke="#999" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#greyArrow)"></path>
+  <text x="630" y="352" font-family="SimHei" font-size="12" fill="#666" transform="rotate(-28, 630, 360)" text-anchor="middle" class="">家校共育网络</text>
+
+  <!-- 内部红色虚线交互 (中层) -->
+  <!-- 左上弧线 -->
+  <path d="M340,170 Q390,180 430,210" fill="none" stroke="#D22B2B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#redArrow)"></path>
+  <!-- 右上弧线 -->
+  <path d="M560,170 Q510,180 470,210" fill="none" stroke="#D22B2B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#redArrow)"></path>
+  <!-- 水平线 -->
+  <line x1="320" y1="215" x2="370" y2="215" stroke="#D22B2B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#redArrow)"></line>
+  <line x1="580" y1="215" x2="530" y2="215" stroke="#D22B2B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#redArrow)"></line>
+
+  <!-- ==================== 第五层：功能模块与标签 ==================== -->
+
+  <!-- 中央核心：Cognition -->
+  <g transform="translate(450, 215)">
+    <!-- 绿色横条 -->
+    <rect x="-65" y="0" width="130" height="34" fill="#2E7D58" rx="4"></rect>
+    <text x="0" y="23" font-family="Arial" font-size="18" fill="white" text-anchor="middle" font-weight="bold">Cognition</text>
+    
+    <!-- 理解/应用 圆环 -->
+    <g transform="translate(0, -50)">
+      <circle cx="0" cy="0" r="35" fill="#E8F5E9" stroke="#2E7D58" stroke-width="1.5" class="" opacity="0.2"></circle>
+      <!-- 上下箭头 -->
+      <path d="M-12,-25 L-12,25" stroke="#2E7D58" stroke-width="5"></path>
+      <path d="M12,-25 L12,25" stroke="#2E7D58" stroke-width="5"></path>
+      <polygon points="-12,-32 -20,-20 -4,-20" fill="#2E7D58"></polygon>
+      <polygon points="12,32 4,20 20,20" fill="#2E7D58"></polygon>
+      
+      <text x="-46" y="5" font-family="SimHei" font-size="15" font-weight="bold" fill="#2E7D58" class="">理解</text>
+      <text x="18" y="5" font-family="SimHei" font-size="15" font-weight="bold" fill="#2E7D58" class="">应用</text>
+    </g>
+  </g>
+
+  <!-- 左右虚线框 -->
+  <g>
+    <rect x="274" y="218" width="105" height="28" fill="#F9F9F9" stroke="#999" stroke-width="1" stroke-dasharray="3,2" class=""></rect>
+    <text x="328" y="238" font-family="SimHei" font-size="14" fill="#333" text-anchor="middle" class="">认知体系</text>
+  </g>
+  <g>
+    <rect x="535" y="218" width="105" height="28" fill="#F9F9F9" stroke="#999" stroke-width="1" stroke-dasharray="3,2" class=""></rect>
+    <text x="600" y="238" font-family="SimHei" font-size="14" fill="#333" text-anchor="middle" class="">多元场景</text>
+  </g>
+
+  <!-- 左侧输入：输入/输出 -->
+  <g transform="translate(200, 195)">
+    <!-- 形状：左圆右方 -->
+    <path d="M0,0 L60,0 L60,70 L0,70 C-20,70 -20,0 0,0" fill="#8B4513"></path>
+    <text x="25" y="30" font-family="SimHei" font-size="15" fill="white" text-anchor="middle" font-weight="bold">输入</text>
+    <text x="25" y="55" font-family="SimHei" font-size="15" fill="white" text-anchor="middle" font-weight="bold">内化</text>
+    
+    <!-- 输入箭头 (资源体系等) -->
+    <g transform="translate(-80, 10)">
+      <polygon points="0,0 50,0 60,10 50,20 0,20" fill="#2E7D58" class="" transform="translate(-117,21)"></polygon>
+      <text x="-89" y="36" font-family="SimHei" font-size="12" fill="white" text-anchor="middle" class="">课程资源</text>
+    </g>
+    <g transform="translate(-80, 35)">
+      <polygon points="0,0 50,0 60,10 50,20 0,20" fill="#2E7D58" class="" transform="translate(-117,21)"></polygon>
+      <text x="-89" y="36" font-family="SimHei" font-size="12" fill="white" text-anchor="middle" class="">导师引导</text>
+    </g>
+    <g transform="translate(-80, 60)">
+      <polygon points="0,0 50,0 60,10 50,20 0,20" fill="#2E7D58" class="" transform="translate(-117,21)"></polygon>
+      <text x="-89" y="36" font-family="SimHei" font-size="12" fill="white" text-anchor="middle" class="">同伴互动</text>
+    </g>
+  </g>
+
+  <!-- 右侧输出：能力/素质 -->
+  <g transform="translate(660, 195)">
+    <!-- 形状：左方右圆 -->
+    <path d="M60,0 L0,0 L0,70 L60,70 C80,70 80,0 60,0" fill="#104E8B"></path>
+    <text x="35" y="30" font-family="SimHei" font-size="15" fill="white" text-anchor="middle" font-weight="bold">能力</text>
+    <text x="35" y="55" font-family="SimHei" font-size="15" fill="white" text-anchor="middle" font-weight="bold">视野</text>
+
+    <!-- 输出箭头 -->
+    <g transform="translate(80, 10)">
+      <polygon points="60,0 10,0 0,10 10,20 60,20" fill="#2E7D58" class="" transform="translate(94,28)"></polygon>
+      <text x="126" y="43" font-family="SimHei" font-size="12" fill="white" text-anchor="middle" class="">逻辑构建</text>
+    </g>
+    <g transform="translate(80, 35)">
+      <polygon points="60,0 10,0 0,10 10,20 60,20" fill="#2E7D58" class="" transform="translate(94,28)"></polygon>
+      <text x="126" y="43" font-family="SimHei" font-size="12" fill="white" text-anchor="middle" class="">创新思维</text>
+    </g>
+    <g transform="translate(80, 60)">
+      <polygon points="60,0 10,0 0,10 10,20 60,20" fill="#2E7D58" class="" transform="translate(94,28)"></polygon>
+      <text x="126" y="43" font-family="SimHei" font-size="12" fill="white" text-anchor="middle" class="">终身成长</text>
+    </g>
+  </g>
+
+  <!-- 顶部悬浮椭圆 -->
+  <g>
+    <ellipse cx="320" cy="170" rx="55" ry="18" fill="#8B4513"></ellipse>
+    <text x="320" y="176" font-family="SimHei" font-size="15" fill="white" text-anchor="middle" font-weight="bold">因材施教</text>
+  </g>
+  <g>
+    <ellipse cx="580" cy="170" rx="55" ry="18" fill="#104E8B"></ellipse>
+    <text x="580" y="176" font-family="SimHei" font-size="15" fill="white" text-anchor="middle" font-weight="bold">寓教于乐</text>
+  </g>
+
+  <!-- 底部菱形核心：元认知 -->
+  <g transform="translate(450, 380)">
+    <rect x="-40" y="-40" width="80" height="80" fill="#2E7D58" transform="rotate(45)"></rect>
+    <text x="0" y="-12" font-family="SimHei" font-size="18" fill="white" text-anchor="middle" font-weight="bold">元认</text>
+    <text x="0" y="12" font-family="SimHei" font-size="18" fill="white" text-anchor="middle" font-weight="bold">知能力</text>
+    
+    <!-- 环绕文字 -->
+    <text x="-85" y="-35" font-family="SimHei" font-size="13" fill="#333" text-anchor="end" transform="rotate(-45, -85, -35)">自我反思与监控</text>
+    <text x="0" y="-90" font-family="SimHei" font-size="13" fill="#333" text-anchor="middle" writing-mode="tb">复盘</text>
+    <text x="85" y="-35" font-family="SimHei" font-size="13" fill="#333" text-anchor="start" transform="rotate(45, 85, -35)">策略优化与调节</text>
+  </g>
+
+  <!-- 环境浮球 (Bubbles) -->
+  <g>
+    <!-- IQ -->
+    <circle cx="280" cy="270" r="16" fill="#FFF9C4" stroke="#FBC02D" stroke-width="1.5"></circle>
+    <text x="280" y="275" font-family="Arial" font-size="13" fill="#F57F17" font-weight="bold" text-anchor="middle">IQ</text>
+    <!-- EQ -->
+    <circle cx="380" cy="280" r="16" fill="#E0F2F1" stroke="#2E7D58" stroke-width="1.5"></circle>
+    <text x="380" y="285" font-family="Arial" font-size="13" fill="#2E7D58" font-weight="bold" text-anchor="middle">EQ</text>
+    <!-- AQ -->
+    <circle cx="520" cy="280" r="16" fill="#E0F2F1" stroke="#2E7D58" stroke-width="1.5"></circle>
+    <text x="520" y="285" font-family="Arial" font-size="13" fill="#2E7D58" font-weight="bold" text-anchor="middle">AQ</text>
+    <!-- CQ -->
+    <circle cx="620" cy="270" r="18" fill="#E3F2FD" stroke="#1565C0" stroke-width="1.5"></circle>
+    <text x="620" y="275" font-family="Arial" font-size="13" fill="#1565C0" font-weight="bold" text-anchor="middle">CQ</text>
+  </g>
+
+
+  <!-- ==================== 第六层：底部仿真图表与按钮 ==================== -->
+
+  <!-- 左下：图表仿真 -->
+  <g transform="translate(80, 280)">
+    <!-- 标题文字 -->
+    <text x="0" y="0" font-family="SimHei" font-size="14" fill="#333" font-weight="bold">
+      
+      
+      
+      
+    </text>
+    
+    <!-- 仿真图表容器 -->
+    <rect x="0" y="70" width="120" height="80" fill="white" stroke="#666" stroke-width="1" class=""></rect>
+    
+    <!-- 子图A (左上) - 柱状图 -->
+    <rect x="5" y="75" width="50" height="35" fill="none"></rect>
+    <rect x="10" y="95" width="5" height="15" fill="#D32F2F"></rect>
+    <rect x="20" y="91" width="5" height="20" fill="#1976D2" class=""></rect>
+    <rect x="30" y="85" width="5" height="25" fill="#388E3C"></rect>
+    <line x1="5" y1="110" x2="55" y2="110" stroke="#333" stroke-width="0.5"></line>
+    
+    <!-- 子图B (右上) - 曲线图 -->
+    <rect x="65" y="75" width="50" height="35" fill="none"></rect>
+    <path d="M65,110 Q80,80 115,85" fill="none" stroke="#D32F2F" stroke-width="1"></path>
+    <line x1="65" y1="110" x2="115" y2="110" stroke="#333" stroke-width="0.5"></line>
+    
+    <!-- 子图C (左下) - 散点图 -->
+    <rect x="5" y="115" width="50" height="30" fill="none"></rect>
+    <circle cx="15" cy="130" r="1.5" fill="#333"></circle>
+    <circle cx="25" cy="125" r="1.5" fill="#333"></circle>
+    <circle cx="35" cy="135" r="1.5" fill="#333"></circle>
+    
+    <!-- 子图D (右下) - 结构式模拟 -->
+    <rect x="65" y="115" width="50" height="30" fill="none"></rect>
+    <circle cx="90" cy="130" r="5" fill="none" stroke="#333"></circle>
+    <line x1="90" y1="130" x2="100" y2="120" stroke="#333" stroke-width="1"></line>
+  </g>
+
+  <!-- 右下：图表仿真 -->
+  <g transform="translate(680, 280)">
+    <!-- 标题文字 -->
+    <text x="20" y="0" font-family="SimHei" font-size="14" fill="#333" font-weight="bold">
+      
+      
+      
+      
+    </text>
+    
+    <!-- 仿真图表容器 -->
+    <rect x="15" y="70" width="120" height="80" fill="white" stroke="#666" stroke-width="1" class=""></rect>
+    
+    <!-- 模拟3D结构图 -->
+    <g transform="translate(20, 90)">
+      <circle cx="13" cy="0" r="4" fill="#1976D2" class="selected"></circle>
+      <circle cx="35" cy="-10" r="4" fill="#388E3C" class=""></circle>
+      <circle cx="55" cy="0" r="4" fill="#D32F2F" class=""></circle>
+      <line x1="15" y1="0" x2="35" y2="-10" stroke="#555" stroke-width="1" class=""></line>
+      <line x1="35" y1="-10" x2="55" y2="0" stroke="#555" stroke-width="1" class=""></line>
+    </g>
+    <!-- 下方曲线图 -->
+    <g transform="translate(10, 115)">
+       <line x1="15" y1="30" x2="115" y2="30" stroke="#333" stroke-width="0.5" class=""></line>
+       <line x1="15" y1="30" x2="15" y2="0" stroke="#333" stroke-width="0.5" class=""></line>
+       <!-- 两条对比曲线 -->
+       <path d="M0,30 Q30,5 90,10" fill="none" stroke="#1976D2" stroke-width="1.5" class="" transform="translate(15,0)"></path>
+       <path d="M0,30 Q30,25 90,28" fill="none" stroke="#D32F2F" stroke-width="1.5" stroke-dasharray="2,1" class="" transform="translate(15,0)"></path>
+    </g>
+  </g>
+
+  <!-- 底部三个胶囊按钮 -->
+  <g transform="translate(0, 40)"> <!-- 整体下移以适应 -->
+    <!-- 1. 目标设定 -->
+    <g transform="translate(260, 420)">
+      <rect x="0" y="0" width="100" height="30" rx="15" fill="white" stroke="#8B4513" stroke-width="2"></rect>
+      <text x="50" y="20" font-family="SimHei" font-size="14" fill="#8B4513" text-anchor="middle" font-weight="bold">目标设定</text>
+      <!-- 指向基座的箭头 -->
+      <path d="M50,32 L70,45" stroke="#8B4513" stroke-width="1.5" marker-end="url(#redArrow)"></path>
+    </g>
+
+    <!-- 2. 潜能激发 -->
+    <g transform="translate(390, 420)">
+      <rect x="0" y="0" width="140" height="30" rx="15" fill="white" stroke="#2E7D58" stroke-width="2"></rect>
+      <text x="70" y="20" font-family="SimHei" font-size="14" fill="#2E7D58" text-anchor="middle" font-weight="bold">潜能激发机制</text>
+      <!-- 指向基座的箭头 -->
+      <path d="M70,32 L70,45" stroke="#2E7D58" stroke-width="1.5" marker-end="url(#greenArrowHead)"></path>
+    </g>
+
+    <!-- 3. 动态调整 -->
+    <g transform="translate(560, 420)">
+      <rect x="0" y="0" width="100" height="30" rx="15" fill="white" stroke="#104E8B" stroke-width="2"></rect>
+      <text x="50" y="20" font-family="SimHei" font-size="14" fill="#104E8B" text-anchor="middle" font-weight="bold">动态调整</text>
+      <!-- 指向基座的箭头 -->
+      <path d="M50,32 L30,45" stroke="#104E8B" stroke-width="1.5" marker-end="url(#greenArrowHead)"></path>
+    </g>
+  </g>
+
+  <!-- ==================== 底部基座 ==================== -->
+  <g transform="translate(300, 485)">
+    <rect x="0" y="33" width="300" height="40" fill="#2E7D58" class=""></rect>
+    <text x="150" y="63" font-family="SimHei" font-size="20" fill="white" text-anchor="middle" font-weight="bold" class="">全人教育生态构建</text>
+  </g>
+
+  <!-- 底部标题 -->
+  <text x="450" y="591" font-family="SimHei" font-size="16" fill="black" text-anchor="middle" font-weight="bold" class="">图1.5 现代化智慧教育与多元化人才培养模型</text>
+
+</svg>
+
+请根据我给你的文字内容，嵌套到这个视觉模板中（不要管模板和内容是否适配），然后输出套入后的SVG源码给我。
+以下为我的内容：
