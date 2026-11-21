@@ -168,13 +168,12 @@ export function ResearchDrawingView({ t, onOpen }: ResearchDrawingViewProps) {
           onClick={() => { onOpen?.(item.id) }}
         >
           {/*
-           * 缩略图：这里不放 SVG 源码，只放 id。
-           * 真正的 data URL 在下面的 `CardThumb` 里按需生成 ——
-           * 186 张一次性转 base64 会卡住主线程。
+           * 卡片只放缩略图 —— 标题和编号不显示（用户要求）。
+           *
+           * 但 `title` 属性留着：鼠标悬停能看到名字，
+           * 搜索也仍然按标题匹配，只是界面上不占地方。
            */}
           <InlineSvg id={item.id} placeholder={t('drawing.preview')} />
-          <span className="dcu-rd-card-title">{item.title === '' ? `#${item.id}` : item.title}</span>
-          <span className="dcu-rd-card-id">#{item.id}</span>
         </button>)}
       </div>}
 
@@ -342,16 +341,15 @@ const STYLE = `
 
 /* 固定 4 列 × 3 行 = 每页 12 张。窗口变宽只是卡片变宽，不改列数 */
 .dcu-rd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.dcu-rd-card{display:flex;flex-direction:column;gap:6px;padding:0;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:transparent;color:inherit;cursor:pointer;overflow:hidden;text-align:left;transition:border-color .15s,box-shadow .15s}
+.dcu-rd-card{display:block;padding:0;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;cursor:pointer;overflow:hidden;transition:border-color .15s,box-shadow .15s}
 .dcu-rd-card:hover{border-color:#286aff;box-shadow:0 4px 14px rgba(40,106,255,.12)}
-.dcu-rd-thumb{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;background:#fff;border-bottom:1px solid rgba(0,0,0,.06);overflow:hidden}
+.dcu-rd-thumb{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;background:#fff;overflow:hidden}
 .dcu-rd-thumb img{width:100%;height:100%;object-fit:contain;display:block}
 /* 内联 SVG：撑满容器，按 viewBox 等比缩放 */
 .dcu-rd-thumb-svg{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:6px;box-sizing:border-box}
 .dcu-rd-thumb-svg>svg{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
 .dcu-rd-thumb-empty{font-size:11.5px;color:#9ca3af}
-.dcu-rd-card-title{padding:0 10px;font-size:12.5px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:37px}
-.dcu-rd-card-id{padding:0 10px 9px;font-size:11px;color:var(--dcu-ttv-slot-text,#9ca3af);font-variant-numeric:tabular-nums}
+
 
 .dcu-rd-pager{display:flex;align-items:center;justify-content:center;gap:6px;padding-top:6px}
 .dcu-rd-page-btn{min-width:32px;height:30px;padding:0 8px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:transparent;color:inherit;font-size:12.5px;cursor:pointer;font-variant-numeric:tabular-nums}
