@@ -26,6 +26,8 @@
  * （复杂且容易改坏）。用 `transform` 是标准做法。
  */
 
+import { adjustColor } from './svg-colors.ts'
+
 /** 一个元素的当前位置（`x2`/`y2` 只有 `line` 用）。 */
 export type ElementPosition = {
   x: number
@@ -279,5 +281,203 @@ export class HistoryStack {
   clear(): void {
     this.past = []
     this.future = []
+  }
+}
+
+/* ============================================================
+ * 全局操作（对应原编辑器的色调 / 单色 / 灰阶 / 文字缩放 / 画板）
+ * ============================================================ */
+
+/**
+ * 把整张图里所有 `fill` / `stroke` 按规则换色。
+ *
+ * ## 处理三处
+ *
+ *   ① 元素上的 `fill` / `stroke` 属性
+ *   ② 元素 `style=""` 内联里的 `fill:` / `stroke:`
+ *   ③ `<style>` 标签里的 CSS（原编辑器也处理了，很多素材用类选择器）
+ *
+ * `none` 和 `transparent` 跳过 —— 那是「不描边」的意思，不是颜色。
+ *
+ * @param root SVG 根节点
+ * @param transform 颜色变换函数，返回 `undefined` 表示不改
+ * @returns 改动了几处
+ */
+export function recolorAll(
+  root: SVGSVGElement,
+  transform: (color: string) => string | undefined,
+): number {
+  let changed = 0
+
+  /** 改一个属性值。 */
+  const applyAttr = (element: Element, name: 'fill' | 'stroke'): void => {
+    const value = element.getAttribute(name)
+    if (value === null) return
+    if (value === 'none' || value === 'transparent') return
+    const next = transform(value)
+    if (next === undefined || next === value) return
+    element.setAttribute(name, next)
+    changed += 1
+  }
+
+  for (const element of [root, ...root.querySelectorAll('*')]) {
+    applyAttr(element, 'fill')
+    applyAttr(element, 'stroke')
+
+    /* 内联 style 里的 fill:/stroke: */
+    const style = element.getAttribute('style')
+    if (style !== null && /(fill|stroke)\s*:/.test(style)) {
+      const next = style.replace(
+        /(fill|stroke)(\s*:\s*)([^;]+)/gi,
+        (whole, property: string, sep: string, rawValue: string) => {
+          const value = rawValue.trim()
+          if (value === 'none' || value === 'transparent') return whole
+          const transformed = transform(value)
+          if (transformed === undefined) return whole
+          return `${property}${sep}${transformed}`
+        },
+      )
+      if (next !== style) {
+        element.setAttribute('style', next)
+        changed += 1
+      }
+    }
+  }
+
+  /* <style> 标签 */
+  for (const styleElement of root.querySelectorAll('style')) {
+    const css = styleElement.textContent ?? ''
+    if (!/(fill|stroke)\s*:/.test(css)) continue
+
+    const next = css.replace(
+      /(fill|stroke)(\s*:\s*)([^;}\s]+)/gi,
+      (whole, property: string, sep: string, rawValue: string) => {
+        const value = rawValue.trim()
+        if (value === 'none' || value === 'transparent') return whole
+        const transformed = transform(value)
+        if (transformed === undefined) return whole
+        return `${property}${sep}${transformed}`
+      },
+    )
+    if (next !== css) {
+      styleElement.textContent = next
+      changed += 1
+    }
+  }
+
+  return changed
+}
+
+/** 全局调色的参数。 */
+export type ColorAdjustment = {
+  /** 色相偏移（度）。 */
+  hue: number
+  /** 饱和度百分比（100 = 不变）。 */
+  saturation: number
+  /** 亮度百分比（100 = 不变）。 */
+  lightness: number
+}
+
+/**
+ * 给整张图换个色调。
+ *
+ * 就是 `recolorAll` + `adjustColor` 的组合，单独包一层是为了让调用处
+ * 读起来像一件事。
+ */
+export function applyGlobalColor(root: SVGSVGElement, adjustment: ColorAdjustment): number {
+  return recolorAll(root, color =>
+    adjustColor(color, adjustment.hue, adjustment.saturation, adjustment.lightness))
+}
+
+/**
+ * 全部文字统一放大/缩小。
+ *
+ * ## 为什么按元素算而不是改 `<svg>` 的 font-size
+ *
+ * 素材里每个 `<text>` 都自带 `font-size="14"` 这样的绝对值和
+ * `font-family`，继承不生效 —— 只能逐个改。
+ *
+ * 没写 `font-size` 的元素用浏览器算出来的实际值（`getComputedStyle`），
+ * 否则会漏掉那些靠 CSS 类定字号的。
+ *
+ * @param root SVG 根节点
+ * @param scale 缩放倍数（1 = 不变）
+ * @returns 改了几个
+ */
+export function scaleText(root: SVGSVGElement, scale: number): number {
+  let changed = 0
+
+  for (const element of root.querySelectorAll('text')) {
+    const attr = element.getAttribute('font-size')
+    let base: number
+
+    if (attr !== null) {
+      base = Number.parseFloat(attr)
+      if (!Number.isFinite(base)) continue
+    } else {
+      /*
+       * 没有 `font-size` 属性：用计算值。但计算值可能是 `14px` 这种，
+       * 也可能继承了 `<svg>` 的默认 16px —— 无论如何取数字即可。
+       */
+      const computed = window.getComputedStyle(element as Element).fontSize
+      base = Number.parseFloat(computed)
+      if (!Number.isFinite(base) || base <= 0) continue
+    }
+
+    const next = Math.round(base * scale * 100) / 100
+    element.setAttribute('font-size', String(next))
+    changed += 1
+  }
+
+  return changed
+}
+
+/**
+ * 改画板尺寸。
+ *
+ * `viewBox` 要一起改，否则改的只是显示大小、图形不会跟着放大。
+ * 原编辑器的 `adjustCanvasSize` 也是这么做的。
+ *
+ * @param root SVG 根节点
+ * @param width 新宽度
+ * @param height 新高度
+ */
+export function resizeCanvas(root: SVGSVGElement, width: number, height: number): void {
+  const safeWidth = Math.max(1, Math.round(width))
+  const safeHeight = Math.max(1, Math.round(height))
+
+  root.setAttribute('width', String(safeWidth))
+  root.setAttribute('height', String(safeHeight))
+
+  /*
+   * viewBox 保留原有的原点（`min-x min-y`），只换宽高 ——
+   * 有些素材的 viewBox 起点是负数（比如 `-633.89 -103.27 ...`），
+   * 直接写成 `0 0 w h` 会让整个图形移位。
+   */
+  const viewBox = root.getAttribute('viewBox')
+  let minX = 0
+  let minY = 0
+  if (viewBox !== null) {
+    const parts = viewBox.trim().split(/[\s,]+/).map(Number)
+    if (parts.length === 4 && parts.every(Number.isFinite)) {
+      minX = parts[0]!
+      minY = parts[1]!
+    }
+  }
+  root.setAttribute('viewBox', `${minX} ${minY} ${safeWidth} ${safeHeight}`)
+}
+
+/** 读当前画板尺寸（从 `viewBox` 推，没有就退回 `width`/`height`）。 */
+export function readCanvasSize(root: SVGSVGElement): { width: number, height: number } {
+  const viewBox = root.getAttribute('viewBox')
+  if (viewBox !== null) {
+    const parts = viewBox.trim().split(/[\s,]+/).map(Number)
+    if (parts.length === 4 && parts.every(Number.isFinite)) {
+      return { width: Math.round(parts[2]!), height: Math.round(parts[3]!) }
+    }
+  }
+  return {
+    width: Math.round(Number.parseFloat(root.getAttribute('width') ?? '1200') || 1200),
+    height: Math.round(Number.parseFloat(root.getAttribute('height') ?? '800') || 800),
   }
 }

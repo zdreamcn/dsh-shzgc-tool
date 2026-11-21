@@ -1,36 +1,36 @@
 /**
  * 科研绘图 —— SVG 编辑器。
  *
- * ## 功能
+ * ## 布局照抄原编辑器（`编辑器 - 精简.html`）
  *
- *   · 点元素选中（蓝色虚线高亮框）
- *   · 拖拽改位置（按住 Alt 锁定单方向）
- *   · 双击 `<text>` 改文字
- *   · 面板里改任意属性值（颜色、坐标、字号…）
- *   · 撤销 / 重做（Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y）
- *   · Esc 取消选中
+ *     ┌────────────────────────────────────────────────────────┐
+ *     │ ← 返回  #142                     [↶][↷][复制][PNG][JPG]│
+ *     ├────────────────────────────────────────────────────────┤
+ *     │ 颜色  色调 [──●──] ●●●●●●● 纯色                        │
+ *     │ 文字  放大 [──●──] 重置                                │
+ *     │ 画板  清晰度 [──●──] 宽 [──●──] 高 [──●──] 重置        │
+ *     │ 字体  [加载本地字体] [下拉]                             │
+ *     ├───────────────────────────────┬────────────────────────┤
+ *     │ 实时预览                       │ SVG 代码 / 元素属性     │
+ *     │  ┌─────────────────────────┐  │ ┌────────────────────┐ │
+ *     │  │      SVG 画布            │  │ │ textarea           │ │
+ *     │  └─────────────────────────┘  │ └────────────────────┘ │
+ *     └───────────────────────────────┴────────────────────────┘
+ *
+ * ## 色调为什么要「滑块预览 + 松手才写回」
+ *
+ * 原编辑器用 CSS `filter: hue-rotate()` 做实时预览 —— 便宜、无延迟。
+ * 但 filter 只影响显示，导出的 PNG 里没有。
+ *
+ * 所以松手（`onMouseUp`）时才真正遍历所有 `fill`/`stroke` 改颜色，
+ * 然后清掉 filter。拖动过程只动滤镜，不碰 DOM 树 ——
+ * 一张图有几百个带颜色的元素，每动一像素就遍历一遍会卡死。
  *
  * ## 架构：React 管外壳，DOM 管 SVG 内部
  *
- * SVG 是 `dangerouslySetInnerHTML` 塞进去的字符串，React 完全不知道
- * 里面有什么 —— 没法用 `onClick`。所以：
- *
- *   ① 事件用 `addEventListener` 直接挂到每个子元素
- *   ② 拖拽过程中**直接改 DOM 属性**（每帧 setState 会卡）
- *   ③ 松手时一次性同步到 React，并记一步撤销
- *
- * 用虚拟 DOM 去管几百个 SVG 元素会慢到不可用，编辑器类工具都得这么分。
- *
- * ## 高亮框为什么画在 SVG 内部
- *
- * 用 `getBBox()` 拿到元素在 SVG 坐标系里的外接矩形，然后**在同一个
- * SVG 里插一个 `<rect>`** 覆盖上去。不叠 HTML div —— SVG 有 viewBox
- * 缩放，HTML 叠加要自己算比例，容易错位；画在内部自然跟着缩放。
- *
- * ## 撤销为什么存整张源码
- *
- * 见 `svg-ops.ts` 里 `HistoryStack` 的说明 —— 快照比操作记录简单得多，
- * 一张图 15 KB，存 50 步不到 1 MB。
+ * SVG 是字符串塞进去的，React 不知道里面有什么 —— 没法用 `onClick`。
+ * 所以事件用 `addEventListener` 挂，拖拽中直接改 DOM 属性
+ * （每帧 setState 会卡），松手时一次性同步到面板。
  */
 
 import {
@@ -40,7 +40,8 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import {
-  getPosition, HistoryStack, screenDeltaToUser, serializeSvg, setPosition,
+  applyGlobalColor, getPosition, HistoryStack, readCanvasSize, resizeCanvas,
+  scaleText, screenDeltaToUser, serializeSvg, setPosition,
 } from './svg-ops.ts'
 
 /** 能选中 / 拖动的元素类型。 */
@@ -48,7 +49,7 @@ const SELECTABLE = new Set([
   'text', 'circle', 'rect', 'ellipse', 'line', 'path', 'polygon', 'polyline', 'g',
 ])
 
-/** 面板里属性的展示顺序（其余属性排在后面）。 */
+/** 面板里属性的展示顺序。 */
 const ATTR_ORDER = [
   'x', 'y', 'width', 'height',
   'cx', 'cy', 'r', 'rx', 'ry',
@@ -57,6 +58,9 @@ const ATTR_ORDER = [
   'font-size', 'font-family', 'font-weight', 'text-anchor',
   'transform', 'points', 'd',
 ]
+
+/** 预设色相（和原编辑器一致）：红橙黄绿蓝紫粉。 */
+const PRESET_HUES = [0, 30, 60, 120, 200, 280, 320] as const
 
 type AttributeRow = { name: string, value: string }
 
@@ -74,30 +78,46 @@ export type DrawingEditorViewProps = {
 }
 
 export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
-  const [svg, setSvg] = useState('')
+  const [source, setSource] = useState('')
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
   const [info, setInfo] = useState<ElementInfo | null>(null)
   const [elementCount, setElementCount] = useState(0)
-  /** 拖拽中：给 body 加类，改光标。 */
   const [dragging, setDragging] = useState(false)
   const [historyState, setHistoryState] = useState({ canUndo: false, canRedo: false })
+
+  /* 工具栏状态 */
+  const [hue, setHue] = useState(0)
+  const [textScale, setTextScale] = useState(100)
+  const [quality, setQuality] = useState(6)
+  const [canvasWidth, setCanvasWidth] = useState(1200)
+  const [canvasHeight, setCanvasHeight] = useState(800)
+  const [fonts, setFonts] = useState<string[]>([])
+  const [fontsLoading, setFontsLoading] = useState(false)
+
+  /** 代码框里的文本。 */
+  const [codeText, setCodeText] = useState('')
+  const [showCode, setShowCode] = useState(true)
 
   const canvas = useRef<HTMLDivElement | null>(null)
   const selected = useRef<Element | null>(null)
   const highlight = useRef<SVGRectElement | null>(null)
   const history = useRef(new HistoryStack(50))
-  /** 当前 SVG 根节点（序列化用）。 */
   const svgRoot = useRef<SVGSVGElement | null>(null)
+  /** 文字缩放基准：每次应用后重置为 100。 */
+  const textScaleRef = useRef(100)
 
   /* ---------------- 加载 ---------------- */
 
   useEffect(() => {
     let cancelled = false
     setPhase('loading')
-    setSvg('')
+    setSource('')
     setInfo(null)
     setElementCount(0)
+    setHue(0)
+    setTextScale(100)
+    textScaleRef.current = 100
     history.current.clear()
     setHistoryState({ canUndo: false, canRedo: false })
 
@@ -118,7 +138,8 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
           setPhase('error')
           return
         }
-        setSvg(data.svg)
+        setSource(data.svg)
+        setCodeText(data.svg)
         setPhase('ready')
       } catch (cause) {
         if (cancelled) return
@@ -140,7 +161,6 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
       const value = element.getAttribute(name)
       if (value !== null && value.trim() !== '') attrs.push({ name, value })
     }
-    /* 剩下的属性补在后面（自定义属性、data-*、id…） */
     for (const attr of [...element.attributes]) {
       if (ATTR_ORDER.includes(attr.name)) continue
       if (attr.value.includes('dcu-de')) continue
@@ -201,7 +221,6 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     try {
       box = graphics.getBBox()
     } catch {
-      /* 不可见元素 getBBox 会抛错 */
       return
     }
     if (box.width === 0 && box.height === 0) return
@@ -223,7 +242,6 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     highlight.current = rect
   }, [])
 
-  /** 拖拽 / 改属性后刷新高亮框和面板。 */
   const refresh = useCallback((): void => {
     const element = selected.current
     if (element === null) return
@@ -231,12 +249,20 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     setInfo(describe(element))
   }, [drawHighlight, describe])
 
-  /* ---------------- 撤销点 ---------------- */
+  /* ---------------- 撤销点 / 同步 ---------------- */
 
   const commitHistory = useCallback((): void => {
     const root = svgRoot.current
     if (root === null) return
     history.current.commit(serializeSvg(root))
+    setHistoryState({ canUndo: history.current.canUndo, canRedo: history.current.canRedo })
+  }, [])
+
+  /** 操作后同步代码框和历史按钮状态。 */
+  const syncAfterEdit = useCallback((): void => {
+    const root = svgRoot.current
+    if (root === null) return
+    setCodeText(serializeSvg(root))
     setHistoryState({ canUndo: history.current.canUndo, canRedo: history.current.canRedo })
   }, [])
 
@@ -250,18 +276,17 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     if (root === null) return
     svgRoot.current = root
 
-    /* 自适应容器：去掉写死的宽高，保留 viewBox */
-    root.removeAttribute('width')
-    root.removeAttribute('height')
     root.setAttribute('preserveAspectRatio', 'xMidYMid meet')
+
+    const size = readCanvasSize(root)
+    setCanvasWidth(size.width)
+    setCanvasHeight(size.height)
 
     const elements = [...root.querySelectorAll('*')]
       .filter(node => SELECTABLE.has(node.tagName.toLowerCase()))
     setElementCount(elements.length)
 
     let moved = false
-
-    /* ---------- 选中 ---------- */
 
     const selectAt = (target: Element): void => {
       const tag = target.tagName.toLowerCase()
@@ -274,13 +299,12 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     const onClick = (event: Event): void => {
       const target = event.target as Element | null
       if (target === null) return
-      /* 拖拽结束后浏览器还会补发一次 click —— 别让它重置面板 */
       if (moved) return
       selectAt(target)
       event.stopPropagation()
     }
 
-    /* ---------- 拖拽 ---------- */
+    /* ----- 拖拽 ----- */
 
     let startX = 0
     let startY = 0
@@ -318,11 +342,8 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
 
       const dxScreen = event.clientX - startX
       const dyScreen = event.clientY - startY
-
-      /* 移动不超过 3 像素不算拖，避免手抖把元素挪走 */
       if (!moved && Math.abs(dxScreen) < 3 && Math.abs(dyScreen) < 3) return
 
-      /* 第一次真正移动时才记撤销点（之前只是点了一下） */
       if (!moved) {
         moved = true
         commitHistory()
@@ -330,16 +351,13 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
 
       let dx = dxScreen
       let dy = dyScreen
-
       /* 按住 Alt 锁定单方向 */
       if (event.altKey) {
         if (Math.abs(dx) > Math.abs(dy)) dy = 0
         else dx = 0
       }
 
-      /* 屏幕像素 → SVG 用户坐标 */
       const mapped = screenDeltaToUser(root, dx, dy)
-
       setPosition(dragElement, {
         x: startPos.x + mapped.dx,
         y: startPos.y + mapped.dy,
@@ -347,7 +365,7 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
         y2: startPos.y2 === undefined ? undefined : startPos.y2 + mapped.dy,
       })
 
-      /* 拖拽中只移高亮框，不 setState（每帧 setState 会卡） */
+      /* 拖拽中只移高亮框，不 setState */
       const rect = highlight.current
       if (rect !== null) {
         try {
@@ -369,17 +387,15 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
       setDragging(false)
 
       if (moved && dragElement !== null) {
-        /* 松手时把最终位置同步到面板 */
         setInfo(describe(dragElement))
-        setHistoryState({ canUndo: history.current.canUndo, canRedo: history.current.canRedo })
+        syncAfterEdit()
       }
       dragElement = null
       startPos = null
-      /* click 在这之后才到，留一个 tick 再清标记 */
       window.setTimeout(() => { moved = false }, 0)
     }
 
-    /* ---------- 双击改文字 ---------- */
+    /* ----- 双击改文字 ----- */
 
     const onDblClick = (event: Event): void => {
       const target = event.target as Element | null
@@ -398,9 +414,8 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
       commitHistory()
       textElement.textContent = next
       refresh()
+      syncAfterEdit()
     }
-
-    /* ---------- 点空白取消选中 ---------- */
 
     const onCanvasClick = (): void => {
       clearHighlight()
@@ -413,7 +428,6 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
       element.addEventListener('dblclick', onDblClick)
     }
     host.addEventListener('click', onCanvasClick)
-    /* mousemove/up 挂 window —— 鼠标移出画布也能继续拖 */
     window.addEventListener('mousemove', onMouseMove)
     window.addEventListener('mouseup', onMouseUp)
 
@@ -432,7 +446,107 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
       selected.current = null
       svgRoot.current = null
     }
-  }, [phase, svg, t, drawHighlight, describe, clearHighlight, commitHistory, refresh])
+  }, [phase, source, t, drawHighlight, describe, clearHighlight, commitHistory, refresh, syncAfterEdit])
+
+  /* ---------------- 色调 ---------------- */
+
+  /** 拖动中：只加 CSS 滤镜。 */
+  const previewHue = useCallback((value: number): void => {
+    setHue(value)
+    const host = canvas.current
+    if (host === null) return
+    host.style.filter = value === 0 ? '' : `hue-rotate(${value}deg) saturate(0.9) brightness(1.05)`
+  }, [])
+
+  /** 松手：真正写进 SVG，然后清滤镜。 */
+  const commitHue = useCallback((value: number): void => {
+    const root = svgRoot.current
+    const host = canvas.current
+    if (root === null) return
+
+    if (value !== 0) {
+      commitHistory()
+      applyGlobalColor(root, { hue: value, saturation: 90, lightness: 105 })
+      refresh()
+      syncAfterEdit()
+    }
+
+    /* 写回后必须清滤镜 —— 否则颜色被应用两次 */
+    if (host !== null) host.style.filter = ''
+    setHue(0)
+  }, [commitHistory, refresh, syncAfterEdit])
+
+  const applyPreset = useCallback((presetHue: number): void => {
+    const root = svgRoot.current
+    const host = canvas.current
+    if (root === null) return
+
+    commitHistory()
+    applyGlobalColor(root, { hue: presetHue, saturation: 100, lightness: 100 })
+    refresh()
+    syncAfterEdit()
+
+    if (host !== null) host.style.filter = ''
+    setHue(0)
+  }, [commitHistory, refresh, syncAfterEdit])
+
+  /** 纯色：饱和度压到 0，变黑白灰。 */
+  const applyGrayscale = useCallback((): void => {
+    const root = svgRoot.current
+    if (root === null) return
+    commitHistory()
+    applyGlobalColor(root, { hue: 0, saturation: 0, lightness: 100 })
+    refresh()
+    syncAfterEdit()
+  }, [commitHistory, refresh, syncAfterEdit])
+
+  /* ---------------- 文字缩放 ---------------- */
+
+  const previewTextScale = useCallback((value: number): void => {
+    setTextScale(value)
+    const root = svgRoot.current
+    if (root === null) return
+    const ratio = value / textScaleRef.current
+    if (ratio === 1) return
+    scaleText(root, ratio)
+    textScaleRef.current = value
+  }, [])
+
+  const commitTextScale = useCallback((value: number): void => {
+    if (value !== 100) {
+      /* 缩放已经在 preview 里做过了，这里只补记历史 */
+      syncAfterEdit()
+    }
+    refresh()
+  }, [refresh, syncAfterEdit])
+
+  const resetTextScale = useCallback((): void => {
+    setTextScale(100)
+    textScaleRef.current = 100
+  }, [])
+
+  /* ---------------- 画板 ---------------- */
+
+  const applyCanvasSize = useCallback((width: number, height: number): void => {
+    setCanvasWidth(width)
+    setCanvasHeight(height)
+    const root = svgRoot.current
+    if (root === null) return
+    resizeCanvas(root, width, height)
+  }, [])
+
+  const commitCanvasSize = useCallback((): void => {
+    syncAfterEdit()
+    refresh()
+  }, [syncAfterEdit, refresh])
+
+  const restoreCanvasSize = useCallback((): void => {
+    const root = svgRoot.current
+    if (root === null) return
+    const size = readCanvasSize(root)
+    setCanvasWidth(size.width)
+    setCanvasHeight(size.height)
+  }, [])
 
   /* ---------------- 改属性 ---------------- */
 
@@ -446,10 +560,8 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     else element.setAttribute(name, trimmed)
 
     refresh()
-    setHistoryState({ canUndo: history.current.canUndo, canRedo: history.current.canRedo })
-  }, [commitHistory, refresh])
-
-  /* ---------------- 改文字（面板按钮） ---------------- */
+    syncAfterEdit()
+  }, [commitHistory, refresh, syncAfterEdit])
 
   const editText = useCallback((): void => {
     const element = selected.current
@@ -461,12 +573,14 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     commitHistory()
     element.textContent = next
     refresh()
-  }, [t, commitHistory, refresh])
+    syncAfterEdit()
+  }, [t, commitHistory, refresh, syncAfterEdit])
 
-  /* ---------------- 撤销 / 重做 ---------------- */
+  /* ---------------- 撤销 ---------------- */
 
-  const applySource = useCallback((source: string): void => {
-    setSvg(source)
+  const applySource = useCallback((next: string): void => {
+    setSource(next)
+    setCodeText(next)
     setInfo(null)
     setHistoryState({ canUndo: history.current.canUndo, canRedo: history.current.canRedo })
   }, [])
@@ -489,7 +603,6 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      /* 输入框里打字时不拦 */
       const target = event.target as HTMLElement | null
       if (target !== null && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
 
@@ -514,12 +627,88 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     return () => { window.removeEventListener('keydown', onKey) }
   }, [undo, redo, clearHighlight])
 
-  /* ---------------- 渲染 ---------------- */
+  /* ---------------- 字体 ---------------- */
 
-  const reload = useCallback((): void => {
-    setPhase('loading')
-    setSvg('')
+  const loadFonts = useCallback(async (): Promise<void> => {
+    setFontsLoading(true)
+    try {
+      /*
+       * Chrome/Edge 有 `queryLocalFonts()`，要用户授权。
+       * Firefox/Safari 没有 → 退化成空列表，界面提示不支持。
+       */
+      const anyWindow = window as unknown as {
+        queryLocalFonts?: () => Promise<{ family: string }[]>
+      }
+      if (typeof anyWindow.queryLocalFonts !== 'function') {
+        setFonts([])
+        return
+      }
+      const list = await anyWindow.queryLocalFonts()
+      const families = [...new Set(list.map(item => item.family))].sort((a, b) => a.localeCompare(b))
+      setFonts(families)
+    } catch {
+      setFonts([])
+    } finally {
+      setFontsLoading(false)
+    }
   }, [])
+
+  const applyFont = useCallback((family: string): void => {
+    const root = svgRoot.current
+    if (root === null || family === '') return
+    commitHistory()
+    for (const element of root.querySelectorAll('text')) {
+      element.setAttribute('font-family', family)
+    }
+    refresh()
+    syncAfterEdit()
+  }, [commitHistory, refresh, syncAfterEdit])
+
+  /* ---------------- 导出 ---------------- */
+
+  const downloadImage = useCallback((format: 'png' | 'jpg'): void => {
+    const root = svgRoot.current
+    if (root === null) return
+
+    const text = serializeSvg(root)
+    const size = readCanvasSize(root)
+    const scale = quality
+
+    const image = new Image()
+    const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`
+
+    image.onload = (): void => {
+      const target = document.createElement('canvas')
+      target.width = size.width * scale
+      target.height = size.height * scale
+
+      const context = target.getContext('2d')
+      if (context === null) return
+
+      /* JPG 没有透明通道，先铺白底 */
+      if (format === 'jpg') {
+        context.fillStyle = '#ffffff'
+        context.fillRect(0, 0, target.width, target.height)
+      }
+      context.drawImage(image, 0, 0, target.width, target.height)
+
+      const mime = format === 'png' ? 'image/png' : 'image/jpeg'
+      const link = document.createElement('a')
+      link.download = `drawing-${id}-${size.width}x${size.height}@${scale}x.${format}`
+      link.href = target.toDataURL(mime, 0.95)
+      link.click()
+    }
+
+    image.src = url
+  }, [quality, id])
+
+  const copySvg = useCallback((): void => {
+    const root = svgRoot.current
+    if (root === null) return
+    void navigator.clipboard.writeText(serializeSvg(root))
+  }, [])
+
+  /* ---------------- 渲染 ---------------- */
 
   if (phase === 'loading') {
     return <div className="dcu-de-center">
@@ -531,7 +720,9 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     return <div className="dcu-de-center">
       <div className="dcu-de-error" role="alert">{error}</div>
       <div className="dcu-de-row">
-        <button type="button" className="dcu-de-btn" onClick={reload}>{t('editor.retry')}</button>
+        <button type="button" className="dcu-de-btn" onClick={() => { setPhase('loading'); setSource('') }}>
+          {t('editor.retry')}
+        </button>
         {onBack !== undefined && <button type="button" className="dcu-de-btn" onClick={onBack}>
           {t('editor.back')}
         </button>}
@@ -546,140 +737,268 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
       <button type="button" className="dcu-de-back" data-dcu-de-back="" onClick={onBack}>
         ← {t('editor.back')}
       </button>
-      <div className="dcu-de-title">
-        <span className="dcu-de-id">#{id}</span>
-        <span className="dcu-de-meta">
-          {t('editor.elements').replace('{n}', String(elementCount))}
-        </span>
+      <div className="dcu-de-brand">
+        <span className="dcu-de-mark">SVG</span>
+        <span className="dcu-de-name">#{id} · {elementCount} {t('editor.elementUnit')}</span>
       </div>
       <div className="dcu-de-actions">
         <button type="button" className="dcu-de-btn" data-dcu-de-undo=""
-          disabled={!historyState.canUndo}
-          title={t('editor.undoHint')}
-          onClick={undo}>
-          ↶ {t('editor.undo')}
+          disabled={!historyState.canUndo} title={t('editor.undoHint')} onClick={undo}>
+          ↶
         </button>
         <button type="button" className="dcu-de-btn" data-dcu-de-redo=""
-          disabled={!historyState.canRedo}
-          title={t('editor.redoHint')}
-          onClick={redo}>
-          ↷ {t('editor.redo')}
+          disabled={!historyState.canRedo} title={t('editor.redoHint')} onClick={redo}>
+          ↷
+        </button>
+        <button type="button" className="dcu-de-btn" onClick={copySvg}>{t('editor.copySvg')}</button>
+        <button type="button" className="dcu-de-primary" data-dcu-de-png=""
+          onClick={() => { downloadImage('png') }}>
+          {t('editor.downloadPng')}
+        </button>
+        <button type="button" className="dcu-de-ghost" onClick={() => { downloadImage('jpg') }}>
+          {t('editor.downloadJpg')}
         </button>
       </div>
     </header>
 
-    <div className={dragging ? 'dcu-de-body dcu-de-dragging' : 'dcu-de-body'}>
-      <aside className="dcu-de-panel">
-        {info === null
-          ? <div className="dcu-de-empty">
-            <p className="dcu-de-hint">{t('editor.pickHint')}</p>
+    <div className="dcu-de-toolbar">
+      <div className="dcu-de-group">
+        <div className="dcu-de-group-label">{t('editor.groupColor')}</div>
+        <div className="dcu-de-toolrow">
+          <label>{t('editor.hue')}</label>
+          <input type="range" min="0" max="360" value={hue} data-dcu-de-hue=""
+            onChange={(event) => { previewHue(Number(event.target.value)) }}
+            onMouseUp={(event) => { commitHue(Number((event.target as HTMLInputElement).value)) }}
+            onTouchEnd={(event) => { commitHue(Number((event.target as HTMLInputElement).value)) }}
+          />
+          <span className="dcu-de-val">{hue}°</span>
+          <div className="dcu-de-swatches">
+            {PRESET_HUES.map(value => <button
+              key={value}
+              type="button"
+              className="dcu-de-swatch"
+              title={`${value}°`}
+              style={{ background: `hsl(${value} 70% 55%)` }}
+              onClick={() => { applyPreset(value) }}
+            />)}
+            <button type="button" className="dcu-de-quiet" onClick={applyGrayscale}>
+              {t('editor.grayscale')}
+            </button>
           </div>
-          : <>
-            <div className="dcu-de-sect">
-              <h3>{t('editor.element')}</h3>
-              <div className="dcu-de-tag">&lt;{info.tag}&gt;</div>
-              {info.content !== '' && <div className="dcu-de-content">
-                <span>{info.content}</span>
-                <button type="button" className="dcu-de-edit-text" onClick={editText}>
-                  {t('editor.editTextBtn')}
-                </button>
-              </div>}
-              {info.box !== null && <div className="dcu-de-box">
+        </div>
+      </div>
+
+      <div className="dcu-de-group">
+        <div className="dcu-de-group-label">{t('editor.groupText')}</div>
+        <div className="dcu-de-toolrow">
+          <label>{t('editor.textScale')}</label>
+          <input type="range" min="50" max="200" value={textScale} data-dcu-de-textscale=""
+            onChange={(event) => { previewTextScale(Number(event.target.value)) }}
+            onMouseUp={(event) => { commitTextScale(Number((event.target as HTMLInputElement).value)) }}
+            onTouchEnd={(event) => { commitTextScale(Number((event.target as HTMLInputElement).value)) }}
+          />
+          <span className="dcu-de-val">{textScale}%</span>
+          <button type="button" className="dcu-de-quiet" onClick={resetTextScale}>
+            {t('editor.reset')}
+          </button>
+        </div>
+      </div>
+
+      <div className="dcu-de-group">
+        <div className="dcu-de-group-label">{t('editor.groupCanvas')}</div>
+        <div className="dcu-de-toolrow">
+          <label>{t('editor.quality')}</label>
+          <input type="range" min="1" max="10" value={quality}
+            onChange={(event) => { setQuality(Number(event.target.value)) }} />
+          <span className="dcu-de-val">{quality}×</span>
+        </div>
+        <div className="dcu-de-toolrow">
+          <label>{t('editor.width')}</label>
+          <input type="range" min="300" max="2000" value={Math.min(2000, canvasWidth)}
+            onChange={(event) => { applyCanvasSize(Number(event.target.value), canvasHeight) }}
+            onMouseUp={commitCanvasSize}
+          />
+          <span className="dcu-de-val">{canvasWidth}px</span>
+        </div>
+        <div className="dcu-de-toolrow">
+          <label>{t('editor.height')}</label>
+          <input type="range" min="300" max="2000" value={Math.min(2000, canvasHeight)}
+            onChange={(event) => { applyCanvasSize(canvasWidth, Number(event.target.value)) }}
+            onMouseUp={commitCanvasSize}
+          />
+          <span className="dcu-de-val">{canvasHeight}px</span>
+          <button type="button" className="dcu-de-quiet" onClick={restoreCanvasSize}>
+            {t('editor.reset')}
+          </button>
+        </div>
+      </div>
+
+      <div className="dcu-de-group">
+        <div className="dcu-de-group-label">{t('editor.groupFont')}</div>
+        <div className="dcu-de-toolrow">
+          <button type="button" className="dcu-de-btn" onClick={() => { void loadFonts() }}
+            disabled={fontsLoading}>
+            {fontsLoading ? t('editor.loading2') : t('editor.loadFonts')}
+          </button>
+          <select className="dcu-de-select"
+            disabled={fonts.length === 0}
+            onChange={(event) => { applyFont(event.target.value) }}>
+            <option value="">
+              {fonts.length === 0 ? t('editor.noFonts') : t('editor.pickFont')}
+            </option>
+            {fonts.map(family => <option key={family} value={family}>{family}</option>)}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div className={dragging ? 'dcu-de-body dcu-de-dragging' : 'dcu-de-body'}>
+      <div className="dcu-de-preview">
+        <div className="dcu-de-panelhead">
+          <span>{t('editor.preview')}</span>
+          <span className="dcu-de-panelhint">{t('editor.previewHint')}</span>
+        </div>
+        <div className="dcu-de-canvas" ref={canvas}>
+          <div className="dcu-de-svg-host" dangerouslySetInnerHTML={{ __html: source }} />
+        </div>
+      </div>
+
+      <div className="dcu-de-side">
+        <div className="dcu-de-panelhead">
+          <span>{t('editor.code')}</span>
+          <button type="button" className="dcu-de-quiet" onClick={() => { setShowCode(!showCode) }}>
+            {showCode ? t('editor.hideCode') : t('editor.showCode')}
+          </button>
+        </div>
+
+        {showCode && <textarea
+          className="dcu-de-code"
+          value={codeText}
+          readOnly
+          spellCheck={false}
+        />}
+
+        <div className="dcu-de-props">
+          {info === null
+            ? <p className="dcu-de-hint dcu-de-props-empty">{t('editor.pickHint')}</p>
+            : <>
+              <div className="dcu-de-prophead">
+                <span className="dcu-de-tag">&lt;{info.tag}&gt;</span>
+                {info.content !== '' && <span className="dcu-de-proptext" title={info.content}>
+                  {info.content}
+                </span>}
+              </div>
+              {info.content !== '' && <button type="button" className="dcu-de-quiet"
+                style={{ marginBottom: 8 }} onClick={editText}>
+                {t('editor.editTextBtn')}
+              </button>}
+              {info.box !== null && <div className="dcu-de-proptext">
                 {t('editor.bbox')
                   .replace('{x}', String(info.box.x))
                   .replace('{y}', String(info.box.y))
                   .replace('{w}', String(info.box.width))
                   .replace('{h}', String(info.box.height))}
               </div>}
-            </div>
-
-            <div className="dcu-de-sect">
-              <h3>{t('editor.attributes')}</h3>
-              {info.attrs.length === 0
-                ? <p className="dcu-de-hint">{t('editor.noAttributes')}</p>
-                : <div className="dcu-de-attrs">
-                  {info.attrs.map(attr => <Fragment key={`${attr.name}:${attr.value}`}>
-                    <label htmlFor={`dcu-de-attr-${attr.name}`}>{attr.name}</label>
-                    <input
-                      id={`dcu-de-attr-${attr.name}`}
-                      type="text"
-                      defaultValue={attr.value}
-                      data-dcu-de-attr={attr.name}
-                      onBlur={(event) => {
-                        if (event.target.value !== attr.value) {
-                          applyAttribute(attr.name, event.target.value)
-                        }
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') event.currentTarget.blur()
-                      }}
-                    />
-                  </Fragment>)}
-                </div>}
-            </div>
-          </>}
-      </aside>
-
-      <div className="dcu-de-canvas" ref={canvas}>
-        <div className="dcu-de-svg-host" dangerouslySetInnerHTML={{ __html: svg }} />
+              <div className="dcu-de-attrs">
+                {info.attrs.map(attr => <Fragment key={`${attr.name}:${attr.value}`}>
+                  <label htmlFor={`dcu-de-attr-${attr.name}`}>{attr.name}</label>
+                  <input
+                    id={`dcu-de-attr-${attr.name}`}
+                    type="text"
+                    defaultValue={attr.value}
+                    data-dcu-de-attr={attr.name}
+                    onBlur={(event) => {
+                      if (event.target.value !== attr.value) {
+                        applyAttribute(attr.name, event.target.value)
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') event.currentTarget.blur()
+                    }}
+                  />
+                </Fragment>)}
+              </div>
+            </>}
+        </div>
       </div>
     </div>
   </div>
 }
 
 const STYLE = `
-.dcu-de{display:flex;flex-direction:column;height:100%;min-height:0;background:transparent}
+.dcu-de{display:flex;flex-direction:column;height:100%;min-height:0;background:transparent;font-size:13px}
 .dcu-de-center{display:flex;flex-direction:column;align-items:center;gap:14px;padding:48px 20px}
 .dcu-de-row{display:flex;gap:10px}
 
-.dcu-de-header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid rgba(0,0,0,.08);flex:none}
+/* ---- 顶栏 ---- */
+.dcu-de-header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid rgba(0,0,0,.08);flex:none;flex-wrap:wrap}
 .dcu-de-back{padding:5px 10px;border:1px solid rgba(0,0,0,.14);border-radius:6px;background:transparent;color:inherit;font-size:12.5px;cursor:pointer}
 .dcu-de-back:hover{background:rgba(0,0,0,.04)}
-.dcu-de-title{display:flex;align-items:center;gap:10px;font-size:13px}
-.dcu-de-id{font-weight:600;font-variant-numeric:tabular-nums}
-.dcu-de-meta{font-size:12px;color:var(--dcu-ttv-slot-text,#6b7280);font-variant-numeric:tabular-nums}
-.dcu-de-actions{margin-left:auto;display:flex;gap:8px}
+.dcu-de-brand{display:flex;align-items:center;gap:9px}
+.dcu-de-mark{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#286aff,#6a5cff);color:#fff;font-size:9.5px;font-weight:700;display:flex;align-items:center;justify-content:center;letter-spacing:.04em}
+.dcu-de-name{font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.dcu-de-actions{margin-left:auto;display:flex;gap:7px;align-items:center}
+.dcu-de-btn{padding:5px 11px;border:1px solid rgba(0,0,0,.16);border-radius:6px;background:transparent;color:inherit;font-size:12.5px;cursor:pointer}
+.dcu-de-btn:hover:not(:disabled){background:rgba(0,0,0,.04)}
+.dcu-de-btn:disabled{opacity:.4;cursor:default}
+.dcu-de-primary{padding:5px 13px;border:none;border-radius:6px;background:#286aff;color:#fff;font-size:12.5px;font-weight:500;cursor:pointer}
+.dcu-de-primary:hover{background:#1a5ae8}
+.dcu-de-ghost{padding:5px 11px;border:1px solid rgba(0,0,0,.16);border-radius:6px;background:transparent;color:inherit;font-size:12.5px;cursor:pointer}
+.dcu-de-ghost:hover{background:rgba(0,0,0,.04)}
+.dcu-de-quiet{padding:2px 8px;border:1px solid rgba(0,0,0,.14);border-radius:4px;background:transparent;color:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap}
+.dcu-de-quiet:hover{background:rgba(0,0,0,.05)}
 
-.dcu-de-body{display:flex;flex:1;min-height:0}
+/* ---- 工具栏 ---- */
+.dcu-de-toolbar{display:flex;flex-wrap:wrap;gap:0;padding:8px 16px;border-bottom:1px solid rgba(0,0,0,.08);flex:none;background:rgba(0,0,0,.015)}
+.dcu-de-group{padding:0 18px 0 0;margin-right:18px;border-right:1px solid rgba(0,0,0,.07);display:flex;flex-direction:column;gap:5px;justify-content:center}
+.dcu-de-group:last-child{border-right:none;margin-right:0}
+.dcu-de-group-label{font-size:10.5px;font-weight:600;color:var(--dcu-ttv-slot-text,#6b7280);letter-spacing:.06em}
+.dcu-de-toolrow{display:flex;align-items:center;gap:7px;font-size:12px;white-space:nowrap}
+.dcu-de-toolrow label{color:var(--dcu-ttv-slot-text,#6b7280);min-width:34px}
+.dcu-de-toolrow input[type=range]{width:105px;accent-color:#286aff;cursor:pointer}
+.dcu-de-val{font-variant-numeric:tabular-nums;min-width:38px;font-size:11.5px;color:var(--dcu-ttv-slot-text,#6b7280)}
+.dcu-de-swatches{display:flex;gap:4px;margin-left:4px;align-items:center}
+.dcu-de-swatch{width:17px;height:17px;border-radius:4px;border:1px solid rgba(0,0,0,.12);cursor:pointer;padding:0}
+.dcu-de-swatch:hover{transform:scale(1.15)}
+.dcu-de-select{max-width:180px;padding:3px 7px;border:1px solid rgba(0,0,0,.16);border-radius:5px;background:transparent;color:inherit;font-size:12px;outline:none}
+.dcu-de-select:disabled{opacity:.5}
+
+/* ---- 主体 ---- */
+.dcu-de-body{display:flex;flex:1;min-height:0;gap:0}
 .dcu-de-dragging .dcu-de-canvas{cursor:grabbing}
-
-.dcu-de-panel{width:280px;flex:none;border-right:1px solid rgba(0,0,0,.08);overflow-y:auto;padding:14px}
-.dcu-de-sect{margin-bottom:18px}
-.dcu-de-sect h3{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--dcu-ttv-slot-text,#6b7280);letter-spacing:.03em}
-.dcu-de-tag{display:inline-block;padding:2px 8px;border-radius:4px;background:rgba(40,106,255,.1);color:#286aff;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
-.dcu-de-content{margin-top:8px;padding:7px 9px;border-radius:5px;background:rgba(0,0,0,.03);font-size:12.5px;line-height:1.6;word-break:break-all;display:flex;flex-direction:column;gap:6px}
-.dcu-de-edit-text{align-self:flex-start;padding:2px 8px;border:1px solid rgba(0,0,0,.14);border-radius:4px;background:transparent;color:inherit;font-size:11.5px;cursor:pointer}
-.dcu-de-edit-text:hover{background:rgba(0,0,0,.05)}
-.dcu-de-box{margin-top:8px;font-size:11.5px;color:var(--dcu-ttv-slot-text,#6b7280);font-variant-numeric:tabular-nums}
-
-.dcu-de-attrs{display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-items:center;font-size:12px}
-.dcu-de-attrs label{color:var(--dcu-ttv-slot-text,#6b7280);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
-.dcu-de-attrs input{width:100%;min-width:0;padding:3px 6px;border:1px solid rgba(0,0,0,.14);border-radius:4px;background:transparent;color:inherit;font-size:12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;outline:none}
-.dcu-de-attrs input:focus{border-color:#286aff}
-.dcu-de-empty{padding:20px 0;text-align:center}
-
-.dcu-de-canvas{flex:1;min-width:0;overflow:auto;padding:20px;display:flex;align-items:flex-start;justify-content:center;background:rgba(0,0,0,.02)}
-.dcu-de-svg-host{width:100%;max-width:100%;display:flex;align-items:flex-start;justify-content:center}
+.dcu-de-preview{flex:1;min-width:0;display:flex;flex-direction:column}
+.dcu-de-panelhead{display:flex;align-items:center;gap:10px;padding:7px 14px;border-bottom:1px solid rgba(0,0,0,.06);font-size:12px;font-weight:500;flex:none}
+.dcu-de-panelhint{font-size:11px;font-weight:400;color:var(--dcu-ttv-slot-text,#9ca3af);margin-left:auto}
+.dcu-de-canvas{flex:1;min-height:0;overflow:auto;padding:20px;display:flex;align-items:flex-start;justify-content:center;background:rgba(0,0,0,.02)}
+.dcu-de-svg-host{width:100%;display:flex;align-items:flex-start;justify-content:center}
 .dcu-de-svg-host>svg{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.08);border-radius:4px;touch-action:none}
-/* 选中元素：淡色投影提示，真正的高亮框是那个虚线 rect */
 .dcu-de-svg-host .dcu-de-selected{filter:drop-shadow(0 0 2px rgba(40,106,255,.7))}
-/* 可拖动元素给个移动光标 */
 .dcu-de-svg-host svg text,.dcu-de-svg-host svg rect,.dcu-de-svg-host svg circle,
 .dcu-de-svg-host svg ellipse,.dcu-de-svg-host svg path,.dcu-de-svg-host svg polygon,
 .dcu-de-svg-host svg polyline,.dcu-de-svg-host svg line,.dcu-de-svg-host svg g{cursor:move}
 
-.dcu-de-hint{margin:0;font-size:12.5px;line-height:1.7;color:var(--dcu-ttv-slot-text,#6b7280)}
-.dcu-de-error{font-size:13px;color:#c00000;background:rgba(192,0,0,.06);border-left:3px solid #c00000;padding:9px 11px;border-radius:4px}
-.dcu-de-btn{padding:5px 11px;border:1px solid rgba(0,0,0,.16);border-radius:6px;background:transparent;color:inherit;font-size:12.5px;cursor:pointer}
-.dcu-de-btn:hover:not(:disabled){background:rgba(0,0,0,.04)}
-.dcu-de-btn:disabled{opacity:.4;cursor:default}
+/* ---- 右侧 ---- */
+.dcu-de-side{width:300px;flex:none;border-left:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;min-height:0}
+.dcu-de-code{flex:none;height:160px;margin:0;padding:10px 12px;border:none;border-bottom:1px solid rgba(0,0,0,.08);background:rgba(0,0,0,.03);color:inherit;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;line-height:1.55;resize:none;outline:none;white-space:pre;overflow:auto}
+.dcu-de-props{flex:1;min-height:0;overflow-y:auto;padding:12px 14px}
+.dcu-de-props-empty{margin-top:24px;text-align:center}
+.dcu-de-prophead{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.dcu-de-tag{display:inline-block;padding:2px 8px;border-radius:4px;background:rgba(40,106,255,.1);color:#286aff;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px}
+.dcu-de-proptext{font-size:11.5px;color:var(--dcu-ttv-slot-text,#6b7280);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;font-variant-numeric:tabular-nums}
+.dcu-de-attrs{display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-items:center;margin-top:10px}
+.dcu-de-attrs label{color:var(--dcu-ttv-slot-text,#6b7280);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;white-space:nowrap}
+.dcu-de-attrs input{width:100%;min-width:0;padding:3px 6px;border:1px solid rgba(0,0,0,.14);border-radius:4px;background:transparent;color:inherit;font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;outline:none}
+.dcu-de-attrs input:focus{border-color:#286aff}
 
-body[data-ds-dark-theme] .dcu-de-header{border-bottom-color:rgba(255,255,255,.1)}
-body[data-ds-dark-theme] .dcu-de-panel{border-right-color:rgba(255,255,255,.1)}
+.dcu-de-hint{margin:0;font-size:12px;line-height:1.7;color:var(--dcu-ttv-slot-text,#6b7280)}
+.dcu-de-error{font-size:13px;color:#c00000;background:rgba(192,0,0,.06);border-left:3px solid #c00000;padding:9px 11px;border-radius:4px}
+
+body[data-ds-dark-theme] .dcu-de-header,body[data-ds-dark-theme] .dcu-de-toolbar,body[data-ds-dark-theme] .dcu-de-side,body[data-ds-dark-theme] .dcu-de-code{border-color:rgba(255,255,255,.1)}
+body[data-ds-dark-theme] .dcu-de-toolbar{background:rgba(255,255,255,.02)}
 body[data-ds-dark-theme] .dcu-de-canvas{background:rgba(255,255,255,.03)}
 body[data-ds-dark-theme] .dcu-de-svg-host>svg{background:#fff}
-body[data-ds-dark-theme] .dcu-de-content{background:rgba(255,255,255,.06)}
-body[data-ds-dark-theme] .dcu-de-attrs input{border-color:rgba(255,255,255,.16)}
-body[data-ds-dark-theme] .dcu-de-btn{border-color:rgba(255,255,255,.16)}
-body[data-ds-dark-theme] .dcu-de-btn:hover:not(:disabled){background:rgba(255,255,255,.08)}
+body[data-ds-dark-theme] .dcu-de-code{background:rgba(255,255,255,.045)}
+body[data-ds-dark-theme] .dcu-de-btn,body[data-ds-dark-theme] .dcu-de-ghost,body[data-ds-dark-theme] .dcu-de-select,body[data-ds-dark-theme] .dcu-de-quiet,body[data-ds-dark-theme] .dcu-de-attrs input{border-color:rgba(255,255,255,.16)}
+body[data-ds-dark-theme] .dcu-de-btn:hover:not(:disabled),body[data-ds-dark-theme] .dcu-de-ghost:hover{background:rgba(255,255,255,.08)}
+body[data-ds-dark-theme] .dcu-de-group{border-right-color:rgba(255,255,255,.08)}
 `
