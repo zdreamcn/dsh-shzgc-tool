@@ -3023,7 +3023,19 @@ export function apply(ctx: Context): void {
            * 不是图形的一部分。编辑器直接把 svg 塞进 DOM，
            * 不去掉的话会显示在图片下面。
            */
-          sendJsonBody(response, 200, { ok: true, id, svg: stripPromptTail(svg) })
+          /*
+           * `svg` 去掉末尾「给 AI 的提示词」段落（那是模板的使用说明，
+           * 不是图形的一部分，塞进 DOM 会显示在图片下面）。
+           *
+           * `prompt` 把那段单独取出来返回 —— AI 弹窗要拿它**预填**
+           * 输入框，让用户看到完整的提示词（所见即所发）。
+           */
+          sendJsonBody(response, 200, {
+            ok: true,
+            id,
+            svg: stripPromptTail(svg),
+            prompt: extractPrompt(svg),
+          })
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
           ctx.logger.warn('read drawing failed: %s', message)
