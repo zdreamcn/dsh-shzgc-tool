@@ -11,7 +11,7 @@ import { CertificateView } from './CertificateView.tsx'
 import { CampusQaView } from './CampusQaView.tsx'
 import { ContinueEduView } from './ContinueEduView.tsx'
 import { TelecomView } from './TelecomView.tsx'
-import { ResearchDrawingView } from './ResearchDrawingView.tsx'
+import { ResearchDrawingTab } from './ResearchDrawingTab.tsx'
 import { DormitoryView } from './DormitoryView.tsx'
 import { StudentProfileView } from './StudentProfileView.tsx'
 import { LessonDesignView } from './LessonDesignView.tsx'
@@ -282,9 +282,14 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
   if (tab.id === 'telecom') {
     return <TelecomView t={t} />
   }
-  /* 科研绘图：模板列表（点开某张进入编辑器） */
+  /*
+   * 科研绘图：列表 ↔ 编辑器。
+   *
+   * 用一个 `ResearchDrawingTab` 包住两页 —— 状态（当前打开哪张）
+   * 存在它里面，切回列表时不用重新加载 186 条索引。
+   */
   if (tab.id === 'research-drawing') {
-    return <ResearchDrawingView t={t} />
+    return <ResearchDrawingTab t={t} />
   }
   if (tab.id === 'account-admin') {
     return <AccountAdminView t={t} />
