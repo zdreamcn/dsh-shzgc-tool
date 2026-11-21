@@ -41,8 +41,13 @@ type Drawing = {
   text: string
 }
 
-/** 每页多少张。 */
-const PAGE_SIZE = 24
+/**
+ * 每页多少张。
+ *
+ * 12 张 = 4 列 × 3 行。原来 24 张在宽屏下会排成 6 列，
+ * 每张缩略图小到看不清内容。
+ */
+const PAGE_SIZE = 12
 
 /** 由 WorkspacePanel 通过 props 传下来，用来切换到编辑页。 */
 export type ResearchDrawingViewProps = {
@@ -335,10 +340,11 @@ const STYLE = `
 .dcu-rd-search:focus{border-color:#286aff}
 .dcu-rd-count{font-size:12.5px;color:var(--dcu-ttv-slot-text,#6b7280);font-variant-numeric:tabular-nums;white-space:nowrap}
 
-.dcu-rd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+/* 固定 4 列 × 3 行 = 每页 12 张。窗口变宽只是卡片变宽，不改列数 */
+.dcu-rd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .dcu-rd-card{display:flex;flex-direction:column;gap:6px;padding:0;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:transparent;color:inherit;cursor:pointer;overflow:hidden;text-align:left;transition:border-color .15s,box-shadow .15s}
 .dcu-rd-card:hover{border-color:#286aff;box-shadow:0 4px 14px rgba(40,106,255,.12)}
-.dcu-rd-thumb{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:#fff;border-bottom:1px solid rgba(0,0,0,.06);overflow:hidden}
+.dcu-rd-thumb{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;background:#fff;border-bottom:1px solid rgba(0,0,0,.06);overflow:hidden}
 .dcu-rd-thumb img{width:100%;height:100%;object-fit:contain;display:block}
 /* 内联 SVG：撑满容器，按 viewBox 等比缩放 */
 .dcu-rd-thumb-svg{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:6px;box-sizing:border-box}
@@ -359,8 +365,15 @@ const STYLE = `
 .dcu-rd-error{font-size:13px;color:#c00000;background:rgba(192,0,0,.06);border-left:3px solid #c00000;padding:9px 11px;border-radius:4px}
 .dcu-rd-btn{padding:7px 15px;border:1px solid rgba(0,0,0,.16);border-radius:6px;background:transparent;color:inherit;font-size:13px;cursor:pointer}
 
+@media (max-width:1100px){
+  /* 窄一点时 3 列，仍然每页 12 张 */
+  .dcu-rd-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:820px){
+  .dcu-rd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media (max-width:640px){
-  .dcu-rd-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .dcu-rd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dcu-rd-search{width:150px}
 }
 
