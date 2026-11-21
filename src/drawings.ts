@@ -174,22 +174,41 @@ export function clearDrawingCache(): void {
  * 只在「给 `<img>` 看」这条路径上补。
  */
 export function ensureSvgSizeForImage(svg: string): string {
+  /*
+   * ① 先把 `<svg` 之前的东西剥掉。
+   *
+   * 实测 23 个素材开头带着 XML 声明：
+   *
+   *     <!--?xml version="1.0" encoding="utf-8"?-->
+   *     <svg xmlns="..." viewBox="...">
+   *
+   * `<?xml?>` 只对独立的 .svg 文件有意义。内联进 HTML 时它是累赘 ——
+   * 解析器不认识，当成注释/文本节点，可能干扰渲染。
+   *
+   * 三种情况都覆盖：有声明 → 剥掉；有注释/空白 → 剥掉；
+   * 直接从 `<svg` 开始 → 位置 0，不变。
+   *
+   * ⚠️ 这一步必须**在补尺寸之前做**。反过来写的话，标签里本来就有
+   * width/height 的会提前 return，前缀就漏剥了（踩过）。
+   */
   const match = /<svg\b[^>]*>/i.exec(svg)
   if (match === null) return svg
 
+  const body = svg.slice(match.index)
   const rootTag = match[0]
 
-  /* 已经有宽高就不动 */
-  if (/\bwidth\s*=/.test(rootTag) && /\bheight\s*=/.test(rootTag)) return svg
+  /* ② 已经有宽高就不必补 —— 但前缀上面已经剥掉了 */
+  if (/\bwidth\s*=/.test(rootTag) && /\bheight\s*=/.test(rootTag)) return body
 
+  /* ③ 从 viewBox 推断宽高 */
   const viewBox = /viewBox\s*=\s*["']\s*([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)\s*["']/i
     .exec(rootTag)
-  if (viewBox === null) return svg
+  if (viewBox === null) return body
 
   const width = Number(viewBox[3])
   const height = Number(viewBox[4])
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    return svg
+    return body
   }
 
   const withSize = rootTag.replace(
@@ -197,7 +216,7 @@ export function ensureSvgSizeForImage(svg: string): string {
     `<svg width="${Math.round(width)}" height="${Math.round(height)}"`,
   )
 
-  return svg.slice(0, match.index) + withSize + svg.slice(match.index + rootTag.length)
+  return withSize + body.slice(rootTag.length)
 }
 
 /**

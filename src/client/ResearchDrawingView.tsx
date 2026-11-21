@@ -167,7 +167,7 @@ export function ResearchDrawingView({ t, onOpen }: ResearchDrawingViewProps) {
            * 真正的 data URL 在下面的 `CardThumb` 里按需生成 ——
            * 186 张一次性转 base64 会卡住主线程。
            */}
-          <CardThumb id={item.id} placeholder={t('drawing.preview')} />
+          <InlineSvg id={item.id} placeholder={t('drawing.preview')} />
           <span className="dcu-rd-card-title">{item.title === '' ? `#${item.id}` : item.title}</span>
           <span className="dcu-rd-card-id">#{item.id}</span>
         </button>)}
@@ -210,46 +210,92 @@ export function ResearchDrawingView({ t, onOpen }: ResearchDrawingViewProps) {
  *
  * 用 `IntersectionObserver` 让可见的才加载，滚到哪读到哪。
  */
-function CardThumb({ id, placeholder }: { id: string, placeholder: string }) {
-  /*
-   * ## 直接让 `<img>` 去请求 Host，不做任何编码转换
-   *
-   * 之前试过两条路都失败：
-   *
-   *   ① `data:image/svg+xml;base64,...`  → 破图
-   *   ② `blob:` URL                     → 破图
-   *
-   * 两种都是「DOM 里有 `<img src=...>`、src 也有值、控制台不报错，
-   * 但浏览器渲染不出来」。
-   *
-   * 现在直接给一个 HTTP 地址，Host 返回 `image/svg+xml`：
-   *
-   *     <img src="/api/dsh-codex-ui/preferences/drawings/raw?id=1">
-   *
-   * 浏览器自己发请求、自己解析 —— 这是 `<img>` 最原生的加载方式，
-   * 不经过任何 JS 编码。
-   *
-   * ## 懒加载靠 `loading="lazy"`
-   *
-   * 原生属性，滚到附近才请求。一页 24 张不会一次性发 24 个请求。
-   */
-  const src = `${CODEX_UI_API_ENDPOINTS.preferences}/drawings/raw?id=${encodeURIComponent(id)}`
+/**
+ * 缩略图：把 SVG 源码**直接内联进 DOM**。
+ *
+ * ## 为什么不用 `<img>` / data URL / Blob
+ *
+ * 三条路都试过，全失败：
+ *
+ *   ① `data:image/svg+xml;base64,...`  → 破图（DOM 里有 img，控制台无报错）
+ *   ② `blob:` URL                     → 破图
+ *   ③ `<img src="/api/.../raw?id=1">` → 一直「加载中」
+ *
+ * 内联绕开了所有这些环节 —— 浏览器把 SVG 当普通 DOM 解析，
+ * 不需要「加载一张图」，也就没有 MIME 校验、编码嗅探、格式嗅探。
+ *
+ *     <span dangerouslySetInnerHTML={{ __html: svg }} />
+ *
+ * ## 代价与对策
+ *
+ * 一页 24 张内联就是 2-4 万个 DOM 节点。用 `IntersectionObserver`
+ * 让滚到附近的才 fetch + 内联，首屏不会一口气铺满。
+ */
+function InlineSvg({ id, placeholder }: { id: string, placeholder: string }) {
+  const [svg, setSvg] = useState('')
   const [failed, setFailed] = useState(false)
+  const holder = useRef<HTMLSpanElement | null>(null)
+
+  useEffect(() => {
+    const element = holder.current
+    if (element === null) return
+
+    let cancelled = false
+
+    const load = async (): Promise<void> => {
+      try {
+        const response = await fetch(
+          `${CODEX_UI_API_ENDPOINTS.preferences}/drawings/item?id=${encodeURIComponent(id)}`,
+        )
+        const data = JSON.parse(await response.text()) as { ok?: boolean; svg?: string }
+        if (cancelled) return
+        if (data.ok === true && typeof data.svg === 'string' && data.svg !== '') {
+          setSvg(data.svg)
+        } else {
+          setFailed(true)
+        }
+      } catch {
+        if (!cancelled) setFailed(true)
+      }
+    }
+
+    /* 不支持 IntersectionObserver 就直接加载 */
+    if (typeof IntersectionObserver === 'undefined') {
+      void load()
+      return () => { cancelled = true }
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        observer.disconnect()
+        void load()
+        return
+      }
+    }, { rootMargin: '300px' })
+
+    observer.observe(element)
+
+    return () => {
+      cancelled = true
+      observer.disconnect()
+    }
+  }, [id])
 
   if (failed) {
-    return <span className="dcu-rd-thumb">
+    return <span className="dcu-rd-thumb" ref={holder}>
       <span className="dcu-rd-thumb-empty">{placeholder}</span>
     </span>
   }
 
-  return <span className="dcu-rd-thumb">
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
-      draggable={false}
-      onError={() => { setFailed(true) }}
-    />
+  return <span className="dcu-rd-thumb" ref={holder}>
+    {svg === ''
+      ? <span className="dcu-rd-thumb-empty">{placeholder}</span>
+      /* 内联 SVG：容器里铺满，SVG 自己按 preserveAspectRatio 缩放 */
+      : <span
+        className="dcu-rd-thumb-svg"
+        dangerouslySetInnerHTML={{ __html: svg }}
+      />}
   </span>
 }
 
@@ -294,6 +340,9 @@ const STYLE = `
 .dcu-rd-card:hover{border-color:#286aff;box-shadow:0 4px 14px rgba(40,106,255,.12)}
 .dcu-rd-thumb{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:#fff;border-bottom:1px solid rgba(0,0,0,.06);overflow:hidden}
 .dcu-rd-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+/* 内联 SVG：撑满容器，按 viewBox 等比缩放 */
+.dcu-rd-thumb-svg{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:6px;box-sizing:border-box}
+.dcu-rd-thumb-svg>svg{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
 .dcu-rd-thumb-empty{font-size:11.5px;color:#9ca3af}
 .dcu-rd-card-title{padding:0 10px;font-size:12.5px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:37px}
 .dcu-rd-card-id{padding:0 10px 9px;font-size:11px;color:var(--dcu-ttv-slot-text,#9ca3af);font-variant-numeric:tabular-nums}
