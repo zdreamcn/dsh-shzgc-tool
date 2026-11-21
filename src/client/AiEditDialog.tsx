@@ -73,6 +73,15 @@ type PendingFile = {
   status: 'uploading' | 'done' | 'error'
   /** 上传成功后由 Host 返回。 */
   attachmentId?: string
+  /**
+   * Host 从文件里提取出来的文字。
+   *
+   * 文件类附件（docx/pdf/txt）才有 —— `type: 'file'` 的内容块模型不读，
+   * 必须把文字塞进提示词它才能看到内容。
+   */
+  extractedText?: string
+  /** 是不是扫描件（PDF 没有文字层）。 */
+  looksScanned?: boolean
   /** 上传失败的原因。 */
   error?: string
 }
@@ -226,12 +235,21 @@ export function AiEditDialog({
         ok?: boolean
         error?: string
         attachmentId?: string
+        text?: string
+        textError?: string
+        looksScanned?: boolean
       }
 
       setFiles(list => list.map(item => {
         if (item.localId !== localId) return item
         if (result.ok === true && typeof result.attachmentId === 'string') {
-          return { ...item, status: 'done', attachmentId: result.attachmentId }
+          return {
+            ...item,
+            status: 'done',
+            attachmentId: result.attachmentId,
+            extractedText: typeof result.text === 'string' ? result.text : '',
+            looksScanned: result.looksScanned === true,
+          }
         }
         return { ...item, status: 'error', error: result.error ?? t('ai.uploadFailed') }
       }))
@@ -282,16 +300,31 @@ export function AiEditDialog({
     }, 20_000)
 
     try {
+      /*
+       * ## 文件提取的文字拼在输入框内容后面
+       *
+       * 文件类附件（`kind: 'file'`）模型不会去读 `attachment`，
+       * 必须把文字直接放进提示词。图片不用 ——
+       * `kind: 'image'` 的附件模型能直接看。
+       */
+      const fileTexts = ready
+        .filter(item => item.kind === 'file' && (item.extractedText ?? '') !== '')
+        .map(item => `【文件：${item.name}】\n${item.extractedText ?? ''}`)
+
+      const fullInstruction = fileTexts.length === 0
+        ? text
+        : `${text}\n\n---\n\n${fileTexts.join('\n\n')}`
+
       const response = await fetch(`${endpoint}/drawings/ai-edit`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           svg: getSvg(),
           /*
-           * 输入框全文原样发出 —— 里面已经含了模板那段引导语，
-           * Host 不再重复拼（否则会发两遍）。
+           * 输入框全文 + 文件里提取的文字。
+           * Host 不再重复拼模板那段（已经在输入框里了）。
            */
-          instruction: text,
+          instruction: fullInstruction,
           selected,
           ...(current === null ? {} : { model: current }),
           attachments: ready.map(item => ({
@@ -370,6 +403,16 @@ export function AiEditDialog({
       }
       if (buffer.trim() !== '') handleBlock(buffer)
 
+      console.log('[AI] 流结束', {
+        收到字符数: chars,
+        hostError,
+        结果长度: result?.length ?? 0,
+        结果开头: result?.slice(0, 80) ?? '(无)',
+        结果结尾: result?.slice(-40) ?? '(无)',
+        有svg开头: result === undefined ? false : /<svg\b/i.test(result),
+        有svg结尾: result === undefined ? false : /<\/svg>/i.test(result),
+      })
+
       if (hostError !== undefined) throw new Error(hostError)
       if (result === undefined) throw new Error(t('ai.emptyResult'))
 
@@ -381,6 +424,10 @@ export function AiEditDialog({
        * 空白，用户看到「弹窗关了 + 图没了」，以为是崩了。
        */
       if (!/<svg\b/i.test(result) || !/<\/svg>/i.test(result)) {
+        console.warn('[AI] SVG 校验失败', {
+          开头: result.slice(0, 150),
+          结尾: result.slice(-150),
+        })
         throw new Error(t('ai.invalidSvg'))
       }
 
@@ -394,11 +441,22 @@ export function AiEditDialog({
        * 调换顺序：先关（生成确实成功了），再应用。apply 出错是画布的事，
        * 不影响弹窗状态机。
        */
+      console.log('[AI] 准备关闭弹窗并应用，长度', result.length)
       onClose()
-      onApply(result)
+      try {
+        onApply(result)
+        console.log('[AI] 应用成功')
+      } catch (applyError) {
+        console.error('[AI] 应用失败', applyError)
+        throw applyError
+      }
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        console.log('[AI] 用户取消')
+        return
+      }
       const message = error instanceof Error ? error.message : String(error)
+      console.error('[AI] 生成失败', error)
       setPhase({ kind: 'error', message })
     } finally {
       controller.current = null
@@ -546,7 +604,17 @@ export function AiEditDialog({
             {item.status === 'error' && <span className="dcu-ai-file-error" title={item.error}>
               {item.error ?? t('ai.uploadFailed')}
             </span>}
-            {item.status === 'done' && <span className="dcu-ai-file-ok">✓</span>}
+            {item.status === 'done' && (item.kind === 'file'
+              ? <span className="dcu-ai-file-ok" title={
+                item.looksScanned === true
+                  ? t('ai.scannedWarn')
+                  : t('ai.extracted').replace('{n}', String((item.extractedText ?? '').length))
+              }>
+                {item.looksScanned === true
+                  ? '⚠'
+                  : `✓ ${(item.extractedText ?? '').length} 字`}
+              </span>
+              : <span className="dcu-ai-file-ok">✓</span>)}
             <button
               type="button"
               className="dcu-ai-file-remove"

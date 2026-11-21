@@ -295,10 +295,26 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
      * `source` 只在「换图」和「undo/redo」时变，所以这里不会频繁执行。
      * 拖拽 / 改属性只是改 DOM，不触发这个 effect。
      */
-    host.innerHTML = `<div class="dcu-de-svg-host">${source}</div>`
+    /*
+     * 插内容可能抛错（内容非法时）。用 try/catch 兜住 ——
+     * effect 里抛未捕获的异常会让 React 卸载整个组件树，
+     * 表现就是「弹窗和编辑器一起消失」。
+     */
+    try {
+      host.innerHTML = `<div class="dcu-de-svg-host">${source}</div>`
+    } catch (cause) {
+      console.error('[editor] 插入 SVG 失败', cause)
+      setError('图形内容无法显示，请重试或换一张模板。')
+      setPhase('error')
+      return
+    }
 
     const root = host.querySelector('svg')
-    if (root === null) return
+    if (root === null) {
+      setError('图形内容为空，请重试或换一张模板。')
+      setPhase('error')
+      return
+    }
     svgRoot.current = root
 
     root.setAttribute('preserveAspectRatio', 'xMidYMid meet')
@@ -863,6 +879,28 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
    * 由 effect 重新挂事件监听。
    */
   const applySource = useCallback((next: string): void => {
+    /*
+     * 先校验这段内容能变成一个合法的 SVG 元素。
+     *
+     * 如果不校验，坏内容会在下面挂载 effect 的
+     * `host.innerHTML = ...` 那一步抛异常 —— effect 里抛错会让
+     * React 卸载整个组件树，弹窗和编辑器一起消失（用户看到的「崩了」）。
+     */
+    try {
+      const probe = document.createElement('div')
+      probe.innerHTML = next
+      if (probe.querySelector('svg') === null) {
+        setError('AI 返回的内容不是有效的 SVG。')
+        setPhase('error')
+        return
+      }
+    } catch (cause) {
+      console.error('[editor] SVG 校验失败', cause)
+      setError('AI 返回的内容无法解析。')
+      setPhase('error')
+      return
+    }
+
     setSource(next)
     setInfo(null)
     setHistoryState({ canUndo: history.current.canUndo, canRedo: history.current.canRedo })
@@ -1018,7 +1056,11 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     return <div className="dcu-de-center">
       <div className="dcu-de-error" role="alert">{error}</div>
       <div className="dcu-de-row">
-        <button type="button" className="dcu-de-btn" onClick={() => { setPhase('loading'); setSource('') }}>
+        <button type="button" className="dcu-de-btn" data-dcu-de-retry="" onClick={() => {
+          setError('')
+          setPhase('loading')
+          setSource('')
+        }}>
           {t('editor.retry')}
         </button>
         {onBack !== undefined && <button type="button" className="dcu-de-btn" onClick={onBack}>

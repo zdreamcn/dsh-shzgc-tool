@@ -25,6 +25,7 @@ import {
   stripPromptTail,
 } from './drawings.ts'
 import { runAiEdit } from './drawings-ai.ts'
+import { extractFileText } from './file-extract.ts'
 import { openLearnSite } from './xjbt-learn-site.ts'
 import { buildAuthorizeUrl, buildExamEntryUrls } from './jxjy-exam-entry.ts'
 import {
@@ -2832,12 +2833,38 @@ export function apply(ctx: Context): void {
             return
           }
           const ref = await attachments.saveFile({ data: bytes, name })
+
+          /*
+           * ## 顺便把文字提出来
+           *
+           * `type: 'file'` 的内容块**模型不会去读** —— 从 DSH 的
+           * `toChatMessages` 实现看，只处理 `text` 和 `image`。
+           * 所以之前上传 docx 后 AI 生成半天没反应，模型压根没看到内容。
+           *
+           * 提取失败（格式不支持、PDF 是扫描件）不算上传失败 ——
+           * 文件本身存进去了，只是没文字可用。把原因带回给前端。
+           */
+          let text = ''
+          let looksScanned = false
+          let extractError = ''
+          try {
+            const extracted = await extractFileText({ name, data: bytes })
+            text = extracted.text
+            looksScanned = extracted.looksScanned === true
+          } catch (error) {
+            extractError = error instanceof Error ? error.message : String(error)
+            ctx.logger.warn('extract text from %s failed: %s', name, extractError)
+          }
+
           sendJsonBody(response, 200, {
             ok: true,
             kind: 'file',
             attachmentId: ref.attachmentId,
             name,
             bytes: ref.bytes,
+            text,
+            ...(text === '' && extractError !== '' ? { textError: extractError } : {}),
+            ...(looksScanned ? { looksScanned: true } : {}),
           })
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
@@ -2904,18 +2931,29 @@ export function apply(ctx: Context): void {
           ? (rawSelected as { tag: string, attrs: Record<string, string>, text?: string })
           : undefined
 
-        /* 附件（已上传的） */
+        /*
+         * 附件（已上传的）。
+         *
+         * 文件类附件带 `text` —— 那个才是给模型看的内容，
+         * `attachmentId` 只是用来在界面上显示文件名/图标。
+         * 图片附件没有 `text`，走附件引用让模型直接看图。
+         */
         const rawAttachments = body['attachments']
         const attachments = Array.isArray(rawAttachments)
           ? rawAttachments
-            .filter((item): item is { attachmentId: string, kind: string, name?: string } =>
-              item !== null
+            .filter((item): item is {
+              attachmentId: string
+              kind: string
+              name?: string
+              text?: string
+            } => item !== null
               && typeof item === 'object'
               && typeof (item as { attachmentId?: unknown }).attachmentId === 'string')
             .map(item => ({
               attachmentId: item.attachmentId,
               kind: item.kind === 'image' ? 'image' as const : 'file' as const,
               ...(typeof item.name === 'string' ? { name: item.name } : {}),
+              ...(typeof item.text === 'string' && item.text !== '' ? { text: item.text } : {}),
             }))
           : []
 
