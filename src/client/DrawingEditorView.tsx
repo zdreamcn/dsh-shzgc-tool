@@ -41,9 +41,10 @@ import { NS } from './locales.ts'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import {
   applyGlobalColor, HistoryStack, readCanvasSize, resizeCanvas,
-  scaleText, screenDeltaToUser, serializeSvg,
+  scaleText, serializeSvg,
 } from './svg-ops.ts'
 import { translateElement } from './svg-drag.ts'
+import { screenDeltaToUserSafe } from './svg-scale.ts'
 
 /** 能选中 / 拖动的元素类型。 */
 const SELECTABLE = new Set([
@@ -96,9 +97,6 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
   const [fonts, setFonts] = useState<string[]>([])
   const [fontsLoading, setFontsLoading] = useState(false)
 
-  /** 代码框里的文本。 */
-  const [codeText, setCodeText] = useState('')
-  const [showCode, setShowCode] = useState(true)
 
   const canvas = useRef<HTMLDivElement | null>(null)
   const selected = useRef<Element | null>(null)
@@ -145,7 +143,6 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
           return
         }
         setSource(data.svg)
-        setCodeText(data.svg)
         setPhase('ready')
       } catch (cause) {
         if (cancelled) return
@@ -265,23 +262,17 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
   }, [])
 
   /**
-   * 操作后同步代码框和历史按钮状态。
+   * 操作后刷新撤销/重做按钮的可用状态。
    *
-   * ⚠️ **不改 `source`** —— 见下面的说明。
+   * ## ⚠️ 这里**不能** `setSource()`
+   *
+   * `source` 是「加载时的初值」，只在换图或 undo/redo 时变。
+   * 每次改完都更新它，会让下面挂载事件的 effect 重跑（依赖 source），
+   * 卸载再重挂所有监听器 —— 拖一次就断一次，选中也丢。
+   *
+   * 改动已经在 DOM 上了，画布不需要重渲染。
    */
   const syncAfterEdit = useCallback((): void => {
-    const root = svgRoot.current
-    if (root === null) return
-    /*
-     * ⚠️ 这里**不能** `setSource()`。
-     *
-     * `source` 是「加载时的初值」，只在换图或 undo/redo 时变。
-     * 每次改完都更新它，会让下面的挂载 effect 重跑（依赖 source），
-     * 卸载再重挂所有监听器 —— 拖一次就断一次，选中也丢。
-     *
-     * 改动已经在 DOM 上了，画布不需要重渲染。只更新代码框和历史按钮。
-     */
-    setCodeText(serializeSvg(root))
     setHistoryState({ canUndo: history.current.canUndo, canRedo: history.current.canRedo })
   }, [])
 
@@ -422,14 +413,34 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
         else stepX = 0
       }
 
-      /* 屏幕像素 → SVG 用户坐标 */
-      const mapped = screenDeltaToUser(root, stepX, stepY)
+      /*
+       * 屏幕像素 → SVG 用户坐标。
+       *
+       * ⚠️ 不能用 `getScreenCTM().inverse()` —— 实测在这个环境里
+       * 换算出来的位移差 200 多倍（日志：屏幕动 1px → 映射 207），
+       * 元素一秒就飞出画布。
+       *
+       * `screenDeltaToUserSafe` 只取缩放比做乘法，不碰矩阵求逆。
+       */
+      const mapped = screenDeltaToUserSafe(root, stepX, stepY)
 
       /*
        * 只加增量，不动 x/y —— 见 `svg-drag.ts`。
        * 这样 `text`/`path`/`<g>` 里靠 transform 定位的元素都不会跳。
        */
+      const before = dragElement.getAttribute('transform') ?? '(无)'
       translateElement(dragElement, mapped.dx, mapped.dy)
+      const after = dragElement.getAttribute('transform') ?? '(无)'
+      const ctm = root.getScreenCTM()
+      console.log('[拖拽]', {
+        屏幕增量: [stepX, stepY],
+        映射增量: [mapped.dx.toFixed(2), mapped.dy.toFixed(2)],
+        变换前: before,
+        变换后: after,
+        视图框: root.getAttribute('viewBox'),
+        实际尺寸: `${root.clientWidth}x${root.clientHeight}`,
+        CTM: ctm === null ? 'null' : { a: ctm.a.toFixed(3), d: ctm.d.toFixed(3), e: ctm.e.toFixed(1), f: ctm.f.toFixed(1) },
+      })
 
       /* 拖拽中只移高亮框，不 setState */
       const rect = highlight.current
@@ -807,7 +818,6 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
    */
   const applySource = useCallback((next: string): void => {
     setSource(next)
-    setCodeText(next)
     setInfo(null)
     setHistoryState({ canUndo: history.current.canUndo, canRedo: history.current.canRedo })
   }, [])
@@ -1099,18 +1109,8 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
 
       <div className="dcu-de-side">
         <div className="dcu-de-panelhead">
-          <span>{t('editor.code')}</span>
-          <button type="button" className="dcu-de-quiet" onClick={() => { setShowCode(!showCode) }}>
-            {showCode ? t('editor.hideCode') : t('editor.showCode')}
-          </button>
+          <span>{t('editor.attributes2')}</span>
         </div>
-
-        {showCode && <textarea
-          className="dcu-de-code"
-          value={codeText}
-          readOnly
-          spellCheck={false}
-        />}
 
         <div className="dcu-de-props">
           {info === null
@@ -1213,7 +1213,6 @@ const STYLE = `
 
 /* ---- 右侧 ---- */
 .dcu-de-side{width:300px;flex:none;border-left:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;min-height:0}
-.dcu-de-code{flex:none;height:160px;margin:0;padding:10px 12px;border:none;border-bottom:1px solid rgba(0,0,0,.08);background:rgba(0,0,0,.03);color:inherit;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;line-height:1.55;resize:none;outline:none;white-space:pre;overflow:auto}
 .dcu-de-props{flex:1;min-height:0;overflow-y:auto;padding:12px 14px}
 .dcu-de-props-empty{margin-top:24px;text-align:center}
 .dcu-de-prophead{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
@@ -1227,11 +1226,10 @@ const STYLE = `
 .dcu-de-hint{margin:0;font-size:12px;line-height:1.7;color:var(--dcu-ttv-slot-text,#6b7280)}
 .dcu-de-error{font-size:13px;color:#c00000;background:rgba(192,0,0,.06);border-left:3px solid #c00000;padding:9px 11px;border-radius:4px}
 
-body[data-ds-dark-theme] .dcu-de-header,body[data-ds-dark-theme] .dcu-de-toolbar,body[data-ds-dark-theme] .dcu-de-side,body[data-ds-dark-theme] .dcu-de-code{border-color:rgba(255,255,255,.1)}
+body[data-ds-dark-theme] .dcu-de-header,body[data-ds-dark-theme] .dcu-de-toolbar,body[data-ds-dark-theme] .dcu-de-side{border-color:rgba(255,255,255,.1)}
 body[data-ds-dark-theme] .dcu-de-toolbar{background:rgba(255,255,255,.02)}
 body[data-ds-dark-theme] .dcu-de-canvas{background:rgba(255,255,255,.03)}
 body[data-ds-dark-theme] .dcu-de-svg-host>svg{background:#fff}
-body[data-ds-dark-theme] .dcu-de-code{background:rgba(255,255,255,.045)}
 body[data-ds-dark-theme] .dcu-de-btn,body[data-ds-dark-theme] .dcu-de-ghost,body[data-ds-dark-theme] .dcu-de-select,body[data-ds-dark-theme] .dcu-de-quiet,body[data-ds-dark-theme] .dcu-de-attrs input{border-color:rgba(255,255,255,.16)}
 body[data-ds-dark-theme] .dcu-de-btn:hover:not(:disabled),body[data-ds-dark-theme] .dcu-de-ghost:hover{background:rgba(255,255,255,.08)}
 body[data-ds-dark-theme] .dcu-de-group{border-right-color:rgba(255,255,255,.08)}
