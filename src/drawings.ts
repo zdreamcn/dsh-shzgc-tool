@@ -48,7 +48,13 @@ let cache: { metas: DrawingMeta[]; byId: Map<string, string> } | undefined
  *   2. 其次找字数适中（4~40 字）且不是纯符号的
  *   3. 都没有就取第一个非空文字
  */
-export function pickTitle(svg: string): string {
+export function pickTitle(rawSvg: string): string {
+  /*
+   * 先去掉末尾的提示词段落再提取 —— 那段里没有 `<text>`，
+   * 但万一以后提示词里写了 `<text>` 例子，就会把标题带偏。
+   */
+  const svg = stripPromptTail(rawSvg)
+
   const texts = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)]
     .map(match => ({
       tag: match[0],
@@ -114,7 +120,7 @@ async function readAll(root: string): Promise<{ metas: DrawingMeta[]; byId: Map<
      * 搜索用的文字：把所有 `<text>` 的内容拼起来。
      * 限长 400 字 —— 再多对搜索没帮助，反而让首个响应变大。
      */
-    const allText = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)]
+    const allText = [...stripPromptTail(svg).matchAll(/<text[^>]*>([^<]*)<\/text>/g)]
       .map(match => match[1]!.trim())
       .filter(text => text !== '')
       .join(' ')
@@ -248,4 +254,64 @@ export function escapeBareAmpersand(svg: string): string {
     /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/g,
     '&amp;',
   )
+}
+
+/**
+ * 去掉素材末尾「给 AI 的提示词」段落。
+ *
+ * ## 这些文件的布局
+ *
+ *     <svg ...>
+ *       ...图形...
+ *     </svg>
+ *
+ *
+ *     请根据我给你的文字内容，嵌套到这个视觉模板中（…）
+ *     以下为我的内容：
+ *
+ * 末尾那段是用户写给 AI 的提示词，**不是图形的一部分**，
+ * 渲染时必须去掉 —— 否则会被当成 HTML 文本显示在图片下面。
+ *
+ * ## 为什么按 `</svg>` 切而不是按「请根据」切
+ *
+ * 「请根据」是文案，实测至少有兩種开场：
+ *
+ *     请根据我给你的文字内容，嵌套到这个视觉模板中…
+ *     请根据我上面总结的样式规范，将我提供的数据…
+ *
+ * 而且 SVG 内部万一带了这几个字，按关键词切会把图形切坏。
+ * `</svg>` 是文档结构边界，不依赖文案。
+ *
+ * ## 没有 `</svg>` 的怎么办
+ *
+ * 有两个文件（367、368）根本不是 SVG —— 是 Markdown 格式的
+ * 样式规范文档。返回空串，前端会显示占位而不是把整篇文档塞进 DOM。
+ */
+export function stripPromptTail(svg: string): string {
+  /*
+   * 找第一个 `<svg` 和它对应的第一个 `</svg>`。
+   *
+   * ⚠️ 不能用 `lastIndexOf('</svg>')` —— 有个文件（386）里拼了两份
+   * SVG，后面各带一段提示词：
+   *
+   *     <svg>…A…</svg>
+   *     请根据…            ← 提示词
+   *     <?xml …?>
+   *     <svg>…B…</svg>
+   *     请根据…            ← 提示词
+   *
+   * 用 lastIndexOf 会切到 B 的末尾，把中间那段提示词留下来。
+   * 取第一份就够了 —— 卡片只显示一张图。
+   */
+  const start = svg.search(/<svg\b/i)
+  if (start < 0) return ''
+
+  const end = svg.indexOf('</svg>', start)
+  if (end < 0) {
+    /* 没有 `</svg>`：可能是自闭合 `<svg/>`，按 `/>` 收尾 */
+    const selfClosing = svg.indexOf('/>', start)
+    return selfClosing < 0 ? '' : svg.slice(start, selfClosing + 2)
+  }
+
+  return svg.slice(start, end + '</svg>'.length)
 }

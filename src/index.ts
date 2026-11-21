@@ -21,7 +21,7 @@ import {
 } from './xjbt-credentials.ts'
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
 import {
-  ensureSvgSizeForImage, escapeBareAmpersand, listDrawings, readDrawing,
+  ensureSvgSizeForImage, escapeBareAmpersand, listDrawings, readDrawing, stripPromptTail,
 } from './drawings.ts'
 import { openLearnSite } from './xjbt-learn-site.ts'
 import { buildAuthorizeUrl, buildExamEntryUrls } from './jxjy-exam-entry.ts'
@@ -2577,7 +2577,20 @@ export function apply(ctx: Context): void {
            *    是静默的（不报错、不显示）—— 这就是之前「DOM 里有 img
            *    但图片空白」的真正原因。
            */
-          const ready = escapeBareAmpersand(ensureSvgSizeForImage(svg))
+          /*
+           * 三步处理，顺序不能换：
+           *
+           *   ① 去掉末尾「给 AI 的提示词」段落 —— 按 `</svg>` 切
+           *   ② 把 `<svg` 之前的东西剥掉 + 补 width/height
+           *   ③ 转义裸 `&`
+           *
+           * ① 必须最先做：提示词里可能有裸 `&` 或类似 `<` 的字符，
+           * 先转义会把提示词内容也改掉（虽然最后反正要丢掉，但净化
+           * 过的文本更难排查）。
+           */
+          const ready = escapeBareAmpersand(
+            ensureSvgSizeForImage(stripPromptTail(svg)),
+          )
 
           response.writeHead(200, {
             'content-type': 'image/svg+xml; charset=utf-8',
@@ -2624,7 +2637,15 @@ export function apply(ctx: Context): void {
             sendJsonBody(response, 404, { ok: false, error: '没有这张图。' })
             return
           }
-          sendJsonBody(response, 200, { ok: true, id, svg })
+          /*
+           * 去掉末尾「给 AI 的提示词」段落。
+           *
+           * 这些 txt 的布局是 `<svg>...</svg>` 后面跟一段
+           * 「请根据我给你的文字内容…」—— 那段是用户写给 AI 的，
+           * 不是图形的一部分。编辑器直接把 svg 塞进 DOM，
+           * 不去掉的话会显示在图片下面。
+           */
+          sendJsonBody(response, 200, { ok: true, id, svg: stripPromptTail(svg) })
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
           ctx.logger.warn('read drawing failed: %s', message)
