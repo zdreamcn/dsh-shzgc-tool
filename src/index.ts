@@ -2904,11 +2904,6 @@ export function apply(ctx: Context): void {
           ? (rawSelected as { tag: string, attrs: Record<string, string>, text?: string })
           : undefined
 
-        /* 模板自带的那段说明 */
-        const templatePrompt = typeof body['templatePrompt'] === 'string'
-          ? body['templatePrompt']
-          : ''
-
         /* 附件（已上传的） */
         const rawAttachments = body['attachments']
         const attachments = Array.isArray(rawAttachments)
@@ -2971,7 +2966,7 @@ export function apply(ctx: Context): void {
             : ({ currentSelection: () => ({ provider: modelChoice.provider, model: modelChoice.model }) })
 
           const result = await runAiEdit(
-            { svg, instruction, selected, templatePrompt, attachments },
+            { svg, instruction, selected, attachments },
             ctx.get('llm') as never,
             defaultModel as never,
             (text: string) => { send('delta', { text }) },

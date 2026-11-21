@@ -57,12 +57,6 @@ export type AiEditInput = {
   svg: string
   /** 用户的修改要求。 */
   instruction: string
-  /**
-   * 模板自带的那段说明（「请根据我给你的文字内容…」）。
-   *
-   * 从素材 txt 末尾读出来的，是套模板的指令骨架。
-   */
-  templatePrompt?: string
   /** 当前选中的元素（可选）。 */
   selected?: {
     tag: string
@@ -75,6 +69,15 @@ export type AiEditInput = {
 
 /** 拼提示词。 */
 export function buildEditPrompt(input: AiEditInput): string {
+  /*
+   * ## 提示词的两部分
+   *
+   *   `instruction` = 用户输入框的**全文**（含模板那段引导语）
+   *   `svg`         = 当前画布内容（作为视觉模板）
+   *
+   * 模板那段（「请根据我给你的文字内容…以下为我的内容：」）已经在
+   * `instruction` 里了，这里**不能重复拼**。
+   */
   const lines: string[] = [
     '你是 SVG 图形编辑助手。按用户要求修改给定的 SVG，返回修改后的完整 SVG 源码。',
     '',
@@ -88,10 +91,6 @@ export function buildEditPrompt(input: AiEditInput): string {
     '6. 不要添加 `<script>` 标签，也不要添加 `onclick` 这类事件属性。',
     '7. 文字内容保持原语言（中文还是中文），不要翻译。',
     '8. 只改用户要求改的部分，其它元素尽量保持原样。',
-    '',
-    '## 用户要求',
-    '',
-    input.instruction.trim() === '' ? '（用户没写具体要求）' : input.instruction.trim(),
   ]
 
   if (input.selected !== undefined) {
@@ -111,21 +110,15 @@ export function buildEditPrompt(input: AiEditInput): string {
 
   lines.push(
     '',
-    '## 当前 SVG',
+    '## 当前 SVG（这是要修改的视觉模板）',
     '',
     input.svg,
+    '',
+    '---',
+    '',
+    /* 用户输入框的全文（含模板那段引导语 + 用户自己写的内容） */
+    input.instruction.trim() === '' ? '请按你的判断优化这张图的视觉效果。' : input.instruction.trim(),
   )
-
-  /*
-   * 模板自带的那段说明（「请根据我给你的文字内容…以下为我的内容：」）——
-   * 放在最后，紧挨着用户内容，因为它本身就是「以下是内容」的引导语。
-   */
-  const templatePrompt = input.templatePrompt?.trim() ?? ''
-  if (templatePrompt !== '') {
-    lines.push('', '---', '', templatePrompt)
-  } else {
-    lines.push('', '---', '', '以下为我的内容：')
-  }
 
   return lines.join('\n')
 }

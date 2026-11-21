@@ -91,7 +91,11 @@ export type AiEditDialogProps = {
   onApply: (svg: string) => void
   /** 当前 SVG 源码。 */
   getSvg: () => string
-  /** 模板自带的那段说明。 */
+  /**
+   * 模板自带的那段说明，作为输入框的**初始内容**。
+   *
+   * 用户能看到完整的提示词、可以随意改 —— 所见即所发。
+   */
   templatePrompt: string
   /** 当前选中的元素。 */
   selected?: {
@@ -111,7 +115,13 @@ type Phase =
 export function AiEditDialog({
   t, onClose, onApply, getSvg, templatePrompt, selected, endpoint,
 }: AiEditDialogProps) {
-  const [instruction, setInstruction] = useState('')
+  /*
+   * 输入框初值 = 模板那段文字。
+   *
+   * 「所见即所发」：用户能完整看到要发给 AI 的提示词，可以随意改，
+   * 点生成时输入框全文原样发出。
+   */
+  const [instruction, setInstruction] = useState(templatePrompt)
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [files, setFiles] = useState<PendingFile[]>([])
   const [dragging, setDragging] = useState(false)
@@ -126,7 +136,15 @@ export function AiEditDialog({
   const fileInput = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
-    input.current?.focus()
+    const element = input.current
+    if (element === null) return
+    element.focus()
+    /*
+     * 光标放到**末尾** —— 预填的是引导语，用户应该往后接着写。
+     * 放开头的话一打字就把引导语挤开了。
+     */
+    const end = element.value.length
+    element.setSelectionRange(end, end)
   }, [])
 
   /* Esc 关闭 */
@@ -254,8 +272,11 @@ export function AiEditDialog({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           svg: getSvg(),
+          /*
+           * 输入框全文原样发出 —— 里面已经含了模板那段引导语，
+           * Host 不再重复拼（否则会发两遍）。
+           */
           instruction: text,
-          templatePrompt,
           selected,
           ...(current === null ? {} : { model: current }),
           attachments: ready.map(item => ({
@@ -341,7 +362,7 @@ export function AiEditDialog({
     } finally {
       controller.current = null
     }
-  }, [instruction, files, endpoint, getSvg, templatePrompt, selected, current, onApply, onClose, t])
+  }, [instruction, files, endpoint, getSvg, selected, current, onApply, onClose, t])
 
   const running = phase.kind === 'running'
   const uploading = files.some(item => item.status === 'uploading')
