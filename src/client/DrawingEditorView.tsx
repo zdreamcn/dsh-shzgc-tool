@@ -106,6 +106,10 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
   const svgRoot = useRef<SVGSVGElement | null>(null)
   /** 文字缩放基准：每次应用后重置为 100。 */
   const textScaleRef = useRef(100)
+  /** 加载时的原始画板尺寸（「重置」按钮要退回这里）。 */
+  const originalSize = useRef<{ width: number, height: number } | null>(null)
+  /** 已经应用到 DOM 的累计色相（滑块是绝对值，DOM 里是累加结果）。 */
+  const appliedHue = useRef(0)
 
   /* ---------------- 加载 ---------------- */
 
@@ -116,6 +120,7 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     setInfo(null)
     setElementCount(0)
     setHue(0)
+    appliedHue.current = 0
     setTextScale(100)
     textScaleRef.current = 100
     history.current.clear()
@@ -258,10 +263,23 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     setHistoryState({ canUndo: history.current.canUndo, canRedo: history.current.canRedo })
   }, [])
 
-  /** 操作后同步代码框和历史按钮状态。 */
+  /**
+   * 操作后同步代码框和历史按钮状态。
+   *
+   * ⚠️ **不改 `source`** —— 见下面的说明。
+   */
   const syncAfterEdit = useCallback((): void => {
     const root = svgRoot.current
     if (root === null) return
+    /*
+     * ⚠️ 这里**不能** `setSource()`。
+     *
+     * `source` 是「加载时的初值」，只在换图或 undo/redo 时变。
+     * 每次改完都更新它，会让下面的挂载 effect 重跑（依赖 source），
+     * 卸载再重挂所有监听器 —— 拖一次就断一次，选中也丢。
+     *
+     * 改动已经在 DOM 上了，画布不需要重渲染。只更新代码框和历史按钮。
+     */
     setCodeText(serializeSvg(root))
     setHistoryState({ canUndo: history.current.canUndo, canRedo: history.current.canRedo })
   }, [])
@@ -270,7 +288,15 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
 
   useLayoutEffect(() => {
     const host = canvas.current
-    if (host === null || phase !== 'ready') return
+    if (host === null || phase !== 'ready' || source === '') return
+
+    /*
+     * 手动插入 SVG 内容（React 不再管这个容器）。
+     *
+     * `source` 只在「换图」和「undo/redo」时变，所以这里不会频繁执行。
+     * 拖拽 / 改属性只是改 DOM，不触发这个 effect。
+     */
+    host.innerHTML = `<div class="dcu-de-svg-host">${source}</div>`
 
     const root = host.querySelector('svg')
     if (root === null) return
@@ -281,6 +307,12 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     const size = readCanvasSize(root)
     setCanvasWidth(size.width)
     setCanvasHeight(size.height)
+    /*
+     * 记下原始尺寸给「重置」用。
+     * 只在 `source` 变化（换图 / undo / redo）时更新 —— 那时确实
+     * 应该以新内容为准。普通改尺寸不触发这个 effect。
+     */
+    originalSize.current = { width: size.width, height: size.height }
 
     const elements = [...root.querySelectorAll('*')]
       .filter(node => SELECTABLE.has(node.tagName.toLowerCase()))
@@ -482,22 +514,45 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     host.style.filter = value === 0 ? '' : `hue-rotate(${value}deg) saturate(0.9) brightness(1.05)`
   }, [])
 
-  /** 松手：真正写进 SVG，然后清滤镜。 */
+  /**
+   * 松手：真正把颜色写进 SVG，然后清滤镜。
+   *
+   * ## 滑块为什么不归零
+   *
+   * 之前结束后 `setHue(0)`，滑块「啪」跳回 0 —— 用户的第一反应是
+   * 「这滑块坏了」。而且想再微调得从头拖。
+   *
+   * 现在滑块停在原位：颜色已经写进 SVG 了，滑块只是「上次调了多少」。
+   *
+   * ## 为什么传的是「增量」而不是「绝对值」
+   *
+   * 每次松手都把偏移量写进 DOM 了，所以下一次拖动的 `value` 是
+   * **在上一次结果上再偏多少** —— 直接用即可。
+   * 界面上的滑块值也累计：`hue` 显示当前位置，但实际应用到 DOM 的
+   * 是两次之间的差。
+   */
   const commitHue = useCallback((value: number): void => {
     const root = svgRoot.current
     const host = canvas.current
     if (root === null) return
 
-    if (value !== 0) {
+    /*
+     * 算出这次相对上次的增量。`appliedHue` 记录「已经应用到 DOM 的
+     * 累计色相」，滑块值 `value` 是用户看到的当前值。
+     */
+    const delta = value - appliedHue.current
+
+    if (delta !== 0) {
       commitHistory()
-      applyGlobalColor(root, { hue: value, saturation: 90, lightness: 105 })
+      applyGlobalColor(root, { hue: delta, saturation: 90, lightness: 105 })
+      appliedHue.current = value
       refresh()
       syncAfterEdit()
     }
 
     /* 写回后必须清滤镜 —— 否则颜色被应用两次 */
     if (host !== null) host.style.filter = ''
-    setHue(0)
+    setHue(value)
   }, [commitHistory, refresh, syncAfterEdit])
 
   const applyPreset = useCallback((presetHue: number): void => {
@@ -511,6 +566,8 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     syncAfterEdit()
 
     if (host !== null) host.style.filter = ''
+    /* 预设是「按这个色相重新上色」，不是叠加 —— 累计值归零 */
+    appliedHue.current = 0
     setHue(0)
   }, [commitHistory, refresh, syncAfterEdit])
 
@@ -544,10 +601,28 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     refresh()
   }, [refresh, syncAfterEdit])
 
+  /**
+   * 重置文字大小。
+   *
+   * 之前只把滑块拨回 100% —— 什么都没还原，看起来就是「按钮失效」。
+   *
+   * 现在真的反向缩放回去：当前基准是 `textScaleRef`，
+   * 要回到 100 就乘 `100 / textScaleRef`。
+   */
   const resetTextScale = useCallback((): void => {
+    const root = svgRoot.current
+    const current = textScaleRef.current
+
+    if (root !== null && current !== 100) {
+      commitHistory()
+      scaleText(root, 100 / current)
+      syncAfterEdit()
+      refresh()
+    }
+
     setTextScale(100)
     textScaleRef.current = 100
-  }, [])
+  }, [commitHistory, syncAfterEdit, refresh])
 
   /* ---------------- 画板 ---------------- */
 
@@ -564,13 +639,26 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     refresh()
   }, [syncAfterEdit, refresh])
 
+  /**
+   * 重置画板尺寸。
+   *
+   * 之前只把滑块拨回当前值 —— 等于什么都没做，看起来是「按钮失效」。
+   *
+   * 现在真的还原成**加载时的原始尺寸**。原始尺寸在插入 SVG 时
+   * 存进 `originalSize`，改过多少次都能退回去。
+   */
   const restoreCanvasSize = useCallback((): void => {
     const root = svgRoot.current
-    if (root === null) return
-    const size = readCanvasSize(root)
-    setCanvasWidth(size.width)
-    setCanvasHeight(size.height)
-  }, [])
+    const original = originalSize.current
+    if (root === null || original === null) return
+
+    commitHistory()
+    resizeCanvas(root, original.width, original.height)
+    setCanvasWidth(original.width)
+    setCanvasHeight(original.height)
+    syncAfterEdit()
+    refresh()
+  }, [commitHistory, syncAfterEdit, refresh])
 
   /* ---------------- 改属性 ---------------- */
 
@@ -695,6 +783,13 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
 
   /* ---------------- 撤销 ---------------- */
 
+  /**
+   * 整棵替换画布内容（undo / redo 用）。
+   *
+   * 直接改容器 innerHTML，不经过 React state —— 理由见渲染那段的注释。
+   * 换完让 effect 重跑（`setSource` 会触发，因为依赖里有它），
+   * 由 effect 重新挂事件监听。
+   */
   const applySource = useCallback((next: string): void => {
     setSource(next)
     setCodeText(next)
@@ -975,9 +1070,16 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
           <span>{t('editor.preview')}</span>
           <span className="dcu-de-panelhint">{t('editor.previewHint')}</span>
         </div>
-        <div className="dcu-de-canvas" ref={canvas}>
-          <div className="dcu-de-svg-host" dangerouslySetInnerHTML={{ __html: source }} />
-        </div>
+        {/*
+         * ⚠️ **这里不能有 `dangerouslySetInnerHTML`**。
+         *
+         * React 每次重渲染都会用它重设 innerHTML —— 我拖拽 / 改属性
+         * 直接改的 DOM 就被覆盖了，表现为「拖完弹回原位」「滑块没反应」。
+         *
+         * 改成：容器留空，由下面的 effect 手动 `innerHTML = source` 插一次。
+         * 之后 React 再重渲染也不会碰内容（它看到一个空 div）。
+         */}
+        <div className="dcu-de-canvas" ref={canvas} />
       </div>
 
       <div className="dcu-de-side">
