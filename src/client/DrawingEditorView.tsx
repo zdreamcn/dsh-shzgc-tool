@@ -316,11 +316,29 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
       const event = raw as MouseEvent
       if (event.button !== 0) return
 
+      /*
+       * ⚠️ **必须掐断冒泡**。
+       *
+       * 点 `<g>` 里的 `<rect>` 时，事件会依次触发 rect 和 g 的
+       * mousedown。不加 stopPropagation 的话第二次会覆盖
+       * dragElement（变成 g），于是拖的是整个分组 —— 界面上就是
+       * 「一拖就乱跑/消失」。
+       *
+       * 这里用 closest 再从 DOM 里反查一次，确保处理的是**最内层**
+       * 那个可选元素。
+       */
       const target = event.target as Element | null
       if (target === null) return
-      const tag = target.tagName.toLowerCase()
-      const element = tag === 'tspan' ? (target.closest('text') ?? target) : target
-      if (!SELECTABLE.has(element.tagName.toLowerCase())) return
+
+      /* 找到 target 自己（或最近的 text 父级）—— 不往上找 g */
+      const ownTag = target.tagName.toLowerCase()
+      let element: Element | null = null
+      if (SELECTABLE.has(ownTag)) {
+        element = target
+      } else if (ownTag === 'tspan') {
+        element = target.closest('text')
+      }
+      if (element === null) return
 
       event.preventDefault()
       event.stopPropagation()
@@ -397,24 +415,30 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
 
     /* ----- 双击改文字 ----- */
 
+    /*
+     * 双击改文字：在文字上方盖一个 `<input>`。
+     *
+     * 不用 `window.prompt()` —— DSH 的壳里 prompt 可能被屏蔽，
+     * 而且它是同步阻塞的，夹在 mousedown/mouseup 之间会让拖拽
+     * 状态机错乱。
+     *
+     * 原编辑器也是这么做的（`startEditingText`）：用
+     * `getBoundingClientRect()` 把输入框对齐到文字的位置。
+     */
     const onDblClick = (event: Event): void => {
       const target = event.target as Element | null
       if (target === null) return
-      const tag = target.tagName.toLowerCase()
-      const element = tag === 'tspan' ? (target.closest('text') ?? target) : target
-      if (element.tagName.toLowerCase() !== 'text') return
+      const ownTag = target.tagName.toLowerCase()
+      const element = ownTag === 'tspan'
+        ? target.closest('text')
+        : (ownTag === 'text' ? target : null)
+      if (element === null) return
 
       event.preventDefault()
       event.stopPropagation()
 
       const textElement = element as SVGTextElement
-      const next = window.prompt(t('editor.editText'), textElement.textContent ?? '')
-      if (next === null) return
-
-      commitHistory()
-      textElement.textContent = next
-      refresh()
-      syncAfterEdit()
+      startInlineEdit(textElement)
     }
 
     const onCanvasClick = (): void => {
@@ -563,18 +587,111 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     syncAfterEdit()
   }, [commitHistory, refresh, syncAfterEdit])
 
+  /**
+   * 在文字上方盖一个 `<input>`，直接改内容。
+   *
+   * ## 为什么不用 `window.prompt()`
+   *
+   * DSH 的壳里 prompt 可能被屏蔽；即使弹出来，它是**同步阻塞**的 ——
+   * 夹在 mousedown/mouseup 之间会让拖拽状态机错乱（上一次的
+   * `moved` 标记还没清，下一次 click 就被当成拖拽结尾吞掉）。
+   *
+   * ## 做法（照原编辑器的 `startEditingText`）
+   *
+   *   ① `getBoundingClientRect()` 拿到文字在屏幕上的位置
+   *   ② 在 `document.body` 上绝对定位一个 input，盖在上面
+   *   ③ 回车 / 失焦提交，Esc 取消
+   *   ④ 提交后移除 input、恢复原文字
+   *
+   * 用 `document.body` 而不是画布容器：input 不受 SVG 的 viewBox
+   * 缩放影响，用屏幕坐标定位最省事。
+   */
+  const startInlineEdit = useCallback((textElement: SVGTextElement): void => {
+    /* 已经有一个在编辑了就收掉 */
+    const existing = document.querySelector('.dcu-de-textedit')
+    if (existing !== null) existing.remove()
+
+    const rect = textElement.getBoundingClientRect()
+    const original = textElement.textContent ?? ''
+
+    const input = document.createElement('input')
+    input.className = 'dcu-de-textedit'
+    input.value = original
+    input.spellcheck = false
+
+    /*
+     * 宽度至少 80px，否则太短不好输。
+     * 高度跟字号走，但给个下限 20px。
+     */
+    const width = Math.max(80, rect.width + 24)
+    const height = Math.max(20, rect.height)
+
+    input.style.position = 'fixed'
+    input.style.left = `${rect.left}px`
+    input.style.top = `${rect.top}px`
+    input.style.width = `${width}px`
+    input.style.height = `${height}px`
+    input.style.zIndex = '99999'
+    input.style.boxSizing = 'border-box'
+    input.style.padding = '0 4px'
+    input.style.border = '2px solid #286aff'
+    input.style.borderRadius = '3px'
+    input.style.background = '#fff'
+    input.style.color = '#111'
+    input.style.font = 'inherit'
+    input.style.fontSize = `${Math.max(11, Math.min(28, rect.height * 0.85))}px`
+    input.style.outline = 'none'
+    input.style.textAlign = (textElement.getAttribute('text-anchor') === 'middle')
+      ? 'center'
+      : ((textElement.getAttribute('text-anchor') === 'end') ? 'right' : 'left')
+
+    let done = false
+
+    const finish = (commit: boolean): void => {
+      if (done) return
+      done = true
+
+      /* 先移除输入框，避免下面改 textContent 时它还在抢焦点 */
+      input.remove()
+
+      if (commit) {
+        const next = input.value
+        if (next !== original) {
+          commitHistory()
+          textElement.textContent = next
+          refresh()
+          syncAfterEdit()
+        }
+      }
+    }
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        finish(true)
+        return
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        finish(false)
+      }
+      /* 别让画布的快捷键（Ctrl+Z）在输入时触发 */
+      event.stopPropagation()
+    })
+
+    input.addEventListener('blur', () => { finish(true) })
+
+    document.body.append(input)
+    input.focus()
+    input.select()
+  }, [commitHistory, refresh, syncAfterEdit])
+
   const editText = useCallback((): void => {
     const element = selected.current
     if (element === null || element.tagName.toLowerCase() !== 'text') return
-
-    const next = window.prompt(t('editor.editText'), element.textContent ?? '')
-    if (next === null) return
-
-    commitHistory()
-    element.textContent = next
-    refresh()
-    syncAfterEdit()
-  }, [t, commitHistory, refresh, syncAfterEdit])
+    /* 和双击走同一条路径 */
+    startInlineEdit(element as SVGTextElement)
+  }, [startInlineEdit])
 
   /* ---------------- 撤销 ---------------- */
 
