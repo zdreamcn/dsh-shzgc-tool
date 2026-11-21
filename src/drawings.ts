@@ -151,3 +151,82 @@ export async function readDrawing(root: string, id: string): Promise<string | un
 export function clearDrawingCache(): void {
   cache = undefined
 }
+
+/**
+ * 给 `<svg>` 根标签补上 `width` / `height`（给 `<img>` 加载用）。
+ *
+ * ## 为什么需要
+ *
+ * 素材里有些 SVG 只有 `viewBox`，没有 `width`/`height`：
+ *
+ *     <svg xmlns="..." viewBox="0 0 800 960">
+ *
+ * 按规范 `<img>` 加载时应按 viewBox 推断尺寸，但**实测不少浏览器
+ * 直接渲染成 0×0**，界面上就是破图。
+ *
+ * ## 做法
+ *
+ * 从 `viewBox` 解析宽高补进根标签。已经有宽高的不动。
+ *
+ * ## 为什么不改原文件
+ *
+ * `assets/drawings/` 是用户的原始素材，编辑器里还要用原样 ——
+ * 只在「给 `<img>` 看」这条路径上补。
+ */
+export function ensureSvgSizeForImage(svg: string): string {
+  const match = /<svg\b[^>]*>/i.exec(svg)
+  if (match === null) return svg
+
+  const rootTag = match[0]
+
+  /* 已经有宽高就不动 */
+  if (/\bwidth\s*=/.test(rootTag) && /\bheight\s*=/.test(rootTag)) return svg
+
+  const viewBox = /viewBox\s*=\s*["']\s*([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)\s*["']/i
+    .exec(rootTag)
+  if (viewBox === null) return svg
+
+  const width = Number(viewBox[3])
+  const height = Number(viewBox[4])
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return svg
+  }
+
+  const withSize = rootTag.replace(
+    /<svg\b/i,
+    `<svg width="${Math.round(width)}" height="${Math.round(height)}"`,
+  )
+
+  return svg.slice(0, match.index) + withSize + svg.slice(match.index + rootTag.length)
+}
+
+/**
+ * 把 SVG 里**裸的 `&`** 转成 `&amp;`。
+ *
+ * ## 为什么必须做
+ *
+ * XML 规范里 `&` 是实体引用的开头（`&amp;` `&lt;` `&#123;`…）。
+ * 裸 `&` 会让整个文档解析失败。
+ *
+ * 实测 186 个素材里有大量裸 `&`：
+ *
+ *     <text>Real-time Synchronization & Predictive Analytics</text>
+ *     <text>Metrics & Logs</text>
+ *
+ * 而 `<img>` 加载解析失败的 SVG 是**静默的** —— 不报错、不显示，
+ * 界面上就是一个破图。这正是「DOM 里有 `<img>`、src 有值、
+ * 控制台无报错，但图片空白」的原因。
+ *
+ * ## 只转非实体
+ *
+ * `&amp;` `&lt;` `&#123;` `&#x1F;` 这些已经是合法实体，再转就成
+ * `&amp;amp;`，屏幕上会显示字面的 `&amp;`。
+ *
+ * 正则用否定前瞻排除它们：`&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);)`
+ */
+export function escapeBareAmpersand(svg: string): string {
+  return svg.replace(
+    /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/g,
+    '&amp;',
+  )
+}

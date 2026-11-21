@@ -114,29 +114,6 @@ export function ResearchDrawingView({ t, onOpen }: ResearchDrawingViewProps) {
   const safePage = Math.min(page, totalPages)
   const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
-  /**
-   * 把 SVG 源码转成可以直接放进 `<img src>` 的 data URL。
-   *
-   * ## 两个坑
-   *
-   * ① 不能直接 `encodeURIComponent` 整个字符串 —— 那样体积翻三倍。
-   *    用 `btoa` 转 base64 更紧凑，但要先处理中文：`btoa` 只接受
-   *    Latin-1，中文会抛 `InvalidCharacterError`。
-   *
-   * ② 所以先用 `TextEncoder` 转成字节，再逐字节拼成二进制字符串，
-   *    最后 `btoa`。
-   */
-  const svgToDataUrl = useCallback((svg: string): string => {
-    const bytes = new TextEncoder().encode(svg)
-    let binary = ''
-    /* 分块拼，避免 `String.fromCharCode(...bigArray)` 爆栈 */
-    const chunk = 0x8000
-    for (let i = 0; i < bytes.length; i += chunk) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
-    }
-    return `data:image/svg+xml;base64,${btoa(binary)}`
-  }, [])
-
   if (phase === 'loading') {
     return <div className="dcu-rd-center">
       <p className="dcu-rd-hint">{t('drawing.loading')}</p>
@@ -190,7 +167,7 @@ export function ResearchDrawingView({ t, onOpen }: ResearchDrawingViewProps) {
            * 真正的 data URL 在下面的 `CardThumb` 里按需生成 ——
            * 186 张一次性转 base64 会卡住主线程。
            */}
-          <CardThumb id={item.id} toDataUrl={svgToDataUrl} placeholder={t('drawing.preview')} />
+          <CardThumb id={item.id} placeholder={t('drawing.preview')} />
           <span className="dcu-rd-card-title">{item.title === '' ? `#${item.id}` : item.title}</span>
           <span className="dcu-rd-card-id">#{item.id}</span>
         </button>)}
@@ -233,62 +210,46 @@ export function ResearchDrawingView({ t, onOpen }: ResearchDrawingViewProps) {
  *
  * 用 `IntersectionObserver` 让可见的才加载，滚到哪读到哪。
  */
-function CardThumb({ id, toDataUrl, placeholder }: {
-  id: string
-  toDataUrl(svg: string): string
-  placeholder: string
-}) {
-  const [url, setUrl] = useState('')
-  const holder = useRef<HTMLSpanElement | null>(null)
+function CardThumb({ id, placeholder }: { id: string, placeholder: string }) {
+  /*
+   * ## 直接让 `<img>` 去请求 Host，不做任何编码转换
+   *
+   * 之前试过两条路都失败：
+   *
+   *   ① `data:image/svg+xml;base64,...`  → 破图
+   *   ② `blob:` URL                     → 破图
+   *
+   * 两种都是「DOM 里有 `<img src=...>`、src 也有值、控制台不报错，
+   * 但浏览器渲染不出来」。
+   *
+   * 现在直接给一个 HTTP 地址，Host 返回 `image/svg+xml`：
+   *
+   *     <img src="/api/dsh-codex-ui/preferences/drawings/raw?id=1">
+   *
+   * 浏览器自己发请求、自己解析 —— 这是 `<img>` 最原生的加载方式，
+   * 不经过任何 JS 编码。
+   *
+   * ## 懒加载靠 `loading="lazy"`
+   *
+   * 原生属性，滚到附近才请求。一页 24 张不会一次性发 24 个请求。
+   */
+  const src = `${CODEX_UI_API_ENDPOINTS.preferences}/drawings/raw?id=${encodeURIComponent(id)}`
+  const [failed, setFailed] = useState(false)
 
-  useEffect(() => {
-    const element = holder.current
-    if (element === null) return
+  if (failed) {
+    return <span className="dcu-rd-thumb">
+      <span className="dcu-rd-thumb-empty">{placeholder}</span>
+    </span>
+  }
 
-    let cancelled = false
-
-    const load = async (): Promise<void> => {
-      try {
-        const response = await fetch(
-          `${CODEX_UI_API_ENDPOINTS.preferences}/drawings/item?id=${encodeURIComponent(id)}`,
-        )
-        const data = JSON.parse(await response.text()) as { ok?: boolean; svg?: string }
-        if (cancelled) return
-        if (data.ok === true && typeof data.svg === 'string') {
-          setUrl(toDataUrl(data.svg))
-        }
-      } catch {
-        /* 单张失败就显示占位，不影响整个列表 */
-      }
-    }
-
-    /* 不支持 IntersectionObserver 就直接加载 */
-    if (typeof IntersectionObserver === 'undefined') {
-      void load()
-      return () => { cancelled = true }
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue
-        observer.disconnect()
-        void load()
-        return
-      }
-    }, { rootMargin: '200px' })
-
-    observer.observe(element)
-
-    return () => {
-      cancelled = true
-      observer.disconnect()
-    }
-  }, [id, toDataUrl])
-
-  return <span className="dcu-rd-thumb" ref={holder}>
-    {url === ''
-      ? <span className="dcu-rd-thumb-empty">{placeholder}</span>
-      : <img src={url} alt="" loading="lazy" draggable={false} />}
+  return <span className="dcu-rd-thumb">
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      draggable={false}
+      onError={() => { setFailed(true) }}
+    />
   </span>
 }
 

@@ -36,6 +36,7 @@ const expectedPaths = [
   '/api/dsh-codex-ui/preferences/save-vcf',
   '/api/dsh-codex-ui/preferences/drawings/list',
   '/api/dsh-codex-ui/preferences/drawings/item',
+  '/api/dsh-codex-ui/preferences/drawings/raw',
   '/api/dsh-codex-ui/grades/export',
   '/api/dsh-codex-ui/preferences/xjbt/continue-edu',
   '/api/dsh-codex-ui/preferences/xjbt/credentials',

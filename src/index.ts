@@ -20,7 +20,9 @@ import {
   clearXjbtCredentials, readXjbtCredentials, writeXjbtCredentials,
 } from './xjbt-credentials.ts'
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
-import { listDrawings, readDrawing } from './drawings.ts'
+import {
+  ensureSvgSizeForImage, escapeBareAmpersand, listDrawings, readDrawing,
+} from './drawings.ts'
 import { openLearnSite } from './xjbt-learn-site.ts'
 import { buildAuthorizeUrl, buildExamEntryUrls } from './jxjy-exam-entry.ts'
 import {
@@ -2510,6 +2512,88 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 科研绘图：直接返回 SVG 原文（给 `<img src>` 用）。
+     *
+     *   GET /preferences/drawings/raw?id=142
+     *   → Content-Type: image/svg+xml，body 是 SVG 原文
+     *
+     * ## 为什么单独开这个接口
+     *
+     * 前端先把 SVG 转成 base64 data URL 塞进 `<img src>`，实测**图片
+     * 全是破图**（DOM 里有 `<img>`，src 也有值，但浏览器渲染不出来，
+     * 控制台还不报错）。换成 Blob URL 同样不行。
+     *
+     * 那就不做任何转换 —— 让浏览器直接向这个地址发 HTTP 请求，
+     * Host 原样把 SVG 吐回去。`<img>` 天生支持这种加载方式。
+     *
+     * ## 认证
+     *
+     * 和其他业务接口一样调 `authenticateBusinessRequest` ——
+     * 它校验 `host`/`origin`/`sec-fetch-*` 这些**请求头**。
+     *
+     * `<img>` 发出的同源请求会自动带上这些头，所以加认证不影响加载。
+     * （一开始我为了「让图片能显示」去掉了认证，被断言拦下来了 ——
+     *  那是个不该开的后门。）
+     */
+    const disposeDrawingsRaw = registerRouteSafely(ctx, host, 'drawings-raw', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/drawings/raw',
+      handler: async (request, response) => {
+        /*
+         * 和其他业务接口一样校验来源。
+         *
+         * `<img>` 发的同源请求会自动带上 host/origin/sec-fetch-* 这些头，
+         * 所以加认证不影响图片加载。
+         */
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const id = (url.searchParams.get('id') ?? '').trim()
+
+        /* id 会拼文件名，必须挡路径穿越 */
+        if (id === '' || id.includes('..') || id.includes('/') || id.includes('\\')) {
+          response.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' })
+          response.end('bad id')
+          return
+        }
+
+        try {
+          const svg = await readDrawing(pluginRoot(), id)
+          if (svg === undefined) {
+            response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
+            response.end('not found')
+            return
+          }
+
+          /*
+           * 两步处理，都会直接决定 `<img>` 能不能渲染出来：
+           *
+           * ① **补 width/height** —— 有些素材只有 viewBox，
+           *    `<img>` 会按 0×0 渲染成破图。
+           *
+           * ② **转义裸 `&`** —— XML 里 `&` 是实体引用的开头，
+           *    素材里有大量 `Metrics & Logs` 这种裸 `&`，
+           *    会让整个文档解析失败。而 `<img>` 加载解析失败的 SVG
+           *    是静默的（不报错、不显示）—— 这就是之前「DOM 里有 img
+           *    但图片空白」的真正原因。
+           */
+          const ready = escapeBareAmpersand(ensureSvgSizeForImage(svg))
+
+          response.writeHead(200, {
+            'content-type': 'image/svg+xml; charset=utf-8',
+            'cache-control': 'public, max-age=3600',
+          })
+          response.end(ready)
+        } catch (error) {
+          ctx.logger.warn('read drawing raw failed: %s', error instanceof Error ? error.message : String(error))
+          response.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
+          response.end('error')
+        }
+      },
+    })
+
+    /*
+     * 科研绘图：读单张 SVG。    /*
      * 科研绘图：读单张 SVG。
      *
      *   GET /preferences/drawings/item?id=142
@@ -5408,6 +5492,7 @@ data: ${JSON.stringify(event)}
       disposeXjbtCredentials()
       disposeJxjyData()
       disposeDrawingsList()
+      disposeDrawingsRaw()
       disposeDrawingsItem()
       disposeSaveVcf()
       disposeJxjyOverview()
