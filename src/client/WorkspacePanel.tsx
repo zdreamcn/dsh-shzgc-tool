@@ -281,6 +281,10 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
   if (tab.id === 'telecom') {
     return <TelecomView t={t} />
   }
+  /* 科研绘图：占位，显示「功能建设中」 */
+  if (tab.id === 'research-drawing') {
+    return <UnderConstructionView t={t} tabId={tab.id} labelKey={tab.labelKey} />
+  }
   if (tab.id === 'account-admin') {
     return <AccountAdminView t={t} />
   }

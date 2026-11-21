@@ -10,7 +10,7 @@ import {
 } from './host-icons.ts'
 import {
   BedDouble, Briefcase, CalendarDays, ClipboardList, FileBadge, FileCheck2, GraduationCap,
-  IdCard, KeyRound, NotebookPen, Star, User, BookOpen, Phone } from 'lucide-react'
+  IdCard, KeyRound, NotebookPen, Star, User, BookOpen, Phone, ChartLine } from 'lucide-react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -158,6 +158,11 @@ type SidebarGroupSpec = {
  */
 function TeacherWorkIcon({ size = 16, className }: { size?: number; className?: string }) {
   return <User size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+
+/** 科研绘图图标：图表（lucide ChartLine），和数据类功能呼应。 */
+function ResearchDrawingIcon({ size = 16 }: { size?: number }) {
+  return <ChartLine size={size} strokeWidth={1.6} aria-hidden="true" />
 }
 
 /** 电信通讯图标：电话（lucide Phone）。 */
@@ -684,6 +689,14 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
      * 浏览器窗口里自己输 —— 加守卫只会挡住本来能用的功能。
      */
     { key: 'continue-edu', label: 'sidebar.continueEdu', icon: <ContinueEduIcon size={16} />, run: () => { openWorkspaceTab({ id: 'continue-edu', labelKey: 'sidebar.continueEdu', kind: 'builtin' }) } },
+    /*
+     * 科研绘图：**占位**，点开显示「功能建设中」。
+     *
+     * 不走登录守卫 —— 画图不读教务/易班数据，加守卫只会挡住
+     * 本来能用的功能。将来做出来时把 run 换成真实视图即可，
+     * 菜单结构不用再动。
+     */
+    { key: 'research-drawing', label: 'sidebar.researchDrawing', icon: <ResearchDrawingIcon size={16} />, run: () => { openWorkspaceTab({ id: 'research-drawing', labelKey: 'sidebar.researchDrawing', kind: 'builtin' }) } },
   ]
   /**
    * 打开学生工作下的某个标签页。
