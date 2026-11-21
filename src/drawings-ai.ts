@@ -41,18 +41,36 @@ import type { DefaultModelLike, LlmLike } from './campus-qa-answer.ts'
 /** 输出的上限。一张 SVG 十几万字符，留足余量。 */
 const MAX_OUTPUT_TOKENS = 32_000
 
+/** 上传好的附件引用（由 `/drawings/ai-upload` 返回）。 */
+export type AiAttachment = {
+  /** 附件库里的 id。 */
+  attachmentId: string
+  /** 图片还是普通文件。 */
+  kind: 'image' | 'file'
+  /** 显示名（给日志用）。 */
+  name?: string
+}
+
 /** 请求体。 */
 export type AiEditInput = {
   /** 当前 SVG 源码。 */
   svg: string
   /** 用户的修改要求。 */
   instruction: string
+  /**
+   * 模板自带的那段说明（「请根据我给你的文字内容…」）。
+   *
+   * 从素材 txt 末尾读出来的，是套模板的指令骨架。
+   */
+  templatePrompt?: string
   /** 当前选中的元素（可选）。 */
   selected?: {
     tag: string
     attrs: Record<string, string>
     text?: string
   }
+  /** 已上传的附件（图片 / 文档）。 */
+  attachments?: AiAttachment[]
 }
 
 /** 拼提示词。 */
@@ -97,6 +115,17 @@ export function buildEditPrompt(input: AiEditInput): string {
     '',
     input.svg,
   )
+
+  /*
+   * 模板自带的那段说明（「请根据我给你的文字内容…以下为我的内容：」）——
+   * 放在最后，紧挨着用户内容，因为它本身就是「以下是内容」的引导语。
+   */
+  const templatePrompt = input.templatePrompt?.trim() ?? ''
+  if (templatePrompt !== '') {
+    lines.push('', '---', '', templatePrompt)
+  } else {
+    lines.push('', '---', '', '以下为我的内容：')
+  }
 
   return lines.join('\n')
 }
@@ -179,10 +208,35 @@ export async function runAiEdit(
   }
 
   const prompt = buildEditPrompt(input)
+
+  /*
+   * ## 内容块的格式（从 DSH 的 asar 里挖出来的）
+   *
+   *     { type: 'text',  text: '…' }
+   *     { type: 'image', attachment: ImageAttachmentRef }
+   *     { type: 'file',  attachment: FileAttachmentRef }
+   *
+   * 图片和文件**必须**是附件引用，不能直接塞 base64 —— 这是 DSH
+   * 附件库的设计（按内容哈希存储，同一个文件只存一份）。
+   */
+  const content: Record<string, unknown>[] = [{ type: 'text', text: prompt }]
+
+  for (const attachment of input.attachments ?? []) {
+    /*
+     * 附件库给的是 id，但 `llm` 要的是完整的引用对象。
+     * 这里只传 `attachmentId` —— DSH 的请求投影层会用 id 去附件库
+     * 取完整信息（`readImage` / 读文件）。
+     */
+    content.push({
+      type: attachment.kind === 'image' ? 'image' : 'file',
+      attachment: { attachmentId: attachment.attachmentId },
+    })
+  }
+
   const messages = [{
     id: crypto.randomUUID(),
     role: 'user' as const,
-    content: [{ type: 'text' as const, text: prompt }],
+    content,
     source: { kind: 'plugin' as const, plugin: 'shzgczyjsxy-tool' },
   }]
 

@@ -1,52 +1,55 @@
 /**
  * 科研绘图：AI 修改弹窗。
  *
- * ## 交互
+ * ## 界面
  *
- *     ┌──────────────────────────────────────────┐
- *     │ 🤖 AI 修改图形                     [×]  │
- *     ├──────────────────────────────────────────┤
- *     │ 当前选中：<rect> x=50 y=40 fill=#f5f5f5   │
- *     │                                          │
- *     │ ┌──────────────────────────────────────┐ │
- *     │ │ 把这个框改成蓝色，圆角大一点          │ │
- *     │ └──────────────────────────────────────┘ │
- *     │                                          │
- *     │ 快捷指令：                                │
- *     │ [整体换配色][字号加大][加粗线条][简化]   │
- *     │                                          │
- *     │                     [取消] [生成修改]    │
- *     ├──────────────────────────────────────────┤
- *     │ 正在生成… ████████░░░░  [取消]           │
- *     └──────────────────────────────────────────┘
+ *     ┌──────────────────────────────────────────────┐
+ *     │ 🤖 AI 修改图形                         [×]   │
+ *     ├──────────────────────────────────────────────┤
+ *     │ 模型  [DeepSeek ▾]  [deepseek-chat ▾]        │
+ *     │──────────────────────────────────────────────│
+ *     │ 当前选中：<rect> x=50 y=40                   │
+ *     │                                              │
+ *     │ ┌──────────────────────────────────────────┐ │
+ *     │ │ 把这个框改成蓝色                         │ │
+ *     │ └──────────────────────────────────────────┘ │
+ *     │                                              │
+ *     │ 快捷指令：[换配色][字号加大][加粗][简化]     │
+ *     │                                              │
+ *     │ ┌ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┐ │
+ *     │   拖入图片 / Word / Excel / PPT / PDF      │ │
+ *     │   （也可以点这里选择文件）                  │ │
+ *     │ └ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┘ │
+ *     │                                              │
+ *     │ 📎 需求.docx  42 KB                      [×] │
+ *     │ 🖼 截图.png   210 KB                     [×] │
+ *     │                                              │
+ *     │                     [关闭] [生成修改]        │
+ *     ├──────────────────────────────────────────────┤
+ *     │ 正在生成…（已收到 1234 字符）  [取消]         │
+ *     └──────────────────────────────────────────────┘
  *
- * ## 为什么显示「已收到的字符数」而不显示百分比
+ * ## 文件上传为什么分两步（先上传再发消息）
  *
- * 模型不会告诉我们「总共要生成多少」，所以没法算百分比。
- * 显示已收到的字符数（比如「已生成 1234 字符」）比一个乱跳的
- * 进度条诚实 —— 用户能看出它在动，也能看出快慢。
+ * 照 DSH 的做法：
  *
- * ## 流式怎么读
+ *     ① 拖入文件 → POST /drawings/ai-upload → 拿到 attachmentId
+ *     ② 生成时只带 attachmentId，不带文件内容
  *
- * 用 `fetch` + `ReadableStream` 手动解析 SSE：
+ * 好处：一次上传可以多次生成、消息体小、同一文件只存一份。
  *
- *     event: delta
- *     data: {"text":"<svg"}
- *     ← 空行分隔
+ * ## 为什么文件在拖入时就上传，不是等到点「生成」
  *
- * 不能用 `EventSource` —— 它只支持 GET，我们的接口是 POST。
+ * 老师拖进来一个大 PDF，如果等到点生成才上传，会先等几十秒上传、
+ * 再等几十秒生成 —— 中间没有任何反馈，像是卡死了。
+ * 拖入时就上传，能看到每个文件的进度。
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 
-/**
- * 快捷指令。
- *
- * key 写全（`ai.presetColors` 而不是 `presetColors` + 拼接）——
- * 词典的「未引用键」断言靠静态扫描，拼接出来的 key 它认不出来。
- */
+/** 快捷指令（key 写全，词典的未引用键断言靠静态扫描）。 */
 const PRESETS = [
   'ai.presetColors',
   'ai.presetFont',
@@ -54,49 +57,79 @@ const PRESETS = [
   'ai.presetSimplify',
 ] as const
 
+/** 允许拖入的图片类型。 */
+const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+
+/** 单个文件上限。 */
+const MAX_BYTES = 50 * 1024 * 1024
+
+/** 一个已上传（或正在上传）的附件。 */
+type PendingFile = {
+  /** 本地 id，仅用于 React key 和删除。 */
+  localId: string
+  name: string
+  size: number
+  kind: 'image' | 'file'
+  status: 'uploading' | 'done' | 'error'
+  /** 上传成功后由 Host 返回。 */
+  attachmentId?: string
+  /** 上传失败的原因。 */
+  error?: string
+}
+
+/** 模型信息。 */
+type ModelGroup = {
+  id: string
+  name: string
+  models: { id: string, name: string, description?: string }[]
+}
+
 export type AiEditDialogProps = {
   t: TranslateNS<typeof NS>
-  /** 关闭弹窗。 */
   onClose: () => void
-  /**
-   * 生成成功后回调，参数是干净的 SVG 源码。
-   *
-   * 调用方负责替换画布 + 记撤销点。
-   */
+  /** 生成成功后回调，参数是干净的 SVG 源码。 */
   onApply: (svg: string) => void
-  /** 当前 SVG 源码（生成时发给 Host）。 */
+  /** 当前 SVG 源码。 */
   getSvg: () => string
-  /** 当前选中的元素信息（若没有选中传 undefined）。 */
+  /** 模板自带的那段说明。 */
+  templatePrompt: string
+  /** 当前选中的元素。 */
   selected?: {
     tag: string
     attrs: Record<string, string>
     text?: string
   }
-  /** 接口地址前缀，由调用方传。 */
+  /** 接口地址前缀。 */
   endpoint: string
 }
 
-/** 一次生成的状态。 */
 type Phase =
   | { kind: 'idle' }
   | { kind: 'running', chars: number }
   | { kind: 'error', message: string }
 
 export function AiEditDialog({
-  t, onClose, onApply, getSvg, selected, endpoint,
+  t, onClose, onApply, getSvg, templatePrompt, selected, endpoint,
 }: AiEditDialogProps) {
   const [instruction, setInstruction] = useState('')
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
-  /** 取消用。 */
+  const [files, setFiles] = useState<PendingFile[]>([])
+  const [dragging, setDragging] = useState(false)
   const controller = useRef<AbortController | null>(null)
 
-  /* 弹窗打开时自动聚焦输入框 */
+  /* 模型列表 */
+  const [groups, setGroups] = useState<ModelGroup[]>([])
+  const [current, setCurrent] = useState<{ provider: string, model: string } | null>(null)
+  const [modelError, setModelError] = useState('')
+
   const input = useRef<HTMLTextAreaElement | null>(null)
+  const fileInput = useRef<HTMLInputElement | null>(null)
+
   useEffect(() => {
     input.current?.focus()
   }, [])
 
-  /* Esc 关闭（生成中也允许，会连带取消） */
+  /* Esc 关闭 */
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return
@@ -108,17 +141,108 @@ export function AiEditDialog({
     return () => { window.removeEventListener('keydown', onKey) }
   }, [onClose])
 
-  /** 取消当前生成。 */
+  /* ---- 拉模型列表 ---- */
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const response = await fetch(`${endpoint}/drawings/models`)
+        const data = JSON.parse(await response.text()) as {
+          ok?: boolean
+          error?: string
+          providers?: ModelGroup[]
+          current?: { provider: string, model: string } | null
+        }
+        if (cancelled) return
+        if (data.ok !== true) {
+          setModelError(data.error ?? t('ai.modelListFailed'))
+          return
+        }
+        setGroups(data.providers ?? [])
+        setCurrent(data.current ?? null)
+      } catch (cause) {
+        if (!cancelled) {
+          setModelError(cause instanceof Error ? cause.message : t('ai.modelListFailed'))
+        }
+      }
+    })()
+    return () => { cancelled = true }
+  }, [endpoint, t])
+
+  /* ---- 上传一个文件 ---- */
+  const upload = useCallback(async (file: File): Promise<void> => {
+    const localId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const isImage = IMAGE_TYPES.has(file.type)
+    const kind: 'image' | 'file' = isImage ? 'image' : 'file'
+
+    if (file.size > MAX_BYTES) {
+      setFiles(list => [...list, {
+        localId, name: file.name, size: file.size, kind,
+        status: 'error', error: t('ai.fileTooLarge'),
+      }])
+      return
+    }
+
+    setFiles(list => [...list, {
+      localId, name: file.name, size: file.size, kind, status: 'uploading',
+    }])
+
+    try {
+      /* 读成 base64 */
+      const data = await readAsBase64(file)
+
+      const response = await fetch(`${endpoint}/drawings/ai-upload`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          kind,
+          name: file.name,
+          /* 图片要声明 mediaType，附件库会验证和实际字节是否一致 */
+          ...(isImage ? { mediaType: file.type } : {}),
+          data,
+        }),
+      })
+      const result = JSON.parse(await response.text()) as {
+        ok?: boolean
+        error?: string
+        attachmentId?: string
+      }
+
+      setFiles(list => list.map(item => {
+        if (item.localId !== localId) return item
+        if (result.ok === true && typeof result.attachmentId === 'string') {
+          return { ...item, status: 'done', attachmentId: result.attachmentId }
+        }
+        return { ...item, status: 'error', error: result.error ?? t('ai.uploadFailed') }
+      }))
+    } catch (cause) {
+      setFiles(list => list.map(item => item.localId === localId
+        ? { ...item, status: 'error', error: cause instanceof Error ? cause.message : t('ai.uploadFailed') }
+        : item))
+    }
+  }, [endpoint, t])
+
+  /* ---- 接收拖入 / 选择的文件 ---- */
+  const accept = useCallback((list: FileList | null): void => {
+    if (list === null) return
+    for (const file of [...list]) void upload(file)
+  }, [upload])
+
+  /** 取消生成。 */
   const cancel = useCallback((): void => {
     controller.current?.abort()
     controller.current = null
     setPhase({ kind: 'idle' })
   }, [])
 
-  /** 开始生成。 */
+  /* ---- 生成 ---- */
   const run = useCallback(async (): Promise<void> => {
     const text = instruction.trim()
-    if (text === '') return
+    /* 有文件但没写文字也允许（让 AI 自己看文件） */
+    const ready = files.filter(item => item.status === 'done')
+    const uploading = files.some(item => item.status === 'uploading')
+    if (uploading) return
+    if (text === '' && ready.length === 0) return
 
     const abort = new AbortController()
     controller.current = abort
@@ -131,7 +255,14 @@ export function AiEditDialog({
         body: JSON.stringify({
           svg: getSvg(),
           instruction: text,
+          templatePrompt,
           selected,
+          ...(current === null ? {} : { model: current }),
+          attachments: ready.map(item => ({
+            attachmentId: item.attachmentId,
+            kind: item.kind,
+            name: item.name,
+          })),
         }),
         signal: abort.signal,
       })
@@ -144,17 +275,9 @@ export function AiEditDialog({
       const decoder = new TextDecoder()
       let buffer = ''
       let chars = 0
-      /** 最终结果。 */
       let result: string | undefined
-      /** Host 那边报的错。 */
       let hostError: string | undefined
 
-      /*
-       * SSE 按「空行」切块。一块长这样（可能有多行 data）：
-       *
-       *     event: delta
-       *     data: {"text":"<svg"}
-       */
       const handleBlock = (block: string): void => {
         let event = 'message'
         const dataLines: string[] = []
@@ -186,27 +309,24 @@ export function AiEditDialog({
         }
         if (event === 'error') {
           const message = (payload as { message?: unknown }).message
-          hostError = typeof message === 'string' ? message : '生成失败。'
+          hostError = typeof message === 'string' ? message : t('ai.generateFailed')
         }
       }
 
-      /* 逐块读，边读边解析 */
       for (;;) {
         const { done, value } = await reader.read()
         if (done) break
-
         buffer += decoder.decode(value, { stream: true })
 
-        /* 按空行切块（\n\n 或 \r\n\r\n） */
         let index = buffer.search(/\r?\n\r?\n/)
         while (index >= 0) {
           const block = buffer.slice(0, index)
-          buffer = buffer.slice(index + buffer.slice(index).match(/^\r?\n\r?\n/)![0].length)
+          const separator = buffer.slice(index).match(/^\r?\n\r?\n/)![0]
+          buffer = buffer.slice(index + separator.length)
           handleBlock(block)
           index = buffer.search(/\r?\n\r?\n/)
         }
       }
-      /* 处理最后一块（没有以空行结尾的情况） */
       if (buffer.trim() !== '') handleBlock(buffer)
 
       if (hostError !== undefined) throw new Error(hostError)
@@ -215,20 +335,24 @@ export function AiEditDialog({
       onApply(result)
       onClose()
     } catch (error) {
-      /* 用户主动取消不算错误 */
       if (error instanceof DOMException && error.name === 'AbortError') return
       const message = error instanceof Error ? error.message : String(error)
       setPhase({ kind: 'error', message })
     } finally {
       controller.current = null
     }
-  }, [instruction, endpoint, getSvg, selected, onApply, onClose, t])
+  }, [instruction, files, endpoint, getSvg, templatePrompt, selected, current, onApply, onClose, t])
 
   const running = phase.kind === 'running'
+  const uploading = files.some(item => item.status === 'uploading')
+  const readyCount = files.filter(item => item.status === 'done').length
+  const canRun = !running && !uploading && (instruction.trim() !== '' || readyCount > 0)
+
+  /* 当前选中的模型名，用于下拉显示 */
+  const currentValue = current === null ? '' : `${current.provider}/${current.model}`
 
   return <div className="dcu-ai-mask" role="dialog" aria-modal="true" aria-label={t('ai.title')}
     onMouseDown={(event) => {
-      /* 点遮罩关闭（生成中不关，避免误触丢进度） */
       if (event.target === event.currentTarget && !running) onClose()
     }}>
     <div className="dcu-ai-panel">
@@ -239,6 +363,36 @@ export function AiEditDialog({
           onClose()
         }}>×</button>
       </header>
+
+      {/* 模型选择 */}
+      <div className="dcu-ai-model">
+        <label htmlFor="dcu-ai-model">{t('ai.model')}</label>
+        {modelError !== ''
+          ? <span className="dcu-ai-model-error">{modelError}</span>
+          : <select
+            id="dcu-ai-model"
+            className="dcu-ai-select"
+            data-dcu-ai-model=""
+            value={currentValue}
+            disabled={running || groups.length === 0}
+            onChange={(event) => {
+              const [provider, model] = event.target.value.split('/')
+              if (provider !== undefined && model !== undefined) {
+                setCurrent({ provider, model })
+              }
+            }}
+          >
+            {currentValue === '' && <option value="">{t('ai.modelDefault')}</option>}
+            {groups.map(group => <optgroup key={group.id} label={group.name}>
+              {group.models.map(model => <option
+                key={`${group.id}/${model.id}`}
+                value={`${group.id}/${model.id}`}
+              >
+                {model.name}
+              </option>)}
+            </optgroup>)}
+          </select>}
+      </div>
 
       <div className="dcu-ai-body">
         {selected !== undefined && <div className="dcu-ai-context">
@@ -260,7 +414,6 @@ export function AiEditDialog({
           disabled={running}
           onChange={(event) => { setInstruction(event.target.value) }}
           onKeyDown={(event) => {
-            /* Ctrl/Cmd + Enter 快速提交 */
             if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
               event.preventDefault()
               void run()
@@ -280,6 +433,64 @@ export function AiEditDialog({
             {t(key)}
           </button>)}
         </div>
+
+        {/* 文件拖拽区 */}
+        <div
+          className={dragging ? 'dcu-ai-drop dcu-ai-drop-active' : 'dcu-ai-drop'}
+          data-dcu-ai-drop=""
+          onDragOver={(event) => {
+            event.preventDefault()
+            if (!running) setDragging(true)
+          }}
+          onDragLeave={() => { setDragging(false) }}
+          onDrop={(event) => {
+            event.preventDefault()
+            setDragging(false)
+            if (running) return
+            accept(event.dataTransfer.files)
+          }}
+          onClick={() => { if (!running) fileInput.current?.click() }}
+        >
+          <span className="dcu-ai-drop-icon">📎</span>
+          <span className="dcu-ai-drop-text">{t('ai.dropHint')}</span>
+          <span className="dcu-ai-drop-sub">{t('ai.dropSub')}</span>
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            hidden
+            data-dcu-ai-file=""
+            onChange={(event) => {
+              accept(event.target.files)
+              /* 清空，否则选同一个文件不触发 change */
+              event.target.value = ''
+            }}
+          />
+        </div>
+
+        {/* 已选文件 */}
+        {files.length > 0 && <ul className="dcu-ai-files">
+          {files.map(item => <li key={item.localId} className="dcu-ai-file">
+            <span className="dcu-ai-file-icon">{item.kind === 'image' ? '🖼' : '📄'}</span>
+            <span className="dcu-ai-file-name" title={item.name}>{item.name}</span>
+            <span className="dcu-ai-file-size">{formatSize(item.size)}</span>
+            {item.status === 'uploading' && <span className="dcu-ai-file-state">
+              {t('ai.uploading')}
+            </span>}
+            {item.status === 'error' && <span className="dcu-ai-file-error" title={item.error}>
+              {item.error ?? t('ai.uploadFailed')}
+            </span>}
+            {item.status === 'done' && <span className="dcu-ai-file-ok">✓</span>}
+            <button
+              type="button"
+              className="dcu-ai-file-remove"
+              disabled={running}
+              onClick={() => {
+                setFiles(list => list.filter(file => file.localId !== item.localId))
+              }}
+            >×</button>
+          </li>)}
+        </ul>}
 
         {phase.kind === 'error' && <div className="dcu-ai-error" role="alert">
           {phase.message}
@@ -302,7 +513,7 @@ export function AiEditDialog({
               {t('ai.close')}
             </button>
             <button type="button" className="dcu-ai-primary" data-dcu-ai-run=""
-              disabled={instruction.trim() === ''}
+              disabled={!canRun}
               onClick={() => { void run() }}>
               {t('ai.generate')}
             </button>
@@ -312,13 +523,40 @@ export function AiEditDialog({
   </div>
 }
 
+/** 文件读成 base64（去掉 `data:…;base64,` 前缀）。 */
+function readAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const text = String(reader.result ?? '')
+      const comma = text.indexOf(',')
+      resolve(comma < 0 ? text : text.slice(comma + 1))
+    }
+    reader.onerror = () => { reject(new Error('读取文件失败')) }
+    reader.readAsDataURL(file)
+  })
+}
+
+/** 文件大小格式化。 */
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
 export const AI_DIALOG_STYLE = `
 .dcu-ai-mask{position:fixed;inset:0;z-index:99800;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.34);padding:24px}
-.dcu-ai-panel{width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;border-radius:12px;background:var(--dcu-ai-bg,#fff);box-shadow:0 18px 48px rgba(0,0,0,.22);overflow:hidden}
+.dcu-ai-panel{width:100%;max-width:580px;max-height:88vh;display:flex;flex-direction:column;border-radius:12px;background:var(--dcu-ai-bg,#fff);box-shadow:0 18px 48px rgba(0,0,0,.22);overflow:hidden}
 .dcu-ai-head{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid rgba(0,0,0,.08);flex:none}
 .dcu-ai-title{font-size:13.5px;font-weight:600}
 .dcu-ai-close{margin-left:auto;width:26px;height:26px;border:none;border-radius:6px;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer}
 .dcu-ai-close:hover{background:rgba(0,0,0,.06)}
+
+.dcu-ai-model{display:flex;align-items:center;gap:9px;padding:9px 16px;border-bottom:1px solid rgba(0,0,0,.06);flex:none;background:rgba(0,0,0,.015)}
+.dcu-ai-model label{font-size:11.5px;color:var(--dcu-ai-mute,#6b7280);white-space:nowrap}
+.dcu-ai-select{flex:1;min-width:0;padding:4px 8px;border:1px solid rgba(0,0,0,.16);border-radius:6px;background:transparent;color:inherit;font-size:12px;outline:none;cursor:pointer}
+.dcu-ai-select:disabled{opacity:.5;cursor:default}
+.dcu-ai-model-error{font-size:11.5px;color:#c07a00}
 
 .dcu-ai-body{padding:14px 16px;overflow-y:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 .dcu-ai-context{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:6px;background:rgba(40,106,255,.07);font-size:11.5px}
@@ -336,6 +574,27 @@ export const AI_DIALOG_STYLE = `
 .dcu-ai-preset:hover:not(:disabled){background:rgba(40,106,255,.08);border-color:#286aff;color:#286aff}
 .dcu-ai-preset:disabled{opacity:.45;cursor:default}
 
+/* ---- 拖拽区 ---- */
+.dcu-ai-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:16px;border:2px dashed rgba(0,0,0,.16);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;text-align:center}
+.dcu-ai-drop:hover{border-color:rgba(40,106,255,.5);background:rgba(40,106,255,.03)}
+.dcu-ai-drop-active{border-color:#286aff !important;background:rgba(40,106,255,.08) !important}
+.dcu-ai-drop-icon{font-size:18px}
+.dcu-ai-drop-text{font-size:12.5px;color:inherit}
+.dcu-ai-drop-sub{font-size:11px;color:var(--dcu-ai-mute,#9ca3af)}
+
+/* ---- 文件列表 ---- */
+.dcu-ai-files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.dcu-ai-file{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:6px;background:rgba(0,0,0,.035);font-size:11.5px}
+.dcu-ai-file-icon{flex:none}
+.dcu-ai-file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcu-ai-file-size{flex:none;color:var(--dcu-ai-mute,#9ca3af);font-variant-numeric:tabular-nums}
+.dcu-ai-file-state{flex:none;color:#286aff}
+.dcu-ai-file-ok{flex:none;color:#16a34a}
+.dcu-ai-file-error{flex:none;color:#c00000;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcu-ai-file-remove{flex:none;width:18px;height:18px;border:none;border-radius:4px;background:transparent;color:inherit;font-size:14px;line-height:1;cursor:pointer;opacity:.55}
+.dcu-ai-file-remove:hover:not(:disabled){opacity:1;background:rgba(0,0,0,.08)}
+.dcu-ai-file-remove:disabled{opacity:.25;cursor:default}
+
 .dcu-ai-error{font-size:12px;color:#c00000;background:rgba(192,0,0,.06);border-left:3px solid #c00000;padding:8px 10px;border-radius:4px;line-height:1.6}
 
 .dcu-ai-foot{display:flex;align-items:center;gap:9px;padding:11px 16px;border-top:1px solid rgba(0,0,0,.08);flex:none}
@@ -348,10 +607,13 @@ export const AI_DIALOG_STYLE = `
 .dcu-ai-primary:disabled{opacity:.45;cursor:default}
 
 body[data-ds-dark-theme] .dcu-ai-panel{--dcu-ai-bg:#1e1f22;--dcu-ai-mute:#9ca3af}
-body[data-ds-dark-theme] .dcu-ai-head,body[data-ds-dark-theme] .dcu-ai-foot{border-color:rgba(255,255,255,.1)}
-body[data-ds-dark-theme] .dcu-ai-input{border-color:rgba(255,255,255,.16)}
+body[data-ds-dark-theme] .dcu-ai-head,body[data-ds-dark-theme] .dcu-ai-foot,body[data-ds-dark-theme] .dcu-ai-model{border-color:rgba(255,255,255,.1)}
+body[data-ds-dark-theme] .dcu-ai-model{background:rgba(255,255,255,.025)}
+body[data-ds-dark-theme] .dcu-ai-input,body[data-ds-dark-theme] .dcu-ai-select,body[data-ds-dark-theme] .dcu-ai-drop{border-color:rgba(255,255,255,.16)}
 body[data-ds-dark-theme] .dcu-ai-preset{border-color:rgba(255,255,255,.16)}
 body[data-ds-dark-theme] .dcu-ai-btn{border-color:rgba(255,255,255,.16)}
 body[data-ds-dark-theme] .dcu-ai-btn:hover{background:rgba(255,255,255,.08)}
 body[data-ds-dark-theme] .dcu-ai-close:hover{background:rgba(255,255,255,.1)}
+body[data-ds-dark-theme] .dcu-ai-file{background:rgba(255,255,255,.06)}
+body[data-ds-dark-theme] .dcu-ai-file-remove:hover:not(:disabled){background:rgba(255,255,255,.12)}
 `

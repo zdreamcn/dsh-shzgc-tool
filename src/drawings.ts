@@ -315,3 +315,45 @@ export function stripPromptTail(svg: string): string {
 
   return svg.slice(start, end + '</svg>'.length)
 }
+
+/**
+ * 从素材原文里取出「给 AI 的提示词」那段。
+ *
+ * ## 素材的结构
+ *
+ *     <svg …>
+ *       …图形…
+ *     </svg>
+ *
+ *
+ *     请根据我给你的文字内容，嵌套到这个视觉模板中（…）
+ *     以下为我的内容：
+ *
+ * 后半段就是这个模板的**使用说明**。AI 改图时要把这段拼进提示词：
+ *
+ *     模板 SVG + 这段说明 + 用户提供的内容
+ *
+ * 注意：`stripPromptTail` 会把它从 SVG 里剥掉（不该显示在画面上），
+ * 这里要**单独**取出来。
+ *
+ * @returns 去掉首尾空白的那段文字；素材里没有就返回空串
+ */
+export function extractPrompt(svg: string): string {
+  /*
+   * 找 `</svg>` 之后的内容。用**第一个** `</svg>` —— 有的文件拼了
+   * 两份 SVG（见 `stripPromptTail` 的说明）。
+   */
+  const start = svg.search(/<svg\b/i)
+  if (start < 0) return ''
+
+  const end = svg.indexOf('</svg>', start)
+  if (end < 0) return ''
+
+  const tail = svg.slice(end + '</svg>'.length)
+  /*
+   * 尾巴里可能有 `<?xml?>` 声明（第二份 SVG 的开头）或另一份 SVG ——
+   * 只取到下一个 `<svg` 或 `<?xml` 之前。
+   */
+  const cut = tail.search(/<svg\b|<\?xml/i)
+  return (cut < 0 ? tail : tail.slice(0, cut)).trim()
+}

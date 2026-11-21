@@ -21,7 +21,8 @@ import {
 } from './xjbt-credentials.ts'
 import { buildLoginHelperScript } from './xjbt-login-helper.ts'
 import {
-  ensureSvgSizeForImage, escapeBareAmpersand, listDrawings, readDrawing, stripPromptTail,
+  ensureSvgSizeForImage, escapeBareAmpersand, extractPrompt, listDrawings, readDrawing,
+  stripPromptTail,
 } from './drawings.ts'
 import { runAiEdit } from './drawings-ai.ts'
 import { openLearnSite } from './xjbt-learn-site.ts'
@@ -791,6 +792,14 @@ function authenticateBusinessRequest(
 export const inject = [
   'webServer', 'agents', 'tools', 'workspaceRegistry', 'sessions', 'sessionPersistence',
   'llm', 'agentDefaultModel',
+  /*
+   * 附件库：科研绘图的 AI 改图要传图片和文档给模型。
+   *
+   * DSH 的 `llm` 内容块里图片和文件都要求是**附件引用**
+   * （`{ type: 'image', attachment: ImageAttachmentRef }`），
+   * 不能直接塞 base64。所以先把文件存进附件库拿 id。
+   */
+  'attachments',
 ]
 
 function sessionMoveStatus(error: unknown): number {
@@ -2607,6 +2616,206 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 科研绘图：列出可用的模型（给 AI 弹窗的模型下拉用）。
+     *
+     *   GET /preferences/drawings/models
+     *   → { ok, providers: [{ id, name, models: [{ id, name, description? }] }],
+     *       current: { provider, model } | null }
+     *
+     * ## 数据从哪来
+     *
+     *     ctx.get('llm').listProviders()          → [{ id, name }]
+     *     ctx.get('llm').listModels(provider.id)  → [{ id, name, description? }]
+     *
+     * 这是从 DSH 自己的实现里挖出来的（它构建模型下拉就是这么做的）。
+     *
+     * ## 为什么不用 `agentDefaultModel`
+     *
+     * 那个服务只有 `currentSelection()` / `saveSelection()`，
+     * 不提供「有哪些模型可选」的信息。
+     */
+    const disposeDrawingsModels = registerRouteSafely(ctx, host, 'drawings-models', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/drawings/models',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        const llm = ctx.get('llm') as unknown as {
+          listProviders?: () => { id: string, name: string }[]
+          listModels?: (providerId: string) => { id: string, name: string, description?: string }[]
+        } | undefined
+
+        if (llm === undefined || typeof llm.listProviders !== 'function') {
+          sendJsonBody(response, 200, { ok: false, error: '当前 DSH 版本不支持列出模型。' })
+          return
+        }
+
+        try {
+          const providers = llm.listProviders().map(provider => ({
+            id: provider.id,
+            name: provider.name,
+            models: typeof llm.listModels === 'function'
+              ? llm.listModels(provider.id).map(model => ({
+                id: model.id,
+                name: model.name,
+                ...(model.description === undefined ? {} : { description: model.description }),
+              }))
+              : [],
+          }))
+
+          /* 当前 DSH 选中的模型，前端默认选中它 */
+          const defaultModel = ctx.get('agentDefaultModel') as unknown as {
+            currentSelection?: () => { provider?: string, model?: string } | undefined
+          } | undefined
+          const selection = defaultModel?.currentSelection?.()
+
+          sendJsonBody(response, 200, {
+            ok: true,
+            providers,
+            current: (
+              typeof selection?.provider === 'string'
+              && typeof selection?.model === 'string'
+            )
+              ? { provider: selection.provider, model: selection.model }
+              : null,
+          })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('list models failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    /*
+     * 科研绘图：上传附件（给 AI 改图用）。    /*
+     * 科研绘图：上传附件（给 AI 改图用）。
+     *
+     *   POST /preferences/drawings/ai-upload
+     *   body: { kind: 'image'|'file', mediaType?, name?, data: base64 }
+     *   → { ok, attachmentId, kind, name, bytes }
+     *
+     * ## 为什么先上传再发消息（照 DSH 的做法）
+     *
+     * 文件先进附件库拿到 id，发消息时只带 id：
+     *
+     *   · 一次上传可以多次使用
+     *   · 消息体小（不带几 MB 的 base64）
+     *   · 附件按内容哈希存储，同一个文件传两次只存一份
+     *
+     * ## 为什么图片和文件分开处理
+     *
+     * DSH 的附件库对两者要求不同：
+     *
+     *   图片 → `saveImage({ data, mediaType, name })`，会验证格式和尺寸
+     *   文件 → `saveFile({ data, name })`，原样字节存储
+     *
+     * 图片的 `mediaType` 必须是 png/jpeg/webp/gif 之一。
+     */
+    const disposeDrawingsUpload = registerRouteSafely(ctx, host, 'drawings-ai-upload', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/drawings/ai-upload',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          /* 单文件上限 50 MB，base64 后约 67 MB，给到 80 MB */
+          body = JSON.parse(await readRequestBody(request, 80 * 1024 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体过大或格式错误。' })
+          return
+        }
+
+        const kind = body['kind'] === 'image' ? 'image' : 'file'
+        const data = typeof body['data'] === 'string' ? body['data'] : ''
+        const name = typeof body['name'] === 'string' ? body['name'] : ''
+        const mediaType = typeof body['mediaType'] === 'string' ? body['mediaType'] : ''
+
+        if (data === '') {
+          sendJsonBody(response, 400, { ok: false, error: '缺少文件内容。' })
+          return
+        }
+
+        /* base64 → 字节 */
+        let bytes: Uint8Array
+        try {
+          const buffer = Buffer.from(data, 'base64')
+          if (buffer.length === 0) throw new Error('empty')
+          bytes = new Uint8Array(buffer)
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '文件内容不是合法的 base64。' })
+          return
+        }
+        if (bytes.byteLength > 50 * 1024 * 1024) {
+          sendJsonBody(response, 400, { ok: false, error: '单个文件不能超过 50 MB。' })
+          return
+        }
+
+        /*
+         * 附件库从 `ctx.get('attachments')` 拿。拿不到就说明当前 DSH
+         * 版本没挂这个服务 —— 明确告诉用户，别静默失败。
+         */
+        const attachments = ctx.get('attachments') as unknown as {
+          saveImage?: (input: { data: Uint8Array, mediaType: string, name?: string }) => Promise<{ attachmentId: string, bytes: number }>
+          saveFile?: (input: { data: Uint8Array, name?: string }) => Promise<{ attachmentId: string, bytes: number }>
+        } | undefined
+
+        if (attachments === undefined) {
+          sendJsonBody(response, 503, { ok: false, error: '当前 DSH 版本不支持附件，无法上传文件。' })
+          return
+        }
+
+        try {
+          if (kind === 'image') {
+            if (typeof attachments.saveImage !== 'function') {
+              sendJsonBody(response, 503, { ok: false, error: '附件服务不支持图片。' })
+              return
+            }
+            /*
+             * 图片格式必须是 png/jpeg/webp/gif 之一 —— 附件库会验证
+             * 声明的 mediaType 和实际字节是否一致。
+             */
+            const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+            const type = allowed.includes(mediaType) ? mediaType : 'image/png'
+            const ref = await attachments.saveImage({ data: bytes, mediaType: type, name })
+            sendJsonBody(response, 200, {
+              ok: true,
+              kind: 'image',
+              attachmentId: ref.attachmentId,
+              name,
+              bytes: ref.bytes,
+            })
+            return
+          }
+
+          if (typeof attachments.saveFile !== 'function') {
+            sendJsonBody(response, 503, { ok: false, error: '附件服务不支持文件。' })
+            return
+          }
+          const ref = await attachments.saveFile({ data: bytes, name })
+          sendJsonBody(response, 200, {
+            ok: true,
+            kind: 'file',
+            attachmentId: ref.attachmentId,
+            name,
+            bytes: ref.bytes,
+          })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('drawings ai upload failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: `附件保存失败：${message}` })
+        }
+      },
+    })
+
+    /*
+     * 科研绘图：AI 改图（SSE 流式）。    /*
      * 科研绘图：AI 改图（SSE 流式）。
      *
      *   POST /preferences/drawings/ai-edit
@@ -2662,6 +2871,37 @@ export function apply(ctx: Context): void {
           ? (rawSelected as { tag: string, attrs: Record<string, string>, text?: string })
           : undefined
 
+        /* 模板自带的那段说明 */
+        const templatePrompt = typeof body['templatePrompt'] === 'string'
+          ? body['templatePrompt']
+          : ''
+
+        /* 附件（已上传的） */
+        const rawAttachments = body['attachments']
+        const attachments = Array.isArray(rawAttachments)
+          ? rawAttachments
+            .filter((item): item is { attachmentId: string, kind: string, name?: string } =>
+              item !== null
+              && typeof item === 'object'
+              && typeof (item as { attachmentId?: unknown }).attachmentId === 'string')
+            .map(item => ({
+              attachmentId: item.attachmentId,
+              kind: item.kind === 'image' ? 'image' as const : 'file' as const,
+              ...(typeof item.name === 'string' ? { name: item.name } : {}),
+            }))
+          : []
+
+        /* 模型：前端选了就用它，没选就走 DSH 默认 */
+        const rawModel = body['model']
+        const modelChoice = (
+          rawModel !== null
+          && typeof rawModel === 'object'
+          && typeof (rawModel as { provider?: unknown }).provider === 'string'
+          && typeof (rawModel as { model?: unknown }).model === 'string'
+        )
+          ? (rawModel as { provider: string, model: string })
+          : undefined
+
         /* ---- 开 SSE ---- */
         response.writeHead(200, {
           'content-type': 'text/event-stream; charset=utf-8',
@@ -2689,10 +2929,18 @@ export function apply(ctx: Context): void {
         const abort = new AbortController()
 
         try {
+          /*
+           * 前端选了模型就临时套一层 `defaultModel` —— `runAiEdit` 里
+           * 统一走 `currentSelection()`，不用为「手动选」和「默认」写两套。
+           */
+          const defaultModel = modelChoice === undefined
+            ? (ctx.get('agentDefaultModel') as never)
+            : ({ currentSelection: () => ({ provider: modelChoice.provider, model: modelChoice.model }) })
+
           const result = await runAiEdit(
-            { svg, instruction, selected },
+            { svg, instruction, selected, templatePrompt, attachments },
             ctx.get('llm') as never,
-            ctx.get('agentDefaultModel') as never,
+            defaultModel as never,
             (text: string) => { send('delta', { text }) },
             abort.signal,
           )
@@ -5617,6 +5865,8 @@ data: ${JSON.stringify(event)}
       disposeDrawingsList()
       disposeDrawingsRaw()
       disposeDrawingsAi()
+      disposeDrawingsModels()
+      disposeDrawingsUpload()
       disposeDrawingsItem()
       disposeSaveVcf()
       disposeJxjyOverview()

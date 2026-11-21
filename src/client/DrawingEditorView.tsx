@@ -99,6 +99,8 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
   const [fontsLoading, setFontsLoading] = useState(false)
   /** AI 弹窗是否打开。 */
   const [aiOpen, setAiOpen] = useState(false)
+  /** 模板自带的那段说明（从 txt 末尾读出来的）。 */
+  const [templatePrompt, setTemplatePrompt] = useState('')
 
 
   const canvas = useRef<HTMLDivElement | null>(null)
@@ -137,6 +139,7 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
           ok?: boolean
           error?: string
           svg?: string
+          prompt?: string
         }
         if (cancelled) return
 
@@ -146,6 +149,7 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
           return
         }
         setSource(data.svg)
+        setTemplatePrompt(typeof data.prompt === 'string' ? data.prompt : '')
         setPhase('ready')
       } catch (cause) {
         if (cancelled) return
@@ -1222,6 +1226,7 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
       t={t}
       endpoint={CODEX_UI_API_ENDPOINTS.preferences}
       getSvg={getCurrentSvg}
+      templatePrompt={templatePrompt}
       selected={getSelectedForAi()}
       onApply={applyAiResult}
       onClose={() => { setAiOpen(false) }}
