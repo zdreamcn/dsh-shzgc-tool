@@ -45,6 +45,7 @@ import {
 } from './svg-ops.ts'
 import { translateElement } from './svg-drag.ts'
 import { screenDeltaToUserSafe } from './svg-scale.ts'
+import { AI_DIALOG_STYLE, AiEditDialog } from './AiEditDialog.tsx'
 
 /** 能选中 / 拖动的元素类型。 */
 const SELECTABLE = new Set([
@@ -96,6 +97,8 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
   const [canvasHeight, setCanvasHeight] = useState(800)
   const [fonts, setFonts] = useState<string[]>([])
   const [fontsLoading, setFontsLoading] = useState(false)
+  /** AI 弹窗是否打开。 */
+  const [aiOpen, setAiOpen] = useState(false)
 
 
   const canvas = useRef<HTMLDivElement | null>(null)
@@ -807,6 +810,45 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     startInlineEdit(element as SVGTextElement)
   }, [startInlineEdit])
 
+  /**
+   * 给 AI 弹窗用：读当前画布内容。
+   *
+   * 用回调而不是让弹窗自己找 DOM —— 弹窗不该知道画布在哪。
+   */
+  const getCurrentSvg = useCallback((): string => {
+    const root = svgRoot.current
+    return root === null ? '' : serializeSvg(root)
+  }, [])
+
+  /**
+   * 给 AI 弹窗用：描述当前选中的元素。
+   *
+   * AI 需要知道「这个」指什么 —— 只发整张 SVG 的话，
+   * 用户说「把这个改成蓝色」AI 不知道改哪个。
+   */
+  const getSelectedForAi = useCallback((): {
+    tag: string
+    attrs: Record<string, string>
+    text?: string
+  } | undefined => {
+    const element = selected.current
+    if (element === null) return undefined
+
+    const attrs: Record<string, string> = {}
+    for (const attr of [...element.attributes]) {
+      /* 跳过编辑器自己的标记 */
+      if (attr.value.includes('dcu-de')) continue
+      attrs[attr.name] = attr.value
+    }
+
+    const tag = element.tagName.toLowerCase()
+    return {
+      tag,
+      attrs,
+      ...(tag === 'text' ? { text: (element.textContent ?? '').trim() } : {}),
+    }
+  }, [])
+
   /* ---------------- 撤销 ---------------- */
 
   /**
@@ -821,6 +863,21 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
     setInfo(null)
     setHistoryState({ canUndo: history.current.canUndo, canRedo: history.current.canRedo })
   }, [])
+
+  /**
+   * 应用 AI 生成的结果。
+   *
+   * 和 undo / redo 走同一条路：整棵替换画布内容，记一步撤销。
+   * 用户不满意可以 Ctrl+Z 退回去。
+   */
+  const applyAiResult = useCallback((next: string): void => {
+    const root = svgRoot.current
+    if (root === null) return
+
+    /* 先记当前状态，才能撤销 */
+    commitHistory()
+    applySource(next)
+  }, [commitHistory, applySource])
 
   const undo = useCallback((): void => {
     const root = svgRoot.current
@@ -986,6 +1043,10 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
         <button type="button" className="dcu-de-btn" data-dcu-de-redo=""
           disabled={!historyState.canRedo} title={t('editor.redoHint')} onClick={redo}>
           ↷
+        </button>
+        <button type="button" className="dcu-de-ai" data-dcu-de-ai=""
+          onClick={() => { setAiOpen(true) }}>
+          🤖 {t('ai.button')}
         </button>
         <button type="button" className="dcu-de-btn" onClick={copySvg}>{t('editor.copySvg')}</button>
         <button type="button" className="dcu-de-primary" data-dcu-de-png=""
@@ -1156,6 +1217,15 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
         </div>
       </div>
     </div>
+
+    {aiOpen && <AiEditDialog
+      t={t}
+      endpoint={CODEX_UI_API_ENDPOINTS.preferences}
+      getSvg={getCurrentSvg}
+      selected={getSelectedForAi()}
+      onApply={applyAiResult}
+      onClose={() => { setAiOpen(false) }}
+    />}
   </div>
 }
 
@@ -1177,6 +1247,8 @@ const STYLE = `
 .dcu-de-btn:disabled{opacity:.4;cursor:default}
 .dcu-de-primary{padding:5px 13px;border:none;border-radius:6px;background:#286aff;color:#fff;font-size:12.5px;font-weight:500;cursor:pointer}
 .dcu-de-primary:hover{background:#1a5ae8}
+.dcu-de-ai{padding:5px 13px;border:none;border-radius:6px;background:linear-gradient(135deg,#7c5cff,#286aff);color:#fff;font-size:12.5px;font-weight:500;cursor:pointer}
+.dcu-de-ai:hover{filter:brightness(1.1)}
 .dcu-de-ghost{padding:5px 11px;border:1px solid rgba(0,0,0,.16);border-radius:6px;background:transparent;color:inherit;font-size:12.5px;cursor:pointer}
 .dcu-de-ghost:hover{background:rgba(0,0,0,.04)}
 .dcu-de-quiet{padding:2px 8px;border:1px solid rgba(0,0,0,.14);border-radius:4px;background:transparent;color:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap}
@@ -1233,4 +1305,5 @@ body[data-ds-dark-theme] .dcu-de-svg-host>svg{background:#fff}
 body[data-ds-dark-theme] .dcu-de-btn,body[data-ds-dark-theme] .dcu-de-ghost,body[data-ds-dark-theme] .dcu-de-select,body[data-ds-dark-theme] .dcu-de-quiet,body[data-ds-dark-theme] .dcu-de-attrs input{border-color:rgba(255,255,255,.16)}
 body[data-ds-dark-theme] .dcu-de-btn:hover:not(:disabled),body[data-ds-dark-theme] .dcu-de-ghost:hover{background:rgba(255,255,255,.08)}
 body[data-ds-dark-theme] .dcu-de-group{border-right-color:rgba(255,255,255,.08)}
+${AI_DIALOG_STYLE}
 `

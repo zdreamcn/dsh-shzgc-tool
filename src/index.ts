@@ -23,6 +23,7 @@ import { buildLoginHelperScript } from './xjbt-login-helper.ts'
 import {
   ensureSvgSizeForImage, escapeBareAmpersand, listDrawings, readDrawing, stripPromptTail,
 } from './drawings.ts'
+import { runAiEdit } from './drawings-ai.ts'
 import { openLearnSite } from './xjbt-learn-site.ts'
 import { buildAuthorizeUrl, buildExamEntryUrls } from './jxjy-exam-entry.ts'
 import {
@@ -2601,6 +2602,107 @@ export function apply(ctx: Context): void {
           ctx.logger.warn('read drawing raw failed: %s', error instanceof Error ? error.message : String(error))
           response.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
           response.end('error')
+        }
+      },
+    })
+
+    /*
+     * 科研绘图：AI 改图（SSE 流式）。
+     *
+     *   POST /preferences/drawings/ai-edit
+     *   body: { svg, instruction, selected? }
+     *   → text/event-stream：
+     *        event: delta  data: {"text":"<svg …"}
+     *        event: done   data: {"svg":"<svg>…</svg>"}
+     *        event: error  data: {"message":"…"}
+     *
+     * ## 为什么用 SSE
+     *
+     * 生成一张 SVG 要几十秒。普通 JSON 要等全部生成完，界面上一直是
+     * 转圈，用户不知道是在跑还是卡了。SSE 能边生成边推进度，还能取消
+     * （前端 abort() → Host 的 signal 触发 → 停止生成）。
+     */
+    const disposeDrawingsAi = registerRouteSafely(ctx, host, 'drawings-ai-edit', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/drawings/ai-edit',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          /* 一张 SVG 十几万字符，给到 4 MB */
+          body = JSON.parse(await readRequestBody(request, 4 * 1024 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const svg = typeof body['svg'] === 'string' ? body['svg'] : ''
+        const instruction = typeof body['instruction'] === 'string' ? body['instruction'] : ''
+        if (svg.trim() === '') {
+          sendJsonBody(response, 400, { ok: false, error: '缺少 SVG 内容。' })
+          return
+        }
+        if (instruction.trim() === '') {
+          sendJsonBody(response, 400, { ok: false, error: '请填写修改要求。' })
+          return
+        }
+
+        const rawSelected = body['selected']
+        const selected = (
+          rawSelected !== null
+          && typeof rawSelected === 'object'
+          && !Array.isArray(rawSelected)
+        )
+          ? (rawSelected as { tag: string, attrs: Record<string, string>, text?: string })
+          : undefined
+
+        /* ---- 开 SSE ---- */
+        response.writeHead(200, {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-store',
+          connection: 'keep-alive',
+          /* 关掉代理缓冲，否则流式变成一次性 */
+          'x-accel-buffering': 'no',
+        })
+
+        /*
+         * `HostResponse` 的本地类型只声明了 `writeHead` / `end`，
+         * 但运行时它就是 Node 的标准 `ServerResponse`（DSH 直接透传的）。
+         * SSE 需要 `write()`，这里断言一下。
+         */
+        const stream = response as unknown as {
+          write: (chunk: string) => void
+          writableEnded?: boolean
+        }
+
+        const send = (event: string, data: unknown): void => {
+          if (stream.writableEnded === true) return
+          stream.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+        }
+
+        const abort = new AbortController()
+
+        try {
+          const result = await runAiEdit(
+            { svg, instruction, selected },
+            ctx.get('llm') as never,
+            ctx.get('agentDefaultModel') as never,
+            (text: string) => { send('delta', { text }) },
+            abort.signal,
+          )
+          send('done', { svg: result })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('drawings ai edit failed: %s', message)
+          send('error', { message })
+        } finally {
+          response.end()
         }
       },
     })
@@ -5514,6 +5616,7 @@ data: ${JSON.stringify(event)}
       disposeJxjyData()
       disposeDrawingsList()
       disposeDrawingsRaw()
+      disposeDrawingsAi()
       disposeDrawingsItem()
       disposeSaveVcf()
       disposeJxjyOverview()
