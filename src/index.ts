@@ -2640,9 +2640,25 @@ export function apply(ctx: Context): void {
       handler: async (request, response) => {
         if (!authenticateBusinessRequest(ctx, request, response)) return
 
+        /*
+         * ⚠️ `listModels` 返回的是 **Promise**，必须 await。
+         *
+         * `listProviders()` 是同步的（能直接 `.map`），但 `listModels(id)`
+         * 不是 —— 从 DSH 自己的实现里看得很清楚：
+         *
+         *     const entries = (await this.llm.listModels(provider.id)).map(...)
+         *
+         * 写成同步调用会拿到一个 Promise 然后 `.map`，直接报
+         * 「xxx.map is not a function」。
+         *
+         * 两个都套一层 `await Promise.resolve(...)`：万一某个 DSH 版本
+         * 的实现不一样（同步变异步或反之），这里都能吃下。
+         */
         const llm = ctx.get('llm') as unknown as {
-          listProviders?: () => { id: string, name: string }[]
-          listModels?: (providerId: string) => { id: string, name: string, description?: string }[]
+          listProviders?: () => { id: string, name: string }[] | Promise<{ id: string, name: string }[]>
+          listModels?: (providerId: string) =>
+            | { id: string, name: string, description?: string }[]
+            | Promise<{ id: string, name: string, description?: string }[]>
         } | undefined
 
         if (llm === undefined || typeof llm.listProviders !== 'function') {
@@ -2651,16 +2667,33 @@ export function apply(ctx: Context): void {
         }
 
         try {
-          const providers = llm.listProviders().map(provider => ({
-            id: provider.id,
-            name: provider.name,
-            models: typeof llm.listModels === 'function'
-              ? llm.listModels(provider.id).map(model => ({
+          const rawProviders = await Promise.resolve(llm.listProviders())
+
+          const providers = await Promise.all(rawProviders.map(async provider => {
+            let models: { id: string, name: string, description?: string }[] = []
+            if (typeof llm.listModels === 'function') {
+              try {
+                /* ← 这里必须 await */
+                models = await Promise.resolve(llm.listModels(provider.id))
+              } catch (error) {
+                /* 某个 provider 的模型列表拿不到，不影响别的 */
+                ctx.logger.warn(
+                  'list models for %s failed: %s',
+                  provider.id,
+                  error instanceof Error ? error.message : String(error),
+                )
+                models = []
+              }
+            }
+            return {
+              id: provider.id,
+              name: provider.name,
+              models: models.map(model => ({
                 id: model.id,
                 name: model.name,
                 ...(model.description === undefined ? {} : { description: model.description }),
-              }))
-              : [],
+              })),
+            }
           }))
 
           /* 当前 DSH 选中的模型，前端默认选中它 */
