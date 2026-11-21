@@ -38,8 +38,17 @@
 
 import type { DefaultModelLike, LlmLike } from './campus-qa-answer.ts'
 
-/** 输出的上限。一张 SVG 十几万字符，留足余量。 */
-const MAX_OUTPUT_TOKENS = 32_000
+/**
+ * 输出上限。
+ *
+ * 一张 SVG 通常 1.5~3 万字符 ≈ 1~2 万 token。取 16000 的理由：
+ *
+ *   · 32,000 时模型会一直写到上限，又慢又容易中途超时
+ *   · 16,000 足够放一张大图，速度快一倍
+ *   · 真被截断的话 `extractSvg` 会找不到 `</svg>`，前端会明确报错
+ *     （而不是静默替换成半张图）
+ */
+const MAX_OUTPUT_TOKENS = 16_000
 
 /** 上传好的附件引用（由 `/drawings/ai-upload` 返回）。 */
 export type AiAttachment = {
@@ -105,6 +114,21 @@ export function buildEditPrompt(input: AiEditInput): string {
       ...(input.selected.text !== undefined && input.selected.text !== ''
         ? [`- 文字内容: ${input.selected.text}`]
         : []),
+    )
+  }
+
+  /*
+   * 带了附件时加一句提醒 —— 大文档（几万字的 Word）会撑爆上下文，
+   * 让模型自己取舍「哪些内容对这张图有用」。
+   */
+  if ((input.attachments?.length ?? 0) > 0) {
+    lines.push(
+      '',
+      '## 关于附件',
+      '',
+      '我上传了文件，请从里面提取**和这张图相关的内容**来填充模板。',
+      '文件可能很长，**不要逐字照搬** —— 挑出关键的标题、条目、层次即可，',
+      '保持图形本身的布局和简洁。',
     )
   }
 

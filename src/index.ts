@@ -2954,6 +2954,19 @@ export function apply(ctx: Context): void {
           stream.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
         }
 
+        /*
+         * 心跳：每 15 秒发一个注释行（SSE 规范里以 `:` 开头的就是注释，
+         * 客户端会忽略内容，但连接不会因空闲被中间层断掉）。
+         *
+         * 生成大文档时要一两分钟才出第一个字符，没有心跳的话
+         * 某些代理/浏览器会把空闲连接掐掉 —— 表现就是「生成好久
+         * 然后窗口自己关了」。
+         */
+        const heartbeat = setInterval(() => {
+          if (stream.writableEnded === true) return
+          stream.write(': ping\n\n')
+        }, 15_000)
+
         const abort = new AbortController()
 
         try {
@@ -2978,6 +2991,7 @@ export function apply(ctx: Context): void {
           ctx.logger.warn('drawings ai edit failed: %s', message)
           send('error', { message })
         } finally {
+          clearInterval(heartbeat)
           response.end()
         }
       },

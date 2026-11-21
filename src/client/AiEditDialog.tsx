@@ -109,7 +109,7 @@ export type AiEditDialogProps = {
 
 type Phase =
   | { kind: 'idle' }
-  | { kind: 'running', chars: number }
+  | { kind: 'running', chars: number, slow?: boolean }
   | { kind: 'error', message: string }
 
 export function AiEditDialog({
@@ -126,6 +126,8 @@ export function AiEditDialog({
   const [files, setFiles] = useState<PendingFile[]>([])
   const [dragging, setDragging] = useState(false)
   const controller = useRef<AbortController | null>(null)
+  /** 「生成较慢」提示的定时器。 */
+  const slowTimer = useRef<number | null>(null)
 
   /* 模型列表 */
   const [groups, setGroups] = useState<ModelGroup[]>([])
@@ -266,6 +268,19 @@ export function AiEditDialog({
     controller.current = abort
     setPhase({ kind: 'running', chars: 0 })
 
+    /*
+     * 20 秒还没收到第一个字符 → 提示「还在处理」。
+     *
+     * 上传了大文档时，模型读文件 + 推理可能要一两分钟，中间什么都不显示
+     * 会让人以为卡死了。
+     */
+    slowTimer.current = window.setTimeout(() => {
+      slowTimer.current = null
+      setPhase(current => (current.kind === 'running' && current.chars === 0
+        ? { kind: 'running', chars: 0, slow: true }
+        : current))
+    }, 20_000)
+
     try {
       const response = await fetch(`${endpoint}/drawings/ai-edit`, {
         method: 'POST',
@@ -319,6 +334,11 @@ export function AiEditDialog({
           const delta = (payload as { text?: unknown }).text
           if (typeof delta === 'string') {
             chars += delta.length
+            /* 第一次收到内容就停掉「等待中」计时 */
+            if (slowTimer.current !== null) {
+              window.clearTimeout(slowTimer.current)
+              slowTimer.current = null
+            }
             setPhase({ kind: 'running', chars })
           }
           return
@@ -353,14 +373,39 @@ export function AiEditDialog({
       if (hostError !== undefined) throw new Error(hostError)
       if (result === undefined) throw new Error(t('ai.emptyResult'))
 
-      onApply(result)
+      /*
+       * 校验拿到的确实是 SVG。
+       *
+       * 之前不管拿到什么都直接 `onApply` + `onClose` —— 如果模型返回了
+       * 半截内容（比如被 maxTokens 截断），画布会被替换成无效内容变成
+       * 空白，用户看到「弹窗关了 + 图没了」，以为是崩了。
+       */
+      if (!/<svg\b/i.test(result) || !/<\/svg>/i.test(result)) {
+        throw new Error(t('ai.invalidSvg'))
+      }
+
+      /*
+       * **先关弹窗再应用**。
+       *
+       * `onApply` 会触发画布重渲染（effect 重跑、事件重挂），
+       * 那一段如果抛错会被这里的 catch 住，但弹窗已经关了 ——
+       * 结果就是「弹窗没了，也没看到图」，完全没法排查。
+       *
+       * 调换顺序：先关（生成确实成功了），再应用。apply 出错是画布的事，
+       * 不影响弹窗状态机。
+       */
       onClose()
+      onApply(result)
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       const message = error instanceof Error ? error.message : String(error)
       setPhase({ kind: 'error', message })
     } finally {
       controller.current = null
+      if (slowTimer.current !== null) {
+        window.clearTimeout(slowTimer.current)
+        slowTimer.current = null
+      }
     }
   }, [instruction, files, endpoint, getSvg, selected, current, onApply, onClose, t])
 
@@ -522,7 +567,9 @@ export function AiEditDialog({
         {running
           ? <>
             <span className="dcu-ai-progress" role="status">
-              {t('ai.generating').replace('{n}', String(phase.chars))}
+              {phase.chars === 0
+                ? (phase.slow === true ? t('ai.stillWorking') : t('ai.waiting'))
+                : t('ai.generating').replace('{n}', String(phase.chars))}
             </span>
             <button type="button" className="dcu-ai-btn" onClick={cancel}>
               {t('ai.cancel')}
