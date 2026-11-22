@@ -5787,12 +5787,17 @@ data: ${JSON.stringify(event)}
             })
             // 刚登录：清掉旧的探测结果，否则 60 秒内还按「已过期」显示
             invalidateYibanProbe()
-            // 用户勾了「记住密码」才保存，否则清掉旧的，避免与界面预期不符
-            if (remember) {
-              await writeYibanCredentials({ username: username.trim(), password })
-            } else {
-              await clearYibanCredentials()
-            }
+            /*
+             * **总是保存账号密码**（用户要求）。
+             *
+             * 之前是「勾了记住密码才存，否则清掉」—— 前端一直传
+             * `remember: false`，所以每次登录完密码就被清掉，
+             * 退出后密码框永远是空的（用户报的 bug）。
+             *
+             * 密码只落本机（`yiban-credentials.json`，0600 权限），
+             * 不上传、不同步。登录中心拿它预填输入框。
+             */
+            await writeYibanCredentials({ username: username.trim(), password })
             sendJson(200, { ok: true, username: username.trim() })
             return
           }

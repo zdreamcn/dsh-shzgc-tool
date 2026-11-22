@@ -139,7 +139,7 @@ test('登录弹窗：必填校验，缺项不发请求', async () => {
   }
 })
 
-test('登录弹窗：提交后把账号密码验证码与「记住」一并送出', async () => {
+test('登录弹窗：提交后把账号密码验证码送出', async () => {
   const restore = installFetch({ loginOk: true })
   const successes: string[] = []
   const view = render(createElement(YibanLoginDialog, {
@@ -159,7 +159,10 @@ test('登录弹窗：提交后把账号密码验证码与「记住」一并送�
     expect(loginCall!.username).toBe('张老师')
     expect(loginCall!.password).toBe('pw123456')
     expect(loginCall!.captcha).toBe('ab12')
-    expect(loginCall!.remember).toBe(true)
+    /*
+     * `remember` 不再送出 —— Host 现在**总是**保存账号密码
+     * （用户要求：登录成功后下次打开能预填）。
+     */
     expect(successes).toEqual(['张老师'])
   } finally {
     view.unmount()

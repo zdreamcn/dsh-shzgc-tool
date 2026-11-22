@@ -769,7 +769,6 @@ function YibanPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => voi
         username: staffId,
         password: useSavedPassword ? '' : password,
         captcha,
-        remember: false,
       })
       if (!alive.current) return
       if (result.ok) {

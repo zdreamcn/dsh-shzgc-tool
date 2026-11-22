@@ -61,7 +61,13 @@ export async function submitYibanLogin(input: {
   username: string
   password: string
   captcha: string
-  remember: boolean
+  /**
+   * 已废弃：Host 现在**总是**保存账号密码，这个字段不再影响行为。
+   *
+   * 保留成可选只是为了让老的调用方（`YibanLoginDialog` 里的勾选框）
+   * 不报类型错，实际值会被忽略。
+   */
+  remember?: boolean
 }): Promise<LoginSubmitResult> {
   const response = await fetch(CODEX_UI_API_ENDPOINTS.yibanLogin, {
     method: 'POST',
@@ -104,7 +110,7 @@ export function YibanLoginDialog({
   const [username, setUsername] = useState(initialUsername)
   const [password, setPassword] = useState('')
   const [captcha, setCaptcha] = useState('')
-  const [remember, setRemember] = useState(hasSavedPassword)
+
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [ok, setOk] = useState(false)
@@ -153,7 +159,7 @@ export function YibanLoginDialog({
     setBusy(true)
     setMessage('')
     try {
-      const result = await submitYibanLogin({ sessionId, username, password, captcha, remember })
+      const result = await submitYibanLogin({ sessionId, username, password, captcha })
       if (!alive.current) return
       if (result.ok) {
         setOk(true)
@@ -249,15 +255,12 @@ export function YibanLoginDialog({
           />
         </div>
 
-        <label className="dcu-yiban-remember">
-          <input
-            type="checkbox"
-            checked={remember}
-            data-dcu-yiban-remember=""
-            onChange={event => setRemember(event.target.checked)}
-          />
-          <span>{t('yiban.remember')}</span>
-        </label>
+        {/*
+         * 原来是个「记住密码」勾选框。现在 **Host 总是保存账号密码**
+         * （用户要求：登录成功后下次打开能预填），勾不勾都一样，
+         * 留个勾选框反而误导。改成一句说明。
+         */}
+        <p className="dcu-yiban-remember">{t('yiban.rememberAlways')}</p>
 
         <p className="dcu-yiban-hint">{t('yiban.storageHint')}</p>
       </div>
