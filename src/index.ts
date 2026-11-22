@@ -4045,7 +4045,29 @@ export function apply(ctx: Context): void {
               send(200, { ok: true, configured: stored !== undefined, username: stored?.username ?? '' })
               return
             }
-            const credentials = parseJwCredentials(raw)
+            /*
+             * 密码留空 → 用本机保存的那份。
+             *
+             * 界面上的密码框显示掩码（••••••••），实际传过来的
+             * `password` 是空串 —— 和易班、小石工的做法一致：
+             * 密码不回前端，由 Host 取本机那份。
+             *
+             * 之前没有这一步 —— `parseJwCredentials` 直接拒绝空密码，
+             * 用户看到「账号或密码格式无效」（明明密码框里有 •••）。
+             */
+            const body = raw !== null && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+            if (typeof body['password'] !== 'string' || body['password'] === '') {
+              const saved = await readJwCredentials()
+              if (saved !== undefined) {
+                body['password'] = saved.password
+                /* 账号也空的话一起补上（用户可能刚打开就点登录） */
+                if (typeof body['username'] !== 'string' || body['username'].trim() === '') {
+                  body['username'] = saved.username
+                }
+              }
+            }
+
+            const credentials = parseJwCredentials(body)
             if (credentials === undefined) {
               send(400, { ok: false, error: '账号或密码格式无效。' })
               return
@@ -5751,9 +5773,8 @@ data: ${JSON.stringify(event)}
             const username = typeof record.username === 'string' ? record.username : ''
             let password = typeof record.password === 'string' ? record.password : ''
             const captcha = typeof record.captcha === 'string' ? record.captcha : ''
-            const remember = record.remember === true
             /*
-             * 密码留空时回落到已保存的那份（`remember` 勾过就会存）。
+             * 密码留空时回落到已保存的那份。
              *
              * 之前勾了「保存密码」也照样要手输：密码确实存下来了，
              * 但登录时**从来没用过它** —— 前端密码框是空的，Host 也只认
