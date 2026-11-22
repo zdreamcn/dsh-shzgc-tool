@@ -38,6 +38,7 @@ const expectedPaths = [
   '/api/dsh-codex-ui/preferences/drawings/item',
   '/api/dsh-codex-ui/preferences/drawings/ai-edit',
   '/api/dsh-codex-ui/preferences/drawings/models',
+  '/api/dsh-codex-ui/preferences/login-hub/credentials',
   '/api/dsh-codex-ui/preferences/drawings/ai-upload',
   '/api/dsh-codex-ui/preferences/drawings/raw',
   '/api/dsh-codex-ui/grades/export',

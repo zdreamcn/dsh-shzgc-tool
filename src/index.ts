@@ -2617,6 +2617,86 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 登录中心：读已保存的账号（给输入框预填）。
+     *
+     *   GET /preferences/login-hub/credentials
+     *   → { ok, yiban: {...}, jw: {...}, xsg: {...} }
+     *
+     * 每一项形如 `{ username: '138xxx', hasPassword: true }`。
+     *
+     * ## ⚠️ 密码绝不返回给前端
+     *
+     * 只返回 `hasPassword`（有没有保存过）。前端拿它当占位符显示
+     * 「••••••••」，用户点登录时密码框是空的 —— 由 Host 用本机
+     * 保存的那一份。
+     *
+     * 为什么不把密码读出来填进输入框：
+     *   · 密码进了浏览器内存，开发者工具、内存 dump、XSS 都能拿到
+     *   · 网页面板本来就有「留空沿用已保存」的语义
+     *   · 从用户视角看两者一样：密码框里有点点，点登录就进去了
+     *
+     * ## 读不到就当没有
+     *
+     * 凭据文件不存在、损坏、权限不对 —— 都返回 `hasPassword: false`，
+     * 让用户正常输入，而不是报错挡住流程。
+     */
+    const disposeLoginHubCredentials = registerRouteSafely(ctx, host, 'login-hub-credentials', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/login-hub/credentials',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        const result: Record<string, unknown> = { ok: true }
+
+        /* ---- 易班 ---- */
+        try {
+          /* `readYibanCredentials` 返回 `{ credentials, updatedAt }` 包装 */
+          const saved = await readYibanCredentials()
+          const credentials = saved?.credentials
+          const username = typeof credentials?.username === 'string' ? credentials.username : ''
+          const password = typeof credentials?.password === 'string' ? credentials.password : ''
+          result['yiban'] = username === ''
+            ? { hasPassword: false }
+            : { username, hasPassword: password !== '' }
+        } catch {
+          result['yiban'] = { hasPassword: false }
+        }
+
+        /* ---- 教务 ---- */
+        try {
+          const saved = await readJwCredentials()
+          /*
+           * `readJwCredentials` 返回的是 `{ credentials }` 包装还是
+           * 直接的对象，取决于实现 —— 两种都兼容一下。
+           */
+          const inner = (saved as { credentials?: { username?: string, password?: string } } | undefined)
+          const credentials = inner?.credentials ?? (saved as { username?: string, password?: string } | undefined)
+          const username = typeof credentials?.username === 'string' ? credentials.username : ''
+          const password = typeof credentials?.password === 'string' ? credentials.password : ''
+          result['jw'] = username === ''
+            ? { hasPassword: false }
+            : { username, hasPassword: password !== '' }
+        } catch {
+          result['jw'] = { hasPassword: false }
+        }
+
+        /* ---- 小石工 ---- */
+        try {
+          const saved = await readXsgSession()
+          const username = typeof saved?.username === 'string' ? saved.username : ''
+          result['xsg'] = username === ''
+            ? { hasPassword: false }
+            : { username, hasPassword: true }
+        } catch {
+          result['xsg'] = { hasPassword: false }
+        }
+
+        sendJsonBody(response, 200, result)
+      },
+    })
+
+    /*
+     * 科研绘图：列出可用的模型（给 AI 弹窗的模型下拉用）。    /*
      * 科研绘图：列出可用的模型（给 AI 弹窗的模型下拉用）。
      *
      *   GET /preferences/drawings/models
@@ -5958,6 +6038,7 @@ data: ${JSON.stringify(event)}
       disposeDrawingsRaw()
       disposeDrawingsAi()
       disposeDrawingsModels()
+      disposeLoginHubCredentials()
       disposeDrawingsUpload()
       disposeDrawingsItem()
       disposeSaveVcf()

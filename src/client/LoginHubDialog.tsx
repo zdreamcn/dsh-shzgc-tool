@@ -20,6 +20,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
+import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { DIALOG_SHARED_STYLE, Z } from './dialog-style.ts'
 import { TIMETABLE_SHARED_STYLE } from './timetable-shared-style.ts'
 import { ACCOUNT_MENU_SELECTOR, ACCOUNT_TRIGGER_SELECTOR, invokeAccountAction, type AccountActionId } from './account-actions.ts'
@@ -41,6 +42,70 @@ import {
  * 存的是「用户在本弹窗里输入过的工号」，不落盘、不读凭据文件。
  */
 let sharedStaffId = ''
+
+/** 一个系统已保存的凭据（密码只有「有没有」，不含真实值）。 */
+type SavedCredential = {
+  username?: string
+  hasPassword: boolean
+}
+
+/**
+ * 读已保存的账号（给输入框预填）。
+ *
+ * ## 只拿账号，不拿密码
+ *
+ * Host 只返回 `hasPassword`，密码永远不到前端。密码框显示
+ * •••••••• 占位符，用户点登录时密码是空的，由 Host 用本机那份。
+ *
+ * ## 为什么在弹窗层读一次
+ *
+ * 三个选项卡都要用，各自请求三次没必要。
+ */
+function useSavedCredentials(): {
+  yiban?: SavedCredential
+  jw?: SavedCredential
+  xsg?: SavedCredential
+} {
+  const [saved, setSaved] = useState<{
+    yiban?: SavedCredential
+    jw?: SavedCredential
+    xsg?: SavedCredential
+  }>({})
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const response = await fetch(
+          `${CODEX_UI_API_ENDPOINTS.preferences}/login-hub/credentials`,
+        )
+        const data = JSON.parse(await response.text()) as Record<string, unknown>
+        if (cancelled || data['ok'] !== true) return
+        setSaved({
+          yiban: readSaved(data['yiban']),
+          jw: readSaved(data['jw']),
+          xsg: readSaved(data['xsg']),
+        })
+      } catch {
+        /* 读不到就当没保存，让用户正常输入 */
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
+
+  return saved
+}
+
+/** 从接口返回里抠出一个系统的凭据。 */
+function readSaved(value: unknown): SavedCredential | undefined {
+  if (value === null || typeof value !== 'object') return undefined
+  const record = value as Record<string, unknown>
+  const username = typeof record['username'] === 'string' ? record['username'] : ''
+  const hasPassword = record['hasPassword'] === true
+  if (username === '' && !hasPassword) return undefined
+  return { ...(username === '' ? {} : { username }), hasPassword }
+}
+
 
 export function LoginHubDialog({ t }: { t: TranslateNS<typeof NS> }) {
   const hub = useLoginHub()
@@ -339,10 +404,18 @@ function XiaoshigongPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () 
   const hub = useLoginHub()
   const service = hub.status.xiaoshigong
   const extra = hub.extra.xiaoshigong
+  const saved = useSavedCredentials()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+
+  /* 凭据读回来时把账号填进输入框（只在用户没手动改过时填） */
+  useEffect(() => {
+    const savedName = saved.xsg?.username ?? ''
+    if (savedName === '') return
+    setUsername(current => (current === '' ? savedName : current))
+  }, [saved.xsg?.username])
 
   const submit = async (): Promise<void> => {
     if (busy) return
@@ -566,11 +639,23 @@ function YibanPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => voi
   const service = hub.status.yiban
   const extra = hub.extra.yiban
 
+  const saved = useSavedCredentials()
+
   const [sessionId, setSessionId] = useState('')
   const [image, setImage] = useState('')
+  /* 账号：已保存的直接预填明文，否则用共享的工号 */
   const [username, setUsername] = useState(sharedStaffId)
   const [password, setPassword] = useState('')
   const [captcha, setCaptcha] = useState('')
+
+  /*
+   * 凭据读回来时把账号填进输入框（只在用户没手动改过时填）。
+   */
+  useEffect(() => {
+    const savedName = saved.yiban?.username ?? ''
+    if (savedName === '') return
+    setUsername(current => (current === '' || current === sharedStaffId ? savedName : current))
+  }, [saved.yiban?.username])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [ok, setOk] = useState(false)
@@ -746,10 +831,18 @@ function JwPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => void }
   const service = hub.status.jw
   const extra = hub.extra.jw
 
+  const saved = useSavedCredentials()
   const [username, setUsername] = useState(sharedStaffId)
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+
+  /* 凭据读回来时把账号填进输入框（只在用户没手动改过时填） */
+  useEffect(() => {
+    const savedName = saved.jw?.username ?? ''
+    if (savedName === '') return
+    setUsername(current => (current === '' || current === sharedStaffId ? savedName : current))
+  }, [saved.jw?.username])
 
   const submit = async (): Promise<void> => {
     if (busy) return
