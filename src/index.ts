@@ -302,6 +302,7 @@ import { registerOnboardingSettings } from './onboarding-settings.ts'
 import { JwCredentialsMissingError, jwSession } from './jw-session.ts'
 import { clearJwCredentials, parseJwCredentials, readJwCredentials, writeJwCredentials } from './jw-credentials.ts'
 import { clearXsgSession, readXsgSession, writeXsgSession } from './xsg-session.ts'
+import { readXsgCredentials, writeXsgCredentials } from './xsg-credentials.ts'
 import { parsePinnedWorkspaceIds, parseStoredWorkspaceGroups, readWorkspacePreferences, WORKSPACE_PREFERENCES_VERSION, writeWorkspacePreferences } from './workspace-preferences.ts'
 import { registerTeachingPlanSkill } from './teaching-plan-skill.ts'
 import { markLessonDesignSession } from './lesson-design-sessions.ts'
@@ -2682,11 +2683,17 @@ export function apply(ctx: Context): void {
 
         /* ---- 小石工 ---- */
         try {
-          const saved = await readXsgSession()
-          const username = typeof saved?.username === 'string' ? saved.username : ''
+          /*
+           * 优先读凭据文件（登录时存的）—— 它才有密码。
+           * 会话里只有 username，没有 password。
+           */
+          const saved = await readXsgCredentials()
+          const credentials = saved?.credentials
+          const username = typeof credentials?.username === 'string' ? credentials.username : ''
+          const password = typeof credentials?.password === 'string' ? credentials.password : ''
           result['xsg'] = username === ''
             ? { hasPassword: false }
-            : { username, hasPassword: true }
+            : { username, hasPassword: password !== '' }
         } catch {
           result['xsg'] = { hasPassword: false }
         }
@@ -4443,8 +4450,30 @@ export function apply(ctx: Context): void {
         const raw = await readRequestBody(request, maxPreferencesBodyBytes)
         const parsed = JSON.parse(raw) as unknown
         const record = parsed !== null && typeof parsed === 'object' ? parsed as Record<string, unknown> : {}
-        const username = typeof record.username === 'string' ? record.username.trim() : ''
-        const password = typeof record.password === 'string' ? record.password : ''
+        let username = typeof record.username === 'string' ? record.username.trim() : ''
+        let password = typeof record.password === 'string' ? record.password : ''
+
+        /*
+         * 密码留空 → 用本机保存的那份。
+         *
+         * 界面上的密码框显示掩码（••••••••），实际 `password` 是空的 ——
+         * 和易班/教务的做法一致：密码不回到前端，由 Host 取本机那份。
+         *
+         * 只有「账号也是空的」才认定为真的没填 —— 这时从凭据文件里
+         * 把账号也取出来（用户可能是刚打开页面就点登录）。
+         */
+        if (password === '') {
+          try {
+            const saved = await readXsgCredentials()
+            if (saved !== undefined) {
+              password = saved.credentials.password
+              if (username === '') username = saved.credentials.username
+            }
+          } catch {
+            /* 读不到就走下面的「请填写」分支 */
+          }
+        }
+
         if (username === '' || password === '') {
           xsgSend(response, 400, { ok: false, error: '请填写账号和密码。' })
           return
@@ -4500,6 +4529,24 @@ export function apply(ctx: Context): void {
          * （用户实测：「登录普通老师账号，依旧能显示筛选所有班级」）。
          */
         clearDictCache()
+
+        /*
+         * 顺手把账号密码存下来（**和会话分开存**）。
+         *
+         * 之前只存会话 —— 退出时 `clearXsgSession()` 把整个文件删掉，
+         * 账号密码一起没了，下次得重新输。用户要求「像易班那样预填」。
+         *
+         * 存不下来不算登录失败（磁盘满、权限问题都可能），只打日志。
+         */
+        try {
+          await writeXsgCredentials({ username, password })
+        } catch (error) {
+          ctx.logger.warn(
+            'save xiaoshigong credentials failed: %s',
+            error instanceof Error ? error.message : String(error),
+          )
+        }
+
         // **响应里不带 token** —— 它已经留在 Host 了
         xsgSend(response, 200, {
           ok: true,

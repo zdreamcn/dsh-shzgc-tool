@@ -43,6 +43,10 @@ import {
  */
 let sharedStaffId = ''
 
+
+/** 密码框在「用已保存密码」状态下的显示值。 */
+const PASSWORD_MASK = '••••••••'
+
 /** 一个系统已保存的凭据（密码只有「有没有」，不含真实值）。 */
 type SavedCredential = {
   username?: string
@@ -407,8 +411,15 @@ function XiaoshigongPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () 
   const saved = useSavedCredentials()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  /** 用不用已保存的密码（同 YibanPane 的说明）。 */
+  const [useSavedPassword, setUseSavedPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+
+  /* 保存过密码 → 默认用（显示掩码）；没保存过 → 空着让用户输 */
+  useEffect(() => {
+    setUseSavedPassword(saved.xsg?.hasPassword === true)
+  }, [saved.xsg?.hasPassword])
 
   /* 凭据读回来时把账号填进输入框（只在用户没手动改过时填） */
   useEffect(() => {
@@ -421,16 +432,21 @@ function XiaoshigongPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () 
     if (busy) return
     const name = username.trim()
     if (name === '') { setMessage(t('loginHub.xsg.needUsername')); return }
-    if (password === '') { setMessage(t('loginHub.xsg.needPassword')); return }
+    /* 密码框显示掩码时 `password` 是空的，但那不算「没填」 */
+    if (!useSavedPassword && password === '') {
+      setMessage(t('loginHub.xsg.needPassword'))
+      return
+    }
     setBusy(true)
     setMessage('')
     try {
-      const ok = await loginXiaoshigong(name, password)
+      /* 用已保存密码时传空串，Host 会用本机那份 */
+      const ok = await loginXiaoshigong(name, useSavedPassword ? '' : password)
       if (!ok.ok) {
         setMessage(ok.error)
         return
       }
-      setPassword('')
+      /* 不清密码 —— 已经存进 xsg-credentials.json，下次打开要用 */
       // 登录成功后重查一遍：班级列表是权限的依据，必须拿到最新的
       await refreshLoginStatus(['xiaoshigong'])
       onDone()
@@ -498,10 +514,14 @@ function XiaoshigongPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () 
       <input
         type="password"
         autoComplete="current-password"
-        value={password}
+        /* 没主动改过就显示掩码，表示「已保存密码可用」 */
+        value={useSavedPassword ? PASSWORD_MASK : password}
         data-dcu-xsg-password=""
         disabled={busy}
-        onChange={event => { setPassword(event.target.value) }}
+        onChange={event => {
+          setUseSavedPassword(false)
+          setPassword(event.target.value)
+        }}
         onKeyDown={event => { if (event.key === 'Enter') void submit() }}
       />
     </label>
@@ -646,7 +666,30 @@ function YibanPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => voi
   /* 账号：已保存的直接预填明文，否则用共享的工号 */
   const [username, setUsername] = useState(sharedStaffId)
   const [password, setPassword] = useState('')
+  /*
+   * 用不用已保存的密码。
+   *
+   * 默认 `true`（如果保存过）—— 密码框显示掩码，用户点登录就直接用
+   * 本机那份。用户一输入就切成 `false`，用他输的真实值。
+   *
+   * 为什么不用「把 * 填进 value 再判断」：那样要判断 `password === '********'`
+   * 当成空，用户真输了 8 个星号就误判了。独立状态干净得多。
+   */
+  const [useSavedPassword, setUseSavedPassword] = useState(false)
   const [captcha, setCaptcha] = useState('')
+
+  /*
+   * 同步「用不用已保存密码」：
+   *   · 保存过密码 → 默认用（显示掩码，点登录就行）
+   *   · 没保存过   → 不用（密码框空着，用户得输）
+   *
+   * ⚠️ 不能直接 `useState(true)` —— `extra` 是异步拉的，
+   * 初始值还没到，那样会让没保存过密码的人也看到假掩码，
+   * 提交时传空串导致登录失败。
+   */
+  useEffect(() => {
+    setUseSavedPassword(extra.hasSavedPassword === true)
+  }, [extra.hasSavedPassword])
 
   /*
    * 凭据读回来时把账号填进输入框（只在用户没手动改过时填）。
@@ -701,12 +744,33 @@ function YibanPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => voi
     if (busy) return
     const staffId = username.trim()
     if (staffId === '') { setMessage(t('jw.dialog.usernameRequired')); return }
-    if (password === '' && extra.hasSavedPassword !== true) { setMessage(t('jw.dialog.passwordRequired')); return }
+    /*
+     * 密码框显示掩码时 `password` 是空的，但那不算「没填」——
+     * 只要保存过就能用。所以判断条件是「没输 且 没保存过」。
+     */
+    if (!useSavedPassword && password === '' && extra.hasSavedPassword !== true) {
+      setMessage(t('jw.dialog.passwordRequired'))
+      return
+    }
+    if (useSavedPassword && extra.hasSavedPassword !== true) {
+      setMessage(t('jw.dialog.passwordRequired'))
+      return
+    }
     if (captcha.trim().length < 4) { setMessage(t('yiban.needCaptcha')); return }
     setBusy(true)
     setMessage('')
     try {
-      const result = await submitYibanLogin({ sessionId, username: staffId, password, captcha, remember: false })
+      /*
+       * 用已保存密码时传空串 —— Host 会用本机存的那一份。
+       * 用户改过就传他输的真实值。
+       */
+      const result = await submitYibanLogin({
+        sessionId,
+        username: staffId,
+        password: useSavedPassword ? '' : password,
+        captcha,
+        remember: false,
+      })
       if (!alive.current) return
       if (result.ok) {
         sharedStaffId = staffId
@@ -769,10 +833,14 @@ function YibanPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => voi
       <input
         type="password"
         autoComplete="current-password"
-        value={password}
+        /* 没主动改过就显示掩码，表示「已保存密码可用」 */
+        value={useSavedPassword ? PASSWORD_MASK : password}
         data-dcu-lh-yiban-password=""
         placeholder={extra.hasSavedPassword === true ? t('yiban.passwordSaved') : ''}
-        onChange={event => { setPassword(event.target.value) }}
+        onChange={event => {
+          setUseSavedPassword(false)
+          setPassword(event.target.value)
+        }}
         onKeyDown={event => { if (event.key === 'Enter') void submit() }}
       />
     </label>
@@ -834,8 +902,15 @@ function JwPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => void }
   const saved = useSavedCredentials()
   const [username, setUsername] = useState(sharedStaffId)
   const [password, setPassword] = useState('')
+  /** 用不用已保存的密码（同 YibanPane 的说明）。 */
+  const [useSavedPassword, setUseSavedPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+
+  /* 保存过凭据 → 默认用（显示掩码）；没保存过 → 空着让用户输 */
+  useEffect(() => {
+    setUseSavedPassword(extra.hasSavedCredentials === true)
+  }, [extra.hasSavedCredentials])
 
   /* 凭据读回来时把账号填进输入框（只在用户没手动改过时填） */
   useEffect(() => {
@@ -852,11 +927,16 @@ function JwPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => void }
      * 之前强制非空，用户明明存过密码还得再敲一遍。
      */
     if (staffId === '' && extra.hasSavedCredentials !== true) { setMessage(t('jw.dialog.usernameRequired')); return }
-    if (password === '' && extra.hasSavedCredentials !== true) { setMessage(t('jw.dialog.passwordRequired')); return }
+    /* 密码框显示掩码不算「没填」 */
+    if (!useSavedPassword && password === '' && extra.hasSavedCredentials !== true) {
+      setMessage(t('jw.dialog.passwordRequired'))
+      return
+    }
     setBusy(true)
     setMessage('')
     try {
-      const result = await submitJwCredentials(staffId, password)
+      /* 用已保存密码时传空串，Host 用本机那份 */
+      const result = await submitJwCredentials(staffId, useSavedPassword ? '' : password)
       if (result.ok) {
         sharedStaffId = staffId
         setMessage(t('jw.dialog.loginOk'))
@@ -908,11 +988,15 @@ function JwPane({ t, onDone }: { t: TranslateNS<typeof NS>; onDone: () => void }
       <input
         type="password"
         autoComplete="current-password"
-        value={password}
+        /* 没主动改过就显示掩码，表示「已保存密码可用」 */
+        value={useSavedPassword ? PASSWORD_MASK : password}
         data-dcu-lh-jw-password=""
         disabled={busy}
         placeholder={extra.hasSavedCredentials === true ? t('jw.account.passwordKeep') : ''}
-        onChange={event => { setPassword(event.target.value) }}
+        onChange={event => {
+          setUseSavedPassword(false)
+          setPassword(event.target.value)
+        }}
         onKeyDown={event => { if (event.key === 'Enter') void submit() }}
       />
     </label>
