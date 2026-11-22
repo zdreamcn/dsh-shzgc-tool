@@ -1079,7 +1079,11 @@ export function DrawingEditorView({ t, id, onBack }: DrawingEditorViewProps) {
       </button>
       <div className="dcu-de-brand">
         <span className="dcu-de-mark">SVG</span>
-        <span className="dcu-de-name">#{id} · {elementCount} {t('editor.elementUnit')}</span>
+        {/*
+         * 不显示 `#编号` —— 那是内部的文件名，老师不需要知道。
+         * 元素个数留着，说明这张图有多复杂。
+         */}
+        <span className="dcu-de-name">{elementCount} {t('editor.elementUnit')}</span>
       </div>
       <div className="dcu-de-actions">
         <button type="button" className="dcu-de-btn" data-dcu-de-undo=""
