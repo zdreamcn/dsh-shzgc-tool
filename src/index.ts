@@ -1235,10 +1235,41 @@ export function apply(ctx: Context): void {
           }
           if (request.method === 'POST') {
             const body = JSON.parse(await readRequestBody(request)) as unknown
-            const credentials = parseJwCredentials(body)
+            const record = body !== null && typeof body === 'object' ? body as Record<string, unknown> : {}
+
+            /*
+             * 密码留空 → 用本机保存的那份。
+             *
+             * 登录中心里账号密码都是预填的：账号是明文，密码框显示
+             * 掩码（••••••••）但真实值是空的 —— 用户点登录时前端传
+             * 空串，由 Host 取本机那份。和易班、小石工的做法一致。
+             *
+             * ⚠️ 这个路由是**登录中心实际调用的那个**（`/jw-session`）。
+             * 另一个 `/jw-auth` 是设置页用的，两处都要处理，别只改一处
+             *（踩过 —— 改完没生效，因为改的是另一个）。
+             */
+            if (typeof record['password'] !== 'string' || record['password'] === '') {
+              const saved = await readJwCredentials()
+              if (saved !== undefined) {
+                record['password'] = saved.password
+                if (typeof record['username'] !== 'string' || record['username'].trim() === '') {
+                  record['username'] = saved.username
+                }
+              }
+            }
+
+            const credentials = parseJwCredentials(record)
             if (credentials === undefined) {
               response.writeHead(400, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-              response.end(JSON.stringify({ ok: false, error: '账号或密码格式无效。' }))
+              response.end(JSON.stringify({
+                ok: false,
+                error: '账号或密码格式无效。',
+                /* 带上诊断信息，F12 里一看就知道哪个字段不合格 */
+                detail: {
+                  username: String(record['username'] ?? ''),
+                  passwordLength: String(record['password'] ?? '').length,
+                },
+              }))
               return
             }
             const result = await jwSession.loginWith(credentials)
@@ -4058,6 +4089,15 @@ export function apply(ctx: Context): void {
             const body = raw !== null && typeof raw === 'object' ? raw as Record<string, unknown> : {}
             if (typeof body['password'] !== 'string' || body['password'] === '') {
               const saved = await readJwCredentials()
+              /*
+               * 用 console.error 而不是 ctx.logger.info ——
+               * 后者在正式构建里可能被日志级别过滤掉（实测 DSH 的
+               * 日志文件还停在 10 月，看不到新输出）。
+               * console.error 输出到 stdout，一定能看到。
+               */
+              console.error('[jw-login] 密码为空，尝试回落：', saved === undefined
+                ? '没有保存的凭据'
+                : `读到 username=${saved.username} passwordLen=${saved.password?.length ?? 0}`)
               if (saved !== undefined) {
                 body['password'] = saved.password
                 /* 账号也空的话一起补上（用户可能刚打开就点登录） */
@@ -4065,11 +4105,26 @@ export function apply(ctx: Context): void {
                   body['username'] = saved.username
                 }
               }
+            } else {
+              console.error('[jw-login] 收到密码，长度=', String(body['password']).length)
             }
 
             const credentials = parseJwCredentials(body)
             if (credentials === undefined) {
-              send(400, { ok: false, error: '账号或密码格式无效。' })
+              /*
+               * 带上诊断信息 —— 用户用 F12 看 Network 就能知道
+               * 到底是哪个字段不合格，不用去翻日志。
+               */
+              const diag = {
+                username: String(body['username'] ?? ''),
+                passwordLength: String(body['password'] ?? '').length,
+              }
+              console.error('[jw-login] 校验失败', diag)
+              send(400, {
+                ok: false,
+                error: '账号或密码格式无效。',
+                detail: diag,
+              })
               return
             }
             // 先验证能登录再落盘，避免存进一个错密码后处处报错。
