@@ -140,6 +140,23 @@ export function ResearchDrawingView({ t, onOpen }: ResearchDrawingViewProps) {
     <header className="dcu-rd-header">
       <h2>{t('drawing.title')}</h2>
       <div className="dcu-rd-tools">
+        {/*
+         * 外链到 diagrams.net（draw.io）—— 内置模板只能调样式，
+         * 要从零画流程图得用真正的绘图工具。
+         *
+         * 用 `<a target="_blank">` 而不是 `window.open()`：
+         * 用户能 Ctrl+点击 / 右键新窗口打开，也不会被弹窗拦截器拦。
+         */}
+        <a
+          className="dcu-rd-external"
+          data-dcu-rd-external=""
+          href="https://app.diagrams.net/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title={t('drawing.onlineToolHint')}
+        >
+          ↗ {t('drawing.onlineTool')}
+        </a>
         <input
           type="text"
           className="dcu-rd-search"
@@ -335,6 +352,11 @@ const STYLE = `
 .dcu-rd-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid rgba(0,0,0,.08)}
 .dcu-rd-header h2{margin:0;font-size:16px;font-weight:600}
 .dcu-rd-tools{display:flex;align-items:center;gap:12px}
+/* 外链按钮：和搜索框同一行的次要动作 */
+.dcu-rd-external{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:6px;border:1px solid rgba(40,106,255,.35);background:rgba(40,106,255,.06);color:#286aff;font-size:12.5px;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s}
+.dcu-rd-external:hover{background:rgba(40,106,255,.12);border-color:#286aff}
+body[data-ds-dark-theme] .dcu-rd-external{border-color:rgba(90,150,255,.4);background:rgba(40,106,255,.14);color:#7fb0ff}
+body[data-ds-dark-theme] .dcu-rd-external:hover{background:rgba(40,106,255,.22);border-color:#7fb0ff}
 .dcu-rd-search{padding:7px 11px;border:1px solid rgba(0,0,0,.18);border-radius:6px;font-size:13px;background:transparent;color:inherit;outline:none;width:220px}
 .dcu-rd-search:focus{border-color:#286aff}
 .dcu-rd-count{font-size:12.5px;color:var(--dcu-ttv-slot-text,#6b7280);font-variant-numeric:tabular-nums;white-space:nowrap}
