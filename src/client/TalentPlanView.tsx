@@ -31,6 +31,7 @@
 import { useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
+import { TeachingStandardPane } from './TeachingStandardPane.tsx'
 
 /**
  * 三个选项卡。
@@ -71,13 +72,16 @@ export function TalentPlanView({ t }: { t: TranslateNS<typeof NS> }) {
     </nav>
 
     <div className="dcu-tp-body" role="tabpanel">
-      <div className="dcu-tp-empty">
-        <div className="dcu-tp-empty-icon">📋</div>
-        <p className="dcu-tp-empty-title">
-          {t(TABS.find(item => item.key === tab)?.label ?? 'talentPlan.tab.talent')}
-        </p>
-        <p className="dcu-tp-empty-hint">{t('talentPlan.comingSoon')}</p>
-      </div>
+      {/* 专业教学标准：从 cvae.com.cn 拉真实数据 */}
+      {tab === 'standard'
+        ? <TeachingStandardPane t={t} />
+        : <div className="dcu-tp-empty">
+          <div className="dcu-tp-empty-icon">📋</div>
+          <p className="dcu-tp-empty-title">
+            {t(TABS.find(item => item.key === tab)?.label ?? 'talentPlan.tab.talent')}
+          </p>
+          <p className="dcu-tp-empty-hint">{t('talentPlan.comingSoon')}</p>
+        </div>}
     </div>
   </div>
 }
@@ -94,7 +98,9 @@ const STYLE = `
 .dcu-tp-tab-active{color:#16a34a;border-bottom-color:#16a34a;font-weight:500}
 
 /* ---- 内容区 ---- */
-.dcu-tp-body{flex:1;min-height:0;overflow-y:auto;padding:24px 20px}
+/* 专业教学标准自己管布局（表格要占满），其它选项卡用居中占位 */
+.dcu-tp-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+.dcu-tp-empty{margin:auto}
 .dcu-tp-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:64px 20px;text-align:center}
 .dcu-tp-empty-icon{font-size:34px;opacity:.5}
 .dcu-tp-empty-title{margin:0;font-size:14px;font-weight:500}

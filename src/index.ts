@@ -363,6 +363,10 @@ import {
   readPhoto, removeStudent, savePhoto, updateStudent,
 } from './local-store.ts'
 import { STUDENT_FIELDS } from './local-student-schema.ts'
+import {
+  fetchCategories, fetchFile, fetchLevels, fetchMajorCategories,
+  fetchStandardDetail, fetchStandards,
+} from './cvae-client.ts'
 
 const connectorsEndpoint = CODEX_UI_API_ENDPOINTS.connectors
 const dependenciesEndpoint = CODEX_UI_API_ENDPOINTS.dependencies
@@ -2649,6 +2653,175 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 专业教学标准（cvae.com.cn）：字典 + 列表 + 详情。
+     *
+     *   GET  /preferences/cvae/dicts?level=2
+     *        → { ok, categories, levels, majorCategories }
+     *
+     *   POST /preferences/cvae/standards
+     *        body: { page, pageSize, category?, level?, majorCategory?, keyword? }
+     *        → { ok, total, list }
+     *
+     *   GET  /preferences/cvae/standard?id=xxx
+     *        → { ok, standard }
+     *
+     * ## 为什么走 Host 而不是前端直连
+     *
+     *   · 接口要 AES 加密（密钥在服务端，前端不该知道）
+     *   · 对方证书链不完整，要在 Host 侧处理 TLS
+     *   · 跨域：对方没开 CORS
+     */
+    const disposeCvaeDicts = registerRouteSafely(ctx, host, 'cvae-dicts', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/cvae/dicts',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const level = (url.searchParams.get('level') ?? '').trim()
+
+        try {
+          /*
+           * 三个字典并行拉 —— 串行要 3 个来回，并行只要 1 个的时间。
+           * `majorCategories` 依赖 level，但它自己的请求可以并行发。
+           */
+          const [categories, levels, majorCategories] = await Promise.all([
+            fetchCategories(),
+            fetchLevels(),
+            fetchMajorCategories(level),
+          ])
+          sendJsonBody(response, 200, { ok: true, categories, levels, majorCategories })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('cvae dicts failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    const disposeCvaeStandards = registerRouteSafely(ctx, host, 'cvae-standards', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/cvae/standards',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const num = (value: unknown, fallback: number): number =>
+          (typeof value === 'number' && Number.isFinite(value) ? Math.trunc(value) : fallback)
+        const str = (value: unknown): string => (typeof value === 'string' ? value : '')
+
+        try {
+          const page = await fetchStandards(
+            num(body['page'], 1),
+            num(body['pageSize'], 20),
+            {
+              category: str(body['category']),
+              level: str(body['level']),
+              majorCategory: str(body['majorCategory']),
+              keyword: str(body['keyword']),
+            },
+          )
+          sendJsonBody(response, 200, { ok: true, total: page.total, list: page.list })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('cvae standards failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    const disposeCvaeStandard = registerRouteSafely(ctx, host, 'cvae-standard', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/cvae/standard',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const id = (url.searchParams.get('id') ?? '').trim()
+        if (id === '') {
+          sendJsonBody(response, 400, { ok: false, error: '缺少 id。' })
+          return
+        }
+
+        try {
+          const standard = await fetchStandardDetail(id)
+          sendJsonBody(response, 200, { ok: true, standard })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('cvae standard failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    /*
+     * 附件下载（PDF / Word 等）。
+     *
+     *   GET /preferences/cvae/file?fj=<附件 id>
+     *
+     * ## 为什么 Host 转发而不是给前端直链
+     *
+     * 对方没开 CORS，前端 `<a href>` 打开新标签可以，但无法：
+     *   · 显示下载进度
+     *   · 拿到文件名（Content-Disposition 跨域读不到）
+     *   · 在插件里预览
+     *
+     * 转发一遍代价不大（文件通常几百 KB 到几 MB）。
+     */
+    const disposeCvaeFile = registerRouteSafely(ctx, host, 'cvae-file', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/cvae/file',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const attachment = (url.searchParams.get('fj') ?? '').trim()
+        if (attachment === '') {
+          response.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' })
+          response.end('缺少附件 id')
+          return
+        }
+
+        try {
+          const result = await fetchFile(attachment)
+          response.writeHead(200, {
+            'content-type': result.contentType,
+            'content-length': String(result.data.byteLength),
+            /* 让浏览器按附件下载，文件名用对方给的 */
+            'content-disposition': result.filename === ''
+              ? 'attachment'
+              : `attachment; filename*=UTF-8''${encodeURIComponent(result.filename)}`,
+            'cache-control': 'no-store',
+          })
+          /*
+           * `HostResponse.end()` 的类型只声明了 string。
+           * 运行时是标准 ServerResponse，能收 Buffer —— 断言一下。
+           */
+          ;(response as unknown as { end: (chunk: Buffer) => void })
+            .end(Buffer.from(result.data))
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('cvae file failed: %s', message)
+          response.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' })
+          response.end(`附件下载失败：${message}`)
+        }
+      },
+    })
+
+    /*
+     * 登录中心：读已保存的账号（给输入框预填）。    /*
      * 登录中心：读已保存的账号（给输入框预填）。
      *
      *   GET /preferences/login-hub/credentials
@@ -6167,6 +6340,10 @@ data: ${JSON.stringify(event)}
       disposeDrawingsAi()
       disposeDrawingsModels()
       disposeLoginHubCredentials()
+      disposeCvaeDicts()
+      disposeCvaeStandards()
+      disposeCvaeStandard()
+      disposeCvaeFile()
       disposeDrawingsUpload()
       disposeDrawingsItem()
       disposeSaveVcf()
