@@ -2,6 +2,7 @@ import { createElement, useSyncExternalStore, type ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type { WorkspaceTab } from './workspace-tabs.ts'
 import { WorkspaceContainer } from './WorkspaceContainer.tsx'
+import { TalentPlanView } from './TalentPlanView.tsx'
 import { TimetableView } from './TimetableView.tsx'
 import { MyClassesTimetableView } from './MyClassesTimetableView.tsx'
 import { LeaveApprovalView } from './LeaveApprovalView.tsx'
@@ -291,9 +292,9 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
   if (tab.id === 'research-drawing') {
     return <ResearchDrawingTab t={t} />
   }
-  /* 人培修订：占位，显示「功能建设中」 */
+  /* 人培修订：三个选项卡（人培修订 / 专业教学标准 / 政策文件） */
   if (tab.id === 'talent-plan') {
-    return <UnderConstructionView t={t} tabId={tab.id} labelKey={tab.labelKey} />
+    return <TalentPlanView t={t} />
   }
   if (tab.id === 'account-admin') {
     return <AccountAdminView t={t} />
