@@ -224,6 +224,62 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
     }
   }, [])
 
+  /**
+   * 下载附件。
+   *
+   * ## 为什么不用 `<a href>` 直接指过去
+   *
+   *   · 浏览器会**打开** PDF 而不是下载（还开个新标签）
+   *   · 出错没有任何提示
+   *   · 拿不到进度
+   *
+   * 走 fetch 拿 blob 再触发保存：能提示进度、能报错、
+   * 而且文件名由 Host 的 `content-disposition` 决定。
+   */
+  const [downloading, setDownloading] = useState(false)
+  const download = useCallback(async (item: Standard): Promise<void> => {
+    if (item.fj === undefined || item.fj === '' || downloading) return
+    setDownloading(true)
+    try {
+      /*
+       * `title` 传给 Host —— 它用标准名称当文件名
+       *（对方给的附件 id 是一串十六进制，没法用）。
+       */
+      const href = `${CODEX_UI_API_ENDPOINTS.preferences}/cvae/file`
+        + `?fj=${encodeURIComponent(item.fj)}`
+        + `&title=${encodeURIComponent(item.bzmc)}`
+
+      const response = await fetch(href)
+      if (!response.ok) {
+        throw new Error(`HTTP ${String(response.status)}`)
+      }
+
+      /* 文件名优先用 content-disposition，拿不到就用标准名 */
+      const disposition = response.headers.get('content-disposition') ?? ''
+      const matched = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
+      const fallback = `${item.bzmc}.pdf`
+      const fileName = matched?.[1] !== undefined
+        ? decodeURIComponent(matched[1])
+        : fallback
+
+      const blob = await response.blob()
+      const blobUrl = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = blobUrl
+      anchor.download = fileName
+      document.body.appendChild(anchor)
+      anchor.click()
+      document.body.removeChild(anchor)
+      /* 稍后再 revoke —— 立即 revoke 在有些浏览器上会打断下载 */
+      setTimeout(() => { URL.revokeObjectURL(blobUrl) }, 4000)
+    } catch (error) {
+      /* 失败就把错误显示在弹窗里，别静默 */
+      setError(error instanceof Error ? error.message : t('standard.downloadFailed'))
+    } finally {
+      if (alive.current) setDownloading(false)
+    }
+  }, [downloading, t])
+
   /** 复制全文。 */
   const copyAll = useCallback((): void => {
     if (pages === null || pages === 'loading') return
@@ -409,14 +465,12 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
                 onClick={() => { void loadText(detail) }}>
                 {t('standard.read')}
               </button>
-              <a
-                className="dcu-std-btn"
-                href={`${CODEX_UI_API_ENDPOINTS.preferences}/cvae/file?fj=${encodeURIComponent(detail.fj)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t('standard.download')}
-              </a>
+              <button type="button" className="dcu-std-btn"
+                data-dcu-std-download=""
+                disabled={downloading}
+                onClick={() => { void download(detail) }}>
+                {downloading ? t('standard.downloading') : t('standard.download')}
+              </button>
             </>
             : <span className="dcu-std-hint">{t('standard.noAttachment')}</span>}
           <button type="button" className="dcu-std-btn" onClick={() => { setDetail(null); setPages(null) }}>

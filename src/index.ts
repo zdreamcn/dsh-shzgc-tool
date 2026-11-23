@@ -365,7 +365,7 @@ import {
 import { STUDENT_FIELDS } from './local-student-schema.ts'
 import {
   fetchCategories, fetchFile, fetchLevels, fetchMajorCategories,
-  fetchPdfText, fetchStandardDetail, fetchStandards,
+  buildDownloadName, fetchPdfText, fetchStandardDetail, fetchStandards,
 } from './cvae-client.ts'
 
 const connectorsEndpoint = CODEX_UI_API_ENDPOINTS.connectors
@@ -2827,7 +2827,6 @@ export function apply(ctx: Context): void {
     })
 
     /*
-     * 附件下载（PDF / Word 等）。    /*
      * 附件下载（PDF / Word 等）。
      *
      *   GET /preferences/cvae/file?fj=<附件 id>
@@ -2855,15 +2854,41 @@ export function apply(ctx: Context): void {
           return
         }
 
+        /*
+         * 标准名称：前端传过来（`title` 参数），用来当下载文件名。
+         *
+         * 为什么不从附件 id 反查标准名：要再打一次 queryOne，
+         * 而调用方本来就有这条记录 —— 让它带上更省事。
+         */
+        const title = (url.searchParams.get('title') ?? '').trim()
+
         try {
           const result = await fetchFile(attachment)
+
+          /*
+           * ⚠️ **不能信服务器给的 MIME 和文件名**。
+           *
+           * cvae 的文件接口一律返回：
+           *   content-type: text/plain; charset=utf-8   ← 错的，实际是 PDF
+           *   content-disposition: 附件 id（没有扩展名）
+           *
+           * 结果是浏览器把 PDF 当纯文本打开，或者下载下来叫
+           * `519dafb4-b2df-11f0-b912-fa163efaefc0` 且打不开。
+           *
+           * 所以按**文件头（魔数）**自己判断格式，再用标准名当文件名。
+           */
+          const built = buildDownloadName(title, result.data, `附件-${attachment.slice(0, 8)}`)
+
           response.writeHead(200, {
-            'content-type': result.contentType,
+            'content-type': built.contentType,
             'content-length': String(result.data.byteLength),
-            /* 让浏览器按附件下载，文件名用对方给的 */
-            'content-disposition': result.filename === ''
-              ? 'attachment'
-              : `attachment; filename*=UTF-8''${encodeURIComponent(result.filename)}`,
+            /*
+             * `filename*`（RFC 5987）优先 —— 中文名必须走这个，
+             * 否则浏览器会把中文转成下划线。
+             * `filename` 是给不认 `filename*` 的老浏览器兜底。
+             */
+            'content-disposition': `attachment; filename="${encodeURIComponent(built.fileName)}"; `
+              + `filename*=UTF-8''${encodeURIComponent(built.fileName)}`,
             'cache-control': 'no-store',
           })
           /*
@@ -2882,7 +2907,6 @@ export function apply(ctx: Context): void {
     })
 
     /*
-     * 登录中心：读已保存的账号（给输入框预填）。    /*
      * 登录中心：读已保存的账号（给输入框预填）。
      *
      *   GET /preferences/login-hub/credentials

@@ -539,3 +539,107 @@ export async function fetchPdfText(
 
   return { pages, pageCount }
 }
+
+/**
+ * 按字节判断附件真实格式。
+ *
+ * ## 为什么不能信服务器给的 MIME
+ *
+ * cvae 的文件接口 `content-type` 一律返回 `text/plain; charset=utf-8`，
+ * 但实际内容是 PDF —— 浏览器会把 PDF 当纯文本打开，一片乱码。
+ *
+ * `content-disposition` 也给的是附件 id（没有扩展名）。
+ *
+ * 所以只能看文件头（魔数）自己判断：
+ *
+ *     %PDF        → PDF
+ *     PK\x03\x04 → ZIP 容器（docx / xlsx / pptx 都是 zip）
+ *     \xD0\xCF    → 老式 Office（.doc / .xls / .ppt）
+ *     \xFF\xD8    → JPEG
+ *     \x89PNG     → PNG
+ */
+export function detectFileKind(data: Uint8Array): {
+  /** MIME 类型。 */
+  contentType: string
+  /** 扩展名（不带点）。空串 = 认不出来。 */
+  extension: string
+  /** 给人看的格式名。 */
+  label: string
+} {
+  const at = (index: number): number => data[index] ?? -1
+
+  /* PDF：%PDF */
+  if (at(0) === 0x25 && at(1) === 0x50 && at(2) === 0x44 && at(3) === 0x46) {
+    return { contentType: 'application/pdf', extension: 'pdf', label: 'PDF' }
+  }
+
+  /* ZIP 容器：PK —— docx / xlsx / pptx 都是 */
+  if (at(0) === 0x50 && at(1) === 0x4b && at(2) === 0x03 && at(3) === 0x04) {
+    /*
+     * 细分要靠 zip 里的目录结构，但那要解压。
+     * 实务上「专业教学标准」的附件只有 PDF，真遇到 zip 就用通用名。
+     */
+    return { contentType: 'application/zip', extension: 'zip', label: 'ZIP' }
+  }
+
+  /* 老式 Office：D0 CF 11 E0 */
+  if (at(0) === 0xd0 && at(1) === 0xcf && at(2) === 0x11 && at(3) === 0xe0) {
+    return {
+      contentType: 'application/vnd.ms-office',
+      extension: 'doc',
+      label: 'Office',
+    }
+  }
+
+  /* JPEG：FF D8 FF */
+  if (at(0) === 0xff && at(1) === 0xd8 && at(2) === 0xff) {
+    return { contentType: 'image/jpeg', extension: 'jpg', label: 'JPEG' }
+  }
+
+  /* PNG：89 50 4E 47 */
+  if (at(0) === 0x89 && at(1) === 0x50 && at(2) === 0x4e && at(3) === 0x47) {
+    return { contentType: 'image/png', extension: 'png', label: 'PNG' }
+  }
+
+  return { contentType: 'application/octet-stream', extension: '', label: '未知' }
+}
+
+/**
+ * 把字符串变成安全的文件名。
+ *
+ * 去掉 Windows / macOS / Linux 都不接受或会出问题的字符：
+ *
+ *     / \ : * ? " < > |        路径分隔符和通配符
+ *     \x00-\x1f                控制字符
+ *
+ * 再去掉首尾的空格和点（Windows 不允许文件名以点结尾）。
+ */
+export function safeFileName(input: string): string {
+  return input
+    /* eslint-disable-next-line no-control-regex */
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s.]+/, '')
+    .replace(/[\s.]+$/, '')
+    .slice(0, 120)
+}
+
+/**
+ * 给附件生成一个好认的文件名。
+ *
+ * @param title    标准名称（如「460102-数字化设计与制造技术专业教学标准」）
+ * @param data     文件字节（用来判断扩展名）
+ * @param fallback 标题为空时的兜底名
+ */
+export function buildDownloadName(
+  title: string,
+  data: Uint8Array,
+  fallback = '附件',
+): { fileName: string, contentType: string } {
+  const kind = detectFileKind(data)
+  const base = safeFileName(title) === '' ? fallback : safeFileName(title)
+  return {
+    fileName: kind.extension === '' ? base : `${base}.${kind.extension}`,
+    contentType: kind.contentType,
+  }
+}
