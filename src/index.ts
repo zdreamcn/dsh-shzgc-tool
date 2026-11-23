@@ -365,7 +365,7 @@ import {
 import { STUDENT_FIELDS } from './local-student-schema.ts'
 import {
   fetchCategories, fetchFile, fetchLevels, fetchMajorCategories,
-  fetchStandardDetail, fetchStandards,
+  fetchPdfText, fetchStandardDetail, fetchStandards,
 } from './cvae-client.ts'
 
 const connectorsEndpoint = CODEX_UI_API_ENDPOINTS.connectors
@@ -2767,6 +2767,67 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 专业教学标准：提取正文文字（在线阅读用）。
+     *
+     *   GET /preferences/cvae/standard-text?id=<标准 id>
+     *        → { ok, pages: [{ page, text }], pageCount }
+     *
+     * ## 为什么不直接显示 PDF
+     *
+     * 渲染 PDF 要 `<canvas>`：
+     *   · Host（Node）没有 canvas
+     *   · 前端 bundle 只允许 require 4 个模块，引不进 pdfjs
+     *
+     * 而 `getTextContent()` 是纯 JS，Host 侧能跑（实测 9 页 1.6 秒）。
+     *
+     * ## 好处
+     *
+     *   · 文字可选中、可复制（引用条文时方便）
+     *   · 能全文搜索
+     *   · 体积小得多（334 KB PDF → 文字约 6 KB）
+     *   · 能直接喂给 AI 分析
+     *
+     * 想看原版排版就走「下载附件」。
+     */
+    const disposeCvaeStandardText = registerRouteSafely(ctx, host, 'cvae-standard-text', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/cvae/standard-text',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const id = (url.searchParams.get('id') ?? '').trim()
+        if (id === '') {
+          sendJsonBody(response, 400, { ok: false, error: '缺少 id。' })
+          return
+        }
+
+        try {
+          /* 先查详情拿到附件 id */
+          const standard = await fetchStandardDetail(id)
+          if (standard.fj === undefined || standard.fj === '') {
+            sendJsonBody(response, 200, { ok: false, error: '这条标准没有附件。' })
+            return
+          }
+
+          const result = await fetchPdfText(standard.fj)
+          sendJsonBody(response, 200, {
+            ok: true,
+            pageCount: result.pageCount,
+            pages: result.pages,
+            /* 顺带把附件 id 带回去，前端做「下载原版」用 */
+            attachmentId: standard.fj,
+          })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('cvae standard text failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    /*
+     * 附件下载（PDF / Word 等）。    /*
      * 附件下载（PDF / Word 等）。
      *
      *   GET /preferences/cvae/file?fj=<附件 id>
@@ -6343,6 +6404,7 @@ data: ${JSON.stringify(event)}
       disposeCvaeDicts()
       disposeCvaeStandards()
       disposeCvaeStandard()
+      disposeCvaeStandardText()
       disposeCvaeFile()
       disposeDrawingsUpload()
       disposeDrawingsItem()

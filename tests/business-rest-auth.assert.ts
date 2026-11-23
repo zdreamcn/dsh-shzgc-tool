@@ -27,7 +27,6 @@ const expectedPaths = [
   '/api/dsh-codex-ui/yiban-login',
   '/api/dsh-codex-ui/yiban-leave',
   '/api/dsh-codex-ui/grades',
-  // 学生资料：易班采集（只读）与本机自建（可写）
   '/api/dsh-codex-ui/student-yiban',
   '/api/dsh-codex-ui/student-local',
   '/api/dsh-codex-ui/student-local/export-local',
@@ -59,66 +58,35 @@ const expectedPaths = [
   '/api/dsh-codex-ui/preferences/teacher-import-preview',
   '/api/dsh-codex-ui/student-local/import-template-local',
   '/api/dsh-codex-ui/student-local/import-preview',
-  /*
-   * 小石工账号：三条精确路由。
-   *
-   * 宿主的 webServer.register 只支持 kind: 'exact'（没有前缀匹配），
-   * 所以 /status /login /logout 各注册一条。
-   */
   '/api/dsh-codex-ui/xiaoshigong-auth/status',
   '/api/dsh-codex-ui/xiaoshigong-auth/login',
   '/api/dsh-codex-ui/xiaoshigong-auth/logout',
-  /*
-   * 账号管理（管理员）：模板下载 / 账号列表 / 名单上传。
-   *
-   * 上传单独一条精确路由，**不走 forwardMultipart** ——
-   * 那条路靠 `?mode=` 查路径，而这里前端就是 POST /account-admin/import。
-   * 一开始塞进 routes 表里，结果请求根本没进到那套分流逻辑，直接 404。
-   */
   '/api/dsh-codex-ui/account-admin/template',
   '/api/dsh-codex-ui/account-admin/list',
   '/api/dsh-codex-ui/account-admin/import',
-  /* 改密码：**普通老师自己用**，不是管理员专用。POST + JSON 请求体 */
   '/api/dsh-codex-ui/account-admin/change-password',
-  /* 四个账号操作：添加 / 改班级 / 重置密码 / 停用启用 */
   '/api/dsh-codex-ui/account-admin/create',
   '/api/dsh-codex-ui/account-admin/set-classes',
   '/api/dsh-codex-ui/account-admin/reset-password',
   '/api/dsh-codex-ui/account-admin/disable',
-  /* 改班级弹窗要列出全部班级 */
   '/api/dsh-codex-ui/account-admin/classes',
-  /* 在校证明：模板列表（GET）+ 生成 PDF（POST，返回二进制） */
   '/api/dsh-codex-ui/certificates/templates',
   '/api/dsh-codex-ui/certificates/generate',
-  /* 宿舍管理：概览（GET）+ 换宿舍 / 导出（POST） */
   '/api/dsh-codex-ui/dormitory/overview',
   '/api/dsh-codex-ui/dormitory/counselors',
   '/api/dsh-codex-ui/dormitory/move',
   '/api/dsh-codex-ui/dormitory/set-capacity',
   '/api/dsh-codex-ui/dormitory/export',
   '/api/dsh-codex-ui/dormitory/export-docx',
-  /*
-   * 校内问答的 ima 代理。
-   *
-   * **故意不查小石工登录**：老师配 ima 的 Client ID / API Key 发生在
-   * 与登录无关的场合，拦了就没法配置。真正的权限在 ima 那边
-   * （凭证无效就拿不到任何知识库）。
-   * 见文件末尾的 NO_LOGIN_REQUIRED 说明。
-   */
   '/api/dsh-codex-ui/ima/wiki/search_knowledge_base',
   '/api/dsh-codex-ui/ima/ask',
   '/api/dsh-codex-ui/ima/answer',
-  /*
-   * 校内问答的 ima 网页端代理。
-   *
-   * 同样**不查小石工登录**：登录态是老师自己的 ima cookie，
-   * 通过 `X-Ima-Cookie` 头带上，后端透传给 ima。凭证无效时 ima 直接拒绝。
-   */
   '/api/dsh-codex-ui/ima-web/knowledge-bases',
   '/api/dsh-codex-ui/ima-web/ask',
   '/api/dsh-codex-ui/ima-web/bind',
   '/api/dsh-codex-ui/ima-web/qr/start',
   '/api/dsh-codex-ui/ima-web/qr/status',
+  '/api/dsh-codex-ui/preferences/cvae/standard-text',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 

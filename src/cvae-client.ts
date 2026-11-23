@@ -463,3 +463,79 @@ function parseFilename(header: string | string[] | undefined, fallback: string):
 
   return fallback
 }
+
+/**
+ * 提取 PDF 里每一页的文字。
+ *
+ * ## 为什么不在前端渲染 PDF
+ *
+ * 渲染要 `<canvas>`：
+ *   · Host（Node）没有 canvas
+ *   · 前端有 canvas，但 client bundle 只允许 require 4 个模块，
+ *     引不进 pdfjs
+ *
+ * 而 `getTextContent()` 是纯 JS，Host 侧直接能跑（已实测）。
+ *
+ * ## 好处
+ *
+ *   · 文字可选中、可复制 —— 老师引用标准条文时很方便
+ *   · 能全文搜索
+ *   · 体积小得多（9 页 PDF 334 KB → 文字约 6 KB）
+ *   · 直接能喂给 AI（「帮我分析这份标准」）
+ *
+ * ## 缺点
+ *
+ * 看不到排版 —— 表格、图会丢。所以保留「下载 PDF」按钮给需要
+ * 原样阅读的场景。
+ *
+ * @returns 每页的文字 + 页数
+ */
+export async function fetchPdfText(
+  attachmentId: string,
+): Promise<{ pages: { page: number, text: string }[], pageCount: number }> {
+  const file = await fetchFile(attachmentId)
+
+  /* 动态导入：pdfjs 很大，只在真正要看正文时加载 */
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+
+  const doc = await pdfjs.getDocument({
+    data: new Uint8Array(file.data),
+    useSystemFonts: false,
+    /*
+     * 不开 worker —— Node 侧没有浏览器的 Worker，走主线程。
+     * `getTextContent()` 是纯计算，不需要 canvas。
+     */
+    disableWorker: true,
+    isEvalSupported: false,
+  } as never).promise
+
+  const pageCount = doc.numPages
+  const pages: { page: number, text: string }[] = []
+
+  for (let index = 1; index <= pageCount; index += 1) {
+    const page = await doc.getPage(index)
+    const content = await page.getTextContent()
+
+    /*
+     * PDF 里的文字是**按位置排列的碎片**，直接 join 会连成一大片。
+     * 用 `hasEOL` 标记换行（pdfjs 在行尾元素上会给这个字段）。
+     */
+    const parts: string[] = []
+    for (const item of content.items) {
+      if (!('str' in item)) continue
+      parts.push(String(item.str))
+      if ((item as { hasEOL?: boolean }).hasEOL === true) parts.push('\n')
+    }
+
+    const text = parts
+      .join('')
+      /* 收拾一下：去多余空行、行尾空格 */
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+
+    pages.push({ page: index, text })
+  }
+
+  return { pages, pageCount }
+}
