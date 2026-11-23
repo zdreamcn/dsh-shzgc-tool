@@ -2862,6 +2862,20 @@ export function apply(ctx: Context): void {
          */
         const title = (url.searchParams.get('title') ?? '').trim()
 
+        /*
+         * `inline=1` → 浏览器内显示（iframe 预览 PDF 用）
+         * 不传     → 强制下载
+         *
+         * ## 为什么要区分
+         *
+         * `content-disposition: attachment` 是「存到本地」的意思 ——
+         * iframe 指过去也只会触发下载，不显示。
+         *
+         * 用 `inline` 时 Chromium 内置的 PDF 插件会接管，能翻页、
+         * 缩放、搜索、打印 —— 那就是我们要的「在线查看」。
+         */
+        const inline = (url.searchParams.get('inline') ?? '') === '1'
+
         try {
           const result = await fetchFile(attachment)
 
@@ -2886,8 +2900,11 @@ export function apply(ctx: Context): void {
              * `filename*`（RFC 5987）优先 —— 中文名必须走这个，
              * 否则浏览器会把中文转成下划线。
              * `filename` 是给不认 `filename*` 的老浏览器兜底。
+             *
+             * `inline` / `attachment` 决定浏览器是「显示」还是「下载」。
              */
-            'content-disposition': `attachment; filename="${encodeURIComponent(built.fileName)}"; `
+            'content-disposition': `${inline ? 'inline' : 'attachment'}; `
+              + `filename="${encodeURIComponent(built.fileName)}"; `
               + `filename*=UTF-8''${encodeURIComponent(built.fileName)}`,
             'cache-control': 'no-store',
           })

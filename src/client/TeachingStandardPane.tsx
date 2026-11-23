@@ -387,8 +387,16 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
             className="dcu-std-pdf"
             data-dcu-std-pdf=""
             title={detail.bzmc}
-            src={`${CODEX_UI_API_ENDPOINTS.preferences}/cvae/file?fj=${encodeURIComponent(detail.fj ?? '')}`
-              + `&title=${encodeURIComponent(detail.bzmc)}`}
+            /*
+             * ⚠️ 必须带 `inline=1`。
+             *
+             * 不带的话 Host 返回 `content-disposition: attachment`
+             *（强制下载），iframe 只会触发保存文件，不显示内容。
+             */
+            src={`${CODEX_UI_API_ENDPOINTS.preferences}/cvae/file`
+              + `?fj=${encodeURIComponent(detail.fj ?? '')}`
+              + `&title=${encodeURIComponent(detail.bzmc)}`
+              + '&inline=1'}
           />}
 
           {/* 字段表：看正文时收起来，避免抢地方 */}
