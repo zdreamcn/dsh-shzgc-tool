@@ -83,7 +83,6 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
    * 这种中间态的判断。
    */
   const [pages, setPages] = useState<{ page: number, text: string }[] | null | 'loading'>(null)
-  const [pageIndex, setPageIndex] = useState(0)
 
   const alive = useRef(true)
   useEffect(() => {
@@ -205,7 +204,6 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
    */
   const loadText = useCallback(async (item: Standard): Promise<void> => {
     setPages('loading')
-    setPageIndex(0)
     try {
       const response = await fetch(
         `${CODEX_UI_API_ENDPOINTS.preferences}/cvae/standard-text?id=${encodeURIComponent(item.id)}`,
@@ -358,7 +356,7 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
         <div className="dcu-std-panel-body">
           {detailLoading && <p className="dcu-std-hint">{t('standard.loading')}</p>}
 
-          {/* 阅读器：提取完就切换成正文视图 */}
+          {/* 阅读器：整篇连续滚动，部分页 */}
           {pages !== null && <div className="dcu-std-reader">
             {pages === 'loading'
               ? <p className="dcu-std-hint">{t('standard.extracting')}</p>
@@ -366,23 +364,17 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
                 ? <p className="dcu-std-hint">{t('standard.extractFailed')}</p>
                 : <>
                   <div className="dcu-std-reader-bar">
-                    <button type="button" className="dcu-std-btn"
-                      disabled={pageIndex <= 0}
-                      onClick={() => { setPageIndex(index => Math.max(0, index - 1)) }}>‹</button>
-                    <span className="dcu-std-reader-page">
-                      {t('standard.pageOf')
-                        .replace('{n}', String(pageIndex + 1))
-                        .replace('{total}', String(pages.length))}
-                    </span>
-                    <button type="button" className="dcu-std-btn"
-                      disabled={pageIndex >= pages.length - 1}
-                      onClick={() => { setPageIndex(index => Math.min(pages.length - 1, index + 1)) }}>›</button>
                     <button type="button" className="dcu-std-btn" onClick={copyAll}>
                       {t('standard.copyAll')}
                     </button>
                   </div>
+                  {/*
+                   * 整篇的 `<pre>` —— 不用分页。
+                   * 页与页之间用空行隔开（原文本身有页眉页脚页码，
+                   * 再加分隔线反而乱）。
+                   */}
                   <pre className="dcu-std-reader-text" data-dcu-std-text="">
-                    {pages[pageIndex]?.text ?? ''}
+                    {pages.map(item => item.text).join('\n\n')}
                   </pre>
                 </>}
           </div>}
@@ -480,7 +472,7 @@ const STYLE = `
 
 /* ---- 详情弹窗 ---- */
 .dcu-std-mask{position:fixed;inset:0;z-index:99800;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.34);padding:24px}
-.dcu-std-panel{width:100%;max-width:640px;max-height:86vh;display:flex;flex-direction:column;border-radius:12px;background:var(--dcu-std-bg,#fff);box-shadow:0 18px 48px rgba(0,0,0,.22);overflow:hidden}
+.dcu-std-panel{width:100%;max-width:720px;max-height:88vh;display:flex;flex-direction:column;border-radius:12px;background:var(--dcu-std-bg,#fff);box-shadow:0 18px 48px rgba(0,0,0,.22);overflow:hidden}
 .dcu-std-panel-head{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(0,0,0,.08);flex:none}
 .dcu-std-panel-head h3{margin:0;font-size:14px;font-weight:600;line-height:1.5;flex:1}
 .dcu-std-close{flex:none;width:26px;height:26px;border:none;border-radius:6px;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer}
@@ -490,7 +482,7 @@ const STYLE = `
 .dcu-std-reader{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1}
 .dcu-std-reader-bar{display:flex;align-items:center;gap:8px;flex:none}
 .dcu-std-reader-page{font-size:12px;color:var(--dcu-ttv-slot-text,#6b7280);font-variant-numeric:tabular-nums;min-width:80px;text-align:center}
-.dcu-std-reader-text{margin:0;padding:12px 14px;border:1px solid rgba(0,0,0,.08);border-radius:8px;background:rgba(0,0,0,.02);font-family:inherit;font-size:13px;line-height:1.9;white-space:pre-wrap;word-break:break-word;overflow-y:auto;flex:1;min-height:0;max-height:44vh;user-select:text;cursor:text}
+.dcu-std-reader-text{margin:0;padding:14px 18px;border:1px solid rgba(0,0,0,.08);border-radius:8px;background:rgba(0,0,0,.02);font-family:inherit;font-size:13.5px;line-height:2;white-space:pre-wrap;word-break:break-word;overflow-y:auto;flex:1;min-height:0;max-height:58vh;user-select:text;cursor:text}
 .dcu-std-fields{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:12.5px}
 .dcu-std-fields dt{color:var(--dcu-ttv-slot-text,#6b7280);white-space:nowrap}
 .dcu-std-fields dd{margin:0}
