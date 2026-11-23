@@ -75,14 +75,8 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
   const [detail, setDetail] = useState<Standard | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
 
-  /**
-   * 正文阅读器。
-   *
-   * `null` = 没打开；`'loading'` = 正在提取；数组 = 提取好了。
-   * 用三种形态而不是两个变量，是为了避免「loading 为 true 但 pages 为空」
-   * 这种中间态的判断。
-   */
-  const [pages, setPages] = useState<{ page: number, text: string }[] | null | 'loading'>(null)
+  /** 是否展开 PDF 原文预览（点「查看原文」后为 true）。 */
+  const [showPdf, setShowPdf] = useState(false)
 
   const alive = useRef(true)
   useEffect(() => {
@@ -197,34 +191,6 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
   }, [])
 
   /**
-   * 加载正文文字。
-   *
-   * 走 Host 的 `/cvae/standard-text` —— 那边用 pdfjs 的
-   * `getTextContent()` 提取（纯 JS，不需要 canvas）。
-   */
-  const loadText = useCallback(async (item: Standard): Promise<void> => {
-    setPages('loading')
-    try {
-      const response = await fetch(
-        `${CODEX_UI_API_ENDPOINTS.preferences}/cvae/standard-text?id=${encodeURIComponent(item.id)}`,
-      )
-      const data = JSON.parse(await response.text()) as {
-        ok?: boolean
-        error?: string
-        pages?: { page: number, text: string }[]
-      }
-      if (!alive.current) return
-      if (data.ok !== true) {
-        setPages([])
-        return
-      }
-      setPages(data.pages ?? [])
-    } catch {
-      if (alive.current) setPages([])
-    }
-  }, [])
-
-  /**
    * 下载附件。
    *
    * ## 为什么不用 `<a href>` 直接指过去
@@ -279,13 +245,6 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
       if (alive.current) setDownloading(false)
     }
   }, [downloading, t])
-
-  /** 复制全文。 */
-  const copyAll = useCallback((): void => {
-    if (pages === null || pages === 'loading') return
-    const text = pages.map(item => item.text).join('\n\n')
-    void navigator.clipboard.writeText(text)
-  }, [pages])
 
   /** 打开详情。 */
   const openDetail = useCallback(async (item: Standard): Promise<void> => {
@@ -401,42 +360,39 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
     {/* 详情弹窗 */}
     {detail !== null && <div className="dcu-std-mask" role="dialog" aria-modal="true"
       onMouseDown={event => {
-        if (event.target === event.currentTarget) { setDetail(null); setPages(null) }
+        if (event.target === event.currentTarget) { setDetail(null); setShowPdf(false) }
       }}>
       <div className="dcu-std-panel">
         <header className="dcu-std-panel-head">
           <h3>{detail.bzmc}</h3>
-          <button type="button" className="dcu-std-close" onClick={() => { setDetail(null); setPages(null) }}>×</button>
+          <button type="button" className="dcu-std-close" onClick={() => { setDetail(null); setShowPdf(false) }}>×</button>
         </header>
 
         <div className="dcu-std-panel-body">
           {detailLoading && <p className="dcu-std-hint">{t('standard.loading')}</p>}
 
-          {/* 阅读器：整篇连续滚动，部分页 */}
-          {pages !== null && <div className="dcu-std-reader">
-            {pages === 'loading'
-              ? <p className="dcu-std-hint">{t('standard.extracting')}</p>
-              : pages.length === 0
-                ? <p className="dcu-std-hint">{t('standard.extractFailed')}</p>
-                : <>
-                  <div className="dcu-std-reader-bar">
-                    <button type="button" className="dcu-std-btn" onClick={copyAll}>
-                      {t('standard.copyAll')}
-                    </button>
-                  </div>
-                  {/*
-                   * 整篇的 `<pre>` —— 不用分页。
-                   * 页与页之间用空行隔开（原文本身有页眉页脚页码，
-                   * 再加分隔线反而乱）。
-                   */}
-                  <pre className="dcu-std-reader-text" data-dcu-std-text="">
-                    {pages.map(item => item.text).join('\n\n')}
-                  </pre>
-                </>}
-          </div>}
+          {/*
+           * PDF 原文：直接嵌浏览器内置的 PDF 阅读器。
+           *
+           * ## 为什么用 iframe 而不是自己渲染
+           *
+           * DSH 是 Electron，内置 Chromium 自带 PDF 插件 ——
+           * `<iframe>` 指过去就能翻页、缩放、搜索、打印，
+           * 排版 100% 还原（表格和图都在）。
+           *
+           * 自己用 pdfjs 画要 `<canvas>`：Host 没有 canvas，
+           * 前端 bundle 又引不进 pdfjs。
+           */}
+          {showPdf && <iframe
+            className="dcu-std-pdf"
+            data-dcu-std-pdf=""
+            title={detail.bzmc}
+            src={`${CODEX_UI_API_ENDPOINTS.preferences}/cvae/file?fj=${encodeURIComponent(detail.fj ?? '')}`
+              + `&title=${encodeURIComponent(detail.bzmc)}`}
+          />}
 
           {/* 字段表：看正文时收起来，避免抢地方 */}
-          {pages === null && <dl className="dcu-std-fields">
+          {!showPdf && <dl className="dcu-std-fields">
             <dt>{t('standard.category')}</dt>
             <dd>{detail.bzlbmc ?? '—'}</dd>
 
@@ -462,8 +418,8 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
             ? <>
               <button type="button" className="dcu-std-btn dcu-std-primary"
                 data-dcu-std-read=""
-                onClick={() => { void loadText(detail) }}>
-                {t('standard.read')}
+                onClick={() => { setShowPdf(current => !current) }}>
+                {showPdf ? t('standard.hideOriginal') : t('standard.viewOriginal')}
               </button>
               <button type="button" className="dcu-std-btn"
                 data-dcu-std-download=""
@@ -473,7 +429,7 @@ export function TeachingStandardPane({ t }: { t: TranslateNS<typeof NS> }) {
               </button>
             </>
             : <span className="dcu-std-hint">{t('standard.noAttachment')}</span>}
-          <button type="button" className="dcu-std-btn" onClick={() => { setDetail(null); setPages(null) }}>
+          <button type="button" className="dcu-std-btn" onClick={() => { setDetail(null); setShowPdf(false) }}>
             {t('standard.close')}
           </button>
         </footer>
@@ -526,17 +482,14 @@ const STYLE = `
 
 /* ---- 详情弹窗 ---- */
 .dcu-std-mask{position:fixed;inset:0;z-index:99800;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.34);padding:24px}
-.dcu-std-panel{width:100%;max-width:720px;max-height:88vh;display:flex;flex-direction:column;border-radius:12px;background:var(--dcu-std-bg,#fff);box-shadow:0 18px 48px rgba(0,0,0,.22);overflow:hidden}
+.dcu-std-panel{width:100%;max-width:820px;max-height:90vh;display:flex;flex-direction:column;border-radius:12px;background:var(--dcu-std-bg,#fff);box-shadow:0 18px 48px rgba(0,0,0,.22);overflow:hidden}
 .dcu-std-panel-head{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(0,0,0,.08);flex:none}
 .dcu-std-panel-head h3{margin:0;font-size:14px;font-weight:600;line-height:1.5;flex:1}
 .dcu-std-close{flex:none;width:26px;height:26px;border:none;border-radius:6px;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer}
 .dcu-std-close:hover{background:rgba(0,0,0,.06)}
 .dcu-std-panel-body{padding:14px 16px;overflow-y:auto;flex:1;min-height:0}
-/* ---- 正文阅读器 ---- */
-.dcu-std-reader{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1}
-.dcu-std-reader-bar{display:flex;align-items:center;gap:8px;flex:none}
-.dcu-std-reader-page{font-size:12px;color:var(--dcu-ttv-slot-text,#6b7280);font-variant-numeric:tabular-nums;min-width:80px;text-align:center}
-.dcu-std-reader-text{margin:0;padding:14px 18px;border:1px solid rgba(0,0,0,.08);border-radius:8px;background:rgba(0,0,0,.02);font-family:inherit;font-size:13.5px;line-height:2;white-space:pre-wrap;word-break:break-word;overflow-y:auto;flex:1;min-height:0;max-height:58vh;user-select:text;cursor:text}
+/* ---- PDF 原文预览 ---- */
+.dcu-std-pdf{width:100%;height:56vh;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;flex:none}
 .dcu-std-fields{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:12.5px}
 .dcu-std-fields dt{color:var(--dcu-ttv-slot-text,#6b7280);white-space:nowrap}
 .dcu-std-fields dd{margin:0}
@@ -553,5 +506,5 @@ body[data-ds-dark-theme] .dcu-std-btn,body[data-ds-dark-theme] .dcu-std-pager bu
 body[data-ds-dark-theme] .dcu-std-btn:hover:not(:disabled),body[data-ds-dark-theme] .dcu-std-pager button:hover:not(:disabled){background:rgba(255,255,255,.08)}
 body[data-ds-dark-theme] .dcu-std-panel-head,body[data-ds-dark-theme] .dcu-std-panel-foot{border-color:rgba(255,255,255,.1)}
 body[data-ds-dark-theme] .dcu-std-close:hover{background:rgba(255,255,255,.1)}
-body[data-ds-dark-theme] .dcu-std-reader-text{border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.04)}
+body[data-ds-dark-theme] .dcu-std-pdf{border-color:rgba(255,255,255,.16)}
 `
