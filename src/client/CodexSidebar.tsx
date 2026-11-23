@@ -10,7 +10,7 @@ import {
 } from './host-icons.ts'
 import {
   BedDouble, Briefcase, CalendarDays, ClipboardList, FileBadge, FileCheck2, GraduationCap,
-  IdCard, KeyRound, NotebookPen, Star, User, BookOpen, Phone, ChartLine } from 'lucide-react'
+  IdCard, KeyRound, NotebookPen, Star, User, BookOpen, Phone, ChartLine, BookMarked } from 'lucide-react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -158,6 +158,11 @@ type SidebarGroupSpec = {
  */
 function TeacherWorkIcon({ size = 16, className }: { size?: number; className?: string }) {
   return <User size={size} className={className} strokeWidth={1.6} aria-hidden="true" />
+}
+
+/** 人培修订图标：书本 + 书签（lucide BookMarked），呼应「方案文档」。 */
+function TalentPlanIcon({ size = 16 }: { size?: number }) {
+  return <BookMarked size={size} strokeWidth={1.6} aria-hidden="true" />
 }
 
 /** 科研绘图图标：图表（lucide ChartLine），和数据类功能呼应。 */
@@ -697,6 +702,13 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
      * 菜单结构不用再动。
      */
     { key: 'research-drawing', label: 'sidebar.researchDrawing', icon: <ResearchDrawingIcon size={16} />, run: () => { openWorkspaceTab({ id: 'research-drawing', labelKey: 'sidebar.researchDrawing', kind: 'builtin' }) } },
+    /*
+     * 人培修订：**占位**，点开显示「功能建设中」。
+     *
+     * 不走登录守卫 —— 人才培养方案修订是拿文档做分析，
+     * 不读教务/易班数据，加守卫只会挡住本来能用的功能。
+     */
+    { key: 'talent-plan', label: 'sidebar.talentPlan', icon: <TalentPlanIcon size={16} />, run: () => { openWorkspaceTab({ id: 'talent-plan', labelKey: 'sidebar.talentPlan', kind: 'builtin' }) } },
   ]
   /**
    * 打开学生工作下的某个标签页。

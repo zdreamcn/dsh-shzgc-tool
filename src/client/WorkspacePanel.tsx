@@ -1,4 +1,4 @@
-﻿import { createElement, useSyncExternalStore, type ReactNode } from 'react'
+import { createElement, useSyncExternalStore, type ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type { WorkspaceTab } from './workspace-tabs.ts'
 import { WorkspaceContainer } from './WorkspaceContainer.tsx'
@@ -290,6 +290,10 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
    */
   if (tab.id === 'research-drawing') {
     return <ResearchDrawingTab t={t} />
+  }
+  /* 人培修订：占位，显示「功能建设中」 */
+  if (tab.id === 'talent-plan') {
+    return <UnderConstructionView t={t} tabId={tab.id} labelKey={tab.labelKey} />
   }
   if (tab.id === 'account-admin') {
     return <AccountAdminView t={t} />
