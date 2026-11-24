@@ -54,19 +54,61 @@ const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
   + '(KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36'
 
 /**
- * AES-128-CBC 加密，输出 hex。
+ * RSA 公钥（从登录页 HTML 里抄的）。
  *
- * 对应页面里的 `aesEncrypt()`：
- *   `CryptoJS.AES.encrypt(msg, key, { iv, mode: CBC, padding: Pkcs7 })`
- *   `.ciphertext.toString(CryptoJS.enc.Hex)`
+ * ## 为什么不是 AES
+ *
+ * 登录页里 AES 的那两行**是注释掉的**：
+ *
+ *     //var encryptAccount = aesEncrypt(account, key, iv);
+ *     //var encryptPassword = aesEncrypt(password, key, iv);
+ *
+ * 实际用的是 `new JSEncrypt()` + 下面的公钥做 RSA 加密。
+ *
+ * 之前按 AES 实现，加密出来是 32 位 hex，服务端解不开，
+ * 笼统报「服务器出错」—— 而验证码错时它会明确说「请输入正确的验证码」，
+ * 所以一直误以为是 OCR 的问题。
  */
-export function aesEncrypt(text: string): string {
-  const cipher = crypto.createCipheriv(
-    'aes-128-cbc',
-    Buffer.from(AES_KEY, 'utf8'),
-    Buffer.from(AES_IV, 'utf8'),
+const RSA_PUBLIC_KEY = [
+  '-----BEGIN PUBLIC KEY-----',
+  'MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAKoIpgzsXlByFyKp8cL3tx0m5eRvq5tzuUk6I2IKf7mJbMQsGAHBKG/0mLEzS+r8rCYmZ9yYcukFZHwAYrS7S80CAwEAAQ==',
+  '-----END PUBLIC KEY-----',
+].join('\n')
+
+/**
+ * 用 RSA 公钥加密，输出 **URL-safe Base64**。
+ *
+ * 对应页面里的：
+ *
+ *     encryptor.encrypt(account).replace(/\+/g, '-').replace(/\//g, '_')
+ *
+ * ## padding
+ *
+ * RSA 用 **PKCS#1 v1.5**（JSEncrypt 的默认）——
+ * Node 的 `crypto.publicEncrypt` 默认就是它，不用显式指定。
+ * （和易班的「裸 RSA 无填充」完全不同，别搞混。）
+ *
+ * ## URL-safe
+ *
+ * `+` → `-`，`/` → `_`。**保留 `=` 填充** —— 页面的 replace 只处理了这两个符号。
+ */
+export function rsaEncrypt(text: string): string {
+  const encrypted = crypto.publicEncrypt(
+    { key: RSA_PUBLIC_KEY, padding: crypto.constants.RSA_PKCS1_PADDING },
+    Buffer.from(text, 'utf8'),
   )
-  return Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]).toString('hex')
+  return encrypted.toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    /*
+     * **去掉 `=` 填充**。实测：1024 位 RSA 加密出来是 64 字节，
+     * Base64 是 88 字符（末尾 `==`），而真实请求里只有 86 字符。
+     *
+     * 页面代码只做了 `+ → -` 和 `/ → _`，没显式去 `=` ——
+     * 但浏览器发出去就是 86 字符，说明 `JSEncrypt` 内部
+     * 或某处已经把填充去掉了。
+     */
+    .replace(/=+$/, '')
 }
 
 /** 登录成功后的会话。 */
@@ -155,8 +197,9 @@ async function fetchAndRecognize(
  * @throws JxjyLoginError 三次都失败时抛出
  */
 export async function loginJxjy(account: string, password: string): Promise<JxjySession> {
-  const encryptedAccount = aesEncrypt(account)
-  const encryptedPassword = aesEncrypt(password)
+  /* 用 RSA 加密 —— AES 那条路页面里是注释掉的，服务端不认 */
+  const encryptedAccount = rsaEncrypt(account)
+  const encryptedPassword = rsaEncrypt(password)
 
   let lastError = '登录失败'
 
