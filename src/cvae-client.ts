@@ -280,7 +280,24 @@ export async function fetchStandards(
   if (filter.level !== undefined && filter.level !== '') payload['jycc'] = filter.level
   if (filter.majorCategory !== undefined && filter.majorCategory !== '') payload['zydl'] = filter.majorCategory
   if (filter.majorClass !== undefined && filter.majorClass !== '') payload['zyl'] = filter.majorClass
-  if (filter.keyword !== undefined && filter.keyword.trim() !== '') payload['gjz'] = filter.keyword.trim()
+  /*
+   * 关键词的**参数名是 `bzmc`**（标准名称），不是 `gjz`。
+   *
+   * 实测（搜「大数据」）：
+   *
+   *     gjz      → total 还是 1299（无效，参数被忽略）
+   *     keyword  → 1299
+   *     xwbt     → 1299
+   *     bzmc     → 13 ✅
+   *     zymc     → 1299
+   *
+   * 服务端对 `bzmc` 做模糊匹配 —— 既能匹配标准名
+   *（「460204-新能源装备技术专业教学标准」）也能匹配专业名
+   *（因为标准名里含专业名）。
+   */
+  if (filter.keyword !== undefined && filter.keyword.trim() !== '') {
+    payload['bzmc'] = filter.keyword.trim()
+  }
 
   const content = await post<{ total?: number, list?: CvaeStandard[] }>(
     'queryListByPage',
