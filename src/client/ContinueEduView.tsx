@@ -118,10 +118,19 @@ export function ContinueEduView({ t }: { t: TranslateNS<typeof NS> }) {
       if (data.ok === true) {
         setAccount(data.account ?? '')
         setAnnual(data.annual ?? [])
+        /* 成功就把上次的错误清掉，别让红字残留 */
+        setError('')
         setPhase('ready')
         return
       }
       if (data.code === 'need-login') {
+        /*
+         * 需要登录 → 显示登录表单。
+         *
+         * ⚠️ 这里**不设 error** —— 用户看到「请先登录」红框会
+         * 以为出错了，而实际上只是还没登录。直接给表单最直观。
+         */
+        setError('')
         setPhase('need-login')
         return
       }

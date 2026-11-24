@@ -76,6 +76,28 @@ async function ensureGxkSession(ctx: { logger: { warn(...args: unknown[]): void 
 }
 
 /**
+ * 「需要先登录继续教育平台」。
+ *
+ * ## 为什么要一个专门的类型
+ *
+ * 原来用字符串匹配判断是否未登录：
+ *
+ *     if (message.includes('过期') || message.includes('失效')) → need-login
+ *
+ * 但「没有凭据」抛的是「请先登录继续教育平台。」—— 不含这两个词，
+ * 于是被当成普通错误，前端显示红框 + 重试按钮，点了还是同样结果，
+ * **死循环进不到登录表单**（用户实测）。
+ *
+ * 用类型判断就不会因为改措辞而失效。
+ */
+class JxjyLoginRequiredError extends Error {
+  constructor(message = '请先登录继续教育平台。') {
+    super(message)
+    this.name = 'JxjyLoginRequiredError'
+  }
+}
+
+/**
  * 用本机存的账号密码重新登录 jxjy。
  *
  * 没有凭据就抛错（前端会退回登录表单）。
@@ -83,7 +105,7 @@ async function ensureGxkSession(ctx: { logger: { warn(...args: unknown[]): void 
 async function reloginJxjy(): Promise<JxjySession> {
   const profileDir = path.join(os.homedir(), '.dsh', 'profiles', 'desktop')
   const saved = await readXjbtCredentials(profileDir)
-  if (saved === undefined) throw new Error('请先登录继续教育平台。')
+  if (saved === undefined) throw new JxjyLoginRequiredError()
 
   const session = await loginJxjy(saved.account, saved.password)
   jxjySession = session
@@ -119,8 +141,15 @@ async function withJxjySession<T>(
   if (session === null) {
     try {
       session = await reloginJxjy()
-    } catch {
-      throw new Error('请先登录继续教育平台。')
+    } catch (error) {
+      /*
+       * 没有凭据 → 明确告诉调用方「需要登录」。
+       * 其它原因（网络、密码错）原样往上抛 —— 那些要显示具体错误。
+       */
+      if (error instanceof JxjyLoginRequiredError) throw error
+      throw new JxjyLoginRequiredError(
+        error instanceof Error ? error.message : undefined,
+      )
     }
   }
 
@@ -2521,10 +2550,24 @@ export function apply(ctx: Context): void {
           })
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
-          /* 会话失效 → 清掉，让前端重新登录 */
-          if (message.includes('过期') || message.includes('失效')) {
+
+          /*
+           * 需要登录（没凭据 / 会话失效）→ 返回 `need-login`，
+           * 前端据此显示登录表单。
+           *
+           * ⚠️ 用 `instanceof` 而不是字符串匹配 —— 之前靠
+           * `message.includes('过期')` 判断，「没有凭据」那条
+           * 「请先登录继续教育平台。」匹配不上，被当成普通错误，
+           * 前端就卡在红框 + 重试的死循环里（用户实测）。
+           */
+          if (error instanceof JxjyLoginRequiredError
+            || message.includes('过期') || message.includes('失效')) {
             jxjySession = null
-            sendJsonBody(response, 200, { ok: false, code: 'need-login', error: message })
+            sendJsonBody(response, 200, {
+              ok: false,
+              code: 'need-login',
+              error: error instanceof JxjyLoginRequiredError ? '' : message,
+            })
             return
           }
           ctx.logger.warn('jxjy overview failed: %s', message)
