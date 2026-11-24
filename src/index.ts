@@ -365,7 +365,8 @@ import {
 import { STUDENT_FIELDS } from './local-student-schema.ts'
 import {
   fetchCategories, fetchFile, fetchLevels, fetchMajorCategories,
-  buildDownloadName, fetchPdfText, fetchStandardDetail, fetchStandards,
+  buildDownloadName, fetchPdfText, fetchPolicies, fetchPolicyDetail,
+  fetchStandardDetail, fetchStandards, sanitizePolicyHtml,
 } from './cvae-client.ts'
 
 const connectorsEndpoint = CODEX_UI_API_ENDPOINTS.connectors
@@ -2827,6 +2828,102 @@ export function apply(ctx: Context): void {
     })
 
     /*
+     * 政策文件（通知公告）。
+     *
+     *   POST /preferences/cvae/policies
+     *        body: { page, pageSize }
+     *        → { ok, total, list }   （list 里的 xwnr 是 200 字摘要）
+     *
+     *   GET  /preferences/cvae/policy?id=xxx
+     *        → { ok, policy }        （xwnr 是全文 HTML，已净化）
+     *
+     * ## 数据来源
+     *
+     * 和「专业教学标准」是同一个接口（`queryListByPage` / `queryOne`），
+     * 只是 sqlid 和栏目编码不同（`sslm: '02'` = 通知公告）。
+     *
+     * 列表里的 `xwnr` 只有 200 字（服务端截断），完整正文在
+     * `queryOne` 里（实测 2016 字）。
+     *
+     * ## 为什么不抓 moe.gov.cn
+     *
+     * 试过：那个站对非浏览器请求返回**无限 302**（https → http → http…），
+     * 反爬。而 cvae 自己就有全文，不用绕。
+     */
+    const disposeCvaePolicies = registerRouteSafely(ctx, host, 'cvae-policies', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/cvae/policies',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体格式错误。' })
+          return
+        }
+
+        const num = (value: unknown, fallback: number): number =>
+          (typeof value === 'number' && Number.isFinite(value) ? Math.trunc(value) : fallback)
+
+        try {
+          const page = await fetchPolicies(num(body['page'], 1), num(body['pageSize'], 20))
+          /*
+           * 摘要里的 HTML 也净化一下 —— 列表里虽然只显示纯文本，
+           * 但前端可能拿它做高亮，带标签会出问题。
+           */
+          const list = page.list.map(item => ({
+            ...item,
+            xwnr: item.xwnr === undefined ? '' : sanitizePolicyHtml(item.xwnr),
+          }))
+          sendJsonBody(response, 200, { ok: true, total: page.total, list })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('cvae policies failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    const disposeCvaePolicy = registerRouteSafely(ctx, host, 'cvae-policy', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/cvae/policy',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const id = (url.searchParams.get('id') ?? '').trim()
+        if (id === '') {
+          sendJsonBody(response, 400, { ok: false, error: '缺少 id。' })
+          return
+        }
+
+        try {
+          const policy = await fetchPolicyDetail(id)
+          sendJsonBody(response, 200, {
+            ok: true,
+            policy: {
+              ...policy,
+              /* 全文 HTML 净化后再给前端 —— 去掉 style/class/on* */
+              xwnr: policy.xwnr === undefined ? '' : sanitizePolicyHtml(policy.xwnr),
+            },
+          })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger.warn('cvae policy failed: %s', message)
+          sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    /*
+     * 附件下载（PDF / Word 等）。    /*
      * 附件下载（PDF / Word 等）。
      *
      *   GET /preferences/cvae/file?fj=<附件 id>
@@ -6436,6 +6533,8 @@ data: ${JSON.stringify(event)}
       disposeCvaeStandard()
       disposeCvaeStandardText()
       disposeCvaeFile()
+      disposeCvaePolicies()
+      disposeCvaePolicy()
       disposeDrawingsUpload()
       disposeDrawingsItem()
       disposeSaveVcf()

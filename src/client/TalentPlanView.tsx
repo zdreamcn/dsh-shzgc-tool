@@ -32,6 +32,7 @@ import { useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { TeachingStandardPane } from './TeachingStandardPane.tsx'
+import { PolicyPane } from './PolicyPane.tsx'
 
 /**
  * 三个选项卡。
@@ -72,10 +73,12 @@ export function TalentPlanView({ t }: { t: TranslateNS<typeof NS> }) {
     </nav>
 
     <div className="dcu-tp-body" role="tabpanel">
-      {/* 专业教学标准：从 cvae.com.cn 拉真实数据 */}
+      {/* 专业教学标准 / 政策文件：从 cvae.com.cn 拉真实数据 */}
       {tab === 'standard'
         ? <TeachingStandardPane t={t} />
-        : <div className="dcu-tp-empty">
+        : tab === 'policy'
+          ? <PolicyPane t={t} />
+          : <div className="dcu-tp-empty">
           <div className="dcu-tp-empty-icon">📋</div>
           <p className="dcu-tp-empty-title">
             {t(TABS.find(item => item.key === tab)?.label ?? 'talentPlan.tab.talent')}

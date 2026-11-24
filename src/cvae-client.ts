@@ -643,3 +643,154 @@ export function buildDownloadName(
     contentType: kind.contentType,
   }
 }
+
+/* ---------------- 政策文件 ---------------- */
+
+/**
+ * 政策文件（通知公告）的 sqlid。
+ *
+ * 和列表是同一个 —— `queryOne` 带上 `id` 就是详情。
+ */
+const POLICY_SQLID = '1758504120320d97d8a39a8ac5bdf358e9e547d614fe7'
+
+/** 「通知公告」的栏目编码。 */
+const POLICY_COLUMN = '02'
+
+/** 一条政策文件。 */
+export type CvaePolicy = {
+  id: string
+  /** 标题。 */
+  xwbt: string
+  /** 栏目名。 */
+  lmmc?: string
+  /** 栏目编码。 */
+  sslm?: string
+  /** 发布日期（`2025-10-13 00:00:00`）。 */
+  fbrq?: string
+  /** 来源（`教育部` / `22` / `00` —— 后两种是编码，没有对应名称）。 */
+  xwly?: string
+  /** 原文外链（教育部网站）。可能打不开，仅供参考。 */
+  tzlj?: string
+  /** 正文。列表里是 200 字摘要，详情里是全文 HTML。 */
+  xwnr?: string
+}
+
+/** 分页查询政策文件。 */
+export async function fetchPolicies(
+  page: number,
+  pageSize: number,
+): Promise<{ total: number, list: CvaePolicy[] }> {
+  const content = await post<{ total?: number, list?: CvaePolicy[] }>('queryListByPage', {
+    sqlid: POLICY_SQLID,
+    sslm: POLICY_COLUMN,
+    pageNum: Math.max(1, Math.trunc(page)),
+    pageSize: Math.max(1, Math.min(50, Math.trunc(pageSize))),
+  })
+  return {
+    total: typeof content.total === 'number' ? content.total : 0,
+    list: Array.isArray(content.list) ? content.list : [],
+  }
+}
+
+/** 查一条政策文件的详情（`xwnr` 是全文 HTML）。 */
+export async function fetchPolicyDetail(id: string): Promise<CvaePolicy> {
+  return post<CvaePolicy>('queryOne', { sqlid: POLICY_SQLID, id })
+}
+
+/**
+ * 净化政策正文的 HTML。
+ *
+ * ## 为什么要净化
+ *
+ * `xwnr` 里的每个标签都带着行内样式：
+ *
+ *     <p style="margin: 0px; padding: 16px 0px; border: 0px;
+ *                overflow: hidden; color: #4b4b4b;
+ *                font-family: 微软雅黑, Arial, 宋体;
+ *                font-size: 16px; background-color: #ffffff;">
+ *
+ * 直接塞进弹窗会：
+ *   · 白底黑字覆盖插件的深色主题
+ *   · 16px 字号和插件其它地方不一致
+ *   · `overflow: hidden` 可能把长行截断
+ *
+ * ## 保留什么
+ *
+ *   · `<p>` / `<br>`     段落和换行
+ *   · `<strong>` / `<b>` 加粗
+ *   · `<ul>` / `<ol>` / `<li>` 列表
+ *   · `<h1>`~`<h6>`      标题（转成 `<h4>`，避免太大）
+ *   · `<table>` 结构     表格（政策里常有）
+ *
+ * ## 去掉什么
+ *
+ *   · 所有 `style` / `class` / `id` / `width` 等表现属性
+ *   · `<script>` / `<style>` / `<iframe>` / `<object>` / `<embed>`
+ *   · `on*` 事件属性（XSS）
+ *   · `javascript:` 链接
+ *
+ * ## 实现
+ *
+ * 用正则做白名单过滤。不引入 HTML 解析库 —— 正文结构简单
+ * （p / br / strong / table），正则够用，而且没有依赖。
+ */
+export function sanitizePolicyHtml(html: string): string {
+  let output = html
+
+  /* ① 先干掉整块危险标签（连同内容） */
+  output = output.replace(/<script\b[\s\S]*?<\/script>/gi, '')
+  output = output.replace(/<style\b[\s\S]*?<\/style>/gi, '')
+  output = output.replace(/<iframe\b[\s\S]*?<\/iframe>/gi, '')
+  output = output.replace(/<object\b[\s\S]*?<\/object>/gi, '')
+  output = output.replace(/<embed\b[^>]*>/gi, '')
+  /* 注释 */
+  output = output.replace(/<!--[\s\S]*?-->/g, '')
+
+  /*
+   * ② 逐个标签过滤。
+   *
+   * 只留白名单标签，并且**丢掉所有属性**（除了 `href` 在 `<a>` 上）。
+   */
+  const ALLOWED = new Set([
+    'p', 'br', 'strong', 'b', 'em', 'i', 'u',
+    'ul', 'ol', 'li',
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'table', 'thead', 'tbody', 'tr', 'td', 'th',
+    'blockquote', 'a', 'span', 'div',
+  ])
+
+  output = output.replace(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g, (match, closing: string, name: string, attrs: string) => {
+    const tag = name.toLowerCase()
+
+    if (!ALLOWED.has(tag)) {
+      /* 不在白名单：丢掉标签本身，内容留着 */
+      return ''
+    }
+
+    /* 标题统一降到 h4，避免在弹窗里字号过大 */
+    if (/^h[1-6]$/.test(tag)) {
+      return `<${closing}h4>`
+    }
+
+    /* 链接：只留 http/https，其它（javascript: / data:）一律去掉 */
+    if (tag === 'a') {
+      if (closing === '/') return '</a>'
+      const hrefMatch = /href\s*=\s*"([^"]*)"|href\s*=\s*'([^']*)'/i.exec(attrs)
+      const href = (hrefMatch?.[1] ?? hrefMatch?.[2] ?? '').trim()
+      if (!/^https?:\/\//i.test(href)) return ''
+      return `<a href="${href.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer">`
+    }
+
+    /* 其它白名单标签：去掉全部属性 */
+    return `<${closing}${tag}>`
+  })
+
+  /*
+   * ③ 空段落清掉（原文里很多 `<p></p>` 占位），
+   *    连续空行压成一个。
+   */
+  output = output.replace(/<p>\s*<\/p>/gi, '')
+  output = output.replace(/(<br\s*\/?>\s*){3,}/gi, '<br><br>')
+
+  return output.trim()
+}
