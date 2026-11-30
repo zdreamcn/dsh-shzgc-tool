@@ -322,6 +322,7 @@ import { bindByBrowser } from './ima-bind-browser.ts'
 import { answerQuestion } from './campus-qa-answer.ts'
 import type { DefaultModelLike, LlmLike } from './campus-qa-answer.ts'
 import { CODEX_UI_API_ENDPOINTS } from './business-api.ts'
+import { inheritIcons, readCachedCatalog, scrapeNavCatalog, writeCachedCatalog } from './nav-links.ts'
 import { canRequestParentReload, dependencyStatuses, disposeDependencyInstaller, installDependency, installProgressSnapshot, resolveDependencyRuntime, runtimeSupportsOfficialTurnNavigator, scheduleParentPluginReload, updateAllDependencies } from './dependency-manager.ts'
 import { authorizedExplorerWorkspacePath } from './explorer-path-policy.ts'
 import { hostServices } from './host-services.ts'
@@ -399,6 +400,7 @@ import {
 } from './cvae-client.ts'
 
 const connectorsEndpoint = CODEX_UI_API_ENDPOINTS.connectors
+const navLinksEndpoint = CODEX_UI_API_ENDPOINTS.navLinks
 const dependenciesEndpoint = CODEX_UI_API_ENDPOINTS.dependencies
 const explorerEndpoint = CODEX_UI_API_ENDPOINTS.openInExplorer
 const preferencesEndpoint = CODEX_UI_API_ENDPOINTS.preferences
@@ -974,6 +976,55 @@ function registerRouteSafely(
   }
 }
 
+/**
+ * 首页导航接口：读缓存 / 手动刷新。
+ *
+ * 抓取放在 Host 而不是浏览器：导航站没有 CORS 头，页面里直接抓会被拦；
+ * 而且抓 60 条链接要十几秒，放在 Host 才不会卡住界面。
+ *
+ * 「刷新」是**老师主动点**才跑（首页默认读内置快照），
+ * 失败时保留上次数据并返回 503，界面只会把时间戳标红，不会变空白。
+ */
+function registerNavLinksRoute(ctx: Context, host: ReturnType<typeof hostServices>): void {
+  ctx.effect(() => registerRouteSafely(ctx, host, 'nav-links', {
+    kind: 'exact',
+    path: navLinksEndpoint,
+    handler: async (request, response) => {
+      if (!authenticateBusinessRequest(ctx, request, response)) return
+      const send = (status: number, body: unknown): void => {
+        const payload = JSON.stringify(body)
+        response.writeHead(status, {
+          'content-type': 'application/json; charset=utf-8',
+          'content-length': String(Buffer.byteLength(payload)),
+          'cache-control': 'no-store',
+        })
+        response.end(payload)
+      }
+      try {
+        if (request.method === 'GET' || request.method === 'HEAD') {
+          send(200, { catalog: await readCachedCatalog() })
+          return
+        }
+        if (request.method === 'POST') {
+          const previous = await readCachedCatalog()
+          /* 刷新只抓链接，图标从上一份目录里继承（见 inheritIcons 的注释）。 */
+          const fresh = inheritIcons(await scrapeNavCatalog(), previous)
+          await writeCachedCatalog(fresh).catch((error: unknown) => {
+            ctx.logger.warn('导航缓存写入失败（本次结果仍会返回）：%s', error)
+          })
+          send(200, { catalog: fresh })
+          return
+        }
+        response.writeHead(405, { allow: 'GET, HEAD, POST' })
+        response.end()
+      } catch (error) {
+        ctx.logger.warn('首页导航刷新失败：%s', error)
+        send(503, { error: '导航站点暂时抓不到，已保留上次数据。' })
+      }
+    },
+  }))
+}
+
 /** 提供不泄露地址、命令和凭证的连接器目录。 */
 export function apply(ctx: Context): void {
   // 原设置壳停用后，继续登记引导设置，但不加载可能被向上解析到的旧版 settings 包。
@@ -981,6 +1032,7 @@ export function apply(ctx: Context): void {
   // 随包内置本校教案技能：注册技能目录、写系统提示，并用工具守卫保证必须走技能生成。
   registerTeachingPlanSkill(ctx)
   const host = hostServices(ctx)
+  registerNavLinksRoute(ctx, host)
   ctx.effect(() => {
     const foregroundExplorer = new ForegroundExplorer()
     void foregroundExplorer.warmup().catch(error => ctx.logger.warn('foreground explorer warmup failed: %s', error))

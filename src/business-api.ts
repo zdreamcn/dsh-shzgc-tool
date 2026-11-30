@@ -4,6 +4,14 @@ export const CODEX_UI_API_ENDPOINTS = Object.freeze({
   connectors: `${CODEX_UI_API_BASE}/connectors`,
   dependencies: `${CODEX_UI_API_BASE}/dependencies`,
   openInExplorer: `${CODEX_UI_API_BASE}/open-in-explorer`,
+  /**
+   * 首页导航（学院导航站 nav.nobody.icu）：
+   *   GET   读缓存 → { catalog }，没缓存时 catalog 为 null，前端用内置快照
+   *   POST  现场抓一次，写缓存后回 → { catalog }
+   *
+   * 抓取是「一次性」的：老师点了刷新才会跑，平时首屏读的是随包发布的内置快照。
+   */
+  navLinks: `${CODEX_UI_API_BASE}/nav-links`,
   preferences: `${CODEX_UI_API_BASE}/preferences`,
   sessionMove: `${CODEX_UI_API_BASE}/session-move`,
   /** 教务课表：GET ?xnm=&xqm= */

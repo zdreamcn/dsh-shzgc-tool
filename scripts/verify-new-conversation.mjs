@@ -11,9 +11,13 @@ import ts from 'typescript'
 const require = createRequire(import.meta.url)
 const { createElement } = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
-const { SuggestionCards } = await tsImport('../src/client/NewConversationSuggestions.tsx', import.meta.url)
+const { NavBoard } = await tsImport('../src/client/NavHome.tsx', import.meta.url)
 const { zh } = await tsImport('../src/client/locales.ts', import.meta.url)
-const cards = renderToStaticMarkup(createElement(SuggestionCards, { t: key => zh[key] }))
+const t = (key, params) => {
+  const template = zh[key] ?? key
+  return params === undefined ? template : template.replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? `{${name}}`))
+}
+const cards = renderToStaticMarkup(createElement(NavBoard, { t, hasDraft: false }))
 const host = readFileSync(require.resolve('@deepseek-ai/dsh-client-ui-conversation/client'), 'utf8')
 function moduleStyle(name) {
   const css = host.match(new RegExp(`const css\\$?\\d* = ("(?:[^"\\\\]|\\\\.)*");\\s*const tagId\\$?\\d* = "@deepseek-ai/dsh-client-ui-conversation/${name}.module.css"`))?.[1]
@@ -37,6 +41,7 @@ assert.ok(fishDimensions.width > 0 && fishDimensions.height > 0)
 const fish = renderToStaticMarkup(createElement('svg', { className: h.fish, width: 34, height: 34 * fishDimensions.height / fishDimensions.width, viewBox: `0 0 ${fishDimensions.width} ${fishDimensions.height}`, fill: 'none', 'aria-hidden': true }, createElement('path', { d: fishPath.text, fill: 'currentColor' })))
 const skin = readFileSync('src/client/CodexSidebar.tsx', 'utf8').match(/const stylesheet = `([\s\S]*?)`/)[1]
 const heroSkin = readFileSync('src/client/new-conversation-style.ts', 'utf8').match(/NEW_CONVERSATION_STYLE = `([\s\S]*?)`/)[1]
+const navSkin = readFileSync('src/client/nav-home-style.ts', 'utf8').match(/NAV_HOME_STYLE = `([\s\S]*?)`/)[1]
 const browser = await chromium.launch({ headless: true })
 try {
   const page = await browser.newPage()
@@ -52,6 +57,7 @@ try {
     await page.addStyleTag({ content: skin })
     await page.evaluate(dark => document.body.toggleAttribute('data-ds-dark-theme', dark), dark)
     const style = await page.addStyleTag({ content: heroSkin })
+    await page.addStyleTag({ content: navSkin })
     const logoBox = await page.locator(`.${h.fish}`).boundingBox()
     assert.ok(logoBox && Math.abs(logoBox.width - 46) < .1, '真实 LOGO 宽度必须为 46px')
     assert.ok(Math.abs(logoBox.height - 46 * fishDimensions.height / fishDimensions.width) < .1, 'LOGO 必须保持宿主原始比例')
@@ -79,18 +85,15 @@ try {
     if (height >= 600) assert.ok(before.card.y > height * .65, '输入框必须位于底部区域，不能回到标题下方居中')
     assert.equal(await page.locator('[class*="_heroWorkspaceRow"]').evaluate(el => getComputedStyle(el).justifyContent), 'flex-start')
     assert.ok(before.metrics.y >= before.card.bottom + 32, '保留底部信息区空间')
-    await page.locator('.dcu-home-suggestions').evaluate(el => el.setAttribute('data-has-draft', 'true'))
-    assert.equal(await page.locator('.dcu-home-card').first().isVisible(), false, '有草稿时任务卡片不可见')
-    assert.deepEqual(await geometry(), before, '隐藏卡片不应改变布局')
-    await page.locator('.dcu-home-suggestions').evaluate(el => el.setAttribute('data-has-draft', 'false'))
-    // 逐类展开、显示提示再收起，标题/卡片/输入区不能因新增行发生位移。
-    for (const selected of [0, 1, 2, 3, -1]) {
-      await page.locator('.dcu-home-suggestions').evaluate((el, selected) => {
-        el.querySelectorAll('.dcu-home-tasks').forEach((panel, index) => panel.setAttribute('data-active', String(index === selected)))
-        el.querySelectorAll('.dcu-home-hint').forEach((hint, index) => hint.setAttribute('data-active', String(index === selected % 3)))
-      }, selected)
-      assert.deepEqual(await geometry(), before, '展开、切换、提示和收起必须保持原几何位置')
-    }
+    /*
+     * 有草稿时导航收进 0 高度的格子：内容不可见、不可点，
+     * 但输入框本身不能被顶动（收起只影响上方引导区的高度）。
+     */
+    await page.locator('.dcu-nav-collapse').evaluate(el => el.setAttribute('data-has-draft', 'true'))
+    assert.equal(await page.locator('.dcu-nav-main').first().isVisible(), false, '有草稿时导航条目不可见')
+    assert.deepEqual((await geometry()).card, before.card, '收起导航不能移动输入框')
+    await page.locator('.dcu-nav-collapse').evaluate(el => el.setAttribute('data-has-draft', 'false'))
+    assert.deepEqual(await geometry(), before, '展开回来必须恢复原几何位置')
     await page.locator('[contenteditable]').fill('草稿内容\n第二行\n第三行\n第四行')
     const draft = await page.locator('[contenteditable]').innerText()
     await page.evaluate(() => { window.savedEditor = document.querySelector('[contenteditable]') })
@@ -99,7 +102,7 @@ try {
     await page.locator('#metrics').scrollIntoViewIfNeeded()
     assert.ok((await geometry()).metrics.bottom <= height + 1, `低高度窗口可滚动到统计内容 ${width}×${height}: ${JSON.stringify(await geometry())}`)
     // phase 切换不重挂载编辑器；已开始会话不受新建页 CSS 的影响。
-    await page.locator('.dcu-home-suggestions').evaluate(el => el.remove())
+    await page.locator('.dcu-nav-collapse').evaluate(el => el.remove())
     await page.locator('[data-phase]').evaluate(el => { el.dataset.phase = 'active' })
     const activeWithStyle = await geometry()
     await style.evaluate(el => el.remove())
@@ -110,6 +113,7 @@ try {
       await page.locator('[data-phase]').evaluate(el => { el.dataset.phase = 'hero' })
       await page.locator('[class$="_stack"]').evaluate((el, html) => el.insertAdjacentHTML('beforeend', html), cards)
       await page.addStyleTag({ content: heroSkin })
+      await page.addStyleTag({ content: navSkin })
       await page.locator('[class$="_workspaceLabel"]').evaluate(el => { el.textContent = '我的工作区' })
       await page.locator('[contenteditable]').fill('')
       await page.screenshot({ path: join(tmpdir(), 'dcu-new-conversation-check.png') })

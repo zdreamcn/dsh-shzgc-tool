@@ -43,14 +43,15 @@ import { clearAutomationTaskSettingsRequest, requestAutomationTaskSettings } fro
 import type { UseSessionPendingInteraction, UseSessionStatus } from './session-pending.ts'
 import { browserStorage, readTreeExpansionState, writeTreeExpansionState } from './tree-expansion.ts'
 import { NEW_CONVERSATION_STYLE } from './new-conversation-style.ts'
+import { NAV_HOME_STYLE } from './nav-home-style.ts'
 import { COMPOSER_TOOL_MENU_STYLE } from './composer-tool-menus.ts'
 import { DesktopNavigationControls, titlebarNavigationEnabled } from './DesktopNavigationControls.tsx'
 import type { NavigationHistory } from './navigation-history.ts'
 import { beginSidebarSession } from './sidebar-session.ts'
 import { WorkspaceShortcutBridge } from './WorkspaceShortcutBridge.tsx'
 import type { WorkspaceShortcutSource } from './workspace-shortcuts.ts'
-import type { DraftPresenceSource } from './new-conversation-draft.ts'
-import { NewConversationSuggestions, type PrefillResult } from './NewConversationSuggestions.tsx'
+import type { DraftPresenceSource, PrefillResult } from './new-conversation-draft.ts'
+import { NavHome } from './NavHome.tsx'
 import type { FooterAction, FooterActionSource } from './footer-actions.ts'
 import { BRAND_LOGO_URL, BRAND_NAME } from './branding/brand-asset.ts'
 
@@ -900,8 +901,11 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
       见 index.ts 的 registerWorkspaceModeSwitch。
     */}
     <style>{NEW_CONVERSATION_STYLE}</style>
+    {/* 导航样式必须排在 NEW_CONVERSATION_STYLE 后面：它靠同级选择器的先后顺序
+        把 hero 容器从 768px 放宽到 1080px，顺序反了就不生效。 */}
+    <style>{NAV_HOME_STYLE}</style>
     <style>{COMPOSER_TOOL_MENU_STYLE}</style>
-    <NewConversationSuggestions t={t} prefill={prefillNewConversation} draftSource={newConversationDraft} />
+    <NavHome t={t} draftSource={newConversationDraft} />
     <div className="dcu-expanded-shell">
     <header className="dcu-head"><button type="button" className="dcu-brand" aria-label={t('sidebar.newTask')} onClick={() => { beginSession() }}><img src={BRAND_LOGO_URL} alt="" aria-hidden="true" draggable={false} decoding="async" /><span className="dcu-brand-name">{BRAND_NAME}</span></button>{/*
       设置入口紧跟在「小石工」后面（需求：从底部搬上来，只留齿轮图标、不要文字）。

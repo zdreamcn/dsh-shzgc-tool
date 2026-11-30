@@ -32,15 +32,16 @@
 
 `shzgczyjsxy-tool` — market display name 「小石工」 in Chinese — is a DSH Web (DeepSeek Harness Web) interface plugin customized for **Shihezi Engineering Vocational and Technical College**. It reproduces the complete Codex UI feature set and additionally replaces the sidebar and new-conversation branding with the college emblem, along with a college-flavored welcome headline.
 
-## Derivative work (three customizations)
+## Derivative work (four customizations)
 
-Compared with upstream Codex UI, the differences are confined to the brand/visual layer; the features are otherwise unchanged:
+Compared with upstream Codex UI, the differences are confined to the brand/visual layer and the new-conversation content; the features are otherwise unchanged:
 
 1. **Sidebar brand area**: the upstream `BrandWordmark` is replaced by an `<img>` of the college emblem plus the text 「小石工」. The collapsed compact rail also shows the emblem (icon only, no text).
 2. **New-conversation brand mark**: the `conversation.hero.brand.mark` slot renders the college emblem, staying sharp at both 34px (host default) and 46px (the size enforced by the Codex UI new-conversation style).
 3. **New-conversation copy**: host strings 「探索未至之境」 → 「今日已打卡上班」 and 「预览版」 → 「小石工」. Those locale keys are owned by the host's `ui-conversation` plugin and cannot be re-registered (that throws), so the replacement is done with an idempotent DOM repaint that is restored when the plugin is disabled or unloaded.
+4. **New-conversation navigation**: the four 「explore / build / review / fix」 suggestion cards are replaced by the college navigation site (`nav.nobody.icu`) — 6 categories, 60 entries, laid out grouped by category by default, with category tabs, search, and an inner scroll area so the composer never gets pushed off-screen. Each entry prefers its public URL; entries that also have a campus-only address (教务系统, 头歌 …) get an extra 「内」 button. The data comes from a build-time snapshot bundled with the plugin (icons inlined as data URLs, so the first paint makes no external requests); the 「refresh」 button re-scrapes through the Host and caches to `~/.dsh/`. The 「今日已打卡上班」 headline and the composer stay exactly as the host renders them.
 
-Nothing outside the brand layer was intentionally changed.
+Nothing outside the brand layer and the new-conversation content was intentionally changed.
 
 ## Features (from Codex UI)
 

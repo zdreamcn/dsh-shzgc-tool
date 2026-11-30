@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.8.0 (2026-11-30)
+
+The new-conversation homepage is now a wall of college navigation entries; the 「今日已打卡上班」 headline and the composer are untouched.
+
+### Homepage = navigation
+
+- The four AI suggestion cards (explore / build / review / fix) are gone, replaced by the 60 entries of `nav.nobody.icu`: 学生管理 4, 教务管理 15, 竞赛 10, 实用工具 16, 学历&科研&论文 13, 北十二路1号大院 2.
+- All 60 entries are laid out by default, grouped by category; the tabs filter to one category and the search box filters across all of them.
+- The navigation block scrolls inside itself (capped at `min(56vh,520px)`) so 60 entries never push the host composer off-screen; when the content overflows, the bottom edge fades instead of cutting a card in half.
+- A card shows icon + short name + domain, with the original title, description and URL in the tooltip; entries without an icon fall back to a coloured initial.
+- Title, emblem and composer stay host-rendered — the plugin only portals its own block into the hero stack, so disabling it restores the original page.
+
+### Where the data comes from
+
+- `scripts/build-nav-links.ts` scrapes once (index page + one interstitial per entry + icons) and emits the bundled snapshot `src/client/nav-links-data.ts` (~155 KB, icons inlined as data URLs, so the first paint issues no external request).
+- Interstitials come in two shapes: a 200 「about to redirect」 page listing the target, or a plain 302. Following the 302 made us parse the target site's own promo links (中国知网 came out as `study.cnki.net`), hence `redirect: 'manual'` and two separate paths.
+- Address ranking prefers https over http and public over campus. The college treats `172.51.254.x` as campus-internal (it is outside RFC1918), so bare IPs starting with `10. / 172. / 192.` count as campus — that is why 头歌 correctly lands on the public `117.146.72.51:8068` while the campus address moves to the 「内」 button.
+- Refresh goes through the Host route `POST /api/dsh-codex-ui/nav-links`: re-scrape, write `~/.dsh/shzgczyjsxy-nav-links.json`, inherit icons by URL; on failure the previous data stays and only the timestamp turns red.
+
+### Interaction
+
+- With a draft present the block collapses via `grid-template-rows: 1fr → 0fr` instead of the old `visibility:hidden` cut, and the composer does not move.
+- Links are plain `<a target="_blank">`: the host's main window hands http(s) to the system browser. 教务系统 sends `X-Frame-Options: SAMEORIGIN`, so an in-app iframe would only ever show a blank page — no in-app browser.
+- The hero container widens from 768px to 1080px for the navigation only; the composer width is still driven by the host's `--dsh-composer-card-max-width`.
+
+### Verified
+
+tsc clean; vitest 80 files / 628 passed / 1 skipped; the new-conversation layout suite passes across dark/light × 5 viewports; bundle smoke passes. `verify-sidebar-expand-control` fails on this machine at HEAD too, unrelated to this change.
+
 ## 1.7.0 (2026-11-03)
 
 Unified date picker, new "current grade" field, generic "save to local", and clickable local photos.
