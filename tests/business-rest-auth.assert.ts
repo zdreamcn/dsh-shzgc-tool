@@ -89,6 +89,7 @@ const expectedPaths = [
   '/api/dsh-codex-ui/preferences/cvae/standard-text',
   '/api/dsh-codex-ui/preferences/cvae/policies',
   '/api/dsh-codex-ui/preferences/cvae/policy',
+  '/api/dsh-codex-ui/nav-links',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 

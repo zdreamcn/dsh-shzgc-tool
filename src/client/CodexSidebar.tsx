@@ -5,7 +5,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import {
   IconChevronRightOutlineMedium, IconFolderCloseMedium,
-  IconLinkOutlineMedium, IconNewChatOutlineMedium, IconPanelLeftOutlineMedium, IconSearchOutlineMedium, IconSkillOutlineMedium, IconSlidersTwoOutlineMedium,
+  IconNewChatOutlineMedium, IconPanelLeftOutlineMedium, IconSearchOutlineMedium, IconSlidersTwoOutlineMedium,
   IconUserOutlineMedium, type HostIcon,
 } from './host-icons.ts'
 import {
@@ -646,11 +646,12 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
    * 移除了「插件管理」——它复制的是宿主 plugin-manager 的主面板，而本 profile
    * 没有安装该面板（host `plugins` id 不存在），点进去只有空白页；
    * 插件相关操作已由 设置 → 内置插件 承担，无需重复入口。
+   * 移除了「技能」「连接器」——用户要求从通用功能里删掉。
+   * 这两个分区在设置导航里本来就是隐藏的（见 HIDDEN_SETTINGS_SECTION_IDS），
+   * 所以现在没有任何入口，但宿主仍注册它们、程序化跳转仍可用。
    */
   const GENERAL_MENU_ENTRIES: readonly MenuEntry[] = [
     { key: 'experts', label: 'sidebar.experts', icon: <IconUserOutlineMedium size={16} />, run: () => { openWorkspaceTab({ id: 'experts', labelKey: 'sidebar.experts', kind: 'settings', sectionId: 'agency-agents' }) } },
-    { key: 'skills', label: 'sidebar.skills', icon: <IconSkillOutlineMedium size={16} />, run: () => { openWorkspaceTab({ id: 'skills', labelKey: 'sidebar.skills', kind: 'settings', sectionId: 'skills-manager' }) } },
-    { key: 'connectors', label: 'sidebar.connectors', icon: <IconLinkOutlineMedium size={16} />, run: () => { openWorkspaceTab({ id: 'connectors', labelKey: 'sidebar.connectors', kind: 'settings', sectionId: 'connectors' }) } },
     { key: 'assistant', label: 'sidebar.assistant', icon: <ImAssistantIcon />, run: () => { openWorkspaceTab({ id: 'assistant', labelKey: 'sidebar.assistant', kind: 'settings', sectionId: 'im-assistant' }) } },
   ]
   /**

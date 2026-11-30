@@ -30,8 +30,9 @@ assert.match(sidebar, /WORKSPACE_PANEL_ID/, '子项点击后切到统一工作�
 const generalEntries = sidebar.slice(sidebar.indexOf('const GENERAL_MENU_ENTRIES'), sidebar.indexOf('const TEACHER_MENU_ENTRIES'))
 assert.doesNotMatch(generalEntries, /sidebar\.schedule/, '通用功能菜单里不得再有「定时任务」（绑定的是已卸载插件）')
 assert.match(sidebar, /sectionId: 'agency-agents'/, '专家进工作台')
-assert.match(sidebar, /sectionId: 'skills-manager'/, '技能进工作台')
-assert.match(sidebar, /sectionId: 'connectors'/, '连接器进工作台')
+// 「技能」「连接器」入口已从通用功能删除（用户要求）。
+assert.doesNotMatch(generalEntries, /sidebar\.skills/, '通用功能菜单里不得再有技能')
+assert.doesNotMatch(generalEntries, /sidebar\.connectors/, '通用功能菜单里不得再有连接器')
 assert.match(sidebar, /sectionId: 'im-assistant'/, 'IM助理进工作台')
 assert.match(sidebar, /kind: 'builtin'/, '课表等自有页面用 builtin')
 

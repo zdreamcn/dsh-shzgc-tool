@@ -73,8 +73,9 @@ assert.match(sidebar, /sidebar\.assistant/, '侧栏必须显示 IM 助理入口'
 // 通用功能的入口现在都是「打开工作台选项卡」：
 // 内容来自对应设置分区，设置导航里已不再出现它们（页面上只保留这一份实例）。
 assert.match(sidebar, /sectionId: 'agency-agents'/, '专家必须把设置分区搬进工作台')
-assert.match(sidebar, /sectionId: 'skills-manager'/, '技能必须把设置分区搬进工作台')
-assert.match(sidebar, /sectionId: 'connectors'/, '连接器必须把设置分区搬进工作台')
+// 「技能」「连接器」入口已从通用功能移除（用户要求；设置里仍能进）。
+assert.doesNotMatch(sidebar.slice(sidebar.indexOf('const GENERAL_MENU_ENTRIES'), sidebar.indexOf('const TEACHER_MENU_ENTRIES')), /sidebar\.skills/, '通用功能菜单里不得再有技能')
+assert.doesNotMatch(sidebar.slice(sidebar.indexOf('const GENERAL_MENU_ENTRIES'), sidebar.indexOf('const TEACHER_MENU_ENTRIES')), /sidebar\.connectors/, '通用功能菜单里不得再有连接器')
 assert.match(sidebar, /sectionId: 'im-assistant'/, 'IM助理必须把设置分区搬进工作台')
 assert.match(sidebar, /IconUserOutlineMedium[^]*sectionId: 'agency-agents'|sectionId: 'agency-agents'[^]*IconUserOutlineMedium/, '专家菜单必须使用专家图标')
 // 「插件管理」入口已移除：它复制的是宿主 plugin-manager 主面板，
@@ -98,15 +99,16 @@ assert.match(sidebar, /selectSection\(t\('about\.nav'\)\)/, '依赖插件缺失�
   const entriesTable = sidebar.indexOf('const GENERAL_MENU_ENTRIES')
   assert.ok(generalGroup >= 0 && entriesTable > generalGroup, '通用功能必须在分组表里声明，并拥有自己的固定入口表')
   const generalEntries = sidebar.slice(entriesTable, sidebar.indexOf(']', sidebar.indexOf('sidebar.assistant', entriesTable)))
-  // 「插件管理」与「定时任务」已移除（前者本 profile 无对应面板会空白，后者绑定已卸载插件）。
-  for (const entry of ['sidebar.experts', 'sidebar.skills', 'sidebar.connectors', 'sidebar.assistant']) {
+  // 已移除：插件管理（本 profile 无对应面板会空白）、定时任务（绑定已卸载插件）、
+  // 技能 / 连接器（用户要求从通用功能删掉，设置里仍能进）。
+  for (const entry of ['sidebar.experts', 'sidebar.assistant']) {
     assert.ok(generalEntries.includes(`'${entry}'`), `通用功能必须包含 ${entry}`)
   }
   assert.match(sidebar, /extensionPanels\.map/, '插件注册的面板也必须落在通用功能里')
   // 这六个入口只允许出现在通用功能的入口表里，不得回到一级菜单。
   const menuStart = sidebar.indexOf('<nav className="dcu-menu"')
   const menuEnd = sidebar.indexOf('</nav>', menuStart)
-  assert.doesNotMatch(sidebar.slice(menuStart, menuEnd), /t\('sidebar\.(experts|skills|plugins|connectors|schedule|assistant)'\)/, '这些入口不得留在通用功能之外的一级菜单里')
+  assert.doesNotMatch(sidebar.slice(menuStart, menuEnd), /t\('sidebar\.(experts|plugins|schedule|assistant)'\)/, '这些入口不得留在通用功能之外的一级菜单里')
 }
 // 一级业务分组必须是手风琴：同一时刻只允许一个展开。
 {
