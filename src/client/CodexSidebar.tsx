@@ -722,10 +722,7 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
      *
      * 不走登录守卫：修订方案不读教务/易班数据。
      */
-    { key: 'talent-plan', label: 'sidebar.talentPlan', icon: <TalentPlanIcon size={16} />, run: () => { launchExpertSession?.() } },
-    /* 两个查询工具留在插件工作台里（表格 / 全文阅读，不需要会话） */
-    { key: 'teaching-standard', label: 'sidebar.teachingStandard', icon: <BookOpen size={16} strokeWidth={1.6} />, run: () => { openWorkspaceTab({ id: 'teaching-standard', labelKey: 'sidebar.teachingStandard', kind: 'builtin' }) } },
-    { key: 'policy-docs', label: 'sidebar.policyDocs', icon: <FileBadge size={16} strokeWidth={1.6} />, run: () => { openWorkspaceTab({ id: 'policy-docs', labelKey: 'sidebar.policyDocs', kind: 'builtin' }) } },
+    { key: 'talent-plan', label: 'sidebar.talentPlan', icon: <TalentPlanIcon size={16} />, run: () => { openWorkspaceTab({ id: 'talent-plan', labelKey: 'sidebar.talentPlan', kind: 'builtin' }) } },
   ]
   /**
    * 打开学生工作下的某个标签页。
