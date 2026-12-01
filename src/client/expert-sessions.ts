@@ -92,3 +92,21 @@ export function subscribeCurrentSessionIsExpert(listener: () => void): () => voi
 export function getCurrentSessionIsExpert(): boolean {
   return currentIsExpert
 }
+
+/**
+ * 取消一个会话的专家标记。
+ *
+ * ## 为什么需要
+ *
+ * DSH 的**空白会话会被复用**：点「人培修订」建了空白会话 A 并标记，
+ * 再点「新建任务」时用的还是 A —— 标记没清，首页就显示成了专家界面
+ *（用户实测反馈）。
+ *
+ * 所以「新建任务」前必须清掉当前空白会话的标记。
+ */
+export function unmarkExpertSession(sessionId: string | undefined): void {
+  if (sessionId === undefined || sessionId === '') return
+  if (!ids.includes(sessionId)) return
+  ids = ids.filter(item => item !== sessionId)
+  persist()
+}

@@ -7,6 +7,7 @@ import {
   archiveHostSession,
   currentSessionId,
   forkHostSession,
+  isBlankOnboardingSession,
   isSessionArchived,
   probeService,
   renameHostSession,
@@ -61,7 +62,7 @@ import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { finishSessionMove, requestSessionMove, sessionMoveErrorKey, SessionMoveRequestError } from './session-move.ts'
 import { hasArchiveSessionDelete } from './archive-session-delete.ts'
 import { HeroBrandMark } from './branding/HeroBrandMark.tsx'
-import { isExpertSession, markExpertSession, setCurrentSessionIsExpert } from './expert-sessions.ts'
+import { isExpertSession, markExpertSession, setCurrentSessionIsExpert, unmarkExpertSession } from './expert-sessions.ts'
 import { observeHeroCopy } from './branding/HeroCopyPaint.ts'
 import { directoryPickerAdapter, type DirectoryPicker } from './timetable-export.ts'
 
@@ -132,6 +133,35 @@ async function runHostAction<T>(action: HostAction, execute: () => Promise<T>): 
   } catch (reason) {
     if (reason instanceof UserFacingError || reason instanceof HostActionError) throw reason
     throw new HostActionError(action, reason)
+  }
+}
+
+/**
+ * 新建任务前清掉当前空白会话的专家标记。
+ *
+ * ## 为什么
+ *
+ * DSH 会**复用空白会话**：用户点过「人培修订」建的空白会话，再点「新建任务」
+ * 用的还是它 —— 不清标记的话，首页会一直显示成专家界面（用户实测的 bug）。
+ *
+ * ## 为什么只清空白会话
+ *
+ * 已经有内容的专家会话要保持标记：用户新建了任务之后切回那个老会话，
+ * 首页还应该是专家内容。
+ *
+ * ## 为什么放在注入层而不是 startWorkspaceSession
+ *
+ * `startWorkspaceSession` 只负责导航，单元测试用最小的假 ctx 调它
+ * （没有 `sessions` 服务）。在这里做副作用，不会误伤那些测试。
+ */
+function clearExpertMarkerOnNewTask(ctx: ClientContext): void {
+  try {
+    const listState = ctx.sessions.list.getSnapshot()
+    if (isBlankOnboardingSession(listState)) {
+      unmarkExpertSession(currentSessionId(listState))
+    }
+  } catch {
+    /* 会话服务未就绪：跳过，不影响新建任务 */
   }
 }
 
@@ -367,6 +397,8 @@ export function apply(ctx: ClientContext): void {
       // 复用既有的 layout 适配函数，不自行绕过官方类型。
       selectPanel: id => { selectGlobalPanel(ctx.layout, id) },
     },
+    /* 人培修订选项卡的「开始对话」：开带专家预设的原生会话 */
+    (prompt?: string) => { startExpertSession(ctx, TRAINING_PROGRAM_PRESET, prompt) },
   )), 'michengai-codex-ui: workspace panels')
   // 切换器注册到会话顶栏第一格；点击通过 layout.selectPanel 切换主区域。
   // layout 本身是 store，直接交给组件订阅当前面板 id，无需外部传参。
@@ -469,7 +501,10 @@ export function apply(ctx: ClientContext): void {
               return prefillNewConversation(binding === undefined ? undefined : ctx.conversation.input.for(binding.ctx), text)
             },
             openSession: (sessionId: SessionId) => openConversation(ctx, ctx.layout, sessionId),
-            startSession: (workspaceId?: WorkspaceId) => { startWorkspaceSession(ctx, workspaceId) },
+            startSession: (workspaceId?: WorkspaceId) => {
+              clearExpertMarkerOnNewTask(ctx)
+              startWorkspaceSession(ctx, workspaceId)
+            },
             /* 人培修订：直接建原生会话并挂专家预设 */
             launchExpertSession: (prompt?: string) => { startExpertSession(ctx, TRAINING_PROGRAM_PRESET, prompt) },
             toggleSidebar: () => { ctx.layout.toggleSidebar() },
