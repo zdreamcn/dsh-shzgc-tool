@@ -338,12 +338,6 @@ export function apply(ctx: ClientContext): void {
       // 复用既有的 layout 适配函数，不自行绕过官方类型。
       selectPanel: id => { selectGlobalPanel(ctx.layout, id) },
     },
-    /*
-     * 人培修订：打开带专家预设的新会话。
-     *
-     * 预设 id 固定在这边，界面只传开场白 —— 界面不该知道预设叫什么。
-     */
-    (prompt?: string) => { startExpertSession(ctx, TRAINING_PROGRAM_PRESET, prompt) },
   )), 'michengai-codex-ui: workspace panels')
   // 切换器注册到会话顶栏第一格；点击通过 layout.selectPanel 切换主区域。
   // layout 本身是 store，直接交给组件订阅当前面板 id，无需外部传参。
@@ -432,6 +426,8 @@ export function apply(ctx: ClientContext): void {
             },
             openSession: (sessionId: SessionId) => openConversation(ctx, ctx.layout, sessionId),
             startSession: (workspaceId?: WorkspaceId) => { startWorkspaceSession(ctx, workspaceId) },
+            /* 人培修订：直接建原生会话并挂专家预设 */
+            launchExpertSession: (prompt?: string) => { startExpertSession(ctx, TRAINING_PROGRAM_PRESET, prompt) },
             toggleSidebar: () => { ctx.layout.toggleSidebar() },
             archiveSession,
             canDeleteSession: () => hasArchiveSessionDelete(ctx.get('remote.workspaceRegistry')),

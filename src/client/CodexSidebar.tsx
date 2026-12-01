@@ -219,6 +219,13 @@ type CodexSidebarInjected = {
   prefillNewConversation?: (text: string) => PrefillResult
   openSession: (sessionId: SessionId) => boolean | void
   startSession: (workspaceId?: WorkspaceId) => void
+  /**
+   * 打开带「人培修订专家」预设的新会话。
+   *
+   * 用原生会话而不是插件 Tab —— 专家要读 references、跑 Python 脚本、
+   * 多轮补材料，这些都靠宿主的工具循环，自己实现不了。
+   */
+  launchExpertSession?: (prompt?: string) => void
   toggleSidebar: () => void
   archiveSession: (sessionId: SessionId) => Promise<void>
   canDeleteSession?: () => boolean
@@ -486,7 +493,7 @@ const SidebarSearch = forwardRef<SidebarSearchHandle, SidebarSearchProps>(functi
 })
 
 /** Codex 风格的 DSH 侧栏，只替换导航外观，项目浏览和设置仍由 DSH 官方组件提供。 */
-export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPanels, footerActions, selectPanel, usePanelInfo = useLegacyPanelInfo, collapsed, width, openSession, startSession, toggleSidebar, archiveSession, canDeleteSession, deleteSession, forkSession, moveSession, renameSession, openPath, companionSlots, accountRemote, renderSlot, t, useSessions, useSessionPendingInteraction, useSessionStatus, useWorkspaces, prefillNewConversation, newConversationDraft }: CodexSidebarProps) {
+export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPanels, footerActions, selectPanel, usePanelInfo = useLegacyPanelInfo, collapsed, width, openSession, startSession, toggleSidebar, archiveSession, canDeleteSession, deleteSession, forkSession, moveSession, renameSession, openPath, companionSlots, accountRemote, renderSlot, t, useSessions, useSessionPendingInteraction, useSessionStatus, useWorkspaces, prefillNewConversation, newConversationDraft , launchExpertSession}: CodexSidebarProps) {
   const panels = useSyncExternalStore(globalPanels?.subscribe ?? subscribeEmptyCompanionTabs, globalPanels?.getSnapshot ?? getEmptyPanels, globalPanels?.getSnapshot ?? getEmptyPanels)
   /*
    * 「自动化任务」从「通用功能」里独立出来，单独做成顶层菜单项。
@@ -705,12 +712,18 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
      */
     { key: 'research-drawing', label: 'sidebar.researchDrawing', icon: <ResearchDrawingIcon size={16} />, run: () => { openWorkspaceTab({ id: 'research-drawing', labelKey: 'sidebar.researchDrawing', kind: 'builtin' }) } },
     /*
-     * 人培修订：**占位**，点开显示「功能建设中」。
+     * 人培修订：直接打开**带专家预设的原生会话**。
      *
-     * 不走登录守卫 —— 人才培养方案修订是拿文档做分析，
-     * 不读教务/易班数据，加守卫只会挡住本来能用的功能。
+     * 不再进插件 Tab —— 专家要读 60 KB 知识库、跑 Python 校验脚本、
+     * 多轮补材料，全靠宿主的工具循环。插件自己实现不了这些，
+     * 硬做等于把它退化成聊天机器人。
+     *
+     * 不走登录守卫：修订方案不读教务/易班数据。
      */
-    { key: 'talent-plan', label: 'sidebar.talentPlan', icon: <TalentPlanIcon size={16} />, run: () => { openWorkspaceTab({ id: 'talent-plan', labelKey: 'sidebar.talentPlan', kind: 'builtin' }) } },
+    { key: 'talent-plan', label: 'sidebar.talentPlan', icon: <TalentPlanIcon size={16} />, run: () => { launchExpertSession?.() } },
+    /* 两个查询工具留在插件工作台里（表格 / 全文阅读，不需要会话） */
+    { key: 'teaching-standard', label: 'sidebar.teachingStandard', icon: <BookOpen size={16} strokeWidth={1.6} />, run: () => { openWorkspaceTab({ id: 'teaching-standard', labelKey: 'sidebar.teachingStandard', kind: 'builtin' }) } },
+    { key: 'policy-docs', label: 'sidebar.policyDocs', icon: <FileBadge size={16} strokeWidth={1.6} />, run: () => { openWorkspaceTab({ id: 'policy-docs', labelKey: 'sidebar.policyDocs', kind: 'builtin' }) } },
   ]
   /**
    * 打开学生工作下的某个标签页。
