@@ -73,20 +73,20 @@ export function ExportDialog({ t, classOptions = [], students = [], onClose, onD
   /** 折叠起来的分组（默认全展开）。 */
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   /**
-   * 是否**同时**导出照片。
+   * 是否**额外**导出照片。
    *
-   * ## 默认勾上（需求：照片默认导出）
+   * ## 默认不勾（需求：照片默认不选）
    *
    * 照片存在云端，勾了要先把图片拉下来再打包（200 个学生约 40 MB），
-   * 导出会慢一些 —— 但这是老师最常要的形式（数据 + 照片一起走），
-   * 所以默认带上；不想带就取消勾选。
+   * 导出会慢不少。多数时候老师只要 Excel，所以默认不带；
+   * 需要照片时自己勾上。
    *
    * ## 为什么单独一行，不混进字段列表
    *
    * 照片不是 xlsx 的列：勾了会多出一个 `photos/` 目录（打包成 zip），
    * 不勾就只出一个 .xlsx。跟「导出哪几列」是两件事，所以计数也不合并。
    */
-  const [includePhotos, setIncludePhotos] = useState(true)
+  const [includePhotos, setIncludePhotos] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   /**
