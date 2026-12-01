@@ -147,12 +147,18 @@
               applyPatch: false
           - id: tool-fs-search
             name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              # 大结果集不抽样（专家要完整看政策文件列表）
+              sampleOverCapGlobResults: false
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-todo
             name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              # 八步工作流里可能有并行推进的子任务
+              allowParallelInProgress: true
           - id: compaction
             name: cordis:group
             group: true
