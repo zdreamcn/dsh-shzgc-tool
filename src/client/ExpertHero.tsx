@@ -24,6 +24,7 @@
 
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { BookOpen, FileText } from 'lucide-react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 
@@ -38,9 +39,11 @@ const PROMPTS: readonly ('expertHero.prompt1' | 'expertHero.prompt2' | 'expertHe
   'expertHero.prompt6',
 ]
 
-export function ExpertHero({ t, onPick }: PropsLocale<typeof NS> & {
+export function ExpertHero({ t, onPick, onOpenTab }: PropsLocale<typeof NS> & {
   /** 把话术填进输入框。 */
   onPick: (text: string) => void
+  /** 打开查询类工作台页签（专业教学标准 / 政策文件）。 */
+  onOpenTab?: (id: 'teaching-standard' | 'policy-docs') => void
 }) {
   const [target, setTarget] = useState<HTMLElement | null>(null)
 
@@ -67,12 +70,13 @@ export function ExpertHero({ t, onPick }: PropsLocale<typeof NS> & {
 
   if (target === null) return null
 
-  return createPortal(<ExpertBoard t={t} onPick={onPick} />, target)
+  return createPortal(<ExpertBoard t={t} onPick={onPick} onOpenTab={onOpenTab} />, target)
 }
 
 /** 内容本体。导出是为了让布局校验脚本能直接渲染静态标记。 */
-export function ExpertBoard({ t, onPick }: PropsLocale<typeof NS> & {
+export function ExpertBoard({ t, onPick, onOpenTab }: PropsLocale<typeof NS> & {
   onPick: (text: string) => void
+  onOpenTab?: (id: 'teaching-standard' | 'policy-docs') => void
 }) {
   return <div className="dcu-eh" data-dcu-expert-hero="">
     <style>{STYLE}</style>
@@ -108,6 +112,31 @@ export function ExpertBoard({ t, onPick }: PropsLocale<typeof NS> & {
       </button>)}
     </div>
 
+    {/*
+      两个查询工具在这里给入口：修订方案时经常要翻标准和政策，
+      但它们是「看表格 / 读全文」，不需要会话，所以单独开工作台页签。
+    */}
+    {onOpenTab !== undefined && <div className="dcu-eh-tools">
+      <button
+        type="button"
+        className="dcu-eh-tool"
+        data-dcu-expert-tool="teaching-standard"
+        onClick={() => { onOpenTab('teaching-standard') }}
+      >
+        <BookOpen size={14} strokeWidth={1.7} />
+        {t('talentPlan.tab.standard')}
+      </button>
+      <button
+        type="button"
+        className="dcu-eh-tool"
+        data-dcu-expert-tool="policy-docs"
+        onClick={() => { onOpenTab('policy-docs') }}
+      >
+        <FileText size={14} strokeWidth={1.7} />
+        {t('talentPlan.tab.policy')}
+      </button>
+    </div>}
+
     <p className="dcu-eh-hint">{t('expertHero.hint')}</p>
   </div>
 }
@@ -132,6 +161,13 @@ const STYLE = `
 .dcu-eh-prompts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .dcu-eh-prompt{padding:10px 12px;border:1px solid rgba(0,0,0,.1);border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:12.5px;line-height:1.6;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
 .dcu-eh-prompt:hover{border-color:#16a34a;background:rgba(22,163,74,.05)}
+
+/* ---- 查询工具入口 ---- */
+.dcu-eh-tools{display:flex;gap:8px;flex-wrap:wrap}
+.dcu-eh-tool{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;transition:border-color .15s,background .15s}
+.dcu-eh-tool:hover{border-color:#16a34a;background:rgba(22,163,74,.05)}
+body[data-ds-dark-theme] .dcu-eh-tool{border-color:rgba(255,255,255,.14)}
+body[data-ds-dark-theme] .dcu-eh-tool:hover{background:rgba(22,163,74,.12)}
 
 /* ---- 提示 ---- */
 .dcu-eh-hint{margin:0;font-size:11.5px;line-height:1.6;color:var(--dsw-alias-label-tertiary,#9ca3af)}

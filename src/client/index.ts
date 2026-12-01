@@ -367,8 +367,6 @@ export function apply(ctx: ClientContext): void {
       // 复用既有的 layout 适配函数，不自行绕过官方类型。
       selectPanel: id => { selectGlobalPanel(ctx.layout, id) },
     },
-    /* 人培修订选项卡里的输入框：发送时开专家会话 */
-    (prompt?: string) => { startExpertSession(ctx, TRAINING_PROGRAM_PRESET, prompt) },
   )), 'michengai-codex-ui: workspace panels')
   // 切换器注册到会话顶栏第一格；点击通过 layout.selectPanel 切换主区域。
   // layout 本身是 store，直接交给组件订阅当前面板 id，无需外部传参。

@@ -722,7 +722,14 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
      *
      * 不走登录守卫：修订方案不读教务/易班数据。
      */
-    { key: 'talent-plan', label: 'sidebar.talentPlan', icon: <TalentPlanIcon size={16} />, run: () => { openWorkspaceTab({ id: 'talent-plan', labelKey: 'sidebar.talentPlan', kind: 'builtin' }) } },
+    /*
+     * 人培修订：直接打开**带专家预设的原生会话**。
+     *
+     * 不经过任何中间页 —— 用户要的就是「点一下就是那个对话界面」。
+     * 专业教学标准 / 政策文件是查询工具，放在会话首页的入口按钮里
+     *（见 ExpertHero 的 onOpenTab）。
+     */
+    { key: 'talent-plan', label: 'sidebar.talentPlan', icon: <TalentPlanIcon size={16} />, run: () => { launchExpertSession?.() } },
   ]
   /**
    * 打开学生工作下的某个标签页。
@@ -927,7 +934,15 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
       getCurrentSessionIsExpert,
       getCurrentSessionIsExpert,
     )
-      ? <ExpertHero t={t} onPick={text => { prefillNewConversation?.(text) }} />
+      ? <ExpertHero
+        t={t}
+        onPick={text => { prefillNewConversation?.(text) }}
+        onOpenTab={id => { openWorkspaceTab({
+          id,
+          labelKey: id === 'teaching-standard' ? 'talentPlan.tab.standard' : 'talentPlan.tab.policy',
+          kind: 'builtin',
+        }) }}
+      />
       : <NavHome t={t} draftSource={newConversationDraft} />}
     <div className="dcu-expanded-shell">
     <header className="dcu-head"><button type="button" className="dcu-brand" aria-label={t('sidebar.newTask')} onClick={() => { beginSession() }}><img src={BRAND_LOGO_URL} alt="" aria-hidden="true" draggable={false} decoding="async" /><span className="dcu-brand-name">{BRAND_NAME}</span></button>{/*
