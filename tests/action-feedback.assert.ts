@@ -95,21 +95,24 @@ assert.match(exportDialog, /savedPath|data\.path/, '成功后要能拿到保存�
 t('导出：走本地生成，成功/失败都有明确反馈')
 
 /*
- * 照片必须是**可选项**且默认不导出（用户需求）。
+ * 照片必须是**可选项**且默认导出（用户需求）。
  *
- * 照片存在云端，勾了要先把几百张图拉下来再打包（200 个学生约 40 MB），
- * 所以默认不导出 —— 这里锁死三条：
- *   ① 有独立的「照片」复选框（不是混进字段列表）
- *   ② 初始值 false
- *   ③ 传给后端的是这个状态，不是硬编码 true
+ * 照片存在云端，勾了要先把图片拉下来再打包（200 个学生约 40 MB），
+ * 所以做成开关；默认带上（老师最常要「数据 + 照片」一起走）。
+ * 这里锁三条：
+ *   ① 有独立的「照片」复选框，且在班级选择之前（总开关位置）
+ *   ② 初始值 true
+ *   ③ 传给后端的是这个状态，不是硬编码
  */
 assert.match(exportDialog, /data-dcu-export-photos/, '导出框要有独立的「照片」复选框')
-assert.match(exportDialog, /useState\(false\)[\s\S]{0,200}includePhotos|includePhotos[\s\S]{0,80}useState\(false\)/,
-  '照片默认不勾选')
-assert.doesNotMatch(exportDialog, /includePhotos:\s*true/,
+assert.match(exportDialog, /includePhotos[\s\S]{0,80}useState\(true\)|useState\(true\)[\s\S]{0,200}includePhotos/,
+  '照片默认导出（useState(true)）')
+assert.match(exportDialog, /dcu-expdlg-photos[\s\S]*data-dcu-export-scope/,
+  '照片开关要放在班级选择之前（最上面）')
+assert.doesNotMatch(exportDialog, /includePhotos:\s*true,/,
   '照片不能硬编码为 true（要跟着复选框走）')
 assert.match(exportDialog, /includePhotos,/, '导出时要把复选框状态传给后端')
-t('导出：照片是可选字段，默认不导出')
+t('导出：照片是可选字段，默认导出，开关在顶部')
 
 // ── ⑦ 失败提示保留细节 ──────────────────────────────────
 assert.match(view, /toast\.show\(message, 'error'\)/,

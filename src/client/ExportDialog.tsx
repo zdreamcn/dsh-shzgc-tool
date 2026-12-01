@@ -73,19 +73,20 @@ export function ExportDialog({ t, classOptions = [], students = [], onClose, onD
   /** 折叠起来的分组（默认全展开）。 */
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   /**
-   * 是否**额外**导出照片。
+   * 是否**同时**导出照片。
    *
-   * ## 默认不勾（需求：「不要默认导出照片」）
+   * ## 默认勾上（需求：照片默认导出）
    *
-   * 照片存在云端，勾了要先把几百张图拉下来再打包 ——
-   * 200 个学生约 40 MB，导出会慢很多。多数时候老师只要 Excel。
+   * 照片存在云端，勾了要先把图片拉下来再打包（200 个学生约 40 MB），
+   * 导出会慢一些 —— 但这是老师最常要的形式（数据 + 照片一起走），
+   * 所以默认带上；不想带就取消勾选。
    *
-   * ## 为什么单独一项，不混进字段列表
+   * ## 为什么单独一行，不混进字段列表
    *
-   * 照片不是 xlsx 的列：勾了它会多出一个 `photos/` 目录（打包成 zip），
+   * 照片不是 xlsx 的列：勾了会多出一个 `photos/` 目录（打包成 zip），
    * 不勾就只出一个 .xlsx。跟「导出哪几列」是两件事，所以计数也不合并。
    */
-  const [includePhotos, setIncludePhotos] = useState(false)
+  const [includePhotos, setIncludePhotos] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   /**
@@ -284,6 +285,27 @@ export function ExportDialog({ t, classOptions = [], students = [], onClose, onD
       </p>
 
       {/*
+        照片：**默认导出**，放在最上面当总开关。
+
+          勾了 → 导出变成 zip，里面「学生数据.xlsx + photos/ 目录」
+          不勾 → 只出 .xlsx
+
+        单独一行而不塞进字段列表：照片不是 xlsx 的列，
+        「导出哪几列」和「要不要带图片」是两个问题。
+      */}
+      <section className="dcu-expdlg-photos" data-dcu-export-photo-group="">
+        <label className="dcu-expdlg-check">
+          <input type="checkbox" checked={includePhotos}
+            data-dcu-export-photos=""
+            onChange={event => { setIncludePhotos(event.target.checked) }} />
+          <span>照片</span>
+        </label>
+        <span className="dcu-expdlg-photos-tag" data-on={includePhotos}>
+          {includePhotos ? '导出：Excel + photos 文件夹（zip）' : '不导出：只要 Excel'}
+        </span>
+      </section>
+
+      {/*
         **必须指定班级**（需求）：没有"全部班级"这个选项。
         所以这里始终显示班级勾选列表，一个都不选就点导出会被拦住。
 
@@ -385,32 +407,6 @@ export function ExportDialog({ t, classOptions = [], students = [], onClose, onD
             </div>}
           </section>
         })}
-
-        {/*
-          照片：不是 xlsx 的列，是**附加**内容。
-
-          勾了 → 多打一个 photos/ 目录（整份导出变成 zip）
-          不勾 → 只出 .xlsx（默认，绝大多数场景）
-
-          单独放一栏而不是塞进字段分组，因为「导出哪几列」和
-          「要不要带图片」是两个问题，混在一起会让人以为照片是一列。
-        */}
-        <section className="dcu-expdlg-group" data-dcu-export-photo-group="">
-          <div className="dcu-expdlg-group-head">
-            <label className="dcu-expdlg-check">
-              <input type="checkbox" checked={includePhotos}
-                data-dcu-export-photos=""
-                onChange={event => { setIncludePhotos(event.target.checked) }} />
-              <span>照片</span>
-            </label>
-            <span className="dcu-expdlg-group-count">{includePhotos ? '附加' : '不导出'}</span>
-          </div>
-          <p className="dcu-expdlg-extra-hint">
-            {includePhotos
-              ? '会把 photos 文件夹一起打包成 zip —— 照片多时会慢一些。'
-              : '默认不导出照片。勾上会额外打包 photos 文件夹（导出变成 zip）。'}
-          </p>
-        </section>
       </div>
 
       {error !== '' && <p className="dcu-expdlg-error" role="alert">{error}</p>}
@@ -477,9 +473,13 @@ body[data-ds-dark-theme] .dcu-expdlg-scope{background:rgba(255,255,255,.05)}
 .dcu-expdlg-scope-head strong{font-weight:600}
 .dcu-expdlg-scope-list{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;max-height:150px;overflow:auto;font-size:12.5px}
 .dcu-expdlg-scope-hint[data-empty=true]{color:#c0362c}
-/* 照片那一栏的说明：比字段名更轻，但不至于看不见 */
-.dcu-expdlg-extra-hint{margin:6px 0 0;padding-left:2px;font-size:11.5px;line-height:1.6;color:var(--dcu-sidebar-tertiary,#7a8781)}
-body[data-ds-dark-theme] .dcu-expdlg-extra-hint{color:rgba(255,255,255,.5)}
+/* 照片总开关：贴在描述下面，比班级选择更靠上 */
+.dcu-expdlg-photos{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border-radius:9px;background:rgba(21,169,60,.06);border:1px solid rgba(21,169,60,.2)}
+.dcu-expdlg-photos .dcu-expdlg-check{font-weight:600;font-size:13px}
+.dcu-expdlg-photos-tag{margin-left:auto;font-size:11.5px;color:var(--dcu-sidebar-tertiary,#7a8781)}
+.dcu-expdlg-photos-tag[data-on=true]{color:#15803d}
+body[data-ds-dark-theme] .dcu-expdlg-photos-tag{color:rgba(255,255,255,.55)}
+body[data-ds-dark-theme] .dcu-expdlg-photos-tag[data-on=true]{color:#4ade80}
 .dcu-expdlg-scope-empty,.dcu-expdlg-scope-hint{margin:4px 0 0;font-size:12px;color:var(--dcu-ttv-slot,#6d7a72)}
 body[data-ds-dark-theme] .dcu-expdlg-scope-empty,body[data-ds-dark-theme] .dcu-expdlg-scope-hint{color:rgba(255,255,255,.55)}
 .dcu-expdlg-check[data-checked=true]{background:rgba(21,169,60,.08);border-radius:6px}
