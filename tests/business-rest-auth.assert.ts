@@ -90,6 +90,8 @@ const expectedPaths = [
   '/api/dsh-codex-ui/preferences/cvae/policies',
   '/api/dsh-codex-ui/preferences/cvae/policy',
   '/api/dsh-codex-ui/nav-links',
+  '/api/dsh-codex-ui/preferences/talent-plan/upload',
+  '/api/dsh-codex-ui/preferences/talent-plan/review',
 ]
 const oldPrefix = '/api/michengai/codex-ui/'
 

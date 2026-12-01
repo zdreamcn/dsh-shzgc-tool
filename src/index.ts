@@ -26,6 +26,9 @@ import {
 } from './drawings.ts'
 import { runAiEdit } from './drawings-ai.ts'
 import { extractFileText } from './file-extract.ts'
+import {
+  guessMajorNames, parseReviewResult, runPlanReview,
+} from './talent-plan.ts'
 import { openLearnSite } from './xjbt-learn-site.ts'
 import { buildAuthorizeUrl, buildExamEntryUrls } from './jxjy-exam-entry.ts'
 import {
@@ -3013,6 +3016,272 @@ export function apply(ctx: Context): void {
           const message = error instanceof Error ? error.message : String(error)
           ctx.logger.warn('cvae policy failed: %s', message)
           sendJsonBody(response, 200, { ok: false, error: message })
+        }
+      },
+    })
+
+    /*
+     * 人培修订：上传方案 → 提取文字 + 自动匹配对照标准。
+     *
+     *   POST /preferences/talent-plan/upload
+     *   body: { name, data: base64 }
+     *   → { ok, text, length, truncated, candidates }
+     *
+     * ## 为什么上传和对照标准匹配一起做
+     *
+     * 老师传完文件第一件事就是「对照哪个标准」。自动匹配掉这一步，
+     * 能省掉「先选标准再上传」的来回。匹配不准可以手动改。
+     *
+     * ## 匹配逻辑
+     *
+     * 从方案正文里抓「XX专业」（`guessMajorNames`），拿前 5 个候选
+     * 依次去 cvae 搜标准，把**能搜到的**返回给前端。
+     *
+     * 搜标准要网络，所以要限流 —— 一次最多 5 次请求。
+     */
+    const disposeTalentPlanUpload = registerRouteSafely(ctx, host, 'talent-plan-upload', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/talent-plan/upload',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          /* 方案文件通常几百 KB ~ 几 MB，base64 后膨胀 33%，给 40 MB */
+          body = JSON.parse(await readRequestBody(request, 40 * 1024 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体过大或格式错误。' })
+          return
+        }
+
+        const name = typeof body['name'] === 'string' ? body['name'].trim() : ''
+        const data = typeof body['data'] === 'string' ? body['data'] : ''
+        if (data === '') {
+          sendJsonBody(response, 400, { ok: false, error: '缺少文件内容。' })
+          return
+        }
+
+        let bytes: Uint8Array
+        try {
+          const buffer = Buffer.from(data, 'base64')
+          if (buffer.length === 0) throw new Error('empty')
+          bytes = new Uint8Array(buffer)
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '文件内容不是合法的 base64。' })
+          return
+        }
+        if (bytes.byteLength > 30 * 1024 * 1024) {
+          sendJsonBody(response, 400, { ok: false, error: '单个文件不能超过 30 MB。' })
+          return
+        }
+
+        /* 提取文字（docx / pdf / txt / md） */
+        const extracted = await extractFileText({ name, data: bytes })
+        if (extracted.text.trim() === '') {
+          /*
+           * `ExtractResult` 没有 `error` 字段 —— 提取失败时它返回空文本。
+           * 用 `looksScanned` 区分「扫描件」和「其它读不出来」，
+           * 给用户的提示才有指向性。
+           */
+          sendJsonBody(response, 200, {
+            ok: false,
+            error: extracted.looksScanned === true
+              ? '这是扫描版 PDF（没有文字层），读不出内容。请上传 Word 版方案。'
+              : '读不出文字内容（文件可能是空的，或格式不支持）。',
+            looksScanned: extracted.looksScanned === true,
+          })
+          return
+        }
+
+        /*
+         * 自动匹配对照标准。
+         *
+         * 候选专业名最多 5 个，逐个搜 —— 每个都是一次网络往返，
+         * 所以并行发，谁先回谁先算，最后统一过滤。
+         *
+         * 搜不到（total=0）的直接丢掉，不留空候选。
+         */
+        const names = guessMajorNames(extracted.text)
+        const candidates: { id: string, bzmc: string, zymc: string }[] = []
+
+        await Promise.all(names.map(async keyword => {
+          try {
+            const page = await fetchStandards(1, 3, { keyword })
+            for (const item of page.list) {
+              /*
+               * 只留真正匹配的。服务端是模糊匹配，
+               * 搜「大数据技术专业」可能带出「健康大数据…」，
+               * 那种当候选也没坏处 —— 老师能自己确认。
+               */
+              if (candidates.some(existing => existing.id === item.id)) continue
+              candidates.push({
+                id: item.id,
+                bzmc: item.bzmc,
+                zymc: item.zymc ?? '',
+              })
+            }
+          } catch {
+            /* 单个候选搜失败不影响其它候选 */
+          }
+        }))
+
+        sendJsonBody(response, 200, {
+          ok: true,
+          text: extracted.text,
+          length: extracted.text.length,
+          truncated: extracted.text.length >= 30_000,
+          candidates: candidates.slice(0, 8),
+          guessed: names,
+        })
+      },
+    })
+
+    /*
+     * 人培修订：对照标准查缺（SSE）。
+     *
+     *   POST /preferences/talent-plan/review
+     *   body: { planText, planFileName, standardId, model? }
+     *
+     *   event: meta   data: { standardTitle, standardLength }
+     *   event: delta  data: { text }
+     *   event: done   data: { result }        ← 解析好的 JSON
+     *   event: error  data: { message }
+     *
+     * ## 为什么用 SSE
+     *
+     * 对照分析要 30~90 秒。普通 JSON 全程转圈，用户不知道在跑还是卡了。
+     *
+     * ## 标准正文从哪来
+     *
+     * `standardId` → `fetchStandardDetail` 拿附件 id → `fetchPdfText`
+     * 提取全文。这条链路专业教学标准那边已经验证过（9 页 1.6 秒）。
+     */
+    const disposeTalentPlanReview = registerRouteSafely(ctx, host, 'talent-plan-review', {
+      kind: 'exact',
+      path: CODEX_UI_API_ENDPOINTS.preferences + '/talent-plan/review',
+      handler: async (request, response) => {
+        if (!authenticateBusinessRequest(ctx, request, response)) return
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST' })
+          response.end()
+          return
+        }
+
+        let body: Record<string, unknown>
+        try {
+          body = JSON.parse(await readRequestBody(request, 64 * 1024 * 1024)) as Record<string, unknown>
+        } catch {
+          sendJsonBody(response, 400, { ok: false, error: '请求体过大或格式错误。' })
+          return
+        }
+
+        const planText = typeof body['planText'] === 'string' ? body['planText'] : ''
+        const planFileName = typeof body['planFileName'] === 'string' ? body['planFileName'] : ''
+        const standardId = typeof body['standardId'] === 'string' ? body['standardId'].trim() : ''
+
+        if (planText.trim() === '') {
+          sendJsonBody(response, 400, { ok: false, error: '方案正文为空，请重新上传。' })
+          return
+        }
+        if (standardId === '') {
+          sendJsonBody(response, 400, { ok: false, error: '请先选择对照的教学标准。' })
+          return
+        }
+
+        response.writeHead(200, {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-store',
+          connection: 'keep-alive',
+          'x-accel-buffering': 'no',
+        })
+
+        /*
+         * `HostResponse` 的本地类型只声明了 `writeHead` / `end`，
+         * 但运行时它就是 Node 的标准 `ServerResponse`（DSH 直接透传的）。
+         * SSE 需要 `write()`，这里断言一下 —— 和科研绘图那边同一套写法。
+         */
+        const stream = response as unknown as {
+          write: (chunk: string) => void
+          writableEnded?: boolean
+        }
+
+        const sendEvent = (event: string, payload: unknown): void => {
+          if (stream.writableEnded === true) return
+          stream.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`)
+        }
+
+        /*
+         * 心跳：20 秒没数据就发一个注释行。
+         *
+         * 反代（nginx）和浏览器对「长时间静默」的连接会主动断，
+         * 而这条流程要先生成 30~90 秒。不发心跳就会被切断
+         *（科研绘图那边踩过这个坑）。
+         */
+        const heartbeat = setInterval(() => {
+          if (stream.writableEnded === true) return
+          stream.write(': ping\n\n')
+        }, 15_000)
+
+        const controller = new AbortController()
+        /* `HostRequest` 的类型里没有 `on`，运行时是 Node 的 IncomingMessage */
+        ;(request as unknown as { on?: (event: string, fn: () => void) => void })
+          .on?.('close', () => { controller.abort() })
+
+        try {
+          /* ① 拿标准正文 */
+          sendEvent('meta', { phase: 'standard' })
+          const detail = await fetchStandardDetail(standardId)
+          if (detail.fj === undefined || detail.fj === '') {
+            sendEvent('error', { message: '这条标准没有附件正文，换一条试试。' })
+            return
+          }
+          const pdf = await fetchPdfText(detail.fj)
+          const standardText = pdf.pages.map(item => item.text).join('\n\n')
+          if (standardText.trim() === '') {
+            sendEvent('error', { message: '标准正文提取为空（可能是扫描版）。' })
+            return
+          }
+
+          sendEvent('meta', {
+            phase: 'review',
+            standardTitle: detail.bzmc,
+            standardLength: standardText.length,
+          })
+
+          /* ② 流式分析 */
+          const llm = ctx.get('llm') as LlmLike | undefined
+          const defaultModel = ctx.get('agentDefaultModel') as DefaultModelLike | undefined
+
+          const raw = await runPlanReview(
+            { planText, planFileName, standardTitle: detail.bzmc, standardText },
+            llm,
+            defaultModel,
+            text => { sendEvent('delta', { text }) },
+            controller.signal,
+          )
+
+          /* ③ 解析成结构化结果 */
+          const result = parseReviewResult(raw)
+          sendEvent('done', {
+            result: result ?? undefined,
+            raw: result === undefined ? raw : undefined,
+          })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger?.warn?.('talent plan review failed: %s', message)
+          try {
+            sendEvent('error', { message })
+          } catch {
+            /* 连接已断，发不出去就算了 */
+          }
+        } finally {
+          clearInterval(heartbeat)
+          if (stream.writableEnded !== true) response.end()
         }
       },
     })
@@ -6630,6 +6899,8 @@ data: ${JSON.stringify(event)}
       disposeCvaeFile()
       disposeCvaePolicies()
       disposeCvaePolicy()
+      disposeTalentPlanUpload()
+      disposeTalentPlanReview()
       disposeDrawingsUpload()
       disposeDrawingsItem()
       disposeSaveVcf()
