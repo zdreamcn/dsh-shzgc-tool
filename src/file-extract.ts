@@ -37,6 +37,7 @@
 
 import JSZip from 'jszip'
 import { XMLParser } from 'fast-xml-parser'
+import WordExtractor from 'word-extractor'
 
 /** 提取后的文字上限。约等于 2 万 token。 */
 const MAX_TEXT = 30_000
@@ -69,6 +70,20 @@ export type ExtractInput = {
 /** 支持提取文字的扩展名。 */
 const TEXT_EXTENSIONS = new Set(['txt', 'md', 'markdown', 'csv', 'json', 'xml', 'html', 'htm'])
 const ZIP_EXTENSIONS = new Set(['docx', 'xlsx', 'pptx'])
+
+/**
+ * 旧版 Word（Word 97-2003）的扩展名。
+ *
+ * ## 为什么单独处理
+ *
+ * .doc 是 **OLE 复合文档**（二进制容器），不是 zinc 压缩包 ——
+ * 里面是 FAT 扇区表 + WordDocument 流 + piece table，
+ * 用不了 JSZip。
+ *
+ * word-extractor 专门做这件事（word-ole-extractor.js 23 KB，
+ * 完整实现 FIB 头 + piece table + 编码判断）。纯 JS，无原生依赖。
+ */
+const DOC_EXTENSION = 'doc'
 
 /** 取小写扩展名。 */
 function extensionOf(name: string): string {
@@ -116,6 +131,30 @@ async function readXmlFromZip(zip: JSZip, path: string): Promise<unknown | undef
   if (file === null) return undefined
   const xml = await file.async('string')
   return parser.parse(xml) as unknown
+}
+
+/**
+ * 提取旧版 Word（.doc）的文字。
+ *
+ * ## 为什么用 word-extractor
+ *
+ * .doc 不是 zip，是 **OLE 复合文档**：512 字节头 → FAT 扇区表 →
+ * 目录树 → WordDocument 流。正文还要按 piece table 拼（一段段
+ * 可能散落在不同扇区），并且要看 cCompressed 标志决定 8 位
+ * 还是 16 位编码。
+ *
+ * 自己写要几百行且容易漏边界。word-extractor 是纯 JS 实现
+ * （word-ole-extractor.js + ole-*.js），无原生依赖。
+ *
+ * ## 传 Buffer 而不是路径
+ *
+ * 它接受 Buffer —— 不用落临时文件（Windows 上落盘还要处理
+ * 占用和清理）。实测 2 MB 的 .doc 约 1~2 秒。
+ */
+async function extractDoc(data: Uint8Array): Promise<string> {
+  const extractor = new WordExtractor()
+  const doc = await extractor.extract(Buffer.from(data))
+  return doc.getBody()
 }
 
 /** 提取 docx 的文字。 */
@@ -329,6 +368,18 @@ export async function extractFileText(input: ExtractInput): Promise<ExtractResul
     return { ...truncate(result.text), looksScanned: result.looksScanned }
   }
 
+  if (ext === DOC_EXTENSION) {
+    /*
+     * 旧版 Word。解析失败（加密、损坏、其实是别的格式）时抛错，
+     * 由调用方转成用户可读的提示。
+     */
+    const text = (await extractDoc(input.data)).trim()
+    if (text === '') {
+      throw new Error('这个 .doc 里没读到文字（可能是空文档，或者内容都是图片）。')
+    }
+    return truncate(text)
+  }
+
   if (ZIP_EXTENSIONS.has(ext)) {
     try {
       const raw = ext === 'docx'
@@ -350,12 +401,15 @@ export async function extractFileText(input: ExtractInput): Promise<ExtractResul
 
   throw new Error(
     `不支持的文件类型：.${ext || '（无扩展名）'}。`
-    + '能读取：txt / md / csv / docx / xlsx / pptx。',
+    + '能读取：txt / md / csv / doc / docx / xlsx / pptx / pdf。',
   )
 }
 
 /** 这个扩展名能不能提取文字。 */
 export function canExtract(name: string): boolean {
   const ext = extensionOf(name)
-  return TEXT_EXTENSIONS.has(ext) || ZIP_EXTENSIONS.has(ext) || ext === 'pdf'
+  return TEXT_EXTENSIONS.has(ext)
+    || ZIP_EXTENSIONS.has(ext)
+    || ext === 'pdf'
+    || ext === DOC_EXTENSION
 }

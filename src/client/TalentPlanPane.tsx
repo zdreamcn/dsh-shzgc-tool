@@ -363,12 +363,8 @@ export function TalentPlanPane({ t }: { t: TranslateNS<typeof NS> }) {
         >
           <input
             type="file"
-            /*
-             * **不收 .doc** —— 旧版 Word 是 OLE 二进制格式（不是 zip），
-             * `extractFileText` 读不了。传了就必然报错。
-             * 要读全文得在 Word 里另存为 .docx。
-             */
-            accept=".docx,.pdf,.txt,.md"
+            /* .doc 也收 —— 由 word-extractor 解析 OLE 复合文档 */
+            accept=".doc,.docx,.pdf,.txt,.md"
             hidden
             onChange={event => {
               const file = event.target.files?.[0]

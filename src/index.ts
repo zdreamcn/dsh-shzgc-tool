@@ -3175,7 +3175,7 @@ export function apply(ctx: Context): void {
           sendJsonBody(response, 200, {
             ok: false,
             error: message.includes('不支持的文件类型')
-              ? `${message}\n旧版 Office 格式（.doc / .wps）请在 Word 或 WPS 里「另存为 .docx」再上传。`
+              ? `${message}\n如果是 WPS 格式（.wps），请另存为 .docx 再上传。`
               : message.includes('读取 DOCX 失败') || message.includes('读取 ZIP')
                 ? `${message}\n文件可能损坏或被加密。请在 Word 里打开后「另存为 .docx」再试。`
                 : message,
