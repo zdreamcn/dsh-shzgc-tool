@@ -285,27 +285,6 @@ export function ExportDialog({ t, classOptions = [], students = [], onClose, onD
       </p>
 
       {/*
-        照片：**默认导出**，放在最上面当总开关。
-
-          勾了 → 导出变成 zip，里面「学生数据.xlsx + photos/ 目录」
-          不勾 → 只出 .xlsx
-
-        单独一行而不塞进字段列表：照片不是 xlsx 的列，
-        「导出哪几列」和「要不要带图片」是两个问题。
-      */}
-      <section className="dcu-expdlg-photos" data-dcu-export-photo-group="">
-        <label className="dcu-expdlg-check">
-          <input type="checkbox" checked={includePhotos}
-            data-dcu-export-photos=""
-            onChange={event => { setIncludePhotos(event.target.checked) }} />
-          <span>照片</span>
-        </label>
-        <span className="dcu-expdlg-photos-tag" data-on={includePhotos}>
-          {includePhotos ? '导出：Excel + photos 文件夹（zip）' : '不导出：只要 Excel'}
-        </span>
-      </section>
-
-      {/*
         **必须指定班级**（需求）：没有"全部班级"这个选项。
         所以这里始终显示班级勾选列表，一个都不选就点导出会被拦住。
 
@@ -364,6 +343,28 @@ export function ExportDialog({ t, classOptions = [], students = [], onClose, onD
           已选 {selectedCount} / {total} 个字段
         </span>
       </div>
+
+      {/*
+        照片：**默认导出**，放在「全选」下面 —— 和「导出哪些字段」
+        紧挨着，老师看到的就是「导出内容」这一整块。
+
+          勾了 → 导出变成 zip，里面「学生数据.xlsx + photos/ 目录」
+          不勾 → 只出 .xlsx
+
+        单独一行而不塞进字段列表：照片不是 xlsx 的列，
+        「导出哪几列」和「要不要带图片」是两个问题。
+      */}
+      <section className="dcu-expdlg-photos" data-dcu-export-photo-group="">
+        <label className="dcu-expdlg-check">
+          <input type="checkbox" checked={includePhotos}
+            data-dcu-export-photos=""
+            onChange={event => { setIncludePhotos(event.target.checked) }} />
+          <span>照片</span>
+        </label>
+        <span className="dcu-expdlg-photos-tag" data-on={includePhotos}>
+          {includePhotos ? '导出：Excel + photos 文件夹（zip）' : '不导出：只要 Excel'}
+        </span>
+      </section>
 
       {/* 分组列表 */}
       <div className="dcu-expdlg-body">
@@ -474,7 +475,7 @@ body[data-ds-dark-theme] .dcu-expdlg-scope{background:rgba(255,255,255,.05)}
 .dcu-expdlg-scope-list{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;max-height:150px;overflow:auto;font-size:12.5px}
 .dcu-expdlg-scope-hint[data-empty=true]{color:#c0362c}
 /* 照片总开关：贴在描述下面，比班级选择更靠上 */
-.dcu-expdlg-photos{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border-radius:9px;background:rgba(21,169,60,.06);border:1px solid rgba(21,169,60,.2)}
+.dcu-expdlg-photos{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:8px 11px;border-radius:9px;background:rgba(21,169,60,.06);border:1px solid rgba(21,169,60,.2)}
 .dcu-expdlg-photos .dcu-expdlg-check{font-weight:600;font-size:13px}
 .dcu-expdlg-photos-tag{margin-left:auto;font-size:11.5px;color:var(--dcu-sidebar-tertiary,#7a8781)}
 .dcu-expdlg-photos-tag[data-on=true]{color:#15803d}
