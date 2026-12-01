@@ -61,6 +61,7 @@ import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { finishSessionMove, requestSessionMove, sessionMoveErrorKey, SessionMoveRequestError } from './session-move.ts'
 import { hasArchiveSessionDelete } from './archive-session-delete.ts'
 import { HeroBrandMark } from './branding/HeroBrandMark.tsx'
+import { isExpertSession, markExpertSession, setCurrentSessionIsExpert } from './expert-sessions.ts'
 import { observeHeroCopy } from './branding/HeroCopyPaint.ts'
 import { directoryPickerAdapter, type DirectoryPicker } from './timetable-export.ts'
 
@@ -175,33 +176,53 @@ const TRAINING_PROGRAM_PRESET = 'training-program'
  * 用户看到的是「没反应」，至少控制台有线索。
  */
 function startExpertSession(ctx: ClientContext, presetId: string, prompt?: string): void {
+  /*
+   * 目标工作区的取法照抄 startPromptSessionWith：
+   * 当前会话挂在哪个工作区 → 否则最近活跃 → 都没有就只能盲建。
+   */
+  const workspaces = ctx.workspaces.list.getSnapshot()
+  const sessionSnapshot = ctx.sessions.list.getSnapshot()
+  const selectedSessionId = currentSessionId(sessionSnapshot)
+  const selectedWorkspaceId = selectedSessionId === undefined
+    ? undefined
+    : workspaces.items.find(workspace =>
+      workspace.sessionIds.includes(selectedSessionId as SessionId))?.workspaceId
+  const baselinesReady = workspaceBaselinesReady(workspaces, sessionSnapshot)
+  const targetWorkspaceId = selectedWorkspaceId
+    ?? (baselinesReady ? recentWorkspaceId(workspaces.items, sessionSnapshot.byId) : undefined)
+
   const uiWorkspace = probeService(ctx, 'uiWorkspace')
+
+  /*
+   * 优先 openWorkspace：它的 eforeOpen 回调能拿到 sessionId，
+   * 才能把会话标成「专家会话」（首页换内容靠这个标记）。
+   * startSession 不返回 id，只能盲建，标记不了。
+   */
+  if (targetWorkspaceId !== undefined && hasOpenWorkspace(uiWorkspace)) {
+    void Promise.resolve(uiWorkspace.openWorkspace(
+      targetWorkspaceId,
+      sessionId => { markExpertSession(sessionId) },
+      { agentPreset: presetId },
+    )).catch((error: unknown) => {
+      console.error('打开专家会话失败：', error)
+    })
+    return
+  }
+
+  /* 拿不到工作区就退回盲建：会话能开，但首页换不了内容 */
   const target = hasStartSession(uiWorkspace)
     ? uiWorkspace
     : (hasStartSession(ctx.workspaces) ? ctx.workspaces : undefined)
-
   if (target === undefined) {
     console.warn('DSH 工作空间服务尚未就绪，无法打开专家会话。')
     return
   }
-
   target.startSession(undefined, {
     agentPreset: presetId,
     ...(prompt === undefined || prompt === ''
       ? {}
       : { prompt, clearPreviousDraft: true }),
   })
-
-  /*
-   * ⚠️ **不要再调 selectGlobalPanel(ctx.layout, null)**。
-   *
-   * startSession 内部是异步的：先建会话，成功后再导航过去。
-   * 我原来在它后面同步切了一次面板，结果把它的导航抢掉了 ——
-   * 表现为「点了菜单，进来的是当前对话」（用户实测）。
-   *
-   * 从工作台面板点进来时，startSession 成功后会自己切到会话视图，
-   * 不需要我们插手。
-   */
 }
 
 /** 一段提示词带进新会话时的文案口径：连接器与教学设计各自的措辞不同，逻辑共用。 */
@@ -366,6 +387,21 @@ export function apply(ctx: ClientContext): void {
     name: 'conversation.hero.brand.mark', locale: NS,
   }, HeroBrandMark))
   ctx.effect(() => observeHeroCopy(), 'michengai-codex-ui: brand hero copy')
+  /*
+   * 跟踪「当前会话是不是专家会话」。
+   *
+   * hero 槽位组件拿不到 ctx（宿主的 props 只有 size / className），
+   * 所以在这里订阅会话列表，把结果写进 `expert-sessions.ts` 的模块级 store，
+   * 组件用 `useSyncExternalStore` 读。
+   */
+  ctx.effect(() => {
+    const sync = (): void => {
+      /* 复用现成的 currentSessionId —— 它已经处理了 current / retainedBy 的优先级 */
+      setCurrentSessionIsExpert(isExpertSession(currentSessionId(ctx.sessions.list.getSnapshot())))
+    }
+    sync()
+    return ctx.sessions.list.subscribe(sync)
+  }, 'michengai-codex-ui: expert session state')
   const newConversationDraft = createDraftPresenceSource(ctx.sessions.list, () => {
     const id = currentSessionId(ctx.sessions.list.getSnapshot())
     const binding = id === undefined ? undefined : ctx.sessions.binding(id as SessionId)

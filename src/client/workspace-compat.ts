@@ -47,7 +47,17 @@ export function hasConnectWorkspace(value: unknown): value is WorkspaceConnectSe
 }
 
 export type WorkspaceOpenService = {
-  openWorkspace: (workspaceId: WorkspaceId, beforeOpen?: (sessionId: SessionId) => void) => unknown
+  /**
+   * 打开/新建工作区会话。
+   *
+   * 第三个参数是 DSH 的 `Pick<StartSessionOptions, 'agentPreset'>` ——
+   * 用它指定这次会话跑哪个 Agent 预设。
+   */
+  openWorkspace: (
+    workspaceId: WorkspaceId,
+    beforeOpen?: (sessionId: SessionId) => void,
+    options?: { agentPreset?: string },
+  ) => unknown
 }
 
 export function hasOpenWorkspace(value: unknown): value is WorkspaceOpenService {

@@ -52,6 +52,8 @@ import { WorkspaceShortcutBridge } from './WorkspaceShortcutBridge.tsx'
 import type { WorkspaceShortcutSource } from './workspace-shortcuts.ts'
 import type { DraftPresenceSource, PrefillResult } from './new-conversation-draft.ts'
 import { NavHome } from './NavHome.tsx'
+import { ExpertHero } from './ExpertHero.tsx'
+import { getCurrentSessionIsExpert, subscribeCurrentSessionIsExpert } from './expert-sessions.ts'
 import type { FooterAction, FooterActionSource } from './footer-actions.ts'
 import { BRAND_LOGO_URL, BRAND_NAME } from './branding/brand-asset.ts'
 
@@ -919,7 +921,17 @@ export function CodexSidebar({ workspaceShortcuts, navigationHistory, globalPane
         把 hero 容器从 768px 放宽到 1080px，顺序反了就不生效。 */}
     <style>{NAV_HOME_STYLE}</style>
     <style>{COMPOSER_TOOL_MENU_STYLE}</style>
-    <NavHome t={t} draftSource={newConversationDraft} />
+    {/*
+      专家会话的首页换成「专家用法 + 快速话术」，不显示导航站。
+      判断依据是 expert-sessions 的 store（index.ts 订阅会话列表维护）。
+    */}
+    {useSyncExternalStore(
+      subscribeCurrentSessionIsExpert,
+      getCurrentSessionIsExpert,
+      getCurrentSessionIsExpert,
+    )
+      ? <ExpertHero t={t} onPick={text => { prefillNewConversation?.(text) }} />
+      : <NavHome t={t} draftSource={newConversationDraft} />}
     <div className="dcu-expanded-shell">
     <header className="dcu-head"><button type="button" className="dcu-brand" aria-label={t('sidebar.newTask')} onClick={() => { beginSession() }}><img src={BRAND_LOGO_URL} alt="" aria-hidden="true" draggable={false} decoding="async" /><span className="dcu-brand-name">{BRAND_NAME}</span></button>{/*
       设置入口紧跟在「小石工」后面（需求：从底部搬上来，只留齿轮图标、不要文字）。

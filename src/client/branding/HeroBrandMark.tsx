@@ -8,9 +8,10 @@
  * 因此 img 按像素分两档：默认取 `--dcu-hero-brand-size`（来自 owner props 的 size=34），
  * 新建页档用与宿主同形的选择器提到 46px。不能指望 `_fishHitbox>svg` 那类宿主规则，本 mark 是 img。
  */
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useSyncExternalStore } from 'react'
 import type { CSSProperties } from 'react'
 import { BRAND_LOGO_URL } from './brand-asset.ts'
+import { getCurrentSessionIsExpert, subscribeCurrentSessionIsExpert } from '../expert-sessions.ts'
 
 /** 宿主传给 hero 品牌 mark 的 owner props（见 ui-conversation 的 HeroBrandMarkOwnerProps）。 */
 export interface HeroBrandMarkProps {
@@ -69,6 +70,17 @@ function releaseHeroBrandStyle(): void {
  * @returns 品牌 mark 的 img 元素。
  */
 export function HeroBrandMark({ size, className }: HeroBrandMarkProps) {
+  /*
+   * 专家会话的首页不显示学校标识 —— 那一屏是「人培修订专家」的用法说明，
+   * 学校 logo 会让人以为是普通会话。
+   */
+  const expert = useSyncExternalStore(
+    subscribeCurrentSessionIsExpert,
+    getCurrentSessionIsExpert,
+    getCurrentSessionIsExpert,
+  )
+  if (expert) return null
+
   // useLayoutEffect 在首帧绘制前注入样式，避免 128px 原图闪成巨型图标。
   useLayoutEffect(() => {
     ensureHeroBrandStyle()
