@@ -42,6 +42,18 @@ const MAX_OUTPUT_TOKENS = 8_000
  */
 const MAX_STANDARD_CHARS = 20_000
 
+/**
+ * 方案正文截断长度。
+ *
+ * 一份完整的人培方案常有 2~4 万字。加上标准正文（最多 2 万字），
+ * 合起来接近 6 万字 ≈ 9 万 token，部分模型会超出上下文
+ * （实测出现过「模型一个字都没返回」）。
+ *
+ * 截到 20000 字 —— 培养目标 / 规格 / 课程 / 学时这些关键章节
+ * 都在前半部分，截尾不影响主要判断。
+ */
+const MAX_PLAN_CHARS = 20_000
+
 /** 一个维度的检查结果。 */
 export type ReviewItem = {
   /** 维度名（培养目标 / 培养规格 / 课程设置…）。 */
@@ -220,6 +232,10 @@ export function buildReviewPrompt(input: ReviewInput): string {
     ? `${input.standardText.slice(0, MAX_STANDARD_CHARS)}\n\n（标准正文过长，已截断）`
     : input.standardText
 
+  const plan = input.planText.length > MAX_PLAN_CHARS
+    ? `${input.planText.slice(0, MAX_PLAN_CHARS)}\n\n（方案正文过长，已截断；后面部分未参与检查）`
+    : input.planText
+
   return `你是职业教育专业人才培养方案评审专家。请对照给定的《专业教学标准》，逐维度检查老师提交的人才培养方案是否满足要求。
 
 ## 输出格式（严格遵守，不要有任何多余的文字）
@@ -268,7 +284,7 @@ ${standard}
 文件名：${input.planFileName}
 
 方案正文：
-${input.planText}
+${plan}
 `
 }
 

@@ -3271,8 +3271,21 @@ export function apply(ctx: Context): void {
         }, 15_000)
 
         const controller = new AbortController()
-        /* `HostRequest` 的类型里没有 `on`，运行时是 Node 的 IncomingMessage */
-        ;(request as unknown as { on?: (event: string, fn: () => void) => void })
+
+        /*
+         * 客户端断开就取消生成。
+         *
+         * ⚠️ **必须监听 `response`，不能监听 `request`**。
+         *
+         * Node 16+ 里 `req.on('close')` 在**请求体读完后立即触发** ——
+         * 它表示「请求流结束」，不是「客户端断开」。之前监听 request，
+         * 结果读完 body 就 abort() → LLM 流被取消 → 一个字都没输出
+         *（用户看到「模型没有按结构化格式返回」但原始内容是空的）。
+         *
+         * `res.on('close')` 才是连接关闭（正常 end 后也会触发，
+         * 那时 abort 已经无所谓了）。
+         */
+        ;(response as unknown as { on?: (event: string, fn: () => void) => void })
           .on?.('close', () => { controller.abort() })
 
         try {
@@ -3308,7 +3321,21 @@ export function apply(ctx: Context): void {
             controller.signal,
           )
 
-          /* ③ 解析成结构化结果 */
+          /*
+           * ③ 模型一个字都没输出 → 明确报错。
+           *
+           * 不检查的话前端会显示「模型没有按结构化格式返回」+ 空内容，
+           * 看不出到底是模型没回、还是回了但格式不对。
+           */
+          if (raw.trim() === '') {
+            sendEvent('error', {
+              message: `模型没有返回任何内容。输入共约 ${planText.length + standardText.length} 字，`
+                + '可能超出了模型上下文；换一个上下文更大的模型再试。',
+            })
+            return
+          }
+
+          /* ④ 解析成结构化结果 */
           const result = parseReviewResult(raw)
           sendEvent('done', {
             result: result ?? undefined,
