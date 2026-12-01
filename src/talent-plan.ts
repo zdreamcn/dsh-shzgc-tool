@@ -128,7 +128,19 @@ export function guessMajorNames(planText: string): string[] {
     '相关', '相近', '所属', '其他', '其它', '上述', '每个',
     '招生', '设置', '开设', '所有', '同类', '各',
     '本', '该', '与', '和', '及', '或', '等', '按', '为',
+    '是', '在', '从', '到', '对', '把', '被', '让', '使', '由', '向', '往',
+    '给', '跟', '同', '就', '都', '也', '还', '只', '可', '能', '应', '需',
+    '课程', '序号', '必修', '选修', '核心', '基础', '主干', '通识',
   ]
+
+  /**
+   * 专业名（不含「专业」两字）的长度上限。
+   *
+   * 最长的国标专业名是「新能源汽车检测与维修技术」（12 字）。
+   * 超过 13 字的一律当句子碎片丢掉 —— 实测「职业技能等级证书学生
+   * 根据个人」这种会被贪婪匹配抓出来。
+   */
+  const MAX_MAJOR_CHARS = 13
 
   const counts = new Map<string, number>()
   const pattern = /([\u4e00-\u9fa5]{2,14})专业/g
@@ -142,7 +154,12 @@ export function guessMajorNames(planText: string): string[] {
     while (changed) {
       changed = false
       for (const prefix of STOP_PREFIXES) {
-        if (name.startsWith(prefix) && name.length > prefix.length) {
+        /*
+         * 用 >= 而不是 > —— 当 name **恰好等于**停用词时
+         * （比如抓到「必修」+「专业」），> 不会剥，于是一路留成
+         * 「必修专业」。用 >= 剥成空串，下面 length < 2 会丢掉它。
+         */
+        if (name.startsWith(prefix) && name.length >= prefix.length) {
           name = name.slice(prefix.length)
           changed = true
           break
@@ -150,8 +167,9 @@ export function guessMajorNames(planText: string): string[] {
       }
     }
 
-    /* 剥完太短 / 命中泛称 / 只剩修饰词 → 丢弃 */
+    /* 剥完太短 / 太长 / 命中泛称 / 只剩修饰词 → 丢弃 */
     if (name.length < 2) continue
+    if (name.length > MAX_MAJOR_CHARS) continue
     if (GENERIC.has(name)) continue
     if (ONLY_MODIFIERS.has(name)) continue
 
@@ -159,10 +177,29 @@ export function guessMajorNames(planText: string): string[] {
     counts.set(candidate, (counts.get(candidate) ?? 0) + 1)
   }
 
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([name]) => name)
+  const ranked = [...counts.entries()]
+    /*
+     * 次数优先；次数相同按**名字短的**优先 ——
+     * 「大数据技术专业」比「课程是大数据技术专业」更可能是真名。
+     */
+    .sort((a, b) => (b[1] - a[1]) || (a[0].length - b[0].length))
+
+  /*
+   * 只留**出现 2 次以上**的。
+   *
+   * 真专业名在方案里会反复出现（标题、专业名称栏、培养目标、课程设置…），
+   * 而句子碎片（「掌握…专业」「做好…专业」）只出现一两次。
+   * 实测 964 KB 的方案里，这一步把 5 个候选从
+   *   [大数据技术专业, 掌握专业, 挖掘专业, 事本专业, 做好专业]
+   * 收敛成 [大数据技术专业]。
+   *
+   * 万一全是一次（方案写得极简），退回按次数排前的几个，
+   * 不能让候选变成空。
+   */
+  const strong = ranked.filter(([, count]) => count >= 2)
+  const chosen = strong.length > 0 ? strong : ranked
+
+  return chosen.slice(0, 5).map(([name]) => name)
 }
 
 /**

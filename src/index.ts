@@ -3080,64 +3080,107 @@ export function apply(ctx: Context): void {
           return
         }
 
-        /* 提取文字（docx / pdf / txt / md） */
-        const extracted = await extractFileText({ name, data: bytes })
-        if (extracted.text.trim() === '') {
-          /*
-           * `ExtractResult` 没有 `error` 字段 —— 提取失败时它返回空文本。
-           * 用 `looksScanned` 区分「扫描件」和「其它读不出来」，
-           * 给用户的提示才有指向性。
-           */
-          sendJsonBody(response, 200, {
-            ok: false,
-            error: extracted.looksScanned === true
-              ? '这是扫描版 PDF（没有文字层），读不出内容。请上传 Word 版方案。'
-              : '读不出文字内容（文件可能是空的，或格式不支持）。',
-            looksScanned: extracted.looksScanned === true,
-          })
-          return
-        }
-
         /*
-         * 自动匹配对照标准。
+         * ⚠️ 整段包 try/catch。
+         *
+         * `extractFileText` **会抛错**（不支持的格式、docx 解析失败、
+         * 加密文档…）。之前没兜底，异常冒出 handler 后响应不写完，
+         * 前端收到空 body → `JSON.parse('')` → 「Unexpected end of JSON input」
+         *（用户实测）。
+         */
+        try {
+          /* 提取文字（docx / pdf / txt / md…） */
+          const extracted = await extractFileText({ name, data: bytes })
+          if (extracted.text.trim() === '') {
+            /*
+             * `ExtractResult` 没有 `error` 字段 —— 提取失败时它返回空文本。
+             * 用 `looksScanned` 区分「扫描件」和「其它读不出来」，
+             * 给用户的提示才有指向性。
+             */
+            sendJsonBody(response, 200, {
+              ok: false,
+              error: extracted.looksScanned === true
+                ? '这是扫描版 PDF（没有文字层），读不出内容。请上传 Word 版方案。'
+                : '读不出文字内容（文件可能是空的，或内容都是图片）。',
+              looksScanned: extracted.looksScanned === true,
+            })
+            return
+          }
+
+          /*
+           * 自动匹配对照标准。
          *
          * 候选专业名最多 5 个，逐个搜 —— 每个都是一次网络往返，
          * 所以并行发，谁先回谁先算，最后统一过滤。
          *
          * 搜不到（total=0）的直接丢掉，不留空候选。
          */
-        const names = guessMajorNames(extracted.text)
-        const candidates: { id: string, bzmc: string, zymc: string }[] = []
+          const names = guessMajorNames(extracted.text)
+          const candidates: { id: string, bzmc: string, zymc: string, bzlb: string }[] = []
 
-        await Promise.all(names.map(async keyword => {
-          try {
-            const page = await fetchStandards(1, 3, { keyword })
-            for (const item of page.list) {
-              /*
-               * 只留真正匹配的。服务端是模糊匹配，
-               * 搜「大数据技术专业」可能带出「健康大数据…」，
-               * 那种当候选也没坏处 —— 老师能自己确认。
-               */
-              if (candidates.some(existing => existing.id === item.id)) continue
-              candidates.push({
-                id: item.id,
-                bzmc: item.bzmc,
-                zymc: item.zymc ?? '',
-              })
+          await Promise.all(names.map(async keyword => {
+            try {
+              const page = await fetchStandards(1, 3, { keyword })
+              for (const item of page.list) {
+                /*
+                 * 只留真正匹配的。服务端是模糊匹配，
+                 * 搜「大数据技术专业」可能带出「健康大数据…」，
+                 * 那种当候选也没坏处 —— 老师能自己确认。
+                 */
+                if (candidates.some(existing => existing.id === item.id)) continue
+                candidates.push({
+                  id: item.id,
+                  bzmc: item.bzmc,
+                  zymc: item.zymc ?? '',
+                  bzlb: item.bzlb,
+                })
+              }
+            } catch {
+              /* 单个候选搜失败不影响其它候选 */
             }
-          } catch {
-            /* 单个候选搜失败不影响其它候选 */
-          }
-        }))
+          }))
 
-        sendJsonBody(response, 200, {
-          ok: true,
-          text: extracted.text,
-          length: extracted.text.length,
-          truncated: extracted.text.length >= 30_000,
-          candidates: candidates.slice(0, 8),
-          guessed: names,
-        })
+          /*
+           * 「专业教学标准」（bzlb=4）排最前。
+           *
+           * 模糊搜索会连「实训教学条件建设标准」（bzlb=8）、
+           * 「岗位实习标准」（bzlb=7）一起带出来。老师要对照的是
+           * 教学标准，把它排第一就不用改下拉。
+           */
+          candidates.sort((a, b) => {
+            const rank = (value: string): number => (value === '4' ? 0 : 1)
+            return rank(a.bzlb) - rank(b.bzlb)
+          })
+
+          sendJsonBody(response, 200, {
+            ok: true,
+            text: extracted.text,
+            length: extracted.text.length,
+            truncated: extracted.text.length >= 30_000,
+            candidates: candidates.slice(0, 8),
+            guessed: names,
+          })
+        } catch (error) {
+          /*
+           * 提取失败统一转成 JSON。
+           *
+           * 最常见的两种：
+           *   · 旧版 .doc（OLE 二进制，不是 zip）—— 读不了
+           *   · 加密的 docx
+           *
+           * 提示里写清该怎么做，别只说「失败」。
+           */
+          const message = error instanceof Error ? error.message : String(error)
+          ctx.logger?.warn?.('talent plan upload failed: %s', message)
+          sendJsonBody(response, 200, {
+            ok: false,
+            error: message.includes('不支持的文件类型')
+              ? `${message}\n旧版 Office 格式（.doc / .wps）请在 Word 或 WPS 里「另存为 .docx」再上传。`
+              : message.includes('读取 DOCX 失败') || message.includes('读取 ZIP')
+                ? `${message}\n文件可能损坏或被加密。请在 Word 里打开后「另存为 .docx」再试。`
+                : message,
+          })
+        }
       },
     })
 

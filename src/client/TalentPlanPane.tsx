@@ -107,7 +107,14 @@ export function TalentPlanPane({ t }: { t: TranslateNS<typeof NS> }) {
       const buffer = await file.arrayBuffer()
       const bytes = new Uint8Array(buffer)
       let binary = ''
-      const CHUNK = 0x8000
+      /*
+       * 分块转二进制串。
+       *
+       * `String.fromCharCode(...chunk)` 是**展开参数**——块太大会
+       * 撞 V8 的参数个数上限（约 65535）直接 RangeError。
+       * 取 8 KB 留足余量。
+       */
+      const CHUNK = 0x2000
       for (let index = 0; index < bytes.length; index += CHUNK) {
         binary += String.fromCharCode(...bytes.subarray(index, index + CHUNK))
       }
@@ -118,12 +125,27 @@ export function TalentPlanPane({ t }: { t: TranslateNS<typeof NS> }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ name: file.name, data: base64 }),
       })
-      const data = JSON.parse(await response.text()) as {
+      /*
+       * 先拿原始文本再解析 —— 空响应会 `JSON.parse('')` 抛
+       * 「Unexpected end of JSON input」，那个提示对老师毫无意义。
+       */
+      const raw = await response.text()
+      if (raw.trim() === '') {
+        throw new Error(
+          `服务没有返回内容（HTTP ${response.status}）。文件可能过大，或格式不受支持。`,
+        )
+      }
+      let data: {
         ok?: boolean
         error?: string
         text?: string
         length?: number
         candidates?: Candidate[]
+      }
+      try {
+        data = JSON.parse(raw) as typeof data
+      } catch {
+        throw new Error(`服务返回的不是 JSON（HTTP ${response.status}）：${raw.slice(0, 120)}`)
       }
       if (!alive.current) return
       if (data.ok !== true) {
@@ -341,7 +363,12 @@ export function TalentPlanPane({ t }: { t: TranslateNS<typeof NS> }) {
         >
           <input
             type="file"
-            accept=".docx,.doc,.pdf,.txt,.md"
+            /*
+             * **不收 .doc** —— 旧版 Word 是 OLE 二进制格式（不是 zip），
+             * `extractFileText` 读不了。传了就必然报错。
+             * 要读全文得在 Word 里另存为 .docx。
+             */
+            accept=".docx,.pdf,.txt,.md"
             hidden
             onChange={event => {
               const file = event.target.files?.[0]
