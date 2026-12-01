@@ -192,8 +192,16 @@ function startExpertSession(ctx: ClientContext, presetId: string, prompt?: strin
       : { prompt, clearPreviousDraft: true }),
   })
 
-  /* 会话已建好并选中；把主区域从插件工作台切回会话视图 */
-  selectGlobalPanel(ctx.layout, null)
+  /*
+   * ⚠️ **不要再调 selectGlobalPanel(ctx.layout, null)**。
+   *
+   * startSession 内部是异步的：先建会话，成功后再导航过去。
+   * 我原来在它后面同步切了一次面板，结果把它的导航抢掉了 ——
+   * 表现为「点了菜单，进来的是当前对话」（用户实测）。
+   *
+   * 从工作台面板点进来时，startSession 成功后会自己切到会话视图，
+   * 不需要我们插手。
+   */
 }
 
 /** 一段提示词带进新会话时的文案口径：连接器与教学设计各自的措辞不同，逻辑共用。 */
