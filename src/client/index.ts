@@ -148,6 +148,54 @@ export function startWorkspaceSession(ctx: ClientContext, workspaceId?: Workspac
   console.warn('DSH 工作空间服务尚未就绪，无法新建会话。')
 }
 
+/**
+ * 人培修订专家的 Agent 预设 id。
+ *
+ * 由 bundle `@local/dsh-training-program-preset` 声明；
+ * 预设里挂了 persona（专家人设）+ 知识库技能 + 工具箱。
+ */
+const TRAINING_PROGRAM_PRESET = 'training-program'
+
+/**
+ * 打开一个**带专家预设**的新会话。
+ *
+ * ## 为什么用 startSession 而不是 openWorkspace
+ *
+ * `startSession(workspaceId?, { agentPreset, prompt })` 一步完成三件事：
+ *   ① 新建会话（缺省继承当前/最近的工作区，不用自己算）
+ *   ② 会话跑指定的 Agent 预设（这是「默认调用这个专家」的落点）
+ *   ③ 把开场白预填进输入框（`prompt` + `clearPreviousDraft`）
+ *
+ * `openWorkspace` 也能带 `agentPreset`，但要自己处理「打开后写草稿」
+ * 的回调时序，多一层出错机会。
+ *
+ * ## 拿不到服务时
+ *
+ * 只 console.warn —— 界面已经点了按钮，此时抛错用户也看不懂。
+ * 用户看到的是「没反应」，至少控制台有线索。
+ */
+function startExpertSession(ctx: ClientContext, presetId: string, prompt?: string): void {
+  const uiWorkspace = probeService(ctx, 'uiWorkspace')
+  const target = hasStartSession(uiWorkspace)
+    ? uiWorkspace
+    : (hasStartSession(ctx.workspaces) ? ctx.workspaces : undefined)
+
+  if (target === undefined) {
+    console.warn('DSH 工作空间服务尚未就绪，无法打开专家会话。')
+    return
+  }
+
+  target.startSession(undefined, {
+    agentPreset: presetId,
+    ...(prompt === undefined || prompt === ''
+      ? {}
+      : { prompt, clearPreviousDraft: true }),
+  })
+
+  /* 会话已建好并选中；把主区域从插件工作台切回会话视图 */
+  selectGlobalPanel(ctx.layout, null)
+}
+
 /** 一段提示词带进新会话时的文案口径：连接器与教学设计各自的措辞不同，逻辑共用。 */
 type PromptSessionKeys = {
   empty: CodexUiKey
@@ -290,6 +338,12 @@ export function apply(ctx: ClientContext): void {
       // 复用既有的 layout 适配函数，不自行绕过官方类型。
       selectPanel: id => { selectGlobalPanel(ctx.layout, id) },
     },
+    /*
+     * 人培修订：打开带专家预设的新会话。
+     *
+     * 预设 id 固定在这边，界面只传开场白 —— 界面不该知道预设叫什么。
+     */
+    (prompt?: string) => { startExpertSession(ctx, TRAINING_PROGRAM_PRESET, prompt) },
   )), 'michengai-codex-ui: workspace panels')
   // 切换器注册到会话顶栏第一格；点击通过 layout.selectPanel 切换主区域。
   // layout 本身是 store，直接交给组件订阅当前面板 id，无需外部传参。

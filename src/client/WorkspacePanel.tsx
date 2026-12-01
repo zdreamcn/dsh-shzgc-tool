@@ -172,7 +172,12 @@ function hookPropName(name: string): string {
  * - settings：把宿主对应的设置分区搬进工作台内容区。
  *   设置导航里这些分区已不再出现，因此页面上只有这一份实例。
  */
-function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: SettingsSectionHost | undefined) {
+function renderTabContent(
+  tab: WorkspaceTab,
+  t: TranslateNS<typeof NS>,
+  host: SettingsSectionHost | undefined,
+  launchExpertSession?: (prompt?: string) => void,
+) {
   if (tab.kind === 'settings') {
     const sectionId = tab.sectionId ?? tab.id
     /*
@@ -294,7 +299,7 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
   }
   /* 人培修订：三个选项卡（人培修订 / 专业教学标准 / 政策文件） */
   if (tab.id === 'talent-plan') {
-    return <TalentPlanView t={t} />
+    return <TalentPlanView t={t} launchExpertSession={launchExpertSession} />
   }
   if (tab.id === 'account-admin') {
     return <AccountAdminView t={t} />
@@ -320,7 +325,12 @@ function renderTabContent(tab: WorkspaceTab, t: TranslateNS<typeof NS>, host: Se
  *
  * 由 workspace-panels 注册到主区域；所有分组的子项共用同一个选项卡列表。
  */
-export function WorkspacePanel({ t, settingsHost }: { t: TranslateNS<typeof NS>; settingsHost?: SettingsSectionHost }) {
+export function WorkspacePanel({ t, settingsHost, launchExpertSession }: {
+  t: TranslateNS<typeof NS>
+  settingsHost?: SettingsSectionHost
+  /** 打开带人培修订专家预设的新会话（由 index.ts 注入）。 */
+  launchExpertSession?: (prompt?: string) => void
+}) {
   const state = useSyncExternalStore(workspaceStore.subscribe, workspaceStore.getSnapshot, workspaceStore.getSnapshot)
   /*
    * 设置分区自带 .dcu-settings-inner 的 48px 留白，
@@ -336,12 +346,16 @@ export function WorkspacePanel({ t, settingsHost }: { t: TranslateNS<typeof NS>;
       padded={activeKind !== 'settings'}
       onEmpty={() => { settingsHost?.selectPanel?.(null) }}
       onRestore={() => { settingsHost?.selectPanel?.(WORKSPACE_PANEL_ID) }}
-      renderTab={tab => renderTabContent(tab, t, settingsHost)}
+      renderTab={tab => renderTabContent(tab, t, settingsHost, launchExpertSession)}
     />
   </>
 }
 
 /** 供 .ts 入口使用的工厂：避免在 .ts 文件里写 JSX。 */
-export function createWorkspacePanel(t: TranslateNS<typeof NS>, settingsHost?: SettingsSectionHost) {
-  return createElement(WorkspacePanel, { t, settingsHost })
+export function createWorkspacePanel(
+  t: TranslateNS<typeof NS>,
+  settingsHost?: SettingsSectionHost,
+  launchExpertSession?: (prompt?: string) => void,
+) {
+  return createElement(WorkspacePanel, { t, settingsHost, launchExpertSession })
 }

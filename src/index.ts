@@ -26,9 +26,6 @@ import {
 } from './drawings.ts'
 import { runAiEdit } from './drawings-ai.ts'
 import { extractFileText } from './file-extract.ts'
-import {
-  guessMajorNames, parseReviewResult, runPlanReview,
-} from './talent-plan.ts'
 import { openLearnSite } from './xjbt-learn-site.ts'
 import { buildAuthorizeUrl, buildExamEntryUrls } from './jxjy-exam-entry.ts'
 import {
@@ -338,6 +335,7 @@ import { clearXsgSession, readXsgSession, writeXsgSession } from './xsg-session.
 import { readXsgCredentials, writeXsgCredentials } from './xsg-credentials.ts'
 import { parsePinnedWorkspaceIds, parseStoredWorkspaceGroups, readWorkspacePreferences, WORKSPACE_PREFERENCES_VERSION, writeWorkspacePreferences } from './workspace-preferences.ts'
 import { registerTeachingPlanSkill } from './teaching-plan-skill.ts'
+import { registerTalentPlanSkill } from './expert-skill.ts'
 import { markLessonDesignSession } from './lesson-design-sessions.ts'
 import { PdfBrowserMissingError, exportTimetablePdfs, normalizeTargetDirectory, type PdfJob } from './timetable-pdf.ts'
 import { TimetableCache, cacheKeyFrom } from './timetable-cache.ts'
@@ -1034,6 +1032,8 @@ export function apply(ctx: Context): void {
   registerOnboardingSettings(ctx)
   // 随包内置本校教案技能：注册技能目录、写系统提示，并用工具守卫保证必须走技能生成。
   registerTeachingPlanSkill(ctx)
+  /* 人培修订专家的知识库（政策依据 / 学时校验 / 能力图谱 / 新疆兵团） */
+  registerTalentPlanSkill(ctx)
   const host = hostServices(ctx)
   registerNavLinksRoute(ctx, host)
   ctx.effect(() => {
@@ -3016,342 +3016,6 @@ export function apply(ctx: Context): void {
           const message = error instanceof Error ? error.message : String(error)
           ctx.logger.warn('cvae policy failed: %s', message)
           sendJsonBody(response, 200, { ok: false, error: message })
-        }
-      },
-    })
-
-    /*
-     * 人培修订：上传方案 → 提取文字 + 自动匹配对照标准。
-     *
-     *   POST /preferences/talent-plan/upload
-     *   body: { name, data: base64 }
-     *   → { ok, text, length, truncated, candidates }
-     *
-     * ## 为什么上传和对照标准匹配一起做
-     *
-     * 老师传完文件第一件事就是「对照哪个标准」。自动匹配掉这一步，
-     * 能省掉「先选标准再上传」的来回。匹配不准可以手动改。
-     *
-     * ## 匹配逻辑
-     *
-     * 从方案正文里抓「XX专业」（`guessMajorNames`），拿前 5 个候选
-     * 依次去 cvae 搜标准，把**能搜到的**返回给前端。
-     *
-     * 搜标准要网络，所以要限流 —— 一次最多 5 次请求。
-     */
-    const disposeTalentPlanUpload = registerRouteSafely(ctx, host, 'talent-plan-upload', {
-      kind: 'exact',
-      path: CODEX_UI_API_ENDPOINTS.preferences + '/talent-plan/upload',
-      handler: async (request, response) => {
-        if (!authenticateBusinessRequest(ctx, request, response)) return
-        if (request.method !== 'POST') {
-          response.writeHead(405, { allow: 'POST' })
-          response.end()
-          return
-        }
-
-        let body: Record<string, unknown>
-        try {
-          /* 方案文件通常几百 KB ~ 几 MB，base64 后膨胀 33%，给 40 MB */
-          body = JSON.parse(await readRequestBody(request, 40 * 1024 * 1024)) as Record<string, unknown>
-        } catch {
-          sendJsonBody(response, 400, { ok: false, error: '请求体过大或格式错误。' })
-          return
-        }
-
-        const name = typeof body['name'] === 'string' ? body['name'].trim() : ''
-        const data = typeof body['data'] === 'string' ? body['data'] : ''
-        if (data === '') {
-          sendJsonBody(response, 400, { ok: false, error: '缺少文件内容。' })
-          return
-        }
-
-        let bytes: Uint8Array
-        try {
-          const buffer = Buffer.from(data, 'base64')
-          if (buffer.length === 0) throw new Error('empty')
-          bytes = new Uint8Array(buffer)
-        } catch {
-          sendJsonBody(response, 400, { ok: false, error: '文件内容不是合法的 base64。' })
-          return
-        }
-        if (bytes.byteLength > 30 * 1024 * 1024) {
-          sendJsonBody(response, 400, { ok: false, error: '单个文件不能超过 30 MB。' })
-          return
-        }
-
-        /*
-         * ⚠️ 整段包 try/catch。
-         *
-         * `extractFileText` **会抛错**（不支持的格式、docx 解析失败、
-         * 加密文档…）。之前没兜底，异常冒出 handler 后响应不写完，
-         * 前端收到空 body → `JSON.parse('')` → 「Unexpected end of JSON input」
-         *（用户实测）。
-         */
-        try {
-          /* 提取文字（docx / pdf / txt / md…） */
-          const extracted = await extractFileText({ name, data: bytes })
-          if (extracted.text.trim() === '') {
-            /*
-             * `ExtractResult` 没有 `error` 字段 —— 提取失败时它返回空文本。
-             * 用 `looksScanned` 区分「扫描件」和「其它读不出来」，
-             * 给用户的提示才有指向性。
-             */
-            sendJsonBody(response, 200, {
-              ok: false,
-              error: extracted.looksScanned === true
-                ? '这是扫描版 PDF（没有文字层），读不出内容。请上传 Word 版方案。'
-                : '读不出文字内容（文件可能是空的，或内容都是图片）。',
-              looksScanned: extracted.looksScanned === true,
-            })
-            return
-          }
-
-          /*
-           * 自动匹配对照标准。
-         *
-         * 候选专业名最多 5 个，逐个搜 —— 每个都是一次网络往返，
-         * 所以并行发，谁先回谁先算，最后统一过滤。
-         *
-         * 搜不到（total=0）的直接丢掉，不留空候选。
-         */
-          const names = guessMajorNames(extracted.text)
-          const candidates: { id: string, bzmc: string, zymc: string, bzlb: string }[] = []
-
-          await Promise.all(names.map(async keyword => {
-            try {
-              const page = await fetchStandards(1, 3, { keyword })
-              for (const item of page.list) {
-                /*
-                 * 只留真正匹配的。服务端是模糊匹配，
-                 * 搜「大数据技术专业」可能带出「健康大数据…」，
-                 * 那种当候选也没坏处 —— 老师能自己确认。
-                 */
-                if (candidates.some(existing => existing.id === item.id)) continue
-                candidates.push({
-                  id: item.id,
-                  bzmc: item.bzmc,
-                  zymc: item.zymc ?? '',
-                  bzlb: item.bzlb,
-                })
-              }
-            } catch {
-              /* 单个候选搜失败不影响其它候选 */
-            }
-          }))
-
-          /*
-           * 「专业教学标准」（bzlb=4）排最前。
-           *
-           * 模糊搜索会连「实训教学条件建设标准」（bzlb=8）、
-           * 「岗位实习标准」（bzlb=7）一起带出来。老师要对照的是
-           * 教学标准，把它排第一就不用改下拉。
-           */
-          candidates.sort((a, b) => {
-            const rank = (value: string): number => (value === '4' ? 0 : 1)
-            return rank(a.bzlb) - rank(b.bzlb)
-          })
-
-          sendJsonBody(response, 200, {
-            ok: true,
-            text: extracted.text,
-            length: extracted.text.length,
-            truncated: extracted.text.length >= 30_000,
-            candidates: candidates.slice(0, 8),
-            guessed: names,
-          })
-        } catch (error) {
-          /*
-           * 提取失败统一转成 JSON。
-           *
-           * 最常见的两种：
-           *   · 旧版 .doc（OLE 二进制，不是 zip）—— 读不了
-           *   · 加密的 docx
-           *
-           * 提示里写清该怎么做，别只说「失败」。
-           */
-          const message = error instanceof Error ? error.message : String(error)
-          ctx.logger?.warn?.('talent plan upload failed: %s', message)
-          sendJsonBody(response, 200, {
-            ok: false,
-            error: message.includes('不支持的文件类型')
-              ? `${message}\n如果是 WPS 格式（.wps），请另存为 .docx 再上传。`
-              : message.includes('读取 DOCX 失败') || message.includes('读取 ZIP')
-                ? `${message}\n文件可能损坏或被加密。请在 Word 里打开后「另存为 .docx」再试。`
-                : message,
-          })
-        }
-      },
-    })
-
-    /*
-     * 人培修订：对照标准查缺（SSE）。
-     *
-     *   POST /preferences/talent-plan/review
-     *   body: { planText, planFileName, standardId, model? }
-     *
-     *   event: meta   data: { standardTitle, standardLength }
-     *   event: delta  data: { text }
-     *   event: done   data: { result }        ← 解析好的 JSON
-     *   event: error  data: { message }
-     *
-     * ## 为什么用 SSE
-     *
-     * 对照分析要 30~90 秒。普通 JSON 全程转圈，用户不知道在跑还是卡了。
-     *
-     * ## 标准正文从哪来
-     *
-     * `standardId` → `fetchStandardDetail` 拿附件 id → `fetchPdfText`
-     * 提取全文。这条链路专业教学标准那边已经验证过（9 页 1.6 秒）。
-     */
-    const disposeTalentPlanReview = registerRouteSafely(ctx, host, 'talent-plan-review', {
-      kind: 'exact',
-      path: CODEX_UI_API_ENDPOINTS.preferences + '/talent-plan/review',
-      handler: async (request, response) => {
-        if (!authenticateBusinessRequest(ctx, request, response)) return
-        if (request.method !== 'POST') {
-          response.writeHead(405, { allow: 'POST' })
-          response.end()
-          return
-        }
-
-        let body: Record<string, unknown>
-        try {
-          body = JSON.parse(await readRequestBody(request, 64 * 1024 * 1024)) as Record<string, unknown>
-        } catch {
-          sendJsonBody(response, 400, { ok: false, error: '请求体过大或格式错误。' })
-          return
-        }
-
-        const planText = typeof body['planText'] === 'string' ? body['planText'] : ''
-        const planFileName = typeof body['planFileName'] === 'string' ? body['planFileName'] : ''
-        const standardId = typeof body['standardId'] === 'string' ? body['standardId'].trim() : ''
-
-        if (planText.trim() === '') {
-          sendJsonBody(response, 400, { ok: false, error: '方案正文为空，请重新上传。' })
-          return
-        }
-        if (standardId === '') {
-          sendJsonBody(response, 400, { ok: false, error: '请先选择对照的教学标准。' })
-          return
-        }
-
-        response.writeHead(200, {
-          'content-type': 'text/event-stream; charset=utf-8',
-          'cache-control': 'no-store',
-          connection: 'keep-alive',
-          'x-accel-buffering': 'no',
-        })
-
-        /*
-         * `HostResponse` 的本地类型只声明了 `writeHead` / `end`，
-         * 但运行时它就是 Node 的标准 `ServerResponse`（DSH 直接透传的）。
-         * SSE 需要 `write()`，这里断言一下 —— 和科研绘图那边同一套写法。
-         */
-        const stream = response as unknown as {
-          write: (chunk: string) => void
-          writableEnded?: boolean
-        }
-
-        const sendEvent = (event: string, payload: unknown): void => {
-          if (stream.writableEnded === true) return
-          stream.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`)
-        }
-
-        /*
-         * 心跳：20 秒没数据就发一个注释行。
-         *
-         * 反代（nginx）和浏览器对「长时间静默」的连接会主动断，
-         * 而这条流程要先生成 30~90 秒。不发心跳就会被切断
-         *（科研绘图那边踩过这个坑）。
-         */
-        const heartbeat = setInterval(() => {
-          if (stream.writableEnded === true) return
-          stream.write(': ping\n\n')
-        }, 15_000)
-
-        const controller = new AbortController()
-
-        /*
-         * 客户端断开就取消生成。
-         *
-         * ⚠️ **必须监听 `response`，不能监听 `request`**。
-         *
-         * Node 16+ 里 `req.on('close')` 在**请求体读完后立即触发** ——
-         * 它表示「请求流结束」，不是「客户端断开」。之前监听 request，
-         * 结果读完 body 就 abort() → LLM 流被取消 → 一个字都没输出
-         *（用户看到「模型没有按结构化格式返回」但原始内容是空的）。
-         *
-         * `res.on('close')` 才是连接关闭（正常 end 后也会触发，
-         * 那时 abort 已经无所谓了）。
-         */
-        ;(response as unknown as { on?: (event: string, fn: () => void) => void })
-          .on?.('close', () => { controller.abort() })
-
-        try {
-          /* ① 拿标准正文 */
-          sendEvent('meta', { phase: 'standard' })
-          const detail = await fetchStandardDetail(standardId)
-          if (detail.fj === undefined || detail.fj === '') {
-            sendEvent('error', { message: '这条标准没有附件正文，换一条试试。' })
-            return
-          }
-          const pdf = await fetchPdfText(detail.fj)
-          const standardText = pdf.pages.map(item => item.text).join('\n\n')
-          if (standardText.trim() === '') {
-            sendEvent('error', { message: '标准正文提取为空（可能是扫描版）。' })
-            return
-          }
-
-          sendEvent('meta', {
-            phase: 'review',
-            standardTitle: detail.bzmc,
-            standardLength: standardText.length,
-          })
-
-          /* ② 流式分析 */
-          const llm = ctx.get('llm') as LlmLike | undefined
-          const defaultModel = ctx.get('agentDefaultModel') as DefaultModelLike | undefined
-
-          const raw = await runPlanReview(
-            { planText, planFileName, standardTitle: detail.bzmc, standardText },
-            llm,
-            defaultModel,
-            text => { sendEvent('delta', { text }) },
-            controller.signal,
-          )
-
-          /*
-           * ③ 模型一个字都没输出 → 明确报错。
-           *
-           * 不检查的话前端会显示「模型没有按结构化格式返回」+ 空内容，
-           * 看不出到底是模型没回、还是回了但格式不对。
-           */
-          if (raw.trim() === '') {
-            sendEvent('error', {
-              message: `模型没有返回任何内容。输入共约 ${planText.length + standardText.length} 字，`
-                + '可能超出了模型上下文；换一个上下文更大的模型再试。',
-            })
-            return
-          }
-
-          /* ④ 解析成结构化结果 */
-          const result = parseReviewResult(raw)
-          sendEvent('done', {
-            result: result ?? undefined,
-            raw: result === undefined ? raw : undefined,
-          })
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error)
-          ctx.logger?.warn?.('talent plan review failed: %s', message)
-          try {
-            sendEvent('error', { message })
-          } catch {
-            /* 连接已断，发不出去就算了 */
-          }
-        } finally {
-          clearInterval(heartbeat)
-          if (stream.writableEnded !== true) response.end()
         }
       },
     })
@@ -6969,8 +6633,6 @@ data: ${JSON.stringify(event)}
       disposeCvaeFile()
       disposeCvaePolicies()
       disposeCvaePolicy()
-      disposeTalentPlanUpload()
-      disposeTalentPlanReview()
       disposeDrawingsUpload()
       disposeDrawingsItem()
       disposeSaveVcf()

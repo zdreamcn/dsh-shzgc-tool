@@ -33,7 +33,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
 import { TeachingStandardPane } from './TeachingStandardPane.tsx'
 import { PolicyPane } from './PolicyPane.tsx'
-import { TalentPlanPane } from './TalentPlanPane.tsx'
+import { ExpertLaunchPane } from './ExpertLaunchPane.tsx'
 
 /**
  * 三个选项卡。
@@ -49,7 +49,11 @@ const TABS = [
 
 type TabKey = typeof TABS[number]['key']
 
-export function TalentPlanView({ t }: { t: TranslateNS<typeof NS> }) {
+export function TalentPlanView({ t, launchExpertSession }: {
+  t: TranslateNS<typeof NS>
+  /** 打开带专家预设的新会话；宿主没注入时按钮点了没反应（不会崩）。 */
+  launchExpertSession?: (prompt?: string) => void
+}) {
   const [tab, setTab] = useState<TabKey>('talent')
 
   return <div className="dcu-tp" data-dcu-talent-plan="">
@@ -75,19 +79,17 @@ export function TalentPlanView({ t }: { t: TranslateNS<typeof NS> }) {
 
     <div className="dcu-tp-body" role="tabpanel">
       {/* 人培修订：上传方案查缺。标准 / 政策文件：从 cvae.com.cn 拉真实数据 */}
+      {/*
+        * 三个选项卡各有真实内容，没有占位分支了：
+        *   standard → 专业教学标准（1299 条 + PDF）
+        *   policy   → 政策文件（14 条通知公告）
+        *   talent   → 专家启动页（打开带预设的新会话）
+        */}
       {tab === 'standard'
         ? <TeachingStandardPane t={t} />
         : tab === 'policy'
           ? <PolicyPane t={t} />
-          : tab === 'talent'
-            ? <TalentPlanPane t={t} />
-            : <div className="dcu-tp-empty">
-          <div className="dcu-tp-empty-icon">📋</div>
-          <p className="dcu-tp-empty-title">
-            {t(TABS.find(item => item.key === tab)?.label ?? 'talentPlan.tab.talent')}
-          </p>
-          <p className="dcu-tp-empty-hint">{t('talentPlan.comingSoon')}</p>
-        </div>}
+          : <ExpertLaunchPane t={t} launchExpert={prompt => { launchExpertSession?.(prompt) }} />}
     </div>
   </div>
 }
@@ -104,13 +106,8 @@ const STYLE = `
 .dcu-tp-tab-active{color:#16a34a;border-bottom-color:#16a34a;font-weight:500}
 
 /* ---- 内容区 ---- */
-/* 专业教学标准自己管布局（表格要占满），其它选项卡用居中占位 */
+/* 三个选项卡各自管布局（表格占满 / 启动页居中留有边距） */
 .dcu-tp-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
-.dcu-tp-empty{margin:auto}
-.dcu-tp-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:64px 20px;text-align:center}
-.dcu-tp-empty-icon{font-size:34px;opacity:.5}
-.dcu-tp-empty-title{margin:0;font-size:14px;font-weight:500}
-.dcu-tp-empty-hint{margin:0;font-size:12.5px;color:var(--dcu-ttv-slot-text,#9ca3af);line-height:1.7}
 
 body[data-ds-dark-theme] .dcu-tp-tabs{border-bottom-color:rgba(255,255,255,.1)}
 `

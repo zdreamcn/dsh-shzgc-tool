@@ -1,8 +1,33 @@
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 
+/**
+ * 新会话的初始选项。
+ *
+ * 对应 DSH 的 `StartSessionOptions`：
+ *
+ *     interface DraftInitializationOptions {
+ *       readonly prompt?: string
+ *       readonly clearPreviousDraft?: boolean
+ *     }
+ *     interface StartSessionOptions extends DraftInitializationOptions {
+ *       readonly agentPreset?: string
+ *     }
+ *
+ * 这里只声明**实际用到的**三个字段。旧版宿主不认这些参数时会忽略，
+ * 不会报错 —— 所以调用方不需要按版本分支。
+ */
+export type WorkspaceStartOptions = {
+  /** 会话运行的 Agent 预设 id；不传给宿主默认。 */
+  agentPreset?: string
+  /** 预填进输入框的开场白。 */
+  prompt?: string
+  /** 清掉会话里已存在的草稿；只在给了 prompt 时才有意义。 */
+  clearPreviousDraft?: boolean
+}
+
 export type WorkspaceStartService = {
-  startSession: (workspaceId?: WorkspaceId) => void
+  startSession: (workspaceId?: WorkspaceId, options?: WorkspaceStartOptions) => void
 }
 
 export type WorkspaceConnectService = {
