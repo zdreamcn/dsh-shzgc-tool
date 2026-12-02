@@ -490,9 +490,36 @@ async function fillTemplate(
   const sections = bodyChildren.filter(child => nodeName(child) === 'w:sectPr')
   const content = bodyChildren.filter(child => nodeName(child) !== 'w:sectPr')
 
+  /*
+   * 复制出来的每一页都要**重新编号 drawing 的 id**。
+   *
+   * OOXML 要求 wp:docPr/@id 在整份文档里唯一。模板每页有 5 个 drawing
+   * （标题文本框、图片等），原样复制 N 份就有 N 组重复 id —— Word 会把
+   * 它们认混，表现为文本框错位、图片重叠甚至丢失（用户反馈「排版混乱」）。
+   */
+  let nextDrawingId = 1
+  const renumberDrawings = (nodes: RawNode[]): void => {
+    for (const item of collectNodes(
+      nodes,
+      node => nodeName(node) === 'wp:docPr' || nodeName(node) === 'wp:cNvPr',
+    )) {
+      const node = item.node
+      const attrs = (node[':@'] ?? {}) as Record<string, string>
+      if (attrs['@_id'] === undefined) continue
+      attrs['@_id'] = String(nextDrawingId)
+      /* 名字也跟着带序号，Word 的「选择窗格」里才分得清是哪一页 */
+      if (typeof attrs['@_name'] === 'string') {
+        attrs['@_name'] = attrs['@_name'].replace(/\s*#\d+$/, '') + ' #' + String(nextDrawingId)
+      }
+      node[':@'] = attrs
+      nextDrawingId += 1
+    }
+  }
+
   const merged: RawNode[] = []
   for (const room of rooms) {
     const copy = content.map(child => cloneRaw(child))
+    renumberDrawings(copy)
     const fakeBody: RawNode = { 'w:body': copy }
 
     fillPage(fakeBody, buildReplacements(room), room.students)
