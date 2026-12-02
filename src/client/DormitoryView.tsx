@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { CODEX_UI_API_ENDPOINTS } from '../business-api.ts'
 import { NS } from './locales.ts'
+import type { DoorplateRoom } from '../doorplate.ts'
 import { openLoginHub, useLoginHub } from './login-hub.ts'
 
 type DormStudent = {
@@ -308,7 +309,7 @@ export function DormitoryView({ t }: { t: TranslateNS<typeof NS> }) {
 
   /** 真正生成并下载（弹窗里点「生成门牌」时调）。 */
   const runExport = async (
-    rooms: { building: string; room: string }[],
+    rooms: DoorplateRoom[],
     counselorPhones: Record<string, string>,
   ): Promise<boolean> => {
     setError('')
@@ -883,7 +884,8 @@ function ExportDialog({
   buildings: BuildingGroup[]
   onClose: () => void
   onExport: (
-    rooms: { building: string; room: string }[],
+    /** 完整的门牌数据（含班级和学生），Host 直接拿去填模板。 */
+    rooms: DoorplateRoom[],
     phones: Record<string, string>,
   ) => Promise<boolean>
 }) {
@@ -907,11 +909,19 @@ function ExportDialog({
   const keyOf = (building: string, room: string): string => `${building}/${room}`
 
   /** 全部宿舍（扁平），给「全选」用。 */
+  /*
+   * 扁平化所有房间。
+   *
+   * 保留整个 RoomGroup（不只是房间号）：导出门牌要用到
+   * `classes[].students` 来拼门牌上的学生格和班级人数 ——
+   * 只传「楼 + 房间」的话 Host 拿不到学生，生成时直接炸
+   *（Cannot read properties of undefined (reading 'length')）。
+   */
   const allRooms = useMemo(() => {
-    const list: { building: string; room: string }[] = []
+    const list: { building: string; room: RoomGroup }[] = []
     for (const building of buildings) {
       for (const room of building.rooms) {
-        list.push({ building: building.building, room: room.room })
+        list.push({ building: building.building, room })
       }
     }
     return list
@@ -969,7 +979,7 @@ function ExportDialog({
    */
   useEffect(() => {
     let alive = true
-    const pickedRooms = allRooms.filter(item => picked.has(keyOf(item.building, item.room)))
+    const pickedRooms = allRooms.filter(item => picked.has(keyOf(item.building, item.room.room)))
 
     void (async () => {
       setLoadingClasses(true)
@@ -979,7 +989,7 @@ function ExportDialog({
             ? [fetch(`${CODEX_UI_API_ENDPOINTS.dormitory}/counselors`, { cache: 'no-store' })]
             : pickedRooms.map(item => fetch(
                 `${CODEX_UI_API_ENDPOINTS.dormitory}/counselors`
-                + `?building=${encodeURIComponent(item.building)}&room=${encodeURIComponent(item.room)}`,
+                + `?building=${encodeURIComponent(item.building)}&room=${encodeURIComponent(item.room.room)}`,
                 { cache: 'no-store' })),
         )
         if (!alive) return
@@ -1028,7 +1038,36 @@ function ExportDialog({
     }
     setBusy(true)
     setError('')
-    const rooms = allRooms.filter(item => picked.has(keyOf(item.building, item.room)))
+    /*
+     * 拼成 Host 要的完整结构。
+     *
+     * Host 的 `buildDoorplates` 需要每间宿舍的：
+     *   classes  —— 班级名 + 人数 + 辅导员 + 电话
+     *   students —— 姓名 / 职务 / 电话（门牌上每个格子一个）
+     *
+     * 这些都是页面上已有的数据，直接在本地拼好传过去；
+     * 原来只传 {building, room}，Host 拿 room.students 就是 undefined，
+     * 生成时报 "Cannot read properties of undefined (reading 'length')"。
+     */
+    const counselorOf = new Map(classes.map(item => [item.className, item.counselor]))
+    const rooms: DoorplateRoom[] = allRooms
+      .filter(item => picked.has(keyOf(item.building, item.room.room)))
+      .map(item => ({
+        building: item.building,
+        room: item.room.room,
+        classes: item.room.classes.map(group => ({
+          className: group.className,
+          count: group.students.length,
+          counselor: counselorOf.get(group.className) ?? '',
+          counselorPhone: (phones[group.className] ?? '').trim(),
+        })),
+        students: item.room.classes.flatMap(group => group.students.map(student => ({
+          name: student.name,
+          /* 宿舍数据里没有班级职务这一列，留空（模板那行会空着） */
+          duty: '',
+          phone: student.phone,
+        }))),
+      }))
     const cleaned: Record<string, string> = {}
     for (const [key, value] of Object.entries(phones)) {
       const text = value.trim()
@@ -1052,7 +1091,7 @@ function ExportDialog({
           <span>{t('dorm.exportPickRooms')}</span>
           <button type="button" className="dcu-expdlg-link" disabled={busy}
             data-dcu-dorm-exportall=""
-            onClick={() => { setPicked(new Set(allRooms.map(r => keyOf(r.building, r.room)))) }}>
+            onClick={() => { setPicked(new Set(allRooms.map(r => keyOf(r.building, r.room.room)))) }}>
             {t('dorm.selectAllRooms')}
           </button>
           <button type="button" className="dcu-expdlg-link" disabled={busy}

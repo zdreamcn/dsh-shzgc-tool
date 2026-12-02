@@ -5374,6 +5374,25 @@ export function apply(ctx: Context): void {
           sendJson(400, { ok: false, error: '请先选择宿舍。' })
           return
         }
+        /*
+         * 结构校验：每间宿舍必须带 classes / students。
+         *
+         * 之前前端只传了 {building, room}，生成时 `room.students.length`
+         * 直接抛 "Cannot read properties of undefined (reading 'length')" ——
+         * 老师看到的是一句看不懂的话。现在提前拦住并说清是哪一间。
+         */
+        for (const [index, room] of rooms.entries()) {
+          const item = room as { building?: unknown, room?: unknown, students?: unknown } | null
+          if (Array.isArray(item?.students)) continue
+          const building = typeof item?.building === 'string' ? item.building : '?'
+          const name = typeof item?.room === 'string' ? item.room : '?'
+          sendJson(400, {
+            ok: false,
+            error: '第 ' + String(index + 1) + ' 间宿舍（' + building + ' ' + name
+              + '）缺少学生名单，无法生成门牌。请刷新宿舍数据后重试。',
+          })
+          return
+        }
         const outputDir = typeof body.outputDir === 'string' && body.outputDir !== ''
           ? body.outputDir
           : defaultOutputDir()
