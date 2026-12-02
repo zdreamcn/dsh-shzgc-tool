@@ -363,6 +363,56 @@ function cloneRaw(node: RawNode): RawNode {
   return out
 }
 
+/**
+ * 给段落设「段前分页」。
+ *
+ * ## 为什么必须显式分页
+ *
+ * 门牌模板里所有元素（标题文本框、照片框、徽标）都是**浮动锚定**
+ *（`wp:anchor`）。原来把 N 份副本直接首尾拼接，靠内容自然流分页 ——
+ * 分页点一偏，前面几份的浮动元素就被拽到第 1 页叠成一团，
+ * 最后一页反而只剩两三个（用户实测：第 1 页 8 个、第 8 页 2 个）。
+ *
+ * 给每份副本的第一个段落设 `w:pageBreakBefore`，让分页点钉死在
+ * 副本边界上，浮动元素才跟着各自的段落走。
+ *
+ * ## 为什么不用插一个分页空段落
+ *
+ * 那会多出一行高度，把本来就贴满一页的门牌挤出第二页。
+ * `pageBreakBefore` 是段落属性，不占额外空间。
+ */
+function setPageBreakBefore(paragraph: RawNode): void {
+  const name = nodeName(paragraph)
+  if (name !== 'w:p') return
+  const children = paragraph[name]
+  if (!Array.isArray(children)) return
+  const list = children as RawNode[]
+
+  let pPr = list.find(child => nodeName(child) === 'w:pPr')
+  if (pPr === undefined) {
+    /* w:pPr 必须是 w:p 的第一个子元素 */
+    pPr = { 'w:pPr': [] }
+    list.unshift(pPr)
+  }
+  const pPrName = nodeName(pPr)
+  if (pPrName === undefined) return
+  const props = pPr[pPrName]
+  if (!Array.isArray(props)) {
+    pPr[pPrName] = []
+  }
+  const props2 = pPr[pPrName] as RawNode[]
+  if (props2.some(child => nodeName(child) === 'w:pageBreakBefore')) return
+
+  /*
+   * 按 OOXML schema，pPr 子元素有固定顺序：
+   *   pStyle, keepNext, keepLines, pageBreakBefore, framePr, …
+   * 插在 pStyle 之后（没有就放最前），否则 Word 可能忽略。
+   */
+  const styleIndex = props2.findIndex(child => nodeName(child) === 'w:pStyle')
+  const insertAt = styleIndex >= 0 ? styleIndex + 1 : 0
+  props2.splice(insertAt, 0, { 'w:pageBreakBefore': [] })
+}
+
 /** 把 newNode 插到 parent 里 target 的后面。 */
 function insertAfter(parent: RawNode, target: RawNode, newNode: RawNode): void {
   const name = nodeName(parent)
@@ -517,9 +567,14 @@ async function fillTemplate(
   }
 
   const merged: RawNode[] = []
-  for (const room of rooms) {
+  for (const [index, room] of rooms.entries()) {
     const copy = content.map(child => cloneRaw(child))
     renumberDrawings(copy)
+    /*
+     * 第 2 份起强制分页：副本边界必须有硬分页，浮动元素才不会串页。
+     * 第 1 份不加 —— 否则文档开头多一张空白页。
+     */
+    if (index > 0 && copy.length > 0) setPageBreakBefore(copy[0]!)
     const fakeBody: RawNode = { 'w:body': copy }
 
     fillPage(fakeBody, buildReplacements(room), room.students)

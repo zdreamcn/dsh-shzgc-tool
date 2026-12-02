@@ -84,6 +84,31 @@ describe('宿舍门牌排版', () => {
     expect(duplicated).toEqual([])
   })
 
+  /*
+   * 分页必须钉死。
+   *
+   * 门牌里所有元素（标题文本框、照片框、徽标）都是 `wp:anchor` 浮动的，
+   * 原来靠内容自然流分页 —— 分页点一偏，前几份的浮动元素全挤到第 1 页，
+   * 最后一页只剩两三个（用户实测 8 间：第 1 页 8 个、第 8 页 2 个）。
+   *
+   * 现在每份副本（第 2 份起）的第一个段落带 `w:pageBreakBefore`。
+   */
+  test('每份副本之间强制分页（第 2 份起）', async () => {
+    const rooms = [
+      room('4号公寓', '329室', 6, 1),
+      room('4号公寓', '331室', 6, 1),
+      room('4号公寓', '412室', 5, 1),
+    ]
+    const xml = await documentXml(await buildDoorplates(rooms, readTemplate))
+
+    const breaks = [...xml.matchAll(/<w:pageBreakBefore(?:\s[^>]*)?\/?>/g)].length
+    expect(breaks).toBe(rooms.length - 1)
+
+    /* 浮动元素总数 = 每页 5 个 × 页数，一个不多一个不少 */
+    const anchors = [...xml.matchAll(/<wp:anchor(?:\s[^>]*)?>/g)].length
+    expect(anchors).toBe(5 * rooms.length)
+  })
+
   test('占位符全部替换，没有 {@…@} 残留', async () => {
     const rooms = [
       room('4号公寓', '329室', 6, 2),
