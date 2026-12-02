@@ -493,40 +493,30 @@ assert.doesNotMatch(locales, /'student\.gateChangePassword': '[^']*学生资料/
 assert.match(view, /mustChange \? t\('student\.gateChangePassword'\) : t\('student\.gateNeedLogin'\)/,
   '宿舍管理要区分「未登录」和「需改密」')
 t('门禁提示：通用说法，不点名具体功能')
-/* ---------------- 六·七、班级那串按班数缩字号（方案 2） ---------------- */
+/* ---------------- 六·七、门牌字号：不按班数缩（排版优先） ---------------- */
 
 /*
- * 用户要求：
- *   · 班级之间**一个空格**
- *   · 房号保持模板原样（28 磅），**只缩班级那部分**
- *   · 1 个班 28 磅（不缩）/ 2 个 23 / 3 个 18 / 4 个及以上 13
- *   · 辅导员固定 24 磅
+ * 曾经实现过「房号 28 磅 + 班级按班数缩到 23/18/13 磅」（用户提的方案 2）。
+ *
+ * 那个功能要把标题段落拆成「房号 run + 班级 run」，还要钻进文本框内部
+ * 重建 `<w:r>` —— 位置一算错就把标题文字画到文本框外面，渲染成表格上方
+ * 一坨重复文字。用户实测三次都是排版错乱，收益（字宽一点）远小于风险。
+ *
+ * 现在：一律用模板原样字号，零结构改动。这里锁死「不许再引入」。
  */
-assert.match(doorplate, /export function classFontSize/, '要有按班数算字号的函数')
-assert.match(doorplate, /count <= 1\) return 28/, '1 个班 28 磅')
-assert.match(doorplate, /count === 2\) return 23/, '2 个班 23 磅')
-assert.match(doorplate, /count === 3\) return 18/, '3 个班 18 磅')
-assert.match(doorplate, /return 13/, '4 个及以上 13 磅')
+assert.doesNotMatch(doorplate, /export function classFontSize/,
+  '不要再按班数算字号（拆 run 会破坏文本框结构）')
+assert.doesNotMatch(doorplate, /export function shrinkClassPart/,
+  '不要拆 run 缩字号')
+assert.doesNotMatch(doorplate, /__class_size__|setFontSize/,
+  '不要动 w:rPr 的字号（模板原样用）')
+
+/* 班级之间仍是一个空格（这条需求没变） */
 assert.match(doorplate, /\.join\(' '\)/, '班级之间用一个空格')
 
-/*
- * ⚠️ 拆 run 设字号时的两个坑（都踩过）：
- *
- * ① 新 run 必须挂到**文本框内部**的内层 `<w:r>` 后面。
- *    用外层 run（包着 AlternateContent 的大 run）的 addnext，
- *    会把文字插到文本框外面 —— 渲染出来跑到角落还重叠。
- *
- * ② 收集目标时必须只遍历**外层 run**（`findall`），不能用 `iter(w:r)` ——
- *    那会把内层 run 也算进来，同一段文字处理两次，班级部分印两遍。
- */
-assert.match(doorplate, /findInnerRun/, '要找内层 run')
-assert.match(doorplate, /insertAfter\(paragraph, innerRun/, '插到内层 run 后面')
-assert.match(doorplate, /nodeName\(run\) !== 'w:r'\) continue|只遍历外层 run/,
-  '只遍历外层 run（用 findall 不用 iter）')
-assert.match(doorplate, /attrs\['@_w:val'\] = String\(halfPoints\)/, '已有 sz 就改值')
-
-/* w:rPr 里的元素有固定顺序，sz 必须排在 lang 前面 */
-assert.match(doorplate, /splice\(langIndex, 0, created\)/, '新加的 sz 要插到 lang 前面')
-t('门牌字号：房号 28 磅不变，班级按班数缩（28/23/18/13），辅导员 24')
+/* 副本之间必须有硬分页，否则浮动元素串页（第 1 页挤成一团、末页缺元素） */
+assert.match(doorplate, /setPageBreakBefore/, '副本边界要强制分页')
+assert.match(doorplate, /w:pageBreakBefore/, '用 pageBreakBefore 而不是插空段落')
+t('门牌排版：字号用模板原样（不缩字），副本之间硬分页')
 
 console.log('\n✓ 宿舍管理：数据/权限/换宿舍/门牌字号/导出选择/审计/门禁 全部到位')

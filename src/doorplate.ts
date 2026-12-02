@@ -22,14 +22,25 @@
  *     {@辅导员姓名1@}   → 古丽尼尕尔·阿迪力江
  *     {@学生姓名@}      → 每个格子一个（重复出现 N 次）
  *
- * ## 字号规则（方案 2，用户确认）
+ * ## 文本框里的两份文字（mc:AlternateContent）
  *
- * **房号固定 28 磅，只缩班级那部分** —— 班越多字越小，才能挤在一行：
+ * 标题是文本框，WPS 存成 mc:AlternateContent：
  *
- *     1 个班     → 28 磅（模板原样，不缩）
- *     2 个班     → 23 磅
- *     3 个班     → 18 磅
- *     4 个及以上 → 13 磅
+ *     <mc:Choice>    DrawingML 版（w:drawing）
+ *     <mc:Fallback>  VML 版（w:pict）
+ *
+ * **两份存着内容相同的文字**，Word 只渲染其中一个。填充时必须按分支
+ * 分别处理 —— 用 ranchGroups 分组，不能把所有 w:t 拼一起，
+ * 否则两份文字被当成一段，渲染出来是两行标题（踩过多次）。
+ *
+ * ## 字号
+ *
+ * 一律用模板原样（28 磅），**不按班级数缩字**。
+ *
+ * 曾经实现过「房号 28 磅 + 班级按班数缩到 23/18/13 磅」——
+ * 那要把标题段落拆成两个 run 再钻进文本框重建结构，一旦位置算错
+ * 就把标题文字画到文本框外面（渲染成表格上方一坨重复文字，用户实测）。
+ * 班级多的代价只是那一行字宽一点，不值得为它冒版式风险。
  */
 
 import JSZip from 'jszip'
@@ -76,17 +87,6 @@ export function pickTemplate(count: number): 6 | 8 {
   return count <= 6 ? 6 : 8
 }
 
-/**
- * 班级部分的字号（磅），按班级个数缩小。
- *
- * @see 文件顶部注释
- */
-export function classFontSize(count: number): number {
-  if (count <= 1) return 28
-  if (count === 2) return 23
-  if (count === 3) return 18
-  return 13
-}
 
 /* ---------------- 占位符 → 值 ---------------- */
 
@@ -120,7 +120,6 @@ export function buildReplacements(room: DoorplateRoom): Record<string, string> {
    *   · 班级多于 3 个时全部拼进同一个串（模板只有 3 个班级位）
    */
   const classText = classes.map(item => `${item.className}（${item.count}）`).join(' ')
-  const classSize = classFontSize(classes.length)
 
   /*
    * 模板只有 3 个班级位：第 1 位放**整串**，其余两位清空（连带括号）。
@@ -160,9 +159,6 @@ export function buildReplacements(room: DoorplateRoom): Record<string, string> {
     }
   }
 
-  // 班级部分的字号（磅）—— 由 fillPage 用来给那段文字单独设字号
-  values['__class_size__'] = String(classSize)
-
   return values
 }
 
@@ -183,14 +179,12 @@ export function fillPage(
   replacements: Record<string, string>,
   students: readonly DoorplateStudent[],
 ): void {
-  const classSize = Number(replacements['__class_size__'] ?? '0')
-  const classText = replacements['{@班级名称1@}'] ?? ''
 
   // 非重复的占位符（标题行、辅导员行）
   const plain: Record<string, string> = {}
   for (const [key, value] of Object.entries(replacements)) {
     if (key === '{@学生姓名@}' || key === '{@班级职务@}'
-      || key === '{@学生电话@}' || key === '__class_size__') continue
+      || key === '{@学生电话@}') continue
     plain[key] = value
   }
 
@@ -224,127 +218,24 @@ export function fillPage(
 
     const hasPlain = Object.keys(plain).some(key => text.includes(key))
     if (hasPlain) {
+      /*
+       * 只替换文字，**不拆 run、不改字号**。
+       *
+       * 曾经这里会在班级部分单独缩字号（把标题段落拆成「房号 run + 班级 run」）。
+       * 那段代码要钻进文本框内部重建 run，一旦位置算错就把标题文字画到
+       * 文本框外面 —— 渲染出来是表格上方多一坨重复的标题（用户实测）。
+       *
+       * 字号统一用模板的 28 磅：班级再多也只是字宽一点，不会错位。
+       */
       replaceInParagraph(paragraph, plain)
-      // 班级那一串要**单独缩字号**（房号保持模板原样）
-      if (classText !== '' && classSize > 0) {
-        shrinkClassPart(paragraph, classText, classSize)
-      }
     }
   }
 }
 
 /* ---------------- 缩字号 ---------------- */
 
-/**
- * 把标题行里**班级那一段**单独设成 `sizePt` 磅，房号保持原字号。
- *
- * ## 怎么做到「一段字一个字号」
- *
- * Word 里字号是**按 run（一段连续文字）**设的。整行现在是一个 run，
- * 要拆成两个：房号那段保持原字号，班级那段再插一个新 run 并改它的 `w:sz`。
- *
- * ## ⚠️ 新 run 必须插到**文本框内部**
- *
- * 标题是个文本框，真正的段落藏在 `w:drawing` / `w:pict` 里面。
- * 如果按顶层段落去插，新 run 会跑到文本框**外面** ——
- * 渲染出来文字跑到页面角落还重叠（Python 版当年踩过这个坑）。
- *
- * 所以：找到 `w:t` 所属的**最近的 `w:p`**（TextBox 里那个），在它里面插。
- *
- * ## ⚠️ 只遍历外层 run
- *
- * 不能递归找所有 run —— 会把文本框内层 run 也遍历到，
- * 同一段文字处理两次，班级印两遍（Python 版踩过）。
- */
-export function shrinkClassPart(
-  paragraph: RawNode,
-  classText: string,
-  sizePt: number,
-): void {
-  const targetSz = sizePt * 2   // w:sz 单位是半磅
 
-  type Target = { nodes: RawNode[]; head: string; tail: string }
-  const targets: Target[] = []
 
-  // 只遍历外层 run（w:p 的直接子节点）
-  for (const run of childrenOf(paragraph)) {
-    if (nodeName(run) !== 'w:r') continue
-    for (const nodes of branchGroups(run)) {
-      const full = nodes.map(node => textOfT(node)).join('')
-      if (classText === '' || !full.includes(classText)) continue
-      const index = full.indexOf(classText)
-      targets.push({
-        nodes,
-        head: full.slice(0, index),
-        tail: full.slice(index),
-      })
-    }
-  }
-
-  for (const target of targets) {
-    const { nodes, head, tail } = target
-    // 原节点写 head（房号 + 后面的空格），其余清空
-    setTextOfT(nodes[0]!, head)
-    for (const node of nodes.slice(1)) setTextOfT(node, '')
-
-    // 内层 run（真正装 w:t 的那个）—— 外层可能包着整个文本框
-    const innerRun = findInnerRun(paragraph, nodes[0]!)
-    if (innerRun === undefined) continue   // 找不到就不拆，保持原样
-
-    // 新 run：复制内层 run 的格式，只把字号改小
-    const newRun = cloneRaw(innerRun)
-    // 只留 rPr
-    const kept = childrenOf(newRun).filter(child => nodeName(child) === 'w:rPr')
-    const rpr = kept[0] ?? { 'w:rPr': [] }
-
-    setFontSize(rpr, targetSz)
-
-    // 新的 w:t
-    const newText: RawNode = {
-      'w:t': tail === '' ? [] : [{ '#text': tail }],
-      ':@': { '@_xml:space': 'preserve' },
-    }
-
-    const newRunName = nodeName(newRun) ?? 'w:r'
-    newRun[newRunName] = [rpr, newText]
-
-    // 插到内层 run 后面（同一段落里）
-    insertAfter(paragraph, innerRun, newRun)
-  }
-}
-
-/**
- * 找 `w:t` 所在的内层 run。
- *
- * ## 为什么不能直接用外层 run
- *
- * 外层 `<w:r>` 包着整个 `mc:AlternateContent`（甚至整个文本框）。
- * 复制它等于复制一个文本框 —— 渲染出两份门牌。
- *
- * 所以要找到**离 `w:t` 最近的**那个 `<w:r>`。
- */
-function findInnerRun(paragraph: RawNode, textNode: RawNode): RawNode | undefined {
-  // 收集所有 w:r（含祖先链），找包含 textNode 的最后一个
-  const found = collectNodes(
-    childrenOf(paragraph),
-    node => nodeName(node) === 'w:r',
-  )
-  let best: RawNode | undefined
-  for (const item of found) {
-    if (containsNode(item.node, textNode)) best = item.node
-  }
-  return best
-}
-
-/** 节点树里是否包含目标节点（按引用比较）。 */
-function containsNode(root: RawNode, target: RawNode): boolean {
-  if (root === target) return true
-  for (const child of childrenOf(root)) {
-    if (child === target) return true
-    if (containsNode(child, target)) return true
-  }
-  return false
-}
 
 /** 深拷贝原始节点。 */
 function cloneRaw(node: RawNode): RawNode {
@@ -413,51 +304,7 @@ function setPageBreakBefore(paragraph: RawNode): void {
   props2.splice(insertAt, 0, { 'w:pageBreakBefore': [] })
 }
 
-/** 把 newNode 插到 parent 里 target 的后面。 */
-function insertAfter(parent: RawNode, target: RawNode, newNode: RawNode): void {
-  const name = nodeName(parent)
-  if (name === undefined) return
-  const list = parent[name]
-  if (!Array.isArray(list)) return
-  const index = (list as unknown[]).indexOf(target)
-  if (index < 0) return
-  ;(list as unknown[]).splice(index + 1, 0, newNode)
-}
 
-/**
- * 给 `w:rPr` 设字号。
- *
- * ## ⚠️ 元素顺序有讲究
- *
- * `w:rPr` 里的元素**有固定顺序**（OOXML schema）：
- *
- *     rFonts, b, i, color, …, sz, szCs, …, lang
- *
- * 「删掉旧的再 append」会把 sz 排到 lang 后面，Word/WPS 忽略顺序不对的
- * 元素 —— 看着改成功了实际没生效（Python 版踩过）。
- *
- * 所以：已有就直接改值，没有才按位置插到 `lang` 前面。
- */
-function setFontSize(rpr: RawNode, halfPoints: number): void {
-  const name = nodeName(rpr) ?? 'w:rPr'
-  const list = (rpr[name] ?? []) as RawNode[]
-  if (!Array.isArray(list)) return
-
-  for (const tag of ['w:sz', 'w:szCs']) {
-    const existing = list.find(child => nodeName(child) === tag)
-    if (existing !== undefined) {
-      const attrs = (existing[':@'] ?? {}) as Record<string, string>
-      attrs['@_w:val'] = String(halfPoints)
-      existing[':@'] = attrs
-      continue
-    }
-    const created: RawNode = { [tag]: [], ':@': { '@_w:val': String(halfPoints) } }
-    const langIndex = list.findIndex(child => nodeName(child) === 'w:lang')
-    if (langIndex >= 0) list.splice(langIndex, 0, created)
-    else list.push(created)
-  }
-  rpr[name] = list
-}
 
 /* ---------------- 主函数 ---------------- */
 
