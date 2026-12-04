@@ -1056,10 +1056,6 @@ export const zh = {
   'balance.amount': '{amount}元',
   'balance.loading': '读取中…',
   'balance.unavailable': '暂不可用',
-  'account.actionsLabel': '账号操作',
-  'account.action.signin': '登录',
-  'account.action.settings': '设置',
-  'account.action.contact': '意见反馈',
   /*
    * 统一登录（Login Hub）：DeepSeek / 易班 / 正方教务三个系统放同一个弹窗，
    * 用选项卡分开。侧栏底部「登录」按钮打开它，角标显示仍未登录的项数。
@@ -2353,10 +2349,6 @@ export const en: Record<keyof typeof zh, string> = {
   'balance.amount': '¥{amount}',
   'balance.loading': 'Loading…',
   'balance.unavailable': 'Unavailable',
-  'account.actionsLabel': 'Account actions',
-  'account.action.signin': 'Sign in',
-  'account.action.settings': 'Settings',
-  'account.action.contact': 'Feedback',
   'loginHub.title': 'Sign in',
   'loginHub.desc': 'Each system keeps its own account. Sign in to the one whose data the feature you need comes from.',
   'loginHub.tabsLabel': 'Choose a system to sign in',

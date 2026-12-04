@@ -303,13 +303,6 @@ body[data-we-sidebar-glass] .dcu-expanded-shell,body[data-we-sidebar-glass] .dcu
    以前未登录时会把它隐藏、改由本插件直出一排「登录 / 设置 / 意见反馈」；
    现在那排只剩「登录」且已由 LoginHubButton 接管，设置与意见反馈交还宿主 —— 
    所以这里**不能**再写隐藏它的规则，否则底部会少两个入口。 */
-/* 未登录的一排动作按钮：登录、设置、意见反馈。 */
-.dcu-account-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:0 10px 8px}
-.dcu-account-action{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:0;height:30px;padding:0 2px;border:1px solid var(--dcu-sidebar-border);border-radius:8px;background:transparent;color:var(--dcu-sidebar-navigation);font:inherit;font-size:12px;line-height:18px;font-weight:400;cursor:pointer;white-space:nowrap;transition:background 140ms ease-out,color 140ms ease-out,border-color 140ms ease-out}
-.dcu-account-action:hover{background:var(--dcu-sidebar-hover);color:var(--dcu-sidebar-primary)}
-.dcu-account-action:focus-visible{outline:2px solid var(--dcu-sidebar-primary);outline-offset:1px}
-.dcu-account-action svg{flex:none;width:15px;height:15px;color:var(--dcu-sidebar-icon)}
-.dcu-account-action span{min-width:0;white-space:nowrap}
 /* 统一登录按钮：宽态一行（图标 + 「登录」 + 三盏状态灯）。
    三盏灯位置固定对应 DeepSeek / 易班 / 教务，绿=已登录、黄=过期、红=未登录；
    数字角标已被灯取代 —— 数字只知道「几个」，灯能看出「哪个」。 */

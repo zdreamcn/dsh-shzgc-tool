@@ -16,6 +16,7 @@ import {
 import { createGlobalPanelSource } from './global-panels.tsx'
 import { initializeComposerWidth, observeHeroWidthHandles } from './composer-width.ts'
 import { browserStorage } from './tree-expansion.ts'
+import { hideAccountMenuItem } from './account-actions.ts'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
@@ -414,6 +415,15 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => observeComposerToolMenus({ search: t('home.projectSearch'), empty: t('home.projectEmpty') }), 'michengai-codex-ui: composer tool menus')
   ctx.effect(() => observeConversationHeader(), 'michengai-codex-ui: conversation header')
   ctx.effect(() => observeOfficialTurnNavigators(), 'michengai-codex-ui: official turn navigator')
+  /*
+   * 藏掉宿主账号菜单里的「意见反馈」。
+   *
+   * 那个菜单（设置 / 意见反馈 / 登录）是宿主 ui-settings-account 渲染的，
+   * 插件没有注册入口也没有开关 —— 只能等它弹出后把目标项藏起来。
+   * 停用插件即恢复。
+   */
+  ctx.effect(() => hideAccountMenuItem('contact'), 'michengai-codex-ui: hide feedback menu item')
+
   // 会话首页品牌：logo 走宿主的 hero 单槽位，文案走 DOM 上色（locale key 归 ui-conversation 所有，重复注册会抛错）。
   ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({
     name: 'conversation.hero.brand.mark', locale: NS,

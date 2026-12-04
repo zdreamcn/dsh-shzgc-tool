@@ -17,6 +17,10 @@ const del = readFileSync(
   new URL('../src/client/DeleteStudentDialog.tsx', import.meta.url), 'utf8')
 const exportDialog = readFileSync(
   new URL('../src/client/ExportDialog.tsx', import.meta.url), 'utf8')
+const accountActions = readFileSync(
+  new URL('../src/client/account-actions.ts', import.meta.url), 'utf8')
+const clientIndex = readFileSync(
+  new URL('../src/client/index.ts', import.meta.url), 'utf8')
 
 // ── ① 删除要有确认框 ────────────────────────────────────
 assert.match(view, /setPendingDelete\(student\)/,
@@ -113,6 +117,26 @@ assert.doesNotMatch(exportDialog, /includePhotos:\s*true,/,
   '照片不能硬编码为 true（要跟着复选框走）')
 assert.match(exportDialog, /includePhotos,/, '导出时要把复选框状态传给后端')
 t('导出：照片是可选字段，默认不选，开关在全选下面')
+
+/*
+ * 「设置 / 意见反馈 / 登录」这个菜单是宿主 ui-settings-account 渲染的，
+ * 插件没有注册入口。用户要求去掉「意见反馈」—— 只能等菜单弹出后
+ * 把那一项藏起来（和改 hero 文案同一套 DOM 做法）。
+ *
+ * 这里锁三条：
+ *   ① 有 hideAccountMenuItem 且按文案匹配（宿主会给设置项加 Ctrl+, 后缀）
+ *   ② 插件里注册了藏 contact
+ *   ③ 不再自己画一排账号按钮（那套已经废弃）
+ */
+assert.match(accountActions, /export function hideAccountMenuItem/,
+  '要能藏掉宿主账号菜单项')
+assert.match(accountActions, /\[role="menu"\].*button\[role="menuitem"\]/,
+  '按 role=menuitem 找菜单项')
+assert.match(clientIndex, /hideAccountMenuItem\('contact'\)/,
+  '插件里要注册藏掉「意见反馈」')
+assert.doesNotMatch(clientIndex, /AccountActionsRow/,
+  '不要自己再画一排账号按钮（改由宿主提供）')
+t('账号菜单：去掉「意见反馈」这一项')
 
 // ── ⑦ 失败提示保留细节 ──────────────────────────────────
 assert.match(view, /toast\.show\(message, 'error'\)/,

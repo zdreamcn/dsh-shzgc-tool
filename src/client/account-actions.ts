@@ -114,3 +114,76 @@ export function observeSignedOut(onChange: (signedOut: boolean) => void): () => 
   })
   return () => { observer.disconnect() }
 }
+
+
+/**
+ * 藏掉宿主账号菜单里的某一项。
+ *
+ * ## 为什么要用 DOM
+ *
+ * 「设置 / 意见反馈 / 登录」这个菜单是宿主
+ * `@deepseek-ai/dsh-client-ui-settings-account` 渲染的 ——
+ * 第三方插件没有注册入口，也没有开关能配置要显示哪几项。
+ *
+ * 能做的只有：菜单弹出后（`[role="menu"]` 出现）把目标项藏起来。
+ * 这和仓库里改 hero 文案（`observeHeroCopy`）是同一种做法：**只动样式，
+ * 不搬节点、不重建 React 结构**，插件停用后原样恢复。
+ *
+ * ## 为什么每次都要重做
+ *
+ * 菜单是关一次销毁、开一次重建的（宿主 `if (!open || !portal) return`），
+ * 所以不能用「藏一次就完事」—— 挂一个 MutationObserver 盯着，
+ * 每次重建都重新藏。
+ *
+ * ## 节流
+ *
+ * 观察整个 `body` 的 childList 很吵（聊天气泡、滚动列表都在动），
+ * 用 `requestAnimationFrame` 合并到每帧最多一次，且找不到菜单项时
+ * 立刻返回 —— 菜单没开就完全不做事。
+ */
+export function hideAccountMenuItem(
+  id: AccountActionId,
+  documentRef: Document = document,
+): () => void {
+  let disposed = false
+  let scheduled = false
+  /** 藏过的元素：插件停用时还原，不用猜宿主原来怎么写的。 */
+  const hidden = new Set<HTMLElement>()
+
+  const paint = (): void => {
+    if (disposed) return
+    const item = findMenuItem(id)
+    if (item === undefined) return
+    /* 幂等：已经藏过就不再写样式，避免和宿主的重渲染互相触发 */
+    if (hidden.has(item)) return
+    item.style.display = 'none'
+    /* 键盘 Tab 也不该停在看不见的项上 */
+    item.setAttribute('aria-hidden', 'true')
+    item.tabIndex = -1
+    hidden.add(item)
+  }
+
+  const schedule = (): void => {
+    if (scheduled || disposed) return
+    scheduled = true
+    window.requestAnimationFrame(() => {
+      scheduled = false
+      paint()
+    })
+  }
+
+  paint()
+  const observer = new MutationObserver(schedule)
+  observer.observe(documentRef.body, { childList: true, subtree: true })
+
+  return () => {
+    disposed = true
+    observer.disconnect()
+    for (const item of hidden) {
+      item.style.removeProperty('display')
+      item.removeAttribute('aria-hidden')
+      item.removeAttribute('tabindex')
+    }
+    hidden.clear()
+  }
+}
