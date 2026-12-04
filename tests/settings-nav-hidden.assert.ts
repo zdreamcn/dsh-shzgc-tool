@@ -15,13 +15,15 @@ const rows = [
   { id: 'about', label: '关于', order: 9 },
 ]
 
-// 六类分区必须从设置导航移除：
+// 从设置导航移除的分区：
 // - Agent预设 / 内置插件：产品要求不展示；
-// - 专家 / 技能 / 连接器 / IM助理：入口已搬到工作台，设置里保留会出现第二份实例。
+// - 专家 / 技能 / 连接器 / IM助理：入口已搬到工作台，设置里保留会出现第二份实例；
+// - 本校账号 / 易班账号：用户嫌设置页列太多（只藏导航，注册和页面都还在）。
 assert.deepEqual(
   HIDDEN_SETTINGS_SECTION_IDS,
-  ['agent-presets', 'plugins', 'agency-agents', 'skills-manager', 'connectors', 'im-assistant'],
-  '必须隐藏 Agent预设、内置插件、专家、技能、连接器、IM助理',
+  ['agent-presets', 'plugins', 'agency-agents', 'skills-manager', 'connectors', 'im-assistant',
+    'jw-account', 'yiban-account'],
+  '必须隐藏 Agent预设、内置插件、专家、技能、连接器、IM助理、本校账号、易班账号',
 )
 const shown = hideSettingsRows(rows).map(row => row.id)
 assert.deepEqual(shown, ['account', 'models', 'plugin-config', 'about'], '导航中只应保留账号、模型、插件管理、关于')

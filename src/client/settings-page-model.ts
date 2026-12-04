@@ -18,6 +18,18 @@ export const HIDDEN_SETTINGS_SECTION_IDS: readonly string[] = [
   'skills-manager',
   'connectors',
   'im-assistant',
+  /*
+   * 「本校账号」「易班账号」：用户嫌设置页列太多，要求从导航里去掉（2026-12）。
+   *
+   * 只藏导航，**不删注册** —— 这两个页面是凭据管理入口（看当前账号、
+   * 改密码、清除过期凭据），删了就没有补救入口了。真正登录不依赖它们：
+   * 课表/成绩页会自己弹登录框（jw-guard），易班有 YibanLoginDialog，
+   * 登录中心也有对应页签。
+   *
+   * 藏在这里意味着「程序化跳转仍然可用」，改一行就能恢复显示。
+   */
+  'jw-account',
+  'yiban-account',
 ]
 
 /** 已知分区的显示顺序由 UI 插件固定。各插件自带 order 只用于同组未知项之间。 */
