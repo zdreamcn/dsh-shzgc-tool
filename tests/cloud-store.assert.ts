@@ -80,13 +80,22 @@ assert.match(store, /export async function savePhoto/, '照片上传')
 assert.match(store, /export function photoUrl/, '照片地址拼接')
 assert.match(index, /cloudPhotoUrl/, '路由用云端照片地址')
 /*
- * 照片读取不能用「302 重定向到云端」——
- * 本地开发没有 Nginx，重定向过去是 404，界面上照片全空（踩过）。
- * 现在改成：Host 先去云端取，取到就转发；取不到读本地照片目录。
+ * 照片：Host **只回 302**，浏览器直连云端 `/photos/xxx`。
+ *
+ * 曾经这里是 Host 下载后转发，理由写的是「本地开发没有 Nginx，302 过去
+ * 是 404（踩过）」。但后端后来补了 `/photos/{name}` 路由，两种环境都能
+ * 直接访问：
+ *
+ *   · 线上：Nginx `location ^~ /photos/` 静态发文件（优先级更高）
+ *   · 本地：FastAPI 的 `/photos/{name}` 兜底（main.py）
+ *
+ * 而 Host 中转的实际代价很重：每张照片跨公网两次（云端 → 老师电脑 →
+ * 浏览器）。服务器带宽只有 3M 时，几十张并发经常超时 —— 用户实测
+ * 「有的照片刷出来、有的破图」（2026-12-07）。
  */
-assert.match(index, /await fetch\(cloudPhotoUrl\(relative\)/, 'Host 自己去云端取照片')
-assert.match(index, /readPhoto\(relative\)/, '云端取不到时回退读本地目录')
-t('照片：云端优先转发，本地开发回退读本机文件')
+assert.match(index, /response\.writeHead\(302/, '用 302 重定向，不再中转下载')
+assert.match(index, /location: cloudPhotoUrl\(relative\)/, '重定向到云端照片地址')
+t('照片：Host 回 302，浏览器直连云端（一次传输，可缓存）')
 
 // ⑦ 路由改成 await
 assert.match(index, /await cloudListStudents\(/, '列表走云端')

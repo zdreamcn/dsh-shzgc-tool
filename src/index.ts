@@ -392,7 +392,7 @@ import {
 import { readCloudConfig, writeCloudConfig } from './cloud-api.ts'
 import {
   addStudent, getStudent, importStudents, listStudents,
-  readPhoto, removeStudent, savePhoto, updateStudent,
+  removeStudent, savePhoto, updateStudent,
 } from './local-store.ts'
 import { STUDENT_FIELDS } from './local-student-schema.ts'
 import {
@@ -1979,70 +1979,38 @@ export function apply(ctx: Context): void {
             }
             if (mode === 'photo') {
               /*
-               * 取照片。**两种环境都要能用**：
+               * 只回 302，让浏览器自己去云端取。
                *
-               *   • 线上：照片在云服务器磁盘，Nginx 配了 /photos/ 直接发
-               *   • 本地开发：没有 Nginx，那个地址是 404
+               * ## 为什么不再由 Host 中转
                *
-               * 做法：Host 自己去云端取，取到就转发给前端；取不到（本地开发）
-               * 就回退读本地照片目录。这样前端 `<img src>` 一行都不用改，
-               * 也不用为本地开发额外配 Nginx。
+               * 原来 Host 把图下载到内存、再吐给浏览器 —— 每张照片要跨公网
+               * **两次**（云端 → 老师电脑 → 浏览器）。几十张并发时很容易
+               * 超时，表现就是「有的照片刷出来、有的破图」（2026-12-07 实测，
+               * 服务器带宽只有 3M，这个中转把带宽压力放大了一倍）。
+               *
+               * 现在只回一个 302：浏览器直接请求云端 `/photos/xxx`，
+               * 由 Nginx 静态发送 —— 一次传输、带 `expires` 缓存头。
+               *
+               * ## 本地开发也成立
+               *
+               * 本地 API 同样挂了 `/photos/` 静态路由（StaticFiles），
+               * 所以 `cloudPhotoUrl` 在本地也返回可访问的地址。
                */
               const relative = url.searchParams.get('path') ?? ''
               if (relative === '') {
                 send(400, { ok: false, error: '缺少 path 参数。' })
                 return
               }
-
-              let upstream: Response | undefined
-              try {
-                upstream = await fetch(cloudPhotoUrl(relative), {
-                  /*
-                   * 20 秒，不是 5 秒。
-                   *
-                   * 老师点开学生列表会**同时**发起几十个照片请求，每个都要
-                   * 从这里跨公网去云端拉。5 秒在本地（延迟≈0）够用，但云上
-                   * 网络抖动 + 并发排队时经常超时 —— 表现就是「有的照片刷
-                   * 出来、有的破图」（2026-12-07 上云后实测）。
-                   */
-                  signal: AbortSignal.timeout(20_000),
-                })
-              } catch {
-                upstream = undefined
-              }
-
-              if (upstream !== undefined && upstream.ok) {
-                /* 云端有：原样转发（不重定向，少一跳） */
-                const buffer = Buffer.from(await upstream.arrayBuffer())
-                response.writeHead(200, {
-                  'content-type': upstream.headers.get('content-type') ?? 'image/jpeg',
-                  'content-length': String(buffer.byteLength),
-                  /*
-                   * 允许浏览器缓存一天。
-                   *
-                   * 原来写的 `no-store`：每刷新一次列表，几十张照片全部重新
-                   * 走「Host → 云端」，既慢又容易超时。照片按身份证号命名，
-                   * 是**不可变对象**（换照片会换 key），缓存一天完全安全。
-                   */
-                  'cache-control': 'public, max-age=86400',
-                })
-                ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
-                return
-              }
-
-              /* 云端没有（本地开发）：读本机照片目录 */
-              const bytes = readPhoto(relative)
-              if (bytes === undefined) {
-                send(404, { ok: false, error: '照片不存在。' })
-                return
-              }
-              const mime = relative.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg'
-              response.writeHead(200, {
-                'content-type': mime,
-                'content-length': String(bytes.byteLength),
+              /*
+               * 重定向本身不缓存 —— 让浏览器每次都拿到当前的云端地址
+               *（换域名后不会还跳旧地址）。图片本身的缓存由 Nginx 的
+               * `expires 7d` 和浏览器自己管。
+               */
+              response.writeHead(302, {
+                location: cloudPhotoUrl(relative),
                 'cache-control': 'no-store',
               })
-              ;(response as unknown as { end(chunk: Uint8Array): void }).end(bytes)
+              response.end()
               return
             }
             send(400, { ok: false, error: `未知的 mode：${mode}` })
