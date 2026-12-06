@@ -16,9 +16,7 @@
  * `assets/templates/certificate/学籍证明申请表.docx`
  *
  * 原件是 `.doc`（Word 97 格式，jszip 改不了），已用 Word「另存为 .docx」
- * 转成模板；之后再没手动改过格式。转换时把「学生姓名：{@学生姓名@}，
- * 辅导员：{@辅导员姓名@}」拆成了三段 —— 名单要「每行一个」，
- * 挤在同一段里会变成「学生姓名：张三\n李四，辅导员：古丽」。
+ * 转成模板；之后再没改过格式。
  *
  * ## 占位符
  *
@@ -26,15 +24,30 @@
  *     {@申请日期@}             生成当天，2026年12月6日
  *     {@在学证明数量@}         本批人数（模板里出现两次）
  *     {@预毕业证明数量@}        **留空** —— 模板那行是未勾选的空框
- *     {@学生姓名@}             名单，每人一行
- *     {@辅导员姓名@}           去重后用顿号连接
+ *     {@学生姓名@}             名单
+ *     {@辅导员姓名@}           辅导员
  *     「经办人签字：」           留白，老师手签
+ *
+ * ## 名单为什么是「复制段落」而不是「换行拼接」
+ *
+ * 学校要的格式是**每个学生一行**，每行都带自己的辅导员：
+ *
+ *     学生姓名：李丹娜，辅导员：古丽尼尕尔·阿迪力江
+ *     学生姓名：李 xx，辅导员：古丽尼尕尔·阿迪力江
+ *     学生姓名：张 xxx，辅导员：古丽尼尕尔·阿迪力江
+ *
+ * 所以模板里那一段（`学生姓名：{@学生姓名@}，辅导员：{@辅导员姓名@}`）
+ * 要**按学生数复制 N 份**，每份填该学生的姓名和他自己的辅导员 ——
+ * 同班同辅导员时看起来是重复，跨班时自然就分开写了。
+ *
+ * 早先试过「一段里塞所有名字 + \n 换行」，那只适合「学生姓名：张三/李四/王五」
+ * 这种没有辅导员的写法，和学校模板对不上（用户明确纠正）。
  */
 
 import JSZip from 'jszip'
 import { XMLBuilder, XMLParser } from 'fast-xml-parser'
 import {
-  childrenOf, collectNodes, nodeName, type RawNode, setTextOfT, textOfT,
+  childrenOf, collectNodes, nodeName, type RawNode, textOfT,
 } from './ooxml.ts'
 import { replaceInParagraph, type CertificateStudent } from './certificate.ts'
 
@@ -75,46 +88,69 @@ function unique(values: readonly string[]): string[] {
   return out
 }
 
-/**
- * 把 `w:t` 里的换行符变成 Word 的软换行 `<w:br/>`。
- *
- * ## 为什么需要
- *
- * 学生名单每行一个，值是 `"张三\n李四\n王五"`。`w:t` 里存 `\n`
- * Word 不认（它当普通字符，显示成一个方框或直接丢），必须换成
- * `<w:br/>` 节点插在 run 里：
- *
- *     <w:r><w:t>张三</w:t><w:br/><w:t>李四</w:t></w:r>
- *
- * 拆出来的 `w:t` 不带 `w:rPr` —— 它们在同一个 run 里，格式继承 run 的。
- */
-function applyLineBreaks(body: RawNode): void {
-  for (const { node, ancestors } of collectNodes([body], item => nodeName(item) === 'w:t')) {
-    const text = textOfT(node)
-    if (!text.includes('\n')) continue
-
-    const parent = ancestors[ancestors.length - 1]
-    if (parent === undefined) continue
-    const parentName = nodeName(parent)
-    if (parentName === undefined) continue
-    const list = parent[parentName]
-    if (!Array.isArray(list)) continue
-
-    const siblings = list as RawNode[]
-    const index = siblings.indexOf(node)
-    if (index < 0) continue
-
-    const replacement: RawNode[] = []
-    for (const [offset, part] of text.split('\n').entries()) {
-      /* 第一段前面不加 br —— 否则名单顶部多一个空行 */
-      if (offset > 0) replacement.push({ 'w:br': [] })
-      replacement.push({
-        'w:t': part === '' ? [] : [{ '#text': part }],
-        ':@': { '@_xml:space': 'preserve' },
-      })
+/** 深拷贝节点树（fast-xml-parser 的 preserveOrder 结构）。 */
+function cloneRaw(node: RawNode): RawNode {
+  const out: RawNode = {}
+  for (const [key, value] of Object.entries(node)) {
+    if (Array.isArray(value)) {
+      out[key] = value.map(child => (child !== null && typeof child === 'object'
+        ? cloneRaw(child as RawNode)
+        : child))
+    } else if (value !== null && typeof value === 'object') {
+      out[key] = { ...(value as Record<string, unknown>) }
+    } else {
+      out[key] = value
     }
-    siblings.splice(index, 1, ...replacement)
   }
+  return out
+}
+
+/** 段落里本层的文字（不进文本框）。 */
+function paragraphText(paragraph: RawNode): string {
+  return collectNodes(childrenOf(paragraph), node => nodeName(node) === 'w:t')
+    .map(item => textOfT(item.node))
+    .join('')
+}
+
+/**
+ * 把「学生姓名：… 辅导员：…」那一段按学生数复制成 N 行。
+ *
+ * 每份填**该学生自己的**姓名和辅导员 —— 同班同辅导员时看着是重复，
+ * 跨班时自然就分开写了（这正是学校要的格式）。
+ *
+ * @returns 找到并展开了返回 true；模板里没有这一段返回 false
+ */
+function expandStudentRows(
+  body: RawNode,
+  students: readonly CertificateStudent[],
+): boolean {
+  const found = collectNodes([body], node => nodeName(node) === 'w:p')
+    .find(item => paragraphText(item.node).includes('{@学生姓名@}'))
+  if (found === undefined) return false
+
+  const parent = found.ancestors[found.ancestors.length - 1]
+  if (parent === undefined) return false
+  const parentName = nodeName(parent)
+  if (parentName === undefined) return false
+  const container = parent[parentName]
+  if (!Array.isArray(container)) return false
+
+  const siblings = container as RawNode[]
+  const index = siblings.indexOf(found.node)
+  if (index < 0) return false
+
+  const rows = students.map(student => {
+    const copy = cloneRaw(found.node)
+    replaceInParagraph(copy, new Map<string, string>([
+      ['{@学生姓名@}', student.name.trim()],
+      ['{@辅导员姓名@}', student.counselor.trim()],
+    ]))
+    return copy
+  })
+
+  /* 用 N 份副本替换原段落 —— 格式全部继承原段落（pPr / rPr） */
+  siblings.splice(index, 1, ...rows)
+  return true
 }
 
 /**
@@ -161,7 +197,14 @@ export async function buildApplicationForm(
 
   const colleges = unique(students.map(item => item.college))
   const counselors = unique(students.map(item => item.counselor))
-  const names = students.map(item => item.name.trim()).filter(name => name !== '')
+
+  /*
+   * 先展开名单（每名学生一行、带自己的辅导员），再填其余字段。
+   *
+   * 顺序不能反：展开时要用 `{@学生姓名@}` / `{@辅导员姓名@}` 两个占位符
+   * 定位和填充；先把它们填掉的话，副本里就没有可填的位置了。
+   */
+  expandStudentRows(body, students)
 
   const replacements = new Map<string, string>([
     ['{@申请盖章二级单位名称@}', colleges[0] ?? ''],
@@ -169,14 +212,11 @@ export async function buildApplicationForm(
     ['{@在学证明数量@}', String(students.length)],
     /* 模板里那行是未勾选的空框，留空让老师需要时手写 */
     ['{@预毕业证明数量@}', ''],
-    ['{@学生姓名@}', names.join('\n')],
-    ['{@辅导员姓名@}', counselors.join('、')],
   ])
 
   for (const item of collectNodes([body], node => nodeName(node) === 'w:p')) {
     replaceInParagraph(item.node, replacements)
   }
-  applyLineBreaks(body)
 
   zip.file('word/document.xml', builder.build(tree))
   const buffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
@@ -189,5 +229,4 @@ export async function buildApplicationForm(
   }
 }
 
-/* 导出这两个给测试用：它们的行为是排版正确性的关键。 */
-export { applyLineBreaks as applyLineBreaksForTest, formatDate as formatDateForTest }
+export { formatDate as formatDateForTest }

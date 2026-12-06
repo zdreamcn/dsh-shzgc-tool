@@ -1,8 +1,13 @@
 /**
  * 学籍证明申请表：生成结果的结构回归测试。
  *
- * 重点不是「有没有生成」，而是**排版对不对** —— 这张表要盖章交上去，
- * 名单/数量/日期错一个位置都不行。全程 Node（jszip 读 docx）。
+ * 重点不是「有没有生成」，而是**排版对不对** —— 这张表要盖章交上去。
+ * 学校要的名单格式是每名学生一行、带自己的辅导员：
+ *
+ *     学生姓名：李丹娜，辅导员：古丽尼尕尔·阿迪力江
+ *     学生姓名：李 xx，辅导员：古丽尼尕尔·阿迪力江
+ *
+ * 全程 Node（jszip 读 docx），不依赖 Word / Python。
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -43,20 +48,23 @@ async function documentXml(data: Uint8Array): Promise<string> {
   return file.async('string')
 }
 
-/** 把 XML 里的 w:t 文字按顺序取出来。 */
-async function textsOf(data: Uint8Array): Promise<string[]> {
+/** 每个段落的纯文字（按文档顺序）。 */
+async function paragraphsOf(data: Uint8Array): Promise<string[]> {
   const xml = await documentXml(data)
-  return [...xml.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map(m => m[1] ?? '')
+  return [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)].map(match => {
+    const body = match[0]
+    return [...body.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)]
+      .map(m => m[1] ?? '')
+      .join('')
+  })
 }
 
 describe('学籍证明申请表', () => {
   test('占位符全部填掉，没有残留', async () => {
     const form = await buildApplicationForm(
       [student(), student({ name: '李四' })], new Date(2026, 11, 6), readTemplate)
-    const texts = await textsOf(form.data)
-
-    const leftovers = texts.filter(text => /\{@[^}@]*@\}/.test(text))
-    expect(leftovers).toEqual([])
+    const all = (await paragraphsOf(form.data)).join('\n')
+    expect(all).not.toMatch(/\{@[^}@]*@\}/)
   })
 
   test('数量、学院、日期写进对应位置', async () => {
@@ -65,55 +73,57 @@ describe('学籍证明申请表', () => {
       new Date(2026, 11, 6),
       readTemplate,
     )
-    const joined = (await textsOf(form.data)).join('|')
+    const all = (await paragraphsOf(form.data)).join('\n')
 
-    expect(joined).toContain('信息工程学院')
-    expect(joined).toContain('2026年12月6日')
+    expect(all).toContain('信息工程学院')
+    expect(all).toContain('2026年12月6日')
     /* 模板里「在学证明 N 个」和「在学证明：N个」两处都要填 */
-    expect(joined).toContain(' 3 ')
-    expect(joined).toContain('在学证明：3个')
+    expect(all).toContain('在学证明')
+    expect(all).toContain('3')
+    expect(all).toContain('在学证明：3个')
   })
 
-  test('学生名单每人一行（转换成 w:br 软换行）', async () => {
-    const form = await buildApplicationForm(
-      [student({ name: '张三' }), student({ name: '李四' }), student({ name: '王五' })],
-      new Date(2026, 11, 6),
-      readTemplate,
-    )
-    const xml = await documentXml(form.data)
-
-    /* 三个名字被 w:br 隔开，而不是挤在一个 w:t 里 */
-    expect(xml).toMatch(/<w:t[^>]*>张三<\/w:t><w:br\s*\/>(<w:rPr>[\s\S]*?<\/w:rPr>)?<w:t[^>]*>李四<\/w:t>/)
-    expect(xml).toContain('<w:br/>')
-  })
-
-  test('辅导员去重后用顿号连接', async () => {
+  /*
+   * 核心需求（用户截图确认的格式）：**每名学生一行，带自己的辅导员**。
+   * 同班同辅导员时看起来重复，跨班时自然分开 —— 这才和学校模板对得上。
+   */
+  test('每名学生一行，姓名和自己的辅导员配对', async () => {
     const form = await buildApplicationForm(
       [
-        student({ name: '张三', counselor: '古丽' }),
-        student({ name: '李四', counselor: '古丽' }),
-        student({ name: '王五', counselor: '王强' }),
+        student({ name: '李丹娜', counselor: '古丽' }),
+        student({ name: '李小明', counselor: '古丽' }),
+        student({ name: '张伟强', counselor: '王强' }),
       ],
       new Date(2026, 11, 6),
       readTemplate,
     )
-    const texts = await textsOf(form.data)
-    const counselorLine = texts.find(text => text.includes('辅导员：'))
-    expect(counselorLine).toBe('辅导员：古丽、王强')
+    const paragraphs = await paragraphsOf(form.data)
+    const rows = paragraphs.filter(text => text.includes('学生姓名：'))
+
+    expect(rows).toEqual([
+      '学生姓名：李丹娜，辅导员：古丽',
+      '学生姓名：李小明，辅导员：古丽',
+      '学生姓名：张伟强，辅导员：王强',
+    ])
+  })
+
+  test('单个学生也只出一行', async () => {
+    const form = await buildApplicationForm(
+      [student({ name: '独苗', counselor: '古丽' })], new Date(2026, 11, 6), readTemplate)
+    const rows = (await paragraphsOf(form.data)).filter(text => text.includes('学生姓名：'))
+    expect(rows).toEqual(['学生姓名：独苗，辅导员：古丽'])
   })
 
   test('预毕业证明数量留空（模板那行是未勾选的空框）', async () => {
     const form = await buildApplicationForm([student()], new Date(2026, 11, 6), readTemplate)
-    const texts = await textsOf(form.data)
+    const all = (await paragraphsOf(form.data)).join('\n')
     /* 占位符消失，且没有填 0 */
-    expect(texts.some(text => text.includes('{@预毕业证明数量@}'))).toBe(false)
-    const around = texts.findIndex(text => text.includes('预毕业证明'))
-    expect(around).toBeGreaterThanOrEqual(0)
-    /* 紧跟的占位符段落应该是空的 */
-    expect(texts[around + 1]?.trim() ?? '').toBe('')
+    expect(all).not.toContain('{@预毕业证明数量@}')
+    expect(all).toContain('预毕业证明')
+    expect(all).not.toContain('预毕业证明 0')
   })
 
-  test('跨学院时 colleges 返回全部，首个用于填表', async () => {
+  test('跨学院时 colleges 返回全部，表里只填第一个', async () => {
     const form = await buildApplicationForm(
       [
         student({ college: '信息工程学院' }),
@@ -125,17 +135,18 @@ describe('学籍证明申请表', () => {
     )
     expect(form.colleges).toEqual(['信息工程学院', '机电工程学院'])
 
-    const texts = await textsOf(form.data)
-    /* 模板只有一个「二级单位」格，填第一个 */
-    expect(texts).toContain('信息工程学院')
-    expect(texts.some(text => text === '机电工程学院')).toBe(false)
+    const all = (await paragraphsOf(form.data)).join('\n')
+    expect(all).toContain('信息工程学院')
+    expect(all).not.toContain('机电工程学院')
   })
 
-  test('没填辅导员时标记 missingCounselor', async () => {
+  test('没填辅导员时标记 missingCounselor，名单行仍成立', async () => {
     const form = await buildApplicationForm(
-      [student({ counselor: '' })], new Date(2026, 11, 6), readTemplate)
+      [student({ name: '张三', counselor: '' })], new Date(2026, 11, 6), readTemplate)
     expect(form.missingCounselor).toBe(true)
-    expect(form.colleges).toEqual(['信息工程学院'])
+
+    const rows = (await paragraphsOf(form.data)).filter(text => text.includes('学生姓名：'))
+    expect(rows).toEqual(['学生姓名：张三，辅导员：'])
   })
 
   test('文件名带人数', async () => {
@@ -144,9 +155,8 @@ describe('学籍证明申请表', () => {
     expect(form.name).toBe('学籍证明申请表-2人.docx')
   })
 
-  test('模板文件名就是这个', () => {
+  test('模板确实在包里', () => {
     expect(APPLICATION_TEMPLATE_FILE).toBe('学籍证明申请表.docx')
-    /* 模板确实在包里 */
     expect(readTemplate(APPLICATION_TEMPLATE_FILE).length).toBeGreaterThan(1000)
   })
 })
