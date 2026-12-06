@@ -571,6 +571,17 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
           {t('cert.pickedCount').replace('{n}', String(picked.length)).replace('{total}', String(students.length))}
         </span>
         <span className="dcu-cert-hint dcu-cert-listhint">{t('cert.noSelectAll')}</span>
+        {/*
+          生成按钮放在这一行右侧（用户指定位置）。
+          原来在表格下方 —— 名单几十行时要滚到底才够得着，
+          而「已选 N 人」正是决定要不要生成的判断依据，放一起更顺。
+        */}
+        <button type="button" className="dcu-ttv-apply dcu-cert-generate"
+          disabled={busy || picked.length === 0}
+          data-dcu-cert-generate=""
+          onClick={() => { void generate() }}>
+          {busy ? t('cert.generating') : t('cert.generate').replace('{n}', String(picked.length))}
+        </button>
       </div>
 
       <table className="dcu-cert-table" data-dcu-cert-table="">
@@ -609,14 +620,6 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
           </tr>)}
         </tbody>
       </table>
-
-      <div className="dcu-cert-actions">
-        <button type="button" className="dcu-ttv-apply" disabled={busy || picked.length === 0}
-          data-dcu-cert-generate=""
-          onClick={() => { void generate() }}>
-          {busy ? t('cert.generating') : t('cert.generate').replace('{n}', String(picked.length))}
-        </button>
-      </div>
     </>}
 
     {/*
@@ -748,6 +751,8 @@ body[data-ds-dark-theme] .dcu-cert-filters select,body[data-ds-dark-theme] .dcu-
 .dcu-cert-hint{margin:14px 0;font-size:12.5px;line-height:19px;color:var(--dcu-ttv-slot,#6d7a72)}
 body[data-ds-dark-theme] .dcu-cert-hint{color:rgba(255,255,255,.55)}
 .dcu-cert-listhead{display:flex;align-items:center;gap:14px;margin:10px 0 6px}
+/* 生成按钮：靠右，和「已选 N 人」同一行 */
+.dcu-cert-generate{margin-left:auto;flex:none}
 .dcu-cert-check{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}
 .dcu-cert-count{font-size:12px;color:var(--dcu-ttv-slot,#6d7a72)}
 body[data-ds-dark-theme] .dcu-cert-count{color:rgba(255,255,255,.55)}
@@ -758,5 +763,4 @@ body[data-ds-dark-theme] .dcu-cert-table th{border-bottom-color:rgba(255,255,255
 body[data-ds-dark-theme] .dcu-cert-table td{border-bottom-color:rgba(255,255,255,.08)}
 .dcu-cert-table tr[data-picked=true]{background:rgba(21,169,60,.07)}
 .dcu-cert-mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,monospace}
-.dcu-cert-actions{display:flex;justify-content:flex-end;margin-top:14px}
 `

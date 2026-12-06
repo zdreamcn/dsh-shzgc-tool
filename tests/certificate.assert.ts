@@ -105,4 +105,18 @@ assert.match(view, /CODEX_UI_API_ENDPOINTS\.certificates\}\/generate/, '界面�
 assert.match(view, /CODEX_UI_API_ENDPOINTS\.certificates\}\/templates/, '界面要能列模板')
 t('界面：模板列表 + 生成')
 
+/*
+ * 生成按钮的位置（用户指定）：放在「已选 N / M 人」那一行右侧。
+ *
+ * 原来在表格下方 —— 名单几十行时要滚到底才够得着，而「已选 N 人」
+ * 正是判断要不要生成的依据，放一起更顺。
+ */
+assert.match(view, /dcu-cert-listhead[\s\S]{0,1200}data-dcu-cert-generate/,
+  '生成按钮要在「已选」那一行里')
+assert.match(view, /\.dcu-cert-generate\{margin-left:auto/,
+  '按钮要靠右（margin-left:auto）')
+assert.doesNotMatch(view, /dcu-cert-actions/,
+  '不要再把按钮放回表格下方')
+t('界面：生成按钮在「已选」那行右侧')
+
 console.log('\n✓ 在校证明：只换文字不重建排版、只有在校能开、不依赖 LibreOffice')
