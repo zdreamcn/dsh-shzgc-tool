@@ -1997,7 +1997,15 @@ export function apply(ctx: Context): void {
               let upstream: Response | undefined
               try {
                 upstream = await fetch(cloudPhotoUrl(relative), {
-                  signal: AbortSignal.timeout(5000),
+                  /*
+                   * 20 秒，不是 5 秒。
+                   *
+                   * 老师点开学生列表会**同时**发起几十个照片请求，每个都要
+                   * 从这里跨公网去云端拉。5 秒在本地（延迟≈0）够用，但云上
+                   * 网络抖动 + 并发排队时经常超时 —— 表现就是「有的照片刷
+                   * 出来、有的破图」（2026-12-07 上云后实测）。
+                   */
+                  signal: AbortSignal.timeout(20_000),
                 })
               } catch {
                 upstream = undefined
@@ -2009,7 +2017,14 @@ export function apply(ctx: Context): void {
                 response.writeHead(200, {
                   'content-type': upstream.headers.get('content-type') ?? 'image/jpeg',
                   'content-length': String(buffer.byteLength),
-                  'cache-control': 'no-store',
+                  /*
+                   * 允许浏览器缓存一天。
+                   *
+                   * 原来写的 `no-store`：每刷新一次列表，几十张照片全部重新
+                   * 走「Host → 云端」，既慢又容易超时。照片按身份证号命名，
+                   * 是**不可变对象**（换照片会换 key），缓存一天完全安全。
+                   */
+                  'cache-control': 'public, max-age=86400',
                 })
                 ;(response as unknown as { end(chunk: Buffer): void }).end(buffer)
                 return
