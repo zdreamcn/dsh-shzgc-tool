@@ -240,8 +240,25 @@ export class JwClient {
     this.jar.clear()
 
     const page = await httpRequest(`${this.base}/jwglxt/xtgl/login_slogin.html`)
+    /*
+     * 先看 HTTP 状态码，再看页面里有没有 token。
+     *
+     * 学校服务器故障时 tengine / SLB 会直接返回 502 / 503 / 504，页面正文
+     * 是错误页（没有 csrftoken）。那种情况下报「登录页取不到 csrftoken」
+     * 会让人以为是插件解析出 bug，所以这里分开说。
+     */
+    if (page.status >= 500) {
+      throw new Error(`教务服务器返回 ${String(page.status)}，`
+        + '通常是学校教务系统正在维护或后端服务不可用，与账号密码无关。请稍后再试。')
+    }
+    if (page.status >= 400) {
+      throw new Error(`教务登录页返回 ${String(page.status)}，请确认能正常打开教务系统首页。`)
+    }
     const token = /id="csrftoken"[^>]*value="([^"]+)"/.exec(page.body)
-    if (token === null) throw new Error('登录页取不到 csrftoken')
+    if (token === null) {
+      throw new Error('登录页取不到 csrftoken（页面结构可能已变，'
+        + '或教务系统返回了维护页）。请先手动打开一次教务系统确认能正常登录。')
+    }
     const csrftoken = token[1]
 
     // 公钥每次会话都不同，必须现取现用

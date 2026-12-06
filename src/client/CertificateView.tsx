@@ -326,6 +326,13 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
         files?: { name: string; path: string }[]
         error?: string
         problems?: { studentNo: string; name: string; messages: string[] }[]
+        /** 学籍专用章使用申请表（本批汇总一份；没生成出来时为空）。 */
+        application?: { name: string; path: string }
+        applicationError?: string
+        /** 本批涉及的所有二级单位（>1 表示跨学院）。 */
+        colleges?: string[]
+        /** 学生记录里一个辅导员都没有。 */
+        missingCounselor?: boolean
       }
       try {
         payload = JSON.parse(text) as typeof payload
@@ -363,10 +370,35 @@ export function CertificateView({ t }: { t: TranslateNS<typeof NS> }) {
       }
 
       /* 生成到本机了 —— 告诉老师存在哪儿，而不是「已下载」 */
-      setNotice(
+      const lines = [
         `${t('cert.done').replace('{n}', String(files.length)).replace('{file}', '')}\n`
         + `已保存到：${payload.directory ?? ''}`,
-      )
+      ]
+
+      /*
+       * 申请表是整批一份，和证明一起出的。
+       *
+       * 三种情况要分别说清楚：
+       *   · 生成了          → 列在下面，老师知道盖章要带它
+       *   · 模板出问题      → 证明不受影响，但要告诉老师补材料
+       *   · 跨学院 / 缺辅导员 → 模板只有一个格子，盖章前得先处理
+       */
+      if (payload.application !== undefined) {
+        lines.push(`盖章申请表：${payload.application.name}`)
+      } else if ((payload.applicationError ?? '') !== '') {
+        lines.push(`申请表没生成出来（证明不受影响）：${payload.applicationError ?? ''}`)
+      }
+
+      const colleges = payload.colleges ?? []
+      if (colleges.length > 1) {
+        lines.push(`注意：这批学生跨 ${String(colleges.length)} 个二级单位`
+          + `（${colleges.join('、')}），申请表只填了第一个 —— 盖章前可能需要分开填。`)
+      }
+      if (payload.missingCounselor === true) {
+        lines.push('注意：学生记录里没有辅导员姓名，申请表那一栏是空的，请手填。')
+      }
+
+      setNotice(lines.join('\n'))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('cert.failed'))
     } finally {
@@ -712,7 +744,7 @@ body[data-ds-dark-theme] .dcu-cert-filters label span{color:rgba(255,255,255,.55
 .dcu-cert-filters select,.dcu-cert-filters input{font:inherit;font-size:12.5px;padding:6px 9px;border-radius:7px;border:1px solid rgba(0,0,0,.16);background:transparent;color:inherit;min-width:130px}
 body[data-ds-dark-theme] .dcu-cert-filters select,body[data-ds-dark-theme] .dcu-cert-filters input{border-color:rgba(255,255,255,.2)}
 .dcu-cert-error{margin:8px 0;padding:8px 11px;border-radius:8px;background:rgba(192,54,44,.09);color:#c0362c;font-size:12.5px}
-.dcu-cert-notice{margin:8px 0;padding:8px 11px;border-radius:8px;background:rgba(21,169,60,.08);color:#128a34;font-size:12.5px}
+.dcu-cert-notice{margin:8px 0;padding:8px 11px;border-radius:8px;background:rgba(21,169,60,.08);color:#128a34;font-size:12.5px;line-height:1.7;white-space:pre-line}
 .dcu-cert-hint{margin:14px 0;font-size:12.5px;line-height:19px;color:var(--dcu-ttv-slot,#6d7a72)}
 body[data-ds-dark-theme] .dcu-cert-hint{color:rgba(255,255,255,.55)}
 .dcu-cert-listhead{display:flex;align-items:center;gap:14px;margin:10px 0 6px}

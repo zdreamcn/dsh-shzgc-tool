@@ -171,6 +171,13 @@ export type CertificateStudent = {
   enrollMonth: string
   /** 学籍状态原文。**不印在证明上**，只用来判断能不能开。 */
   enrollStatus: string
+  /**
+   * 辅导员姓名。
+   *
+   * 证明正文不用它，但「学籍专用章使用申请表」要填辅导员，
+   * 所以从学生记录里一并取出来（宿舍门牌也用同一个字段）。
+   */
+  counselor: string
 }
 
 /** 从任意对象取字段（支持 camelCase 和 snake_case）。 */
@@ -196,6 +203,7 @@ export function studentFromRow(row: Record<string, unknown>): CertificateStudent
     enrollYear: get('enroll_year', 'enrollYear'),
     enrollMonth: get('enroll_month', 'enrollMonth'),
     enrollStatus: get('enroll_status', 'enrollStatus'),
+    counselor: get('counselor', 'counselorName', 'counselor_name'),
   }
 }
 

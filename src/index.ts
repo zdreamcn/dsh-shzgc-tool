@@ -3,6 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import {
   buildCertificates, checkStudents, studentFromRow,
 } from './certificate.ts'
+import { buildApplicationForm } from './certificate-application.ts'
 import {
   defaultOutputDir, makeTemplateReader, pluginRoot, readRegionTree, writeGeneratedFile,
 } from './local-files.ts'
@@ -5270,7 +5271,44 @@ export function apply(ctx: Context): void {
             written.push({ name: item.name, path: full })
           }
 
-          sendJsonBody(response, 200, { ok: true, directory: outputDir, files: written })
+          /*
+           * 再出一张「学籍专用章使用申请表」（学校要求盖章时一并交）。
+           *
+           * **失败不影响证明**：证明是主产物，申请表是附属材料。
+           * 申请表模板缺失 / 解析失败时记一条 warn，把原因带回去，
+           * 老师仍然能拿到证明。
+           */
+          let application: { name: string; path: string } | undefined
+          let applicationError = ''
+          let colleges: string[] = []
+          let missingCounselor = false
+          try {
+            const form = await buildApplicationForm(
+              jobs.map(job => job.student),
+              certDate,
+              fileName => reader('certificate', fileName),
+            )
+            const full = await writeGeneratedFile(outputDir, form.name, form.data)
+            application = { name: form.name, path: full }
+            colleges = form.colleges
+            missingCounselor = form.missingCounselor
+          } catch (error) {
+            applicationError = error instanceof Error ? error.message : String(error)
+            ctx.logger.warn('certificate application form failed: %s', applicationError)
+          }
+
+          sendJsonBody(response, 200, {
+            ok: true,
+            directory: outputDir,
+            files: written,
+            /* 申请表：整批一份。没生成出来时 application 为空、applicationError 有原因。 */
+            application,
+            applicationError,
+            /* 跨学院时 > 1 —— 模板只有一个「二级单位」格，前端要提醒老师 */
+            colleges,
+            /* 学生记录里一个辅导员都没有 —— 申请表那格会空着 */
+            missingCounselor,
+          })
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
           ctx.logger.warn('certificate generate failed: %s', message)
